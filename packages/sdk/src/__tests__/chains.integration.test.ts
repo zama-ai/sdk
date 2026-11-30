@@ -23,8 +23,8 @@
  * multi-chain instance: reads are bound to a single RPC (`ViemProvider` wraps
  * one `PublicClient`) and the relayer transport differs per chain. Mainnet,
  * Polygon, Sepolia and BSC testnet have full FHE infrastructure and use the
- * `node()` relayer; the cleartext testnets (hoodi / zenith) have no hosted relayer
- * and drive the FHE backend through `cleartext()`. `hardhat` needs a local node
+ * `node()` relayer; the cleartext testnet (hoodi) has no hosted relayer
+ * and drives the FHE backend through `cleartext()`. `hardhat` needs a local node
  * and is out of scope.
  *
  * The hosted mainnet relayer requires a Zama API key (`x-api-key` header), so
@@ -45,14 +45,7 @@ import {
   type FheChain,
   type RelayerConfig,
 } from "@zama-fhe/sdk";
-import {
-  bscTestnet,
-  hoodi,
-  mainnet,
-  polygon,
-  sepolia,
-  zenithTrexTestnet,
-} from "@zama-fhe/sdk/chains";
+import { bscTestnet, hoodi, mainnet, polygon, sepolia } from "@zama-fhe/sdk/chains";
 import { node } from "@zama-fhe/sdk/node";
 import { createConfig } from "@zama-fhe/sdk/viem";
 import { createPublicClient, createWalletClient, custom, http, isHex } from "viem";
@@ -108,12 +101,6 @@ const entries: readonly ChainEntry[] = [
     relayer: cleartext(),
     confidentialTokenAddress: "0x2dEBbe0487Ef921dF4457F9E36eD05Be2df1AC75",
     underlyingTokenAddress: "0x51a63b5621D78dE54D2F4D098A23a5A69e76F30b",
-  },
-  {
-    chain: zenithTrexTestnet,
-    relayer: cleartext(),
-    confidentialTokenAddress: "0x6225bc9CaE9758AB35f240D38E1Ff237A765a88E",
-    underlyingTokenAddress: "0x326335F977D51d5cD877eF9e05A34395C453F29E",
   },
 ];
 

@@ -1828,38 +1828,38 @@ migration.
 
 ### `@zama-fhe/sdk` (core)
 
-| 2.x                                                                                       | 3.x                                                                                                                                  | Step                      |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| `ZamaSDKConfig`                                                                           | `ZamaConfig` (+ `ZamaConfigViem`/`ZamaConfigEthers`/`ZamaConfigWagmi`)                                                               | [1 · Config][s1]          |
-| `new ZamaSDK({ relayer, signer, storage })`                                               | `new ZamaSDK(createConfig({ chains, …client, relayers, storage }))`                                                                  | [1 · Config][s1]          |
-| `SepoliaConfig` / `MainnetConfig` / `HardhatConfig` (from `@zama-fhe/sdk`)                | `sepolia` / `mainnet` / `hardhat` (+ `polygonAmoy`, `hoodi`, `anvil`, `zenithTrexTestnet`, `bscTestnet`) from `@zama-fhe/sdk/chains` | [1 · Config][s1]          |
-| `<chainConfig>.chainId`                                                                   | `<chain>.id`                                                                                                                         | [1 · Config][s1]          |
-| `ViemSigner` / `EthersSigner` (constructed)                                               | pass `publicClient`/`walletClient` (or ethers `provider`/`signer`) to `createConfig`                                                 | [1 · Config][s1]          |
-| `keypairTTL` (config option)                                                              | `transportKeyPairTTL`                                                                                                                | [1 · Config][s1]          |
-| `new RelayerWeb(...)`                                                                     | `web()` from `@zama-fhe/sdk/web`                                                                                                     | [2 · Relayer][s2]         |
-| `new RelayerNode(...)`                                                                    | `node()` from `@zama-fhe/sdk/node`                                                                                                   | [2 · Relayer][s2]         |
-| `CredentialsManager` / `DelegatedCredentialsManager`                                      | `Permits` / `Delegations` / `Decryption`                                                                                             | [3 · Permits][s3]         |
-| `CredentialsManagerConfig`, `Credentials*Event`, `StoredCredentials`, `StoredKeypair`     | `Permission`, `StoredTransportKeyPair` (+ permit events)                                                                             | [3 · Permits][s3]         |
-| `token.approve(spender[, expiry])`                                                        | `token.setOperator(operator[, expiry])`                                                                                              | [4 · Operators][s4]       |
-| `token.isApproved(spender[, owner])`                                                      | `token.isOperator(holder, spender)`                                                                                                  | [4 · Operators][s4]       |
-| `token.balanceOf()` (self default)                                                        | `token.balanceOf(owner)` — owner address now required                                                                                | [4 · Operators][s4]       |
-| `EncryptResult.handles` (bytes)                                                           | `EncryptResult.encryptedValues` (hex; `inputProof` is now hex too)                                                                   | [5 · Encrypt/decrypt][s5] |
-| `extractEncryptedHandles(...)`                                                            | **removed** — read `result.encryptedValues`                                                                                          | [5 · Encrypt/decrypt][s5] |
-| `Handle` (type), `ClearValueType`                                                         | `EncryptedValue` (term), `ClearValue`                                                                                                | [5 · Encrypt/decrypt][s5] |
-| `ZERO_HANDLE` / `isZeroHandle()`                                                          | `ZERO_ENCRYPTED_VALUE` / `isEncryptedValueZero()`                                                                                    | [5 · Encrypt/decrypt][s5] |
-| `UserDecryptParams`, `PublicDecryptResult`, `DelegatedUserDecryptParams`, `DecryptHandle` | `DecryptValuesParams`, `DecryptPublicValuesResult`, `DelegatedDecryptValuesParams`, `DecryptInput`                                   | [5 · Encrypt/decrypt][s5] |
-| `/query`: `userDecryptQueryOptions`, `publicDecryptMutationOptions`                       | `decryptValuesQueryOptions`, `decryptPublicValuesMutationOptions`                                                                    | [5 · Encrypt/decrypt][s5] |
-| `/query`: `delegatedDecryptMutationOptions`                                               | `delegatedDecryptValuesMutationOptions`                                                                                              | [5 · Encrypt/decrypt][s5] |
-| `applyDecryptedValues`, `DecryptCache`                                                    | **removed** — handled by the SDK's internal cache                                                                                    | [5 · Encrypt/decrypt][s5] |
-| `KeypairType` / `Keypair`; `generateKeypair()` / `warmKeypair()`                          | `TransportKeyPair`; `generateTransportKeyPair()` / `warmTransportKeyPair()`                                                          | [5 · Encrypt/decrypt][s5] |
-| relayer `getPublicKey()`; `PublicKeyData`                                                 | `fetchFheEncryptionKeyBytes()`; `FheEncryptionKey`                                                                                   | [5 · Encrypt/decrypt][s5] |
-| `KeypairExpiredError` / `InvalidKeypairError`                                             | `TransportKeyPairExpiredError` / `InvalidTransportKeyPairError`                                                                      | [5 · Encrypt/decrypt][s5] |
-| `sdk.createReadonlyToken(addr)`; `sdk.createToken(addr, wrapper?)`                        | `sdk.createToken(addr)` (read/transfer); `sdk.createWrappedToken(addr)` (wrap/shield/unshield)                                       | [6 · Tokens][s6]          |
-| `ReadonlyToken`                                                                           | `Token` (read/transfer) / `WrappedToken` (wrap)                                                                                      | [6 · Tokens][s6]          |
-| `decodeUnwrappedFinalized`, `UnwrappedFinalizedEvent`                                     | `decodeUnwrapFinalized`, `UnwrapFinalizedEvent`                                                                                      | [6 · Tokens][s6]          |
-| `decodeUnwrappedStarted`, `UnwrappedStartedEvent`                                         | **removed**                                                                                                                          | [6 · Tokens][s6]          |
-| `parseActivityFeed`, `ActivityItem`, `ActivityAmount`, `ActivityType`                     | **removed** (activity feed dropped)                                                                                                  | [7 · Removed][s7]         |
-| `totalSupplyContract`, `matchAclRevert`, `sortByBlockNumber`                              | **removed**                                                                                                                          | [7 · Removed][s7]         |
+| 2.x                                                                                       | 3.x                                                                                                             | Step                      |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `ZamaSDKConfig`                                                                           | `ZamaConfig` (+ `ZamaConfigViem`/`ZamaConfigEthers`/`ZamaConfigWagmi`)                                          | [1 · Config][s1]          |
+| `new ZamaSDK({ relayer, signer, storage })`                                               | `new ZamaSDK(createConfig({ chains, …client, relayers, storage }))`                                             | [1 · Config][s1]          |
+| `SepoliaConfig` / `MainnetConfig` / `HardhatConfig` (from `@zama-fhe/sdk`)                | `sepolia` / `mainnet` / `hardhat` (+ `polygonAmoy`, `hoodi`, `anvil`, `bscTestnet`) from `@zama-fhe/sdk/chains` | [1 · Config][s1]          |
+| `<chainConfig>.chainId`                                                                   | `<chain>.id`                                                                                                    | [1 · Config][s1]          |
+| `ViemSigner` / `EthersSigner` (constructed)                                               | pass `publicClient`/`walletClient` (or ethers `provider`/`signer`) to `createConfig`                            | [1 · Config][s1]          |
+| `keypairTTL` (config option)                                                              | `transportKeyPairTTL`                                                                                           | [1 · Config][s1]          |
+| `new RelayerWeb(...)`                                                                     | `web()` from `@zama-fhe/sdk/web`                                                                                | [2 · Relayer][s2]         |
+| `new RelayerNode(...)`                                                                    | `node()` from `@zama-fhe/sdk/node`                                                                              | [2 · Relayer][s2]         |
+| `CredentialsManager` / `DelegatedCredentialsManager`                                      | `Permits` / `Delegations` / `Decryption`                                                                        | [3 · Permits][s3]         |
+| `CredentialsManagerConfig`, `Credentials*Event`, `StoredCredentials`, `StoredKeypair`     | `Permission`, `StoredTransportKeyPair` (+ permit events)                                                        | [3 · Permits][s3]         |
+| `token.approve(spender[, expiry])`                                                        | `token.setOperator(operator[, expiry])`                                                                         | [4 · Operators][s4]       |
+| `token.isApproved(spender[, owner])`                                                      | `token.isOperator(holder, spender)`                                                                             | [4 · Operators][s4]       |
+| `token.balanceOf()` (self default)                                                        | `token.balanceOf(owner)`: owner address now required                                                            | [4 · Operators][s4]       |
+| `EncryptResult.handles` (bytes)                                                           | `EncryptResult.encryptedValues` (hex; `inputProof` is now hex too)                                              | [5 · Encrypt/decrypt][s5] |
+| `extractEncryptedHandles(...)`                                                            | **removed**: read `result.encryptedValues`                                                                      | [5 · Encrypt/decrypt][s5] |
+| `Handle` (type), `ClearValueType`                                                         | `EncryptedValue` (term), `ClearValue`                                                                           | [5 · Encrypt/decrypt][s5] |
+| `ZERO_HANDLE` / `isZeroHandle()`                                                          | `ZERO_ENCRYPTED_VALUE` / `isEncryptedValueZero()`                                                               | [5 · Encrypt/decrypt][s5] |
+| `UserDecryptParams`, `PublicDecryptResult`, `DelegatedUserDecryptParams`, `DecryptHandle` | `DecryptValuesParams`, `DecryptPublicValuesResult`, `DelegatedDecryptValuesParams`, `DecryptInput`              | [5 · Encrypt/decrypt][s5] |
+| `/query`: `userDecryptQueryOptions`, `publicDecryptMutationOptions`                       | `decryptValuesQueryOptions`, `decryptPublicValuesMutationOptions`                                               | [5 · Encrypt/decrypt][s5] |
+| `/query`: `delegatedDecryptMutationOptions`                                               | `delegatedDecryptValuesMutationOptions`                                                                         | [5 · Encrypt/decrypt][s5] |
+| `applyDecryptedValues`, `DecryptCache`                                                    | **removed**: handled by the SDK's internal cache                                                                | [5 · Encrypt/decrypt][s5] |
+| `KeypairType` / `Keypair`; `generateKeypair()` / `warmKeypair()`                          | `TransportKeyPair`; `generateTransportKeyPair()` / `warmTransportKeyPair()`                                     | [5 · Encrypt/decrypt][s5] |
+| relayer `getPublicKey()`; `PublicKeyData`                                                 | `fetchFheEncryptionKeyBytes()`; `FheEncryptionKey`                                                              | [5 · Encrypt/decrypt][s5] |
+| `KeypairExpiredError` / `InvalidKeypairError`                                             | `TransportKeyPairExpiredError` / `InvalidTransportKeyPairError`                                                 | [5 · Encrypt/decrypt][s5] |
+| `sdk.createReadonlyToken(addr)`; `sdk.createToken(addr, wrapper?)`                        | `sdk.createToken(addr)` (read/transfer); `sdk.createWrappedToken(addr)` (wrap/shield/unshield)                  | [6 · Tokens][s6]          |
+| `ReadonlyToken`                                                                           | `Token` (read/transfer) / `WrappedToken` (wrap)                                                                 | [6 · Tokens][s6]          |
+| `decodeUnwrappedFinalized`, `UnwrappedFinalizedEvent`                                     | `decodeUnwrapFinalized`, `UnwrapFinalizedEvent`                                                                 | [6 · Tokens][s6]          |
+| `decodeUnwrappedStarted`, `UnwrappedStartedEvent`                                         | **removed**                                                                                                     | [6 · Tokens][s6]          |
+| `parseActivityFeed`, `ActivityItem`, `ActivityAmount`, `ActivityType`                     | **removed** (activity feed dropped)                                                                             | [7 · Removed][s7]         |
+| `totalSupplyContract`, `matchAclRevert`, `sortByBlockNumber`                              | **removed**                                                                                                     | [7 · Removed][s7]         |
 
 ### `@zama-fhe/react-sdk` (hooks)
 
@@ -2077,8 +2077,7 @@ Relayers are no longer classes you instantiate; they are factories placed in a
 | _(new in v3)_            | `cleartext()` | `@zama-fhe/sdk`      |
 
 `cleartext()` is **new in v3** — the relayer for cleartext-mode chains (no FHE,
-KMS, or gateway): local dev (`hardhat`) and the cleartext testnets (`hoodi`,
-`zenithTrexTestnet`).
+KMS, or gateway): local dev (`hardhat`) and the cleartext testnet (`hoodi`).
 
 ```ts
 // Before
@@ -2543,6 +2542,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 ### Daemon
 
 **The Go and Rust clients connect only to a daemon that runs as their own UID.** An application that runs as another user, such as root, now fails to connect with `daemon socket peer runs as UID …, expected UID …`. Run it as the daemon's UID. The Go client refuses to connect on platforms other than Linux and macOS. The container healthcheck now also fails when the socket file does not belong to the user it runs as. See [Client cannot connect to the daemon](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/operations/monitor-and-troubleshoot.md#client-cannot-connect-to-the-daemon).
+
+## T-Rex Zenith testnet removed
+
+The SDK no longer supports the T-Rex Zenith testnet (chain ID `936486`), which has been shut down. The `zenithTrexTestnet` preset is removed from `@zama-fhe/sdk/chains`, from the built-in `chains` map and from the deprecated `DefaultRegistryAddresses`. Use `hoodi` for a cleartext testnet.
 
 ## 3.x
 
@@ -3753,16 +3756,15 @@ let config = SdkConfig::new(11_155_111, rpc_url); // Sepolia preset
 ```
 
 
-| Chain               | Chain ID   | Description             |
-| ------------------- | ---------- | ----------------------- |
-| `mainnet`           | `1`        | Ethereum Mainnet        |
-| `polygon`           | `137`      | Polygon Mainnet         |
-| `sepolia`           | `11155111` | Sepolia Testnet         |
-| `polygonAmoy`       | `80002`    | Polygon Amoy Testnet    |
-| `hoodi`             | `560048`   | Hoodi Testnet           |
-| `zenithTrexTestnet` | `936486`   | T-Rex Zenith Testnet    |
-| `bscTestnet`        | `97`       | BNB Smart Chain Testnet |
-| `hardhat`           | `31337`    | Local Hardhat node      |
+| Chain         | Chain ID   | Description             |
+| ------------- | ---------- | ----------------------- |
+| `mainnet`     | `1`        | Ethereum Mainnet        |
+| `polygon`     | `137`      | Polygon Mainnet         |
+| `sepolia`     | `11155111` | Sepolia Testnet         |
+| `polygonAmoy` | `80002`    | Polygon Amoy Testnet    |
+| `hoodi`       | `560048`   | Hoodi Testnet           |
+| `bscTestnet`  | `97`       | BNB Smart Chain Testnet |
+| `hardhat`     | `31337`    | Local Hardhat node      |
 
 `anvil` is also exported as an alias for `hardhat` (both target chain ID `31337`), for Foundry users.
 
@@ -12868,7 +12870,7 @@ if (await registry.isConfidentialTokenValid("0xcUSDC")) {
 > **Deprecated.** Read `registryAddress` from the chain presets instead (e.g. `sepolia.registryAddress` from `@zama-fhe/sdk/chains`). This export will be removed in the next major version.
 
 
-Exported map of built-in registry addresses for every built-in chain with a deployed registry. Includes Mainnet (`1`), Polygon (`137`), Sepolia (`11155111`), Hoodi (`560048`), T-Rex Zenith Testnet (`936486`), and BNB Smart Chain Testnet (`97`). Addresses are EIP-55 checksummed.
+Exported map of built-in registry addresses for every built-in chain with a deployed registry. Includes Mainnet (`1`), Polygon (`137`), Sepolia (`11155111`), Hoodi (`560048`), and BNB Smart Chain Testnet (`97`). Addresses are EIP-55 checksummed.
 
 ```ts
 import { sepolia } from "@zama-fhe/sdk/chains";
@@ -16244,16 +16246,15 @@ import { sepolia, mainnet, polygon, polygonAmoy, hoodi, hardhat } from "@zama-fh
 
 ### Available chains
 
-| Chain               | Chain ID   | Network                 |
-| ------------------- | ---------- | ----------------------- |
-| `mainnet`           | `1`        | Ethereum Mainnet        |
-| `polygon`           | `137`      | Polygon Mainnet         |
-| `sepolia`           | `11155111` | Sepolia Testnet         |
-| `polygonAmoy`       | `80002`    | Polygon Amoy Testnet    |
-| `hoodi`             | `560048`   | Hoodi Testnet           |
-| `zenithTrexTestnet` | `936486`   | T-Rex Zenith Testnet    |
-| `bscTestnet`        | `97`       | BNB Smart Chain Testnet |
-| `hardhat`           | `31337`    | Local Hardhat node      |
+| Chain         | Chain ID   | Network                 |
+| ------------- | ---------- | ----------------------- |
+| `mainnet`     | `1`        | Ethereum Mainnet        |
+| `polygon`     | `137`      | Polygon Mainnet         |
+| `sepolia`     | `11155111` | Sepolia Testnet         |
+| `polygonAmoy` | `80002`    | Polygon Amoy Testnet    |
+| `hoodi`       | `560048`   | Hoodi Testnet           |
+| `bscTestnet`  | `97`       | BNB Smart Chain Testnet |
+| `hardhat`     | `31337`    | Local Hardhat node      |
 
 ### What each chain includes
 
@@ -16382,7 +16383,7 @@ import { sepolia, mainnet } from "@zama-fhe/sdk/chains";
 > **Deprecated.** Read `registryAddress` from the chain presets instead (e.g. `sepolia.registryAddress`). This export will be removed in the next major version.
 
 
-A convenience export of built-in registry addresses for every built-in chain with a deployed registry (Mainnet, Polygon, Sepolia, Hoodi, T-Rex Zenith Testnet, BNB Smart Chain Testnet) as a `Record<number, Address>` map. Used internally by the [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) class.
+A convenience export of built-in registry addresses for every built-in chain with a deployed registry (Mainnet, Polygon, Sepolia, Hoodi, BNB Smart Chain Testnet) as a `Record<number, Address>` map. Used internally by the [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) class.
 
 ```ts
 // Deprecated
@@ -28748,14 +28749,13 @@ This app replaces the former `example-bnb`, `example-hoodi`, `example-polygon-am
 
 ## Networks
 
-| Network                  | Chain ID   | Transport         | Gas token                                                          | Listed when                  |
-| ------------------------ | ---------- | ----------------- | ------------------------------------------------------------------ | ---------------------------- |
-| Sepolia (default)        | `11155111` | `web()` via proxy | Sepolia ETH, any public faucet                                     | always                       |
-| BNB Testnet              | `97`       | `web()` via proxy | tBNB, [faucet](https://www.bnbchain.org/en/testnet-faucet)         | always                       |
-| Hoodi · Cleartext        | `560048`   | `cleartext()`     | Hoodi ETH, [faucet](https://hoodi-faucet.pk910.de)                 | always                       |
-| T-Rex Zenith · Cleartext | `936486`   | `cleartext()`     | CC, [faucet](https://explorer.testnet.t-rex.zenith.network/faucet) | always                       |
-| Ethereum                 | `1`        | `web()` via proxy | ETH                                                                | `MAINNET_RELAYER_URL` is set |
-| Polygon                  | `137`      | `web()` via proxy | POL                                                                | `POLYGON_RELAYER_URL` is set |
+| Network           | Chain ID   | Transport         | Gas token                                                  | Listed when                  |
+| ----------------- | ---------- | ----------------- | ---------------------------------------------------------- | ---------------------------- |
+| Sepolia (default) | `11155111` | `web()` via proxy | Sepolia ETH, any public faucet                             | always                       |
+| BNB Testnet       | `97`       | `web()` via proxy | tBNB, [faucet](https://www.bnbchain.org/en/testnet-faucet) | always                       |
+| Hoodi · Cleartext | `560048`   | `cleartext()`     | Hoodi ETH, [faucet](https://hoodi-faucet.pk910.de)         | always                       |
+| Ethereum          | `1`        | `web()` via proxy | ETH                                                        | `MAINNET_RELAYER_URL` is set |
+| Polygon           | `137`      | `web()` via proxy | POL                                                        | `POLYGON_RELAYER_URL` is set |
 
 The table lives in [`src/lib/networks.ts`](src/lib/networks.ts). Each row pairs a viem chain with the matching preset from `@zama-fhe/sdk/chains` (protocol addresses, registry, public RPC) and a few flags: the transport, the explorer, whether the test tokens can be minted from the app, and the Vaults tab's batchers.
 
@@ -28800,7 +28800,7 @@ Open [http://localhost:3004](http://localhost:3004) and connect a wallet.
 - Without it, the app connects MetaMask (or any EIP-1193 browser wallet) through wagmi's
   injected connector.
 
-If the wallet is on a chain the app does not support, the app shows a **Choose a Network** screen. A chain that is in the table but that the deployment has no relayer for (mainnet, until you configure one) gets the same screen with a note on how to run the app with a relayer. Picking a network asks the wallet to switch, and to add the chain first if the wallet does not know it (Hoodi and Zenith, typically). Once connected, the same picker sits above the tabs.
+If the wallet is on a chain the app does not support, the app shows a **Choose a Network** screen. A chain that is in the table but that the deployment has no relayer for (mainnet, until you configure one) gets the same screen with a note on how to run the app with a relayer. Picking a network asks the wallet to switch, and to add the chain first if the wallet does not know it (Hoodi, typically). Once connected, the same picker sits above the tabs.
 
 ## Mainnet access
 
@@ -28836,7 +28836,7 @@ All server-side variables are read by the proxy only and never reach the browser
 | `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` | No                 | Environment ID from the Dynamic dashboard. Enables the Dynamic connect dialog; unset = injected connector only.                                                       |
 | `NEXT_PUBLIC_COMMIT_SHA`             | No                 | Commit shown in the footer. Vercel's `VERCEL_GIT_COMMIT_SHA` is used when this is unset.                                                                              |
 | `NEXT_PUBLIC_SOURCE_REPO_URL`        | No                 | Repository the footer links to. Defaults to `https://github.com/zama-ai/sdk`; a fork must set its own.                                                                |
-| `NEXT_PUBLIC_<NETWORK>_RPC_URL`      | No                 | RPC override per network: `SEPOLIA`, `BNB_TESTNET`, `HOODI`, `ZENITH`, `MAINNET`, `POLYGON`.                                                                          |
+| `NEXT_PUBLIC_<NETWORK>_RPC_URL`      | No                 | RPC override per network: `SEPOLIA`, `BNB_TESTNET`, `HOODI`, `MAINNET`, `POLYGON`.                                                                                    |
 | `NEXT_PUBLIC_<NETWORK>_VAULTS`       | For the Vaults tab | Vaults per network, same keys as the RPC overrides: `0xDeposit:0xRedeem` per vault, comma-separated. Several vaults add a vault picker; none shows a setup hint.      |
 
 Earlier versions of this app, and the per-chain apps it replaces, read `RELAYER_URL`, `RELAYER_API_KEY`, `NEXT_PUBLIC_AMOY_RPC_URL` and `NEXT_PUBLIC_BSC_TESTNET_RPC_URL`. Those names are no longer read: a stale `.env.local` silently falls back to the public testnet relayer, so rename them to the per-network names above. `CSP_CONNECT_SRC` and `RELAYER_PROXY_ALLOWED_ORIGINS` are no longer read either: the server reads each relayer's key storage from its `keyurl`, and the proxy compares the request's `Origin` with the host the browser asked for.
@@ -29141,7 +29141,7 @@ back.
 
 `wagmi` handles `wallet_switchEthereumChain` internally, and falls back to
 `wallet_addEthereumChain` with the viem chain definition when the wallet does not know the
-chain (error 4902). That covers Hoodi and Zenith, which most wallets don't ship. The RPC
+chain (error 4902). That covers Hoodi, which most wallets don't ship. The RPC
 override from `NEXT_PUBLIC_<NETWORK>_RPC_URL` is applied to the viem chain too, so the
 "add network" prompt shows the same RPC the app uses.
 
