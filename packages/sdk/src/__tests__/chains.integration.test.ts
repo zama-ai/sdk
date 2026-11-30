@@ -4,9 +4,9 @@
  * Unlike the mocked `integration.test.ts`, this suite hits live infrastructure —
  * a public RPC per chain plus, where one exists, the chain's hosted Zama relayer
  * (`relayer.testnet.zama.org` on Sepolia, `relayer.mainnet.zama.org` on
- * Ethereum mainnet and Polygon). It runs the same read-only flow against the relayer-backed and
- * cleartext chains the SDK ships in `chains/configs.ts` with a built-in wrappers
- * registry and a reachable public RPC:
+ * Ethereum mainnet and Polygon). It runs the same read-only flow against every relayer-backed and
+ * cleartext chain the SDK ships in `chains/configs.ts` with a built-in wrappers
+ * registry:
  *
  *   1. the target confidential token is registered and valid in the on-chain
  *      wrappers registry, and reverse-resolves to its documented ERC-20,

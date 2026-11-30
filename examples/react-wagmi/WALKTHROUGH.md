@@ -245,7 +245,7 @@ back.
 
 `wagmi` handles `wallet_switchEthereumChain` internally, and falls back to
 `wallet_addEthereumChain` with the viem chain definition when the wallet does not know the
-chain (error 4902). That covers Hoodi and Zenith, which most wallets don't ship. The RPC
+chain (error 4902). That covers Hoodi, which most wallets don't ship. The RPC
 override from `NEXT_PUBLIC_<NETWORK>_RPC_URL` is applied to the viem chain too, so the
 "add network" prompt shows the same RPC the app uses.
 
