@@ -138,6 +138,19 @@ describe("CredentialService stored permit verification", () => {
     expect(await credentialService.hasPermit([A])).toBe(true);
   });
 
+  test("keeps stored permits when the relayer verifies none of them", async ({
+    credentialService,
+    relayer,
+  }) => {
+    await credentialService.grantPermit([A]);
+    vi.mocked(relayer.parseSignedDecryptionPermit).mockRejectedValueOnce(
+      new Error("relayer failed to start"),
+    );
+
+    expect(await credentialService.hasPermit([A])).toBe(false);
+    expect(await credentialService.hasPermit([A])).toBe(true);
+  });
+
   test("recoverPermits re-signs only the coverage of verified permits", async ({
     createCredentialService,
     createMockStorage,

@@ -120,7 +120,6 @@ describe("Token.batchDecryptBalancesAs", () => {
     const delegateSigner = createMockSigner(DELEGATE);
     const delegateProvider = createMockProvider();
     const delegateSdk = createSDK({ signer: delegateSigner, provider: delegateProvider });
-    // Pre-populate the cache as the delegate decrypting for DELEGATOR
     await cachingService.set(DELEGATE, TOKEN_A, HANDLE_A, 42n, DELEGATOR);
 
     vi.mocked(delegateProvider.readContract)

@@ -56,9 +56,8 @@ function taggedCodec(derivationSecret: DerivationSecretHolder): CacheEntryCodec 
 /**
  * Storage-backed cache for decrypted FHE plaintext values.
  *
- * Each entry is keyed by `(requester, delegator, contractAddress, handle)`, where
- * the requester is the connected signer and the delegator is set on delegated
- * decrypts only, so different signers cannot read each other's cached decryptions.
+ * Entries are scoped to the connected signer and, on delegated decrypts, to the
+ * delegator, so different signers cannot read each other's cached decryptions.
  *
  * With a derivation secret, each entry is stored with a tag derived from that
  * secret, and an entry whose tag does not verify is a miss.

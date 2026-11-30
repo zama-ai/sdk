@@ -21,7 +21,7 @@ service DaemonService {
   rpc EventChannel(stream EventClientMessage) returns (stream EventServerMessage);
   // Calls decryption.decryptValues, including automatic permit acquisition and credential recovery.
   rpc DecryptValues(DecryptValuesRequest) returns (DecryptValuesResponse);
-  // Calls decryption.delegatedDecryptValues; an omitted account uses the delegator address.
+  // Calls decryption.delegatedDecryptValues; account_address is ignored.
   rpc DelegatedDecryptValues(DelegatedDecryptValuesRequest) returns (DelegatedDecryptValuesResponse);
   // Calls decryption.decryptPublicValues without requiring a signer.
   rpc DecryptPublicValues(DecryptPublicValuesRequest) returns (DecryptPublicValuesResponse);

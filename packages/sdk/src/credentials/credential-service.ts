@@ -547,15 +547,15 @@ export class CredentialService {
   }
 
   /**
-   * Pure store lookup: are stored permits sufficient to cover `contracts`? No wallet prompt.
+   * Are stored permits, verified by the relayer, sufficient to cover `contracts`? No wallet prompt.
    *
    * Never throws on a `KeyWrappingError`: a stored keypair that fails to unwrap reports
    * no permit instead, since this is a read-only status check. `grantPermit()` still
    * surfaces that same failure normally.
    *
-   * @returns `true` if cached permits cover all requested contracts (vacuously
-   *   true for an empty list); `false` if no keypair exists, it fails to unwrap, or
-   *   coverage is incomplete.
+   * @returns `true` if verified stored permits cover all requested contracts (vacuously
+   *   true for an empty list); `false` if no keypair exists, it fails to unwrap, the
+   *   permits cannot be verified, or coverage is incomplete.
    * @throws if the backing storage read fails for a reason unrelated to `derivationSecret`
    *   wrapping: this is not swallowed, unlike a `KeyWrappingError`.
    */
@@ -598,14 +598,22 @@ export class CredentialService {
    * `keypair`. Coverage and validity are read from the signed message, not from
    * the stored copies.
    *
-   * @returns `null` if the relayer cannot parse `keypair`, so nothing was checked.
+   * @returns `null` when the permits could not be checked: the relayer is on
+   *   another chain than `scope`, it cannot parse `keypair`, or it verified none
+   *   of them, which is also what a relayer that failed to start looks like.
    */
   async #verifyStoredPermits(
     scope: PermissionScope,
     keypair: StoredTransportKeyPair,
     permissions: readonly Permission[],
   ): Promise<Permission[] | null> {
+    if (permissions.length === 0) {
+      return [];
+    }
     const relayer = this.#router.relayer;
+    if (relayer.chain.id !== scope.chainId) {
+      return null;
+    }
     let transportKeyPair: ParseTransportKeyPairReturnType;
     try {
       transportKeyPair = await relayer.parseTransportKeyPair(keypair);
@@ -631,7 +639,8 @@ export class CredentialService {
         }
       }),
     );
-    return verified.filter((permission) => permission !== null);
+    const kept = verified.filter((permission) => permission !== null);
+    return kept.length > 0 ? kept : null;
   }
 
   /**

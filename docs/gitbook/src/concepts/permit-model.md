@@ -41,7 +41,7 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 ### Returning visit
 
 1. Page loads → SDK reads permits from storage.
-2. Permits cover the requested contracts and haven't expired.
+2. The relayer verifies the stored permits. The SDK removes any that fail, and the rest cover the requested contracts and haven't expired.
 3. Ready — no wallet popup.
 
 ### New contract coverage

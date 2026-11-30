@@ -8408,14 +8408,6 @@ if err != nil {
 	return err
 }
 balance := balances[encryptedBalance].Integer
-
-// When the balance holder differs from the delegator, pass AccountAddress explicitly:
-other, err := sdk.DelegatedDecryptValues(ctx, inputs, delegator, zama.DelegatedDecryptOptions{
-	AccountAddress: &balanceHolder,
-})
-if err != nil {
-	return err
-}
 ```
 
 ### Tab: Rust
@@ -8434,19 +8426,6 @@ let balances = sdk
     .delegated_decrypt_values(&inputs, delegator, DelegatedOptions::default())
     .await?;
 let balance = balances.get(&encrypted_balance);
-
-// When the balance holder differs from the delegator, pass account_address explicitly:
-let other = sdk
-    .decryption()
-    .delegated_decrypt_values(
-        &inputs,
-        delegator,
-        DelegatedOptions {
-            account_address: Some(balance_holder),
-            ..Default::default()
-        },
-    )
-    .await?;
 ```
 
 
@@ -11878,7 +11857,7 @@ const b = await sdk.decryption.decryptValues([{ encryptedValue: h2, contractAddr
 
 `(contractAddresses: Address[]) => Promise<boolean>`
 
-Checks whether the current signer already has stored permits covering every requested contract address. This is a pure storage lookup: it does not prompt the wallet and returns `false` when the SDK has no signer.
+Checks whether the current signer already has stored permits covering every requested contract address. The relayer verifies each stored permit first, and the SDK removes the ones that fail. It does not prompt the wallet and returns `false` when the SDK has no signer.
 
 ```ts
 const hasPermit = await sdk.permits.hasPermit([cUSDT, cDAI]);
@@ -20315,7 +20294,7 @@ Standard React Query options forwarded to the underlying query. Pass `{ enabled:
 `data` is a `boolean`:
 
 - `true` -- stored permits cover all specified addresses; decrypts will not prompt the wallet.
-- `false` -- no stored permits, or the `permitTTL` has expired. Call [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useGrantPermit.md) to authorize.
+- `false` -- no stored permits, the stored permits failed verification, or the `permitTTL` has expired. Call [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useGrantPermit.md) to authorize.
 
 ### `data`
 
@@ -26458,7 +26437,7 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 ### Returning visit
 
 1. Page loads → SDK reads permits from storage.
-2. Permits cover the requested contracts and haven't expired.
+2. The relayer verifies the stored permits. The SDK removes any that fail, and the rest cover the requested contracts and haven't expired.
 3. Ready — no wallet popup.
 
 ### New contract coverage

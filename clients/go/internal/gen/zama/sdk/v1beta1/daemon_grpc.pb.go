@@ -73,7 +73,7 @@ type DaemonServiceClient interface {
 	EventChannel(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[EventClientMessage, EventServerMessage], error)
 	// Calls decryption.decryptValues, including automatic permit acquisition and credential recovery.
 	DecryptValues(ctx context.Context, in *DecryptValuesRequest, opts ...grpc.CallOption) (*DecryptValuesResponse, error)
-	// Calls decryption.delegatedDecryptValues; an omitted account uses the delegator address.
+	// Calls decryption.delegatedDecryptValues; account_address is ignored.
 	DelegatedDecryptValues(ctx context.Context, in *DelegatedDecryptValuesRequest, opts ...grpc.CallOption) (*DelegatedDecryptValuesResponse, error)
 	// Calls decryption.decryptPublicValues without requiring a signer.
 	DecryptPublicValues(ctx context.Context, in *DecryptPublicValuesRequest, opts ...grpc.CallOption) (*DecryptPublicValuesResponse, error)
@@ -447,7 +447,7 @@ type DaemonServiceServer interface {
 	EventChannel(grpc.BidiStreamingServer[EventClientMessage, EventServerMessage]) error
 	// Calls decryption.decryptValues, including automatic permit acquisition and credential recovery.
 	DecryptValues(context.Context, *DecryptValuesRequest) (*DecryptValuesResponse, error)
-	// Calls decryption.delegatedDecryptValues; an omitted account uses the delegator address.
+	// Calls decryption.delegatedDecryptValues; account_address is ignored.
 	DelegatedDecryptValues(context.Context, *DelegatedDecryptValuesRequest) (*DelegatedDecryptValuesResponse, error)
 	// Calls decryption.decryptPublicValues without requiring a signer.
 	DecryptPublicValues(context.Context, *DecryptPublicValuesRequest) (*DecryptPublicValuesResponse, error)

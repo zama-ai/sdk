@@ -2066,7 +2066,7 @@ pub mod daemon_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Calls decryption.delegatedDecryptValues; an omitted account uses the delegator address.
+        /// Calls decryption.delegatedDecryptValues; account_address is ignored.
         pub async fn delegated_decrypt_values(
             &mut self,
             request: impl tonic::IntoRequest<super::DelegatedDecryptValuesRequest>,

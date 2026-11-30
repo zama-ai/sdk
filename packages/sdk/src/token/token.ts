@@ -239,7 +239,7 @@ export class Token {
     const result = await this.sdk.decryption.delegatedDecryptValues(
       [{ encryptedValue, contractAddress: this.address }],
       normalizedDelegator,
-      normalizedAccount,
+      undefined,
       { operation: "decrypt-balance-as" },
     );
 
@@ -425,7 +425,6 @@ export class Token {
           contractAddress: token.address,
         })),
         delegatorAddress: options.delegatorAddress,
-        accountAddress: options.accountAddress,
         maxConcurrency,
         operation: "batch-decrypt-balances-as",
       });

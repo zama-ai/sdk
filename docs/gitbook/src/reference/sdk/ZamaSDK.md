@@ -351,7 +351,7 @@ const b = await sdk.decryption.decryptValues([{ encryptedValue: h2, contractAddr
 
 `(contractAddresses: Address[]) => Promise<boolean>`
 
-Checks whether the current signer already has stored permits covering every requested contract address. This is a pure storage lookup: it does not prompt the wallet and returns `false` when the SDK has no signer.
+Checks whether the current signer already has stored permits covering every requested contract address. The relayer verifies each stored permit first, and the SDK removes the ones that fail. It does not prompt the wallet and returns `false` when the SDK has no signer.
 
 ```ts
 const hasPermit = await sdk.permits.hasPermit([cUSDT, cDAI]);

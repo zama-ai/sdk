@@ -58,7 +58,7 @@ export class PermissionStore {
     verify: (permissions: Permission[]) => Promise<Permission[] | null>,
   ): Promise<Permission[]> {
     const all = await this.list(scope);
-    const verified = all.length > 0 ? await verify(all) : all;
+    const verified = await verify(all);
     if (verified === null) {
       return [];
     }

@@ -208,14 +208,6 @@ if err != nil {
 	return err
 }
 balance := balances[encryptedBalance].Integer
-
-// When the balance holder differs from the delegator, pass AccountAddress explicitly:
-other, err := sdk.DelegatedDecryptValues(ctx, inputs, delegator, zama.DelegatedDecryptOptions{
-	AccountAddress: &balanceHolder,
-})
-if err != nil {
-	return err
-}
 ```
 
 {% endtab %}
@@ -235,19 +227,6 @@ let balances = sdk
     .delegated_decrypt_values(&inputs, delegator, DelegatedOptions::default())
     .await?;
 let balance = balances.get(&encrypted_balance);
-
-// When the balance holder differs from the delegator, pass account_address explicitly:
-let other = sdk
-    .decryption()
-    .delegated_decrypt_values(
-        &inputs,
-        delegator,
-        DelegatedOptions {
-            account_address: Some(balance_holder),
-            ..Default::default()
-        },
-    )
-    .await?;
 ```
 
 {% endtab %}

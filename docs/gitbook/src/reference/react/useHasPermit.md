@@ -104,7 +104,7 @@ Standard React Query options forwarded to the underlying query. Pass `{ enabled:
 `data` is a `boolean`:
 
 - `true` -- stored permits cover all specified addresses; decrypts will not prompt the wallet.
-- `false` -- no stored permits, or the `permitTTL` has expired. Call [`useGrantPermit`](./useGrantPermit.md) to authorize.
+- `false` -- no stored permits, the stored permits failed verification, or the `permitTTL` has expired. Call [`useGrantPermit`](./useGrantPermit.md) to authorize.
 
 {% include ".gitbook/includes/query-result.md" %}
 

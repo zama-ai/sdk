@@ -129,7 +129,7 @@ export class Permits {
   }
 
   /**
-   * Pure store lookup: is there a permit covering `contracts`?
+   * Is there a stored permit, verified by the relayer, covering `contracts`?
    * No wallet prompt, no transport key pair generation. Returns `false` when no signer
    * is configured, or when `transportKeyPairDerivationSecret` is configured and the stored keypair
    * fails to unwrap. Does not swallow other errors (e.g. a failing storage backend), which
@@ -143,7 +143,7 @@ export class Permits {
   }
 
   /**
-   * Pure store lookup for a delegation permit. Never throws when the stored keypair
+   * Same check as {@link hasPermit}, for a delegation permit. Never throws when the stored keypair
    * fails to unwrap, reporting no permit instead; other errors still propagate.
    *
    * @param delegator - The address that delegated decryption rights to the connected signer.
