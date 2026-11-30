@@ -253,7 +253,7 @@ let other = sdk
 {% endtab %}
 {% endtabs %}
 
-Clear values are cached in storage, keyed by `(accountAddress, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
+Clear values are cached in storage, keyed by `(signer, delegatorAddress, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
 
 ### 4. Check delegation status (optional)
 

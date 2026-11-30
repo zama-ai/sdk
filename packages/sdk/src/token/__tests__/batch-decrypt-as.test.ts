@@ -120,8 +120,8 @@ describe("Token.batchDecryptBalancesAs", () => {
     const delegateSigner = createMockSigner(DELEGATE);
     const delegateProvider = createMockProvider();
     const delegateSdk = createSDK({ signer: delegateSigner, provider: delegateProvider });
-    // Pre-populate cache via shared storage: ownerAddress = DELEGATOR
-    await cachingService.set(DELEGATOR, TOKEN_A, HANDLE_A, 42n);
+    // Pre-populate the cache as the delegate decrypting for DELEGATOR
+    await cachingService.set(DELEGATE, TOKEN_A, HANDLE_A, 42n, DELEGATOR);
 
     vi.mocked(delegateProvider.readContract)
       .mockResolvedValueOnce(HANDLE_A) // confidentialBalanceOf
@@ -149,7 +149,7 @@ describe("Token.batchDecryptBalancesAs", () => {
     const delegateSigner = createMockSigner(DELEGATE);
     const delegateProvider = createMockProvider();
     const delegateSdk = createSDK({ signer: delegateSigner, provider: delegateProvider });
-    await cachingService.set(DELEGATOR, TOKEN_A, HANDLE_A, 42n);
+    await cachingService.set(DELEGATE, TOKEN_A, HANDLE_A, 42n, DELEGATOR);
 
     vi.mocked(delegateProvider.readContract)
       .mockResolvedValueOnce(HANDLE_A) // confidentialBalanceOf

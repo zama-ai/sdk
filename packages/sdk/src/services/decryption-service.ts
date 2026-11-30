@@ -144,7 +144,6 @@ export class DecryptionService {
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
     delegateAddress: Address,
-    accountAddress: Address,
     opts?: DelegatedDecryptOptions,
   ): Promise<Record<EncryptedValue, ClearValue>> {
     const normalizedDelegator = getAddress(delegatorAddress);
@@ -158,7 +157,7 @@ export class DecryptionService {
       this.#decrypt(
         encryptedInputs,
         {
-          requesterAddress: getAddress(accountAddress),
+          requesterAddress: normalizedDelegate,
           delegator: normalizedDelegator,
           validate: (contractAddresses) =>
             this.#assertAllDelegationsActive(contractAddresses, {
@@ -214,7 +213,6 @@ export class DecryptionService {
     encryptedInputs,
     delegatorAddress,
     delegateAddress,
-    accountAddress,
     maxConcurrency = 5,
     waitForPropagation = true,
     operation,
@@ -222,7 +220,6 @@ export class DecryptionService {
     encryptedInputs: EncryptedInput[];
     delegatorAddress: Address;
     delegateAddress: Address;
-    accountAddress: Address;
     maxConcurrency?: number;
     waitForPropagation?: boolean;
     operation?: TelemetryOperation;
@@ -234,14 +231,11 @@ export class DecryptionService {
     if (items.length === 0) {
       return { items };
     }
-    const normalizedAccount = getAddress(accountAddress);
-
     try {
       const decrypted = await this.delegatedDecryptValues(
         items.map(({ encryptedValue, contractAddress }) => ({ encryptedValue, contractAddress })),
         delegatorAddress,
         delegateAddress,
-        normalizedAccount,
         { waitForPropagation, operation },
       );
       for (const item of items) {
@@ -281,7 +275,6 @@ export class DecryptionService {
             [{ encryptedValue: item.encryptedValue, contractAddress: item.contractAddress }],
             delegatorAddress,
             delegateAddress,
-            normalizedAccount,
             { waitForPropagation: false, operation },
           );
           this.#setHandleResult(item, decrypted);
@@ -400,6 +393,7 @@ export class DecryptionService {
         strategy.requesterAddress,
         h.contractAddress,
         h.encryptedValue,
+        strategy.delegator,
       );
       if (cached !== null) {
         result[h.encryptedValue] = cached;
@@ -594,7 +588,13 @@ export class DecryptionService {
         continue;
       }
       result[encryptedValue] = value;
-      await this.#cache.set(strategy.requesterAddress, contractAddress, encryptedValue, value);
+      await this.#cache.set(
+        strategy.requesterAddress,
+        contractAddress,
+        encryptedValue,
+        value,
+        strategy.delegator,
+      );
     }
 
     const missing = encryptedValues.filter(

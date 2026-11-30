@@ -49,16 +49,32 @@ describe("CachingService", () => {
     ).resolves.toBe(7n);
   });
 
+  test("keeps a requester's delegated entries apart from direct entries", async ({
+    cachingService,
+  }) => {
+    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
+    await cachingService.set(REQUESTER_B, CONTRACT_A, HANDLE_A, 2n, REQUESTER_A);
+
+    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBe(1n);
+    expect(await cachingService.get(REQUESTER_B, CONTRACT_A, HANDLE_A, REQUESTER_A)).toBe(2n);
+    expect(await cachingService.get(REQUESTER_B, CONTRACT_A, HANDLE_A)).toBeNull();
+    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A, REQUESTER_B)).toBeNull();
+  });
+
   test("clears only entries owned by a requester", async ({ cachingService }) => {
     await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
     await cachingService.set(REQUESTER_A, CONTRACT_B, HANDLE_B, 2n);
+    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 4n, REQUESTER_B);
     await cachingService.set(REQUESTER_B, CONTRACT_A, HANDLE_A, 3n);
+    await cachingService.set(REQUESTER_B, CONTRACT_A, HANDLE_A, 5n, REQUESTER_A);
 
     await cachingService.clearForRequester(REQUESTER_A);
 
     expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBeNull();
     expect(await cachingService.get(REQUESTER_A, CONTRACT_B, HANDLE_B)).toBeNull();
+    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A, REQUESTER_B)).toBeNull();
     expect(await cachingService.get(REQUESTER_B, CONTRACT_A, HANDLE_A)).toBe(3n);
+    expect(await cachingService.get(REQUESTER_B, CONTRACT_A, HANDLE_A, REQUESTER_A)).toBe(5n);
   });
 
   test("clearAll removes all indexed cachingService entries", async ({ cachingService }) => {

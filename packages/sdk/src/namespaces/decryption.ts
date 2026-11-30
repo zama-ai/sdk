@@ -113,10 +113,8 @@ export class Decryption {
    *
    * @param encryptedInputs - FHE encrypted values paired with their contract addresses.
    * @param delegatorAddress - The address that granted delegation rights.
-   * @param accountAddress - Address used as the cache key's "requester"
-   *   dimension. Defaults to `delegatorAddress`. Pass the actual account address
-   *   when decrypting on behalf of someone whose balance is stored under a
-   *   different address (e.g. `decryptBalanceAs` with an explicit `accountAddress`).
+   * @param accountAddress - Ignored. Cached values are keyed by the connected
+   *   signer and `delegatorAddress`.
    * @param options - Delegated-decrypt options. By default the call rides out the
    *   gateway propagation window ({@link DelegatedDecryptOptions.waitForPropagation});
    *   pass `{ waitForPropagation: false }` to fail fast instead.
@@ -133,7 +131,7 @@ export class Decryption {
   async delegatedDecryptValues(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
-    accountAddress: Address = delegatorAddress,
+    accountAddress?: Address,
     options?: DelegatedDecryptOptions,
   ): Promise<Record<EncryptedValue, ClearValue>> {
     const service = this.#requireDecryptionService("delegatedDecryptValues");
@@ -146,7 +144,6 @@ export class Decryption {
       encryptedInputs,
       delegatorAddress,
       account.address,
-      accountAddress,
       withOperation(options, "delegated-decrypt-values"),
     );
   }
@@ -207,7 +204,7 @@ export class Decryption {
    *
    * @param encryptedInputs - FHE encrypted values paired with their contract addresses.
    * @param delegatorAddress - The address that granted delegation rights.
-   * @param accountAddress - The account on whose behalf decryption is performed. Defaults to `delegatorAddress`.
+   * @param accountAddress - Ignored. Cached values are keyed by the connected signer and `delegatorAddress`.
    * @param maxConcurrency - Maximum parallel decrypt calls during per-entry fallback.
    * @param waitForPropagation - Ride out the gateway propagation window on the
    *   initial batch attempt (default `true`). See {@link DelegatedDecryptOptions.waitForPropagation}.
@@ -237,7 +234,6 @@ export class Decryption {
   async delegatedBatchDecryptValues({
     encryptedInputs,
     delegatorAddress,
-    accountAddress = delegatorAddress,
     maxConcurrency,
     waitForPropagation,
     operation,
@@ -257,7 +253,6 @@ export class Decryption {
       encryptedInputs,
       delegatorAddress,
       delegateAddress: account.address,
-      accountAddress,
       maxConcurrency,
       waitForPropagation,
       operation: operation ?? "delegated-batch-decrypt-values",

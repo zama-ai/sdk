@@ -48,19 +48,18 @@ describe("DecryptionService", () => {
     relayer,
     userAddress,
   }) => {
-    // Pre-cache a permit so grantPermit resolves without re-signing — the first
-    // parseTransportKeyPair of the flow then happens inside the decrypt path.
     await credentialService.grantPermit([CONTRACT_A]);
     const generateCalls = vi.mocked(relayer.generateTransportKeyPair).mock.calls.length;
 
     // The relayer can no longer re-derive the stored key pair (post KMS/TKMS rotation).
-    vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(
-      new Error("invalid TransportKeyPairKeyPair"),
-    );
+    const parse = vi.mocked(relayer.parseTransportKeyPair);
+    const parseValid = parse.getMockImplementation()!;
+    parse.mockRejectedValue(new Error("invalid TransportKeyPairKeyPair"));
 
     await expect(
       decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
     ).rejects.toBeInstanceOf(InvalidTransportKeyPairError);
+    parse.mockImplementation(parseValid);
 
     // Self-heal: the stale key pair was evicted, so the next resolution regenerates.
     await credentialService.grantPermit([CONTRACT_B]);
@@ -234,9 +233,8 @@ describe("DecryptionService", () => {
     relayer,
     delegatorAddress,
     delegateAddress,
-    userAddress,
   }) => {
-    await cachingService.set(userAddress, CONTRACT_A, HANDLE_A, 42n);
+    await cachingService.set(delegateAddress, CONTRACT_A, HANDLE_A, 42n, delegatorAddress);
     vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
 
     await expect(
@@ -244,10 +242,35 @@ describe("DecryptionService", () => {
         handles([[HANDLE_A, CONTRACT_A]]),
         delegatorAddress,
         delegateAddress,
-        userAddress,
       ),
     ).resolves.toEqual({ [HANDLE_A]: 42n });
     expect(relayer.decryptValues).not.toHaveBeenCalled();
+  });
+
+  test("delegatedDecryptValues does not read values cached by a direct decrypt", async ({
+    cachingService,
+    decryptionService,
+    provider,
+    relayer,
+    delegatorAddress,
+    delegateAddress,
+  }) => {
+    await cachingService.set(delegatorAddress, CONTRACT_A, HANDLE_A, 42n);
+    vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+    vi.mocked(relayer.decryptValues).mockResolvedValueOnce([
+      { type: "uint64", value: 10n } as TypedValue,
+    ]);
+
+    await expect(
+      decryptionService.delegatedDecryptValues(
+        handles([[HANDLE_A, CONTRACT_A]]),
+        delegatorAddress,
+        delegateAddress,
+      ),
+    ).resolves.toEqual({ [HANDLE_A]: 10n });
+    await expect(
+      cachingService.get(delegateAddress, CONTRACT_A, HANDLE_A, delegatorAddress),
+    ).resolves.toBe(10n);
   });
 
   test("delegatedDecryptValues fails fast when delegation is inactive", async ({
@@ -256,7 +279,6 @@ describe("DecryptionService", () => {
     relayer,
     delegatorAddress,
     delegateAddress,
-    userAddress,
   }) => {
     vi.mocked(provider.readContract).mockResolvedValue(0n);
 
@@ -265,7 +287,6 @@ describe("DecryptionService", () => {
         handles([[HANDLE_A, CONTRACT_A]]),
         delegatorAddress,
         delegateAddress,
-        userAddress,
       ),
     ).rejects.toMatchObject({ code: "DELEGATION_NOT_FOUND" });
     expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
@@ -278,7 +299,6 @@ describe("DecryptionService", () => {
     relayer,
     delegatorAddress,
     delegateAddress,
-    userAddress,
   }) => {
     vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
     vi.mocked(relayer.decryptValues)
@@ -294,7 +314,6 @@ describe("DecryptionService", () => {
       ]),
       delegatorAddress,
       delegateAddress,
-      accountAddress: userAddress,
       maxConcurrency: 1,
     });
 
@@ -314,7 +333,6 @@ describe("DecryptionService", () => {
     relayer,
     delegatorAddress,
     delegateAddress,
-    userAddress,
   }) => {
     vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
     vi.mocked(relayer.decryptValues).mockResolvedValue([]);
@@ -323,7 +341,6 @@ describe("DecryptionService", () => {
       encryptedInputs: handles([[HANDLE_A, CONTRACT_A]]),
       delegatorAddress,
       delegateAddress,
-      accountAddress: userAddress,
     });
 
     expect(result.items).toEqual([
@@ -533,7 +550,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       vi.useFakeTimers();
       try {
@@ -554,7 +570,6 @@ describe("DecryptionService", () => {
             handles([[HANDLE_A, CONTRACT_A]]),
             delegatorAddress,
             delegateAddress,
-            userAddress,
           )
           .catch((e: unknown) => e);
         await vi.advanceTimersByTimeAsync(2_000);
@@ -575,7 +590,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
       vi.mocked(relayer.decryptValues).mockRejectedValue(revokedContextRevert());
@@ -588,7 +602,6 @@ describe("DecryptionService", () => {
           ]),
           delegatorAddress,
           delegateAddress,
-          accountAddress: userAddress,
           maxConcurrency: 1,
         }),
       ).rejects.toBeInstanceOf(RevokedKmsContextError);
@@ -728,7 +741,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       const rpcError = Object.assign(new Error("Too Many Requests"), { code: -32005 });
       vi.mocked(provider.readContract).mockRejectedValue(rpcError);
@@ -738,7 +750,6 @@ describe("DecryptionService", () => {
           handles([[HANDLE_A, CONTRACT_A]]),
           delegatorAddress,
           delegateAddress,
-          userAddress,
         ),
       ).rejects.toBeInstanceOf(RpcRateLimitError);
       expect(relayer.decryptValues).not.toHaveBeenCalled();
@@ -750,7 +761,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
       // The relayer's ACL gate throws a message-only Error; after the worker
@@ -768,7 +778,6 @@ describe("DecryptionService", () => {
           handles([[HANDLE_A, CONTRACT_A]]),
           delegatorAddress,
           delegateAddress,
-          userAddress,
           // Assert the mapping only — opt out of the propagation retry so the
           // first not-propagated response surfaces immediately.
           { waitForPropagation: false },
@@ -784,7 +793,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       vi.useFakeTimers();
       try {
@@ -801,7 +809,6 @@ describe("DecryptionService", () => {
           handles([[HANDLE_A, CONTRACT_A]]),
           delegatorAddress,
           delegateAddress,
-          userAddress,
         );
         // Two 2s retries, then success on the third attempt.
         await vi.advanceTimersByTimeAsync(4000);
@@ -819,7 +826,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       vi.useFakeTimers();
       try {
@@ -833,7 +839,6 @@ describe("DecryptionService", () => {
             handles([[HANDLE_A, CONTRACT_A]]),
             delegatorAddress,
             delegateAddress,
-            userAddress,
           )
           .catch((e: unknown) => e);
         // Exhaust the ~30s budget.
@@ -853,7 +858,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
       vi.mocked(relayer.decryptValues).mockRejectedValue(
@@ -865,7 +869,6 @@ describe("DecryptionService", () => {
           handles([[HANDLE_A, CONTRACT_A]]),
           delegatorAddress,
           delegateAddress,
-          userAddress,
           { waitForPropagation: false },
         ),
       ).rejects.toBeInstanceOf(DelegationNotPropagatedError);
@@ -878,7 +881,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       vi.mocked(provider.readContract).mockRejectedValue(
         Object.assign(new Error("Too Many Requests"), { code: -32005 }),
@@ -892,7 +894,6 @@ describe("DecryptionService", () => {
           ]),
           delegatorAddress,
           delegateAddress,
-          accountAddress: userAddress,
           maxConcurrency: 1,
         }),
       ).rejects.toBeInstanceOf(RpcRateLimitError);
@@ -905,7 +906,6 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
-      userAddress,
     }) => {
       // 3 handles, concurrency 2: the bulk attempt fails non-fatally (so we fall
       // into the per-item loop), then the first per-item worker hits a fatal
@@ -954,7 +954,6 @@ describe("DecryptionService", () => {
           ]),
           delegatorAddress,
           delegateAddress,
-          accountAddress: userAddress,
           maxConcurrency: 2,
         }),
       ).rejects.toBeInstanceOf(RpcRateLimitError);

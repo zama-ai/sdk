@@ -200,7 +200,7 @@ export class Token {
    * The connected signer acts as the delegatee who has been granted permission
    * by the delegator to decrypt their balance.
    *
-   * Clear values are cached in storage keyed by `(account, token, encryptedValue)`.
+   * Clear values are cached in storage keyed by `(signer, delegator, token, encryptedValue)`.
    * Because every on-chain balance change produces a new encrypted value,
    * stale cache entries are never served. Cache write failures are silently
    * ignored — they do not affect the returned value.

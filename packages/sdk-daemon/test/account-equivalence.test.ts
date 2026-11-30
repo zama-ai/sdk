@@ -175,7 +175,7 @@ test("multiple SDK contexts isolate signer identity and preserve account-change 
   }
 });
 
-test("delegated requester defaults and explicit accounts match canonical SDK cache separation", async () => {
+test("delegated decrypts match the canonical SDK cache whatever account is named", async () => {
   const signer = new Signer(A);
   const direct = fixture(signer, storage());
   const remote = await harness();
@@ -189,8 +189,8 @@ test("delegated requester defaults and explicit accounts match canonical SDK cac
       });
       expect(await context.delegated(B, requester)).toEqual(expected);
     }
-    expect(context.relayer.decryptValues).toHaveBeenCalledTimes(2);
-    expect(direct.relayer.decryptValues).toHaveBeenCalledTimes(2);
+    expect(context.relayer.decryptValues).toHaveBeenCalledTimes(1);
+    expect(direct.relayer.decryptValues).toHaveBeenCalledTimes(1);
     expect(context.signatures).toEqual(signer.signatures);
     expect(context.signatures).toEqual([A]);
   } finally {
