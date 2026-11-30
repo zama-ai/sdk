@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.9.1-beta.4](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.3...v3.9.1-beta.4) (2026-11-30)
+
+### Bug Fixes
+
+- **sdk:** tag cached decrypted values when a derivation secret is set ([#1024](https://github.com/zama-ai/sdk/issues/1024)) ([00e4626]())
+
 ## [3.9.1-beta.3](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.2...v3.9.1-beta.3) (2026-11-27)
 
 ### Bug Fixes
