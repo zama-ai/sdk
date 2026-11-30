@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.9.1-beta.5](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.4...v3.9.1-beta.5) (2026-11-30)
+
+### Bug Fixes
+
+- **sdk:** remove the T-Rex Zenith testnet preset ([#1028](https://github.com/zama-ai/sdk/issues/1028)) ([5765656]()), closes [#854]() [#854]() [#1025]()
+
 ## [3.9.1-beta.4](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.3...v3.9.1-beta.4) (2026-11-30)
 
 ### Bug Fixes
