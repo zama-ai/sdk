@@ -45,6 +45,8 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
           signerAddress: string;
           delegatorAddress?: string;
           contractAddresses: readonly string[];
+          startTimestamp: number;
+          durationSeconds: number;
         }) => {
           const eip712 = {
             domain: {
@@ -58,8 +60,8 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
             message: {
               publicKey: TEST_PUBLIC_KEY,
               contractAddresses: params.contractAddresses,
-              startTimestamp: "1000",
-              durationDays: "1",
+              startTimestamp: String(params.startTimestamp),
+              durationDays: String(params.durationSeconds / 86400),
               extraData: "0x",
               ...(params.delegatorAddress && { delegatorAddress: params.delegatorAddress }),
             },

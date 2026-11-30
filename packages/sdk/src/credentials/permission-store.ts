@@ -48,12 +48,21 @@ export class PermissionStore {
   }
 
   /**
-   * Return permissions still live and bound to the current keypair.
-   * Expired or stale-keypair permissions are pruned in one storage pass.
+   * Return permissions that `verify` keeps, are still live and are bound to the current keypair.
+   * The others are pruned in one storage pass. When `verify` returns `null` it could not
+   * check them: none is returned and none is pruned.
    */
-  async listUsableAndPrune(scope: PermissionScope, keypairPublicKey: Hex): Promise<Permission[]> {
+  async listUsableAndPrune(
+    scope: PermissionScope,
+    keypairPublicKey: Hex,
+    verify: (permissions: Permission[]) => Promise<Permission[] | null>,
+  ): Promise<Permission[]> {
     const all = await this.list(scope);
-    const usable = pruneUnusable(all, keypairPublicKey, Math.floor(Date.now() / 1000));
+    const verified = all.length > 0 ? await verify(all) : all;
+    if (verified === null) {
+      return [];
+    }
+    const usable = pruneUnusable(verified, keypairPublicKey, Math.floor(Date.now() / 1000));
 
     if (usable.length !== all.length) {
       if (usable.length === 0) {

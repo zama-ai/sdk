@@ -117,7 +117,7 @@ describe("PermissionStore", () => {
       // Advance just past the 30-day permit lifetime.
       vi.advanceTimersByTime((30 * 86400 + 1) * 1000);
 
-      expect(await store.listUsableAndPrune(directScope, PUBLIC_KEY)).toEqual([]);
+      expect(await store.listUsableAndPrune(directScope, PUBLIC_KEY, async (p) => p)).toEqual([]);
     } finally {
       vi.useRealTimers();
     }
@@ -131,7 +131,7 @@ describe("PermissionStore", () => {
       makePermission({ contractAddresses: [TOKEN_B], keypairPublicKey: PUBLIC_KEY }),
     ]);
 
-    const surviving = await store.listUsableAndPrune(directScope, PUBLIC_KEY);
+    const surviving = await store.listUsableAndPrune(directScope, PUBLIC_KEY, async (p) => p);
     expect(surviving).toHaveLength(1);
     expect(surviving[0]!.contractAddresses).toEqual([TOKEN_B]);
   });

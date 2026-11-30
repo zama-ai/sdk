@@ -1,5 +1,8 @@
 import type { Address, Hex } from "viem";
-import type { ParseTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
+import type {
+  ParseSignedDecryptionPermitReturnType,
+  ParseTransportKeyPairReturnType,
+} from "@fhevm/sdk/actions/chain";
 import type { ChainRouter } from "../chains/router";
 import type { RelayerSDK } from "../relayer/types";
 import { ZamaError } from "../errors/base";
@@ -70,6 +73,21 @@ async function memoized<K, V extends {} | null>(
   const value = await compute();
   cache.set(key, value);
   return value;
+}
+
+/** The {@link Permission} fields read from a verified permit's signed message. */
+function signedCoverage({
+  eip712: { message },
+}: Extract<ParseSignedDecryptionPermitReturnType, { version: 1 }>): Omit<
+  Permission,
+  "serializedPermit"
+> {
+  return {
+    keypairPublicKey: message.publicKey,
+    contractAddresses: normalizeAddresses(message.contractAddresses),
+    startTimestamp: Number(message.startTimestamp),
+    durationDays: Number(message.durationDays),
+  };
 }
 
 export const DEFAULT_TRANSPORT_KEY_PAIR_TTL_SECONDS = 30 * SECONDS_PER_DAY;
@@ -244,7 +262,7 @@ export class CredentialService {
 
     let permissions: Permission[];
     try {
-      permissions = await this.#store.listUsableAndPrune(scope, keypair.publicKey);
+      permissions = await this.#listUsablePermits(scope, keypair);
     } catch (error) {
       throw this.#failPermit(operation, error);
     }
@@ -516,13 +534,7 @@ export class CredentialService {
         await relayer.serializeSignedDecryptionPermit({ signedPermit }),
       );
 
-      const permission: Permission = {
-        keypairPublicKey: keypair.publicKey,
-        contractAddresses: normalizeAddresses(signedPermit.eip712.message.contractAddresses),
-        serializedPermit,
-        startTimestamp: Number(signedPermit.eip712.message.startTimestamp),
-        durationDays: Number(signedPermit.eip712.message.durationDays),
-      };
+      const permission: Permission = { serializedPermit, ...signedCoverage(signedPermit) };
       const scope: PermissionScope = {
         signerAddress,
         chainId: activeChainId,
@@ -571,8 +583,55 @@ export class CredentialService {
       return false;
     }
     const scope = this.#permissionScope(signerAddress, delegator);
-    const permits = await this.#store.listUsableAndPrune(scope, keypair.publicKey);
+    const permits = await this.#listUsablePermits(scope, keypair);
     return uncoveredContracts(permits, normalizeAddresses(contracts)).length === 0;
+  }
+
+  #listUsablePermits(scope: PermissionScope, keypair: StoredTransportKeyPair) {
+    return this.#store.listUsableAndPrune(scope, keypair.publicKey, (permissions) =>
+      this.#verifyStoredPermits(scope, keypair, permissions),
+    );
+  }
+
+  /**
+   * Keep the stored permits the relayer verifies as signed for `scope` and
+   * `keypair`. Coverage and validity are read from the signed message, not from
+   * the stored copies.
+   *
+   * @returns `null` if the relayer cannot parse `keypair`, so nothing was checked.
+   */
+  async #verifyStoredPermits(
+    scope: PermissionScope,
+    keypair: StoredTransportKeyPair,
+    permissions: readonly Permission[],
+  ): Promise<Permission[] | null> {
+    const relayer = this.#router.relayer;
+    let transportKeyPair: ParseTransportKeyPairReturnType;
+    try {
+      transportKeyPair = await relayer.parseTransportKeyPair(keypair);
+    } catch {
+      return null;
+    }
+    const verified = await Promise.all(
+      permissions.map(async ({ serializedPermit }): Promise<Permission | null> => {
+        try {
+          const signedPermit = await relayer.parseSignedDecryptionPermit({
+            serializedPermit,
+            transportKeyPair,
+          });
+          if (
+            signedPermit.version !== 1 ||
+            checksum(signedPermit.encryptedDataOwnerAddress) !== scope.delegatorAddress
+          ) {
+            return null;
+          }
+          return { serializedPermit, ...signedCoverage(signedPermit) };
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return verified.filter((permission) => permission !== null);
   }
 
   /**
@@ -838,7 +897,8 @@ export class CredentialService {
       return this.grantPermit(contracts, delegator);
     }
 
-    const stored = await this.#readScopePermits(scope);
+    const keypair = await this.#vault.getOrCreate(scope.signerAddress);
+    const stored = await this.#readScopePermits(scope, keypair);
 
     // A sibling recovery may have started while the read above was awaiting.
     // Check again: a sibling registers itself in the map before it clears the
@@ -882,10 +942,13 @@ export class CredentialService {
     return this.grantPermit(contracts, delegator);
   }
 
-  /** `null` marks a storage failure, distinct from an empty scope. */
-  async #readScopePermits(scope: PermissionScope): Promise<Permission[] | null> {
+  /** `null` marks permits that could not be read or checked, distinct from an empty scope. */
+  async #readScopePermits(
+    scope: PermissionScope,
+    keypair: StoredTransportKeyPair,
+  ): Promise<Permission[] | null> {
     try {
-      return await this.#store.list(scope);
+      return await this.#verifyStoredPermits(scope, keypair, await this.#store.list(scope));
     } catch (error) {
       this.#logger.warn("read permits for recovery failed", { error });
       return null;
