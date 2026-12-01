@@ -897,13 +897,13 @@ function runBuildPipeline(root, changed) {
 
   const failures = checkTree();
   if (failures.length > 0) {
-    console.error(`\n✖ ${failures.length} broken internal doc link(s):\n`);
+    console.error(`\n✖ ${failures.length} doc check failure(s):\n`);
     for (const failure of failures) {
       console.error(`  ${failure}`);
     }
     return 1;
   }
-  console.log("✓ Internal links check out.");
+  console.log("✓ Docs check out.");
   return 0;
 }
 
