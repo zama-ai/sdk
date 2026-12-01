@@ -1,8 +1,5 @@
 import type { Address, Hex } from "viem";
-import type {
-  ParseSignedDecryptionPermitReturnType,
-  ParseTransportKeyPairReturnType,
-} from "@fhevm/sdk/actions/chain";
+import type { ParseTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
 import type { ChainRouter } from "../chains/router";
 import type { RelayerSDK } from "../relayer/types";
 import { ZamaError } from "../errors/base";
@@ -28,6 +25,7 @@ import { TransportKeyPairVault } from "./keypair-vault";
 import type { DerivationSecretHolder } from "./keypair-wrapping";
 import { parsePreparedPermit } from "./parse-prepared-permit";
 import { PermissionStore } from "./permission-store";
+import { sameScope, verifySignedPermit } from "./permit-verification";
 import { chunkContracts, findPermitToWiden, sortedUnion, uncoveredContracts } from "./permissions";
 import { Eip712Schema, PermitTTLSchema, SerializedPermitSchema } from "./schemas";
 import { permissionScopeKey, type PermissionScope } from "./storage-keys";
@@ -73,21 +71,6 @@ async function memoized<K, V extends {} | null>(
   const value = await compute();
   cache.set(key, value);
   return value;
-}
-
-/** The {@link Permission} fields read from a verified permit's signed message. */
-function signedCoverage({
-  eip712: { message },
-}: Extract<ParseSignedDecryptionPermitReturnType, { version: 1 }>): Omit<
-  Permission,
-  "serializedPermit"
-> {
-  return {
-    keypairPublicKey: message.publicKey,
-    contractAddresses: normalizeAddresses(message.contractAddresses),
-    startTimestamp: Number(message.startTimestamp),
-    durationDays: Number(message.durationDays),
-  };
 }
 
 export const DEFAULT_TRANSPORT_KEY_PAIR_TTL_SECONDS = 30 * SECONDS_PER_DAY;
@@ -514,32 +497,16 @@ export class CredentialService {
       const transportKeyPair = await memoized(transportKeyPairs, signerAddress, () =>
         relayer.parseTransportKeyPair(keypair),
       );
-      const signedPermit = await relayer.parseSignedDecryptionPermit({
-        serializedPermit: {
-          version: parsed.version,
-          eip712: parsed.eip712,
-          signature,
-          signerAddress,
-        },
+      const { signedPermit, scope, coverage } = await verifySignedPermit(
+        relayer,
+        { version: parsed.version, eip712: parsed.eip712, signature, signerAddress },
         transportKeyPair,
-      });
-      if (signedPermit.version !== 1) {
-        throw new ConfigurationError(
-          `registerPermit: expected a V1 signed permit, got version ${signedPermit.version}.`,
-        );
-      }
-
+      );
       const serializedPermit = parseSchema(
         SerializedPermitSchema,
         await relayer.serializeSignedDecryptionPermit({ signedPermit }),
       );
-
-      const permission: Permission = { serializedPermit, ...signedCoverage(signedPermit) };
-      const scope: PermissionScope = {
-        signerAddress,
-        chainId: activeChainId,
-        delegatorAddress: checksum(signedPermit.encryptedDataOwnerAddress),
-      };
+      const permission: Permission = { serializedPermit, ...coverage };
       return { scope, permission };
     } catch (error) {
       throw this.#failPermit("registerPermit", error, prefix);
@@ -623,17 +590,8 @@ export class CredentialService {
     const verified = await Promise.all(
       permissions.map(async ({ serializedPermit }): Promise<Permission | null> => {
         try {
-          const signedPermit = await relayer.parseSignedDecryptionPermit({
-            serializedPermit,
-            transportKeyPair,
-          });
-          if (
-            signedPermit.version !== 1 ||
-            checksum(signedPermit.encryptedDataOwnerAddress) !== scope.delegatorAddress
-          ) {
-            return null;
-          }
-          return { serializedPermit, ...signedCoverage(signedPermit) };
+          const signed = await verifySignedPermit(relayer, serializedPermit, transportKeyPair);
+          return sameScope(signed.scope, scope) ? { serializedPermit, ...signed.coverage } : null;
         } catch {
           return null;
         }

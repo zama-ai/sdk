@@ -291,6 +291,15 @@ describe("CredentialService.batchRegisterPermits", () => {
     );
   });
 
+  test("rejects a signed permit that is not V1", async ({ credentialService, signer, relayer }) => {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer);
+    vi.mocked(relayer.parseSignedDecryptionPermit).mockResolvedValueOnce({ version: 2 } as never);
+
+    await expect(
+      credentialService.batchRegisterPermits([{ prepared, signature }]),
+    ).rejects.toBeInstanceOf(ConfigurationError);
+  });
+
   test("registers every chunk of a multi-permit batch", async ({ credentialService, signer }) => {
     const prepared = await credentialService.batchPreparePermits({
       signer: USER,
