@@ -42,6 +42,7 @@ for (const [path, pattern, replacement] of crateTargets) {
 }
 
 // Install commands in the Go and Rust docs pin the release they ship with.
+// Add any new file that pins the release to this list.
 const docTargets = [
   [
     "docs/gitbook/src/native/tutorials/go-quick-start.md",
