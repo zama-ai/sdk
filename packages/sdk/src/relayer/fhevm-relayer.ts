@@ -1,5 +1,4 @@
 import {
-  canUseUnifiedDecryptionPermit as canUseUnifiedDecryptionPermitAction,
   createUnsignedLegacyDecryptionPermitEip712 as createUnsignedLegacyDecryptionPermitEip712Action,
   createUnsignedUnifiedDecryptionPermitEip712 as createUnsignedUnifiedDecryptionPermitEip712Action,
 } from "@fhevm/sdk/actions/base";
@@ -572,20 +571,6 @@ export class FhevmRelayer implements RelayerSDK {
    */
   createUnsignedUnifiedDecryptionPermitEip712: RelayerSDK["createUnsignedUnifiedDecryptionPermitEip712"] =
     (parameters) => createUnsignedUnifiedDecryptionPermitEip712Action(this.#base, parameters);
-
-  /**
-   * Reports whether the connected relayer supports V2 (unified) decryption
-   * permits — used to decide whether a newly-issued permit should be V1 or V2.
-   *
-   * @example
-   * ```ts
-   * const supportsV2 = await relayer.canUseUnifiedDecryptionPermit();
-   * ```
-   */
-  canUseUnifiedDecryptionPermit: RelayerSDK["canUseUnifiedDecryptionPermit"] = (parameters) =>
-    canUseUnifiedDecryptionPermitAction(this.#base, {
-      options: { ...this.#defaultOptions, ...parameters?.options },
-    });
 
   // Permit/key-pair helpers carry no request options. Parsing explicitly
   // initializes the capability that validates the restored value; serialization

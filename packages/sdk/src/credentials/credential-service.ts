@@ -217,22 +217,8 @@ export class CredentialService {
     return failure;
   }
 
-  /**
-   * V2 signing requires the chain's `protocolConfigContractAddress`; without it,
-   * signing fails regardless of what the relayer reports. A thrown relayer probe
-   * is treated as unsupported for this call only, never cached — `@fhevm/sdk`
-   * already resolves and pins `canUseUnifiedDecryptionPermit` once per client,
-   * so caching it again here would just duplicate that.
-   */
-  async #permitVersion(): Promise<1 | 2> {
-    if (this.#router.chain.protocolConfigContractAddress === undefined) {
-      return 1;
-    }
-    try {
-      return (await this.#router.relayer.canUseUnifiedDecryptionPermit()) ? 2 : 1;
-    } catch {
-      return 1;
-    }
+  #permitVersion(): 1 | 2 {
+    return this.#router.chain.protocolConfigContractAddress === undefined ? 1 : 2;
   }
 
   /**
@@ -293,7 +279,7 @@ export class CredentialService {
       if (existing) {
         return { keypair, permissions: [existing] };
       }
-      if ((await this.#permitVersion()) === 1) {
+      if (this.#permitVersion() === 1) {
         throw this.#failPermit(operation, wildcardPermitNotSupportedError(operation));
       }
       const permission = await this.#signPermit({ version: 2, chunk: [], keypair, scope });
@@ -315,7 +301,7 @@ export class CredentialService {
 
     const uncovered = uncoveredContracts(permissions, requested);
     if (uncovered.length > 0) {
-      const version = await this.#permitVersion();
+      const version = this.#permitVersion();
       const candidate = findPermitToWiden(permissions, uncovered, requested);
       if (candidate !== null) {
         const widenedSet = sortedUnion(candidate.contractAddresses, uncovered);
@@ -353,8 +339,8 @@ export class CredentialService {
    *   for a wildcard request), is empty, `request.delegator` equals `request.signer`, or
    *   `request.durationDays` exceeds the V1 permit maximum of 365 days. {@link ConfigurationError}
    * @throws if a V2 permit can't be built: a wildcard request on a chain with no
-   *   `protocolConfigContractAddress` or a relayer without unified decryption support, or any
-   *   V2 request on a chain not on protocol v0.14+. `UnifiedPermitNotSupportedError`
+   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
+   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
    * @throws if a concurrent rotation replaces the transport key pair while this
    *   call is generating one. {@link TransportKeyPairChangedError}
@@ -387,17 +373,17 @@ export class CredentialService {
    *
    * Unlike {@link grantPermit}, existing permits are never consulted or widened.
    *
-   * Prefers V2 (unified) permits whenever the chain supports them, mirroring
-   * {@link grantPermit}'s version selection exactly — including the
-   * {@link WILDCARD_PERMIT} chain-support precheck. A wildcard request yields a
+   * Signs V2 (unified) permits whenever the chain's `protocolConfigContractAddress`
+   * is set, mirroring {@link grantPermit}'s version selection exactly, including the
+   * {@link WILDCARD_PERMIT} precheck. A wildcard request yields a
    * single V2 permit; an address list is chunked per {@link MAX_CONTRACTS_PER_PERMIT}.
    *
    * @throws if `request.contracts` is empty, `request.delegator` equals
    *   `request.signer`, or `request.durationDays` exceeds the V1 permit maximum
    *   of 365 days. {@link ConfigurationError}
    * @throws if a V2 permit can't be built: a wildcard request on a chain with no
-   *   `protocolConfigContractAddress` or a relayer without unified decryption support, or any
-   *   V2 request on a chain not on protocol v0.14+. `UnifiedPermitNotSupportedError`
+   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
+   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
    * @throws if a concurrent rotation replaces the transport key pair while this
    *   call is generating one. {@link TransportKeyPairChangedError}
@@ -440,7 +426,7 @@ export class CredentialService {
     const transportKeyPair = await relayer.parseTransportKeyPair(keypair);
     const startTimestamp = nowSeconds();
 
-    const chainVersion = await this.#permitVersion();
+    const chainVersion = this.#permitVersion();
     if (isWildcard && chainVersion === 1) {
       throw wildcardPermitNotSupportedError("preparePermit");
     }
@@ -478,8 +464,7 @@ export class CredentialService {
         }),
       );
     } catch (error) {
-      // A race between the precheck above and this call (the chain downgrading,
-      // or the probe having defensively returned 1) surfaces the same way here.
+      // Only building the V2 payload detects a chain not on protocol v0.14+.
       throw toUnifiedPermitNotSupportedError("preparePermit", error) ?? error;
     }
   }

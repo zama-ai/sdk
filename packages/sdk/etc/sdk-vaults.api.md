@@ -6,8 +6,6 @@
 
 import { Abi } from 'viem';
 import { Address } from 'viem';
-import { CanUseUnifiedDecryptionPermitParameters } from '@fhevm/sdk/actions/base';
-import { CanUseUnifiedDecryptionPermitReturnType } from '@fhevm/sdk/actions/base';
 import { ContractFunctionArgs } from 'viem';
 import { ContractFunctionName } from 'viem';
 import { ContractFunctionReturnType } from 'viem';

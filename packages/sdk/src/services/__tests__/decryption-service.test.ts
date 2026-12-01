@@ -10,11 +10,11 @@ import {
   RpcRateLimitError,
   SigningFailedError,
   SigningRejectedError,
-  UnifiedDecryptionUnsupportedError,
 } from "../../errors";
 import type { EncryptedInput } from "../../query/user-decrypt";
 import type { EncryptedValue } from "../../relayer/types";
 import { describe, expect, test, vi } from "../../test-fixtures";
+import { chainWithoutProtocolConfig } from "../../test-fixtures/chain";
 import { TEST_TKMS_VERSION } from "../../test-fixtures/constants";
 import { LoggerService } from "../logger-service";
 
@@ -41,7 +41,7 @@ describe("DecryptionService", () => {
     await expect(
       decryptionService.decryptValues(handles([[ZERO_ENCRYPTED_VALUE, CONTRACT_A]]), userAddress),
     ).resolves.toEqual({ [ZERO_ENCRYPTED_VALUE]: 0n });
-    expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
+    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
@@ -198,7 +198,7 @@ describe("DecryptionService", () => {
     await expect(
       decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
     ).resolves.toEqual({ [HANDLE_A]: 42n });
-    expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
+    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
@@ -221,7 +221,7 @@ describe("DecryptionService", () => {
       ),
     ).resolves.toEqual({ [ZERO_ENCRYPTED_VALUE]: 0n, [HANDLE_B]: 20n });
 
-    expect(relayer.signDecryptionPermit).toHaveBeenCalledWith(
+    expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledWith(
       expect.objectContaining({ contractAddresses: [CONTRACT_A, CONTRACT_B] }),
     );
     expect(relayer.decryptValues).toHaveBeenCalledWith(
@@ -292,7 +292,7 @@ describe("DecryptionService", () => {
         delegateAddress,
       ),
     ).rejects.toMatchObject({ code: "DELEGATION_NOT_FOUND" });
-    expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
+    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
@@ -397,7 +397,7 @@ describe("DecryptionService", () => {
       userAddress,
     }) => {
       await credentialService.grantPermit([CONTRACT_A]);
-      const grantsBefore = vi.mocked(relayer.signDecryptionPermit).mock.calls.length;
+      const grantsBefore = vi.mocked(relayer.signUnifiedDecryptionPermit).mock.calls.length;
       // A distinguishable signature for the recovery re-grant, so the retry
       // provably decrypts with the re-signed permit and not the dead one.
       const freshSignature = `0x${"44".repeat(65)}` as `0x${string}`;
@@ -411,7 +411,9 @@ describe("DecryptionService", () => {
       ).resolves.toEqual({ [HANDLE_A]: 10n });
 
       // The pre-granted permit was evicted, so the retry re-signed exactly one.
-      expect(vi.mocked(relayer.signDecryptionPermit).mock.calls.length).toBe(grantsBefore + 1);
+      expect(vi.mocked(relayer.signUnifiedDecryptionPermit).mock.calls.length).toBe(
+        grantsBefore + 1,
+      );
       expect(relayer.decryptValues).toHaveBeenCalledTimes(2);
       const retryPermit = vi.mocked(relayer.decryptValues).mock.calls[1]![0]
         .signedPermit as unknown as { signature: string };
@@ -450,7 +452,7 @@ describe("DecryptionService", () => {
       const calls = vi.mocked(relayer.decryptValues).mock.calls;
       expect(calls.filter(([p]) => p.contractAddress === CONTRACT_A)).toHaveLength(1);
       expect(calls.filter(([p]) => p.contractAddress === CONTRACT_B)).toHaveLength(2);
-      expect(relayer.signDecryptionPermit).toHaveBeenCalledTimes(2);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
     });
 
     test("a sibling failure settling first does not hide the revoked context", async ({
@@ -489,7 +491,7 @@ describe("DecryptionService", () => {
       ).rejects.toBeInstanceOf(NotEntitledError);
 
       // The recovery fired exactly once despite the earlier-settling denial.
-      expect(relayer.signDecryptionPermit).toHaveBeenCalledTimes(2);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
       expect(signer.signTypedData).toHaveBeenCalledTimes(2);
     });
 
@@ -509,7 +511,7 @@ describe("DecryptionService", () => {
 
       expect(relayer.decryptValues).toHaveBeenCalledTimes(2);
       // Initial grant + one recovery re-grant, no further loops.
-      expect(relayer.signDecryptionPermit).toHaveBeenCalledTimes(2);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
     });
 
     test("recovers once for the whole call when several contracts share the dead context", async ({
@@ -543,7 +545,7 @@ describe("DecryptionService", () => {
 
       // Both contracts failed on the first pass, yet the permit set was
       // re-granted once (one wallet prompt), not once per contract.
-      expect(relayer.signDecryptionPermit).toHaveBeenCalledTimes(2);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
       expect(relayer.decryptValues).toHaveBeenCalledTimes(4);
     });
 
@@ -580,7 +582,7 @@ describe("DecryptionService", () => {
         expect(await settled).toBeInstanceOf(RevokedKmsContextError);
         // Initial grant + one recovery re-grant across the whole loop, not one
         // per propagation attempt.
-        expect(relayer.signDecryptionPermit).toHaveBeenCalledTimes(2);
+        expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
         expect(relayer.decryptValues).toHaveBeenCalledTimes(3);
       } finally {
         vi.useRealTimers();
@@ -611,7 +613,7 @@ describe("DecryptionService", () => {
 
       // The batch attempt spent the one allowed recovery (initial grant +
       // re-grant); the per-item fallback would have added one prompt per item.
-      expect(relayer.signDecryptionPermit).toHaveBeenCalledTimes(2);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
       // 2 contracts x 2 passes in the batch attempt, no per-item calls.
       expect(relayer.decryptValues).toHaveBeenCalledTimes(4);
     });
@@ -646,7 +648,7 @@ describe("DecryptionService", () => {
     }) => {
       await credentialService.grantPermit([CONTRACT_A]);
       vi.mocked(signer.signTypedData).mockClear();
-      const grantsBefore = vi.mocked(relayer.signDecryptionPermit).mock.calls.length;
+      const grantsBefore = vi.mocked(relayer.signUnifiedDecryptionPermit).mock.calls.length;
 
       // The second call grabs the same stale permit before the first call's
       // recovery runs, then fails only once that recovery has fully settled:
@@ -691,7 +693,9 @@ describe("DecryptionService", () => {
       await expect(second).resolves.toEqual({ [HANDLE_B]: 20n });
       // One re-grant for the two revoked failures: the second call recognized
       // its permit as already replaced and retried with the fresh one.
-      expect(vi.mocked(relayer.signDecryptionPermit).mock.calls.length).toBe(grantsBefore + 1);
+      expect(vi.mocked(relayer.signUnifiedDecryptionPermit).mock.calls.length).toBe(
+        grantsBefore + 1,
+      );
       expect(signer.signTypedData).toHaveBeenCalledOnce();
     });
 
@@ -1019,30 +1023,50 @@ describe("DecryptionService", () => {
   });
 
   describe("V1/V2 permit routing", () => {
-    test("decrypt dispatch is unchanged when the relayer does not support unified decryption", async ({
-      decryptionService,
-      relayer,
-      userAddress,
-    }) => {
-      // Byte-identical-to-before regression: the mocked relayer defaults
-      // canUseUnifiedDecryptionPermit to false, so this must reach the exact same
-      // V1 request shape as every other test in this file.
-      await decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress);
+    describe("on a chain without a ProtocolConfig", () => {
+      test.override({ chain: chainWithoutProtocolConfig });
 
-      expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
-      expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
-      expect(relayer.decryptValues).toHaveBeenCalledWith(
-        expect.objectContaining({ signedPermit: expect.objectContaining({ version: 1 }) }),
-      );
+      test("decrypts with a V1 permit", async ({ decryptionService, relayer, userAddress }) => {
+        await decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress);
+
+        expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
+        expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
+        expect(relayer.decryptValues).toHaveBeenCalledWith(
+          expect.objectContaining({ signedPermit: expect.objectContaining({ version: 1 }) }),
+        );
+      });
+
+      test("a delegated V1 decrypt resolves ownerAddress to the delegator", async ({
+        decryptionService,
+        provider,
+        relayer,
+        delegatorAddress,
+        delegateAddress,
+      }) => {
+        vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+
+        await decryptionService.delegatedDecryptValues(
+          handles([[HANDLE_A, CONTRACT_A]]),
+          delegatorAddress,
+          delegateAddress,
+        );
+
+        expect(relayer.decryptValues).toHaveBeenCalledWith(
+          expect.objectContaining({
+            signedPermit: expect.objectContaining({
+              version: 1,
+              encryptedDataOwnerAddress: delegatorAddress,
+            }),
+          }),
+        );
+      });
     });
 
-    test("routes a V2 permit through decrypt once the relayer supports unified decryption", async ({
+    test("routes a V2 permit through decrypt when the chain has a ProtocolConfig", async ({
       decryptionService,
       relayer,
       userAddress,
     }) => {
-      vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
       await decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress);
 
       expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
@@ -1059,38 +1083,11 @@ describe("DecryptionService", () => {
       relayer,
       userAddress,
     }) => {
-      vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
       await decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress);
 
       expect(relayer.decryptValues).toHaveBeenCalledWith(
         expect.objectContaining({
           signedPermit: expect.objectContaining({ encryptedDataOwnerAddress: userAddress }),
-        }),
-      );
-    });
-
-    test("a delegated V1 decrypt resolves ownerAddress to the delegator", async ({
-      decryptionService,
-      provider,
-      relayer,
-      delegatorAddress,
-      delegateAddress,
-    }) => {
-      vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
-
-      await decryptionService.delegatedDecryptValues(
-        handles([[HANDLE_A, CONTRACT_A]]),
-        delegatorAddress,
-        delegateAddress,
-      );
-
-      expect(relayer.decryptValues).toHaveBeenCalledWith(
-        expect.objectContaining({
-          signedPermit: expect.objectContaining({
-            version: 1,
-            encryptedDataOwnerAddress: delegatorAddress,
-          }),
         }),
       );
     });
@@ -1102,7 +1099,6 @@ describe("DecryptionService", () => {
       delegatorAddress,
       delegateAddress,
     }) => {
-      vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
 
       await decryptionService.delegatedDecryptValues(
@@ -1130,7 +1126,6 @@ describe("DecryptionService", () => {
       delegateAddress,
     }) => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
-      vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
       await credentialService.grantPermit(WILDCARD_PERMIT, delegatorAddress);
 
       await decryptionService.delegatedDecryptValues(
@@ -1148,29 +1143,6 @@ describe("DecryptionService", () => {
         }),
       );
     });
-
-    test("surfaces UnifiedDecryptionUnsupportedError when a stored wildcard permit hits a relayer that doesn't support V2", async ({
-      credentialService,
-      decryptionService,
-      relayer,
-      userAddress,
-    }) => {
-      // The permit was granted while V2 was supported — the relayer instance
-      // actually serving this decrypt call has since regressed, or the wildcard
-      // grant outran the relayer's rollout.
-      vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-      await credentialService.grantPermit(WILDCARD_PERMIT);
-      vi.mocked(relayer.decryptValues).mockRejectedValueOnce(
-        new Error(
-          "The relayer does not support unified (V2) decryption permits. Call " +
-            "`canUseUnifiedDecryptionPermit` up front to check support.",
-        ),
-      );
-
-      await expect(
-        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
-      ).rejects.toBeInstanceOf(UnifiedDecryptionUnsupportedError);
-    });
   });
 
   describe("cross-contract batching", () => {
@@ -1182,7 +1154,6 @@ describe("DecryptionService", () => {
     }) => {
       const CONTRACT_D = getAddress("0x6666666666666666666666666666666666666666") as Address;
       const HANDLE_D = `0x${"dd".repeat(32)}` as EncryptedValue;
-      vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
       await credentialService.grantPermit(WILDCARD_PERMIT);
 
       await decryptionService.decryptValues(

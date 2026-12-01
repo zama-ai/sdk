@@ -26,7 +26,7 @@ describe("useBatchPreparePermits", () => {
     );
 
     expect(signer!.signTypedData).not.toHaveBeenCalled();
-    const chunks = prepared.map((p) => p.eip712.message.contractAddresses as string[]);
+    const chunks = prepared.map((p) => p.eip712.message.allowedContracts as string[]);
     expect(chunks.map((c) => c.length)).toEqual([10, 1]);
   });
 });
