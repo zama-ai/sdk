@@ -45,7 +45,7 @@ export interface WagmiProviderConfig {
   logger?: GenericLogger;
 }
 
-/** Without a timeout, the receipt wait never ends on a wallet-side hash the chain never sees. */
+/** Explicit so the unknown-outcome error can state how long the wait lasted. */
 const RECEIPT_TIMEOUT_MS = 180_000;
 
 /** EIP-1193 / JSON-RPC codes a wallet answers with when it does not implement a method. */
@@ -147,7 +147,7 @@ export class WagmiProvider implements GenericProvider {
           `No receipt for transaction ${hash.slice(0, 10)}… within ${RECEIPT_TIMEOUT_MS / 1000}s; its outcome is unknown. ` +
             "It may still be pending (e.g. a Safe awaiting other signers), or the wallet may have returned a wallet-side hash.",
           hash,
-          { cause: error instanceof Error ? error : undefined },
+          { cause: error },
         );
       }
       throw error;
