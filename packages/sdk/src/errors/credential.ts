@@ -33,7 +33,11 @@ export class RevokedKmsContextError extends ZamaError {
   }
 }
 
-/** No FHE ciphertext exists for this account (never shielded). */
+/**
+ * The relayer rejected a decryption request with HTTP 400. It does not mean the
+ * account has no balance: a balance that was never set reads as `0n` without a
+ * relayer call.
+ */
 export class NoCiphertextError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {
     super(ZamaErrorCode.NoCiphertext, message, options);

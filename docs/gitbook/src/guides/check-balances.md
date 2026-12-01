@@ -131,7 +131,7 @@ import { isEncryptedValueZero } from "@zama-fhe/sdk";
 
 const encryptedValue = await token.confidentialBalanceOf(userAddress);
 
-// Check if the encrypted value is zero (account has never shielded)
+// Zero encrypted value: no balance yet (never shielded or received this token)
 if (isEncryptedValueZero(encryptedValue)) {
   console.log("No confidential balance yet");
 }
@@ -153,45 +153,20 @@ const decrypted = await sdk.decryption.decryptValues(
 
 ### 5. Distinguish "no balance" from "zero balance"
 
-These are different situations that your UI should handle separately:
-
-- **`NoCiphertextError`** -- the account has never shielded tokens. There is no encrypted balance to decrypt. Show something like "No confidential balance" in your UI.
-- **Balance of `0n`** -- the account has shielded before but currently holds zero. Show "Balance: 0".
-
-{% tabs %}
-{% tab title="Core SDK" %}
+`balanceOf` returns `0n` in both cases. An account that has never shielded or received this token has the zero encrypted value, and the SDK reads that as `0n` without calling the relayer. To tell the two apart, read the encrypted value with `confidentialBalanceOf` and check it with `isEncryptedValueZero`:
 
 ```ts
-import { NoCiphertextError } from "@zama-fhe/sdk";
+import { isEncryptedValueZero } from "@zama-fhe/sdk";
 
-try {
-  const [address] = await walletClient.getAddresses();
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // could be 0n
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
+const encryptedValue = await token.confidentialBalanceOf(address);
+if (isEncryptedValueZero(encryptedValue)) {
+  showEmptyState("Shield tokens to get started"); // no balance yet
+} else {
+  showBalance(await token.balanceOf(address)); // can be 0n
 }
 ```
 
-{% endtab %}
-{% tab title="React SDK" %}
-
-```tsx
-import { useConfidentialBalance } from "@zama-fhe/react-sdk";
-import { NoCiphertextError } from "@zama-fhe/sdk";
-import { useAccount } from "wagmi";
-
-const { address } = useAccount();
-const { data: balance, error } = useConfidentialBalance({ address: "0xToken", account: address });
-
-if (error instanceof NoCiphertextError) return <EmptyState label="Shield tokens to get started" />;
-// balance can still be 0n: render "Balance: 0" in that case
-```
-
-{% endtab %}
-{% endtabs %}
+`useConfidentialBalance` also returns `0n` for an account with no balance yet.
 
 ### 6. Batch decrypt across multiple tokens
 
@@ -313,4 +288,4 @@ See the [query keys reference](../reference/react/query-keys.md#invalidatebalanc
 - See [Avoid blind-sign wallet popups](encrypt-decrypt.md#gating-useconfidentialbalance) to gate balance queries behind explicit user action.
 - See [Token Operations](../reference/sdk/Token.md) for the full `Token` API.
 - See [Hooks](../reference/react/query-keys.md) for `useConfidentialBalance`, `useConfidentialBalances`, and query key details.
-- To handle `NoCiphertextError` and other failures, see [Handle Errors](handle-errors.md).
+- To handle decryption failures, see [Handle Errors](handle-errors.md).

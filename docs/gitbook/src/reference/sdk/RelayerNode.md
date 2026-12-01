@@ -33,6 +33,8 @@ const config = createConfig({
 const sdk = new ZamaSDK(config);
 ```
 
+This example uses the `sepolia` preset as is, so the SDK's FHE reads go to the preset's free public RPC. On a server, set `network` to your own RPC, as the [Node.js backend guide](../../guides/node-js-backend.md) does. See [Override the RPC](network-presets.md#override-the-rpc) for when and why.
+
 ## Parameters
 
 `node()` accepts an optional options object: per-client tuning forwarded to `@fhevm/sdk`, plus request defaults applied to every relayer round-trip on this chain. Most apps omit it and call `node()` bare; parallelism and FHE-artifact caching are handled internally.
