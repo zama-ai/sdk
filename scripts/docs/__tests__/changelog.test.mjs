@@ -379,13 +379,13 @@ const CHANGELOG_MD_FIXTURE = `# Changelog
 
 const STAGED_BETA_FIXTURE = `---
 title: Beta
-description: Unreleased changes on the prerelease (beta) line — not yet in a stable release.
+description: Unreleased changes on the prerelease (beta) line, not yet in a stable release.
 ---
 
 # Beta
 
 {% hint style="warning" %}
-**Unreleased.** The changes on this page are on the prerelease (\`beta\`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview — details may still change before release.
+**Unreleased.** The changes on this page are on the prerelease (\`beta\`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 {% endhint %}
 
 ## wrap() for two-signature shield
@@ -573,7 +573,7 @@ describe("promoteChangelog: stale-CHANGELOG.md warning", () => {
 describe("promoteChangelog: anchor repointing in the moved prose", () => {
   const BETA_WITH_SELF_REFS = `---
 title: Beta
-description: Unreleased changes on the prerelease (beta) line — not yet in a stable release.
+description: Unreleased changes on the prerelease (beta) line, not yet in a stable release.
 ---
 
 # Beta
