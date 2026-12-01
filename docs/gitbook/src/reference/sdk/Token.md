@@ -1,6 +1,6 @@
 ---
 title: Token
-description: Read/write interface for an ERC-7984 confidential token: balances, transfers, operator approvals.
+description: Read/write interface for an ERC-7984 confidential token, covering balances, transfers and operator approvals.
 ---
 
 # Token
