@@ -87,6 +87,9 @@ export class Permits {
    * rejection is preserved (already-signed chunks are persisted before the
    * next prompt).
    *
+   * Stored permits are checked like in {@link hasPermit}. When that check cannot run,
+   * the call throws instead of prompting for a new signature.
+   *
    * @param contracts - Contract addresses to authorize.
    * @throws if `transportKeyPairDerivationSecret` is configured and the keypair fails to wrap or
    *   unwrap. {@link KeyWrappingError}
@@ -163,12 +166,15 @@ export class Permits {
   }
 
   /**
-   * Same check as {@link hasPermit}, for a delegation permit. Never throws when the stored keypair
-   * fails to unwrap, reporting no permit instead; other errors still propagate.
+   * Same check as {@link hasPermit}, for a delegation permit. Reports no permit when the stored
+   * keypair fails to unwrap or the FHE backend rejects it, in which case it is evicted.
    *
    * @param delegator - The address that delegated decryption rights to the connected signer.
    * @param contracts - Contract addresses to check.
-   * @returns `true` if cached delegation permits cover all requested contracts.
+   * @returns `true` if stored delegation permits for `delegator` cover all requested contracts.
+   * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
+   *   {@link PermitCheckUnavailableError}
+   * @throws if the backing storage fails.
    */
   async hasDelegationPermit(delegator: Address, contracts: Address[]): Promise<boolean> {
     if (!this.#credentialService) {

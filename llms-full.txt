@@ -2547,6 +2547,18 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 The SDK no longer supports the T-Rex Zenith testnet (chain ID `936486`), which has been shut down. The `zenithTrexTestnet` preset is removed from `@zama-fhe/sdk/chains`, from the built-in `chains` map and from the deprecated `DefaultRegistryAddresses`. Use `hoodi` for a cleartext testnet.
 
+## Stored permits are checked before reuse
+
+The SDK now checks the signature of each stored permit locally before reusing it, and removes permits that fail the check. `sdk.permits.hasPermit`, `hasDelegationPermit`, `grantPermit`, `grantDelegationPermit` and decrypts that need the relayer (values that are not cached and not zero) run this check. The first check initializes the FHE backend.
+
+When the check cannot run (for example the backend failed to initialize), nothing is signed or removed, and these methods throw the new `PermitCheckUnavailableError` (`PERMIT_CHECK_UNAVAILABLE`). This changes `hasPermit` and `hasDelegationPermit`, which returned `false` in this case and now reject with `PermitCheckUnavailableError`, so the `useHasPermit` query errors. When the transport key pair is invalid, they evict it and return `false`. Handle the error of a permit check with a retry rather than a grant button: see [PermitCheckUnavailableError](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror).
+
+## Delegated decrypt cache keyed by signer and delegator
+
+Cached clear values of delegated decrypts are now keyed by the connected signer and the delegator. Entries cached by earlier versions are not read, so each value decrypts once more and is then cached again.
+
+The `accountAddress` argument of `sdk.decryption.delegatedDecryptValues` and the `accountAddress` option of `delegatedBatchDecryptValues` are deprecated and ignored. Remove them: `delegatedDecryptValues` now takes `options` as its third argument, as in `delegatedDecryptValues(encryptedInputs, delegatorAddress, { waitForPropagation: false })`. The four-argument form still works and is marked deprecated. The same field is deprecated in the native clients: `AccountAddress` in the Go client and `account_address` in the Rust client, which warns at compile time when a caller sets it. `Token.decryptBalanceAs` and `batchDecryptBalancesAs` still use `accountAddress` to pick whose balance to read.
+
 ## 3.x
 
 - source_type: official-doc
@@ -5881,7 +5893,8 @@ const { results, errors } = await Token.batchBalancesOf(tokens, userAddress);
 // `results` is Map<Address, bigint> for tokens that decrypted successfully,
 // `errors` is Map<Address, ZamaError> for tokens that failed. A failure that
 // affects the whole session (rejected signature, RPC rate limit, revoked KMS
-// context) rejects the call instead of filling `errors`.
+// context, stored permits that cannot be checked) rejects the call instead of
+// filling `errors`.
 for (const [address, balance] of results) {
   console.log(address, balance);
 }
@@ -6491,9 +6504,10 @@ Here is a quick reference for the most common errors and how to respond:
 | `ENCRYPTION_FAILED`                 | `EncryptionFailedError`                | Check your CSP headers -- WASM execution needs `wasm-unsafe-eval`.                                                                                                                                                                                                                                                            |
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
 | `TRANSACTION_REVERTED`              | `TransactionRevertedError`             | Inspect the revert reason. Common causes: insufficient balance, expired approval.                                                                                                                                                                                                                                             |
-| `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. Clear credentials and prompt for a fresh signature.                                                                                                                                                                                                                                          |
-| `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | Same as above -- the transport key pair TTL has elapsed.                                                                                                                                                                                                                                                                      |
+| `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. The SDK already evicted it: prompt for a fresh signature.                                                                                                                                                                                                                                    |
+| `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
+| `PERMIT_CHECK_UNAVAILABLE`          | `PermitCheckUnavailableError`          | The stored permits could not be checked, so nothing was signed or removed. Don't prompt for a new permit: show the error with a retry action.                                                                                                                                                                                 |
 | `NO_CIPHERTEXT`                     | `NoCiphertextError`                    | Not an error per se. The account has never shielded. Show an empty state in your UI.                                                                                                                                                                                                                                          |
 | `RELAYER_REQUEST_FAILED`            | `RelayerRequestFailedError`            | Verify `relayerUrl` in your config. If using API key auth, check the `auth` option. On a 429, see "Retry transient failures" below.                                                                                                                                                                                           |
 | `RPC_RATE_LIMITED`                  | `RpcRateLimitError`                    | See "Retry transient failures" below -- consider a higher-throughput RPC endpoint.                                                                                                                                                                                                                                            |
@@ -8429,7 +8443,7 @@ let balance = balances.get(&encrypted_balance);
 ```
 
 
-Clear values are cached in storage, keyed by `(signer, delegatorAddress, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
+Clear values are cached in storage, keyed by `(signer, delegator, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
 
 ### 4. Check delegation status (optional)
 
@@ -11844,7 +11858,7 @@ const pairs = await registry.getTokenPairs();
 
 `(contractAddresses: Address[]) => Promise<void>`
 
-Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt.
+Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror); the next call generates a new key pair.
 
 ```ts
 // Sign once for three tokens, then decrypt individually
@@ -11857,7 +11871,7 @@ const b = await sdk.decryption.decryptValues([{ encryptedValue: h2, contractAddr
 
 `(contractAddresses: Address[]) => Promise<boolean>`
 
-Checks whether the current signer already has stored permits covering every requested contract address. The relayer verifies each stored permit first, and the SDK removes the ones that fail. It does not prompt the wallet and returns `false` when the SDK has no signer.
+Checks whether the current signer already has stored permits covering every requested contract address. The SDK checks each stored permit's signature locally and removes the ones that are expired or fail the check. The first check initializes the FHE backend. It does not prompt the wallet. It returns `false` when the SDK has no signer, no usable permit covers the addresses, or the transport key pair is invalid. The SDK evicts an invalid key pair, so the next grant generates a new one. It rejects with a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run, and then removes nothing.
 
 ```ts
 const hasPermit = await sdk.permits.hasPermit([cUSDT, cDAI]);
@@ -11872,7 +11886,7 @@ Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and ski
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<void>`
 
-Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds.
+Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), and an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted).
 
 ```ts
 await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
@@ -11882,7 +11896,7 @@ await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<boolean>`
 
-Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract.
+Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract. It runs the same check as `permits.hasPermit`: it returns `false` for an invalid transport key pair, which it evicts, and rejects with the same errors.
 
 ```ts
 const ready = await sdk.permits.hasDelegationPermit(delegator, [cUSDT]);
@@ -12315,7 +12329,7 @@ const isWrapper = await token.isWrapper();
 
 `(tokens: Token[], owner: Address) => Promise<BatchBalancesResult>`
 
-Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context) rejects the call instead.
+Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked) rejects the call instead.
 
 ### Token.batchDecryptBalancesAs _(static)_
 
@@ -14427,6 +14441,7 @@ import {
   TransportKeyPairChangedError,
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
+  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   NotEntitledError,
   RpcRateLimitError,
@@ -14533,6 +14548,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `TransportKeyPairChangedError`            | `TRANSPORT_KEY_PAIR_CHANGED`             | Transport key pair changed between `preparePermit` and `registerPermit`                                                                   |
 | `PreparedPermitChainMismatchError`        | `PREPARED_PERMIT_CHAIN_MISMATCH`         | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against                                       |
 | `PreparedPermitExpiredError`              | `PREPARED_PERMIT_EXPIRED`                | A prepared permit's validity window elapsed before its signature was registered                                                           |
+| `PermitCheckUnavailableError`             | `PERMIT_CHECK_UNAVAILABLE`               | The FHE backend could not check the stored permits; nothing was signed or removed                                                         |
 | `RelayerRequestFailedError`               | `RELAYER_REQUEST_FAILED`                 | Relayer HTTP request failed                                                                                                               |
 | `NotEntitledError`                        | `NOT_ENTITLED`                           | Direct signer lacks ACL permission to decrypt this encrypted value (don't retry; delegated path → `DelegationNotPropagatedError`)         |
 | `RpcRateLimitError`                       | `RPC_RATE_LIMITED`                       | Consumer's RPC provider rate-limited an on-chain read (HTTP 429 / -32005; retry)                                                          |
@@ -14793,18 +14809,15 @@ matchZamaError(error, {
 
 **Code:** `INVALID_KEYPAIR`
 
-The relayer rejected the transport key pair. This happens when the key pair is malformed or was generated for a different chain.
+The transport key pair was rejected. This happens when the key pair is malformed, was generated for a different chain, or can no longer be used after a KMS key rotation. When `grantPermit`, `grantDelegationPermit` or a decrypt throws it, the SDK has already evicted the key pair. `hasPermit` and `hasDelegationPermit` don't throw it: they evict the key pair and return `false`.
 
 ```ts
 matchZamaError(error, {
-  INVALID_KEYPAIR: () => {
-    sdk.permits.clear();
-    showPrompt("Transport key pair rejected — sign again to continue");
-  },
+  INVALID_KEYPAIR: () => showPrompt("Transport key pair rejected: sign again to continue"),
 });
 ```
 
-**How to handle:** Clear credentials and prompt the user to re-sign. The SDK generates a fresh transport key pair on the next operation.
+**How to handle:** Prompt the user to sign again. The next operation generates a fresh transport key pair, and `hasPermit` returns `false` until a new permit is signed for it.
 
 ### RevokedKmsContextError
 
@@ -14919,6 +14932,22 @@ matchZamaError(error, {
 ```
 
 **How to handle:** Call `preparePermit` again for a fresh validity window. Consider a longer `durationDays` (up to 365) if approval routinely takes this long.
+
+### PermitCheckUnavailableError
+
+**Code:** `PERMIT_CHECK_UNAVAILABLE`
+
+The FHE backend could not check the signatures of the stored permits, so the SDK cannot tell whether one already covers the request. Common causes: the backend failed to initialize (it reads the chain's protocol context and loads the decryption WASM module), or it runs on a different chain than the stored permits. Nothing was signed or removed, and `cause` holds the backend error, when there is one.
+
+It is thrown by `grantPermit`, `grantDelegationPermit`, `hasPermit`, `hasDelegationPermit`, and by decrypts that need the relayer (values that are not cached and not zero), when stored permits exist for the scope. The grant methods also emit a `ZamaSDKEvents.PermitError` event carrying it.
+
+```ts
+matchZamaError(error, {
+  PERMIT_CHECK_UNAVAILABLE: () => showError("Could not check your permits. Try again."),
+});
+```
+
+**How to handle:** Don't prompt for a new permit: granting fails the same way while the check cannot run. Show the error with a retry action. The check may succeed on a later attempt, for example once the backend is reachable again, but the error is not marked retryable because the backend may also be unable to start in this environment. Retry on a user action, not in an automatic loop.
 
 ### RelayerRequestFailedError
 
@@ -20199,7 +20228,7 @@ Reset the mutation state back to its initial values. Clears `data`, `error`, and
 
 Query hook that checks whether stored permits cover the requested contract addresses.
 
-Returns `true` if decrypt operations can proceed without a wallet prompt. Returns `false` when no permits exist or the `permitTTL` has expired.
+Returns `true` if decrypt operations can proceed without a wallet prompt, and `false` when no usable permit covers the addresses. The query errors when the stored permits could not be checked.
 
 ## Import
 
@@ -20294,7 +20323,9 @@ Standard React Query options forwarded to the underlying query. Pass `{ enabled:
 `data` is a `boolean`:
 
 - `true` -- stored permits cover all specified addresses; decrypts will not prompt the wallet.
-- `false` -- no stored permits, the stored permits failed verification, or the `permitTTL` has expired. Call [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useGrantPermit.md) to authorize.
+- `false` -- no usable stored permit covers the addresses: none was signed, it expired (`permitTTL`), it failed the signature check, or the transport key pair is invalid. The SDK evicts an invalid key pair. Call [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useGrantPermit.md) to authorize, which signs a permit for a new key pair when the old one was evicted.
+
+The query errors with [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) instead of returning `false` when the FHE backend could not check the stored permits. Nothing was removed, and granting would fail the same way: show the error and `refetch()` later instead of offering to grant.
 
 ### `data`
 
@@ -26437,8 +26468,8 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 ### Returning visit
 
 1. Page loads → SDK reads permits from storage.
-2. The relayer verifies the stored permits. The SDK removes any that fail, and the rest cover the requested contracts and haven't expired.
-3. Ready — no wallet popup.
+2. The SDK checks each stored permit's signature locally (the first check of a session initializes the FHE backend) and removes permits that fail the check or have expired. If the check cannot run, for example because the FHE backend fails to initialize, the SDK keeps the stored permits, signs nothing and throws a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror).
+3. If the remaining permits cover the requested contracts: ready, no wallet popup. Otherwise the SDK signs a permit for the uncovered contracts, as in [New contract coverage](#new-contract-coverage).
 
 ### New contract coverage
 
@@ -26490,7 +26521,7 @@ For a complete "log out" that also removes the transport key pair, use `sdk.perm
 
 Both `revokePermits()` and `clear()` are **signer-level**: they only ever act on the calling signer's own permits (and, for `clear()`, that signer's own key-pair slot). This holds even when `transportKeyPairScope` is configured — an end-user disconnecting never invalidates other signers sharing the scope's key pair, because the shared key pair was never stored under any individual signer's slot to begin with.
 
-Invalidating the _shared_ key pair is a separate, operator-level operation: `sdk.permits.revokeTransportKeyPair(scopeId)`. It deletes the scope's key pair — no permit needs to be touched directly, and no wallet needs to be connected. `hasPermit`/`grantPermit` then treat every permit in the scope as stale on next access, though not via one single mechanism: immediately after the revoke, `hasPermit()` returns `false` because there's no stored key pair left to compare against; once some later caller regenerates a key for the scope, it's the newly-mismatched embedded public key that `pruneUnusable` then filters existing permits on. Same end-user-visible outcome either way. Unlike other credential-store writes, this call is not best-effort: a storage failure rejects rather than being logged and swallowed, since a resolved promise here is expected to mean the key pair is actually gone — the primitive an operator reaches for on suspected compromise. This only stops the SDK from reissuing or reusing the key going forward; it does not revoke any permit already issued under it, which stays independently valid until its own `permitTTL` expiry — see [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/security-model.md#shared-tenant-scope-b2b2c-waas-operators) for the full explanation and when a shared scope makes sense.
+Invalidating the _shared_ key pair is a separate, operator-level operation: `sdk.permits.revokeTransportKeyPair(scopeId)`. It deletes the scope's key pair: no permit needs to be touched directly, and no wallet needs to be connected. `hasPermit`/`grantPermit` then treat every permit in the scope as stale on next access, though not via one single mechanism: immediately after the revoke, `hasPermit()` returns `false` because there's no stored key pair left to compare against; once some later caller regenerates a key for the scope, the old permits no longer match the new key, fail the signature check and are removed. Same end-user-visible outcome either way. Unlike other credential-store writes, this call is not best-effort: a storage failure rejects rather than being logged and swallowed, since a resolved promise here is expected to mean the key pair is actually gone. This is the primitive an operator reaches for on suspected compromise. This only stops the SDK from reissuing or reusing the key going forward; it does not revoke any permit already issued under it, which stays independently valid until its own `permitTTL` expiry. See [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/security-model.md#shared-tenant-scope-b2b2c-waas-operators) for the full explanation and when a shared scope makes sense.
 
 Each client exposes the same four calls:
 

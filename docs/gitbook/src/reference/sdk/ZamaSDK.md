@@ -338,7 +338,7 @@ const pairs = await registry.getTokenPairs();
 
 `(contractAddresses: Address[]) => Promise<void>`
 
-Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt.
+Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](errors.md#invalidtransportkeypairerror); the next call generates a new key pair.
 
 ```ts
 // Sign once for three tokens, then decrypt individually
@@ -351,7 +351,7 @@ const b = await sdk.decryption.decryptValues([{ encryptedValue: h2, contractAddr
 
 `(contractAddresses: Address[]) => Promise<boolean>`
 
-Checks whether the current signer already has stored permits covering every requested contract address. The relayer verifies each stored permit first, and the SDK removes the ones that fail. It does not prompt the wallet and returns `false` when the SDK has no signer.
+Checks whether the current signer already has stored permits covering every requested contract address. The SDK checks each stored permit's signature locally and removes the ones that are expired or fail the check. The first check initializes the FHE backend. It does not prompt the wallet. It returns `false` when the SDK has no signer, no usable permit covers the addresses, or the transport key pair is invalid. The SDK evicts an invalid key pair, so the next grant generates a new one. It rejects with a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) when the check cannot run, and then removes nothing.
 
 ```ts
 const hasPermit = await sdk.permits.hasPermit([cUSDT, cDAI]);
@@ -366,7 +366,7 @@ Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and ski
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<void>`
 
-Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds.
+Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), and an [`InvalidTransportKeyPairError`](errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted).
 
 ```ts
 await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
@@ -376,7 +376,7 @@ await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<boolean>`
 
-Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract.
+Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract. It runs the same check as `permits.hasPermit`: it returns `false` for an invalid transport key pair, which it evicts, and rejects with the same errors.
 
 ```ts
 const ready = await sdk.permits.hasDelegationPermit(delegator, [cUSDT]);

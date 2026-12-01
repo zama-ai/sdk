@@ -573,11 +573,13 @@ export class FhevmRelayer implements RelayerSDK {
 
   /**
    * Rebuilds a signed permit from its serialized form and validates it: checks
-   * the EIP-712 structure, verifies the signature against the on-chain verifier,
-   * and confirms the permit's public key matches `transportKeyPair`. Reverse of
+   * the EIP-712 structure, recovers the signer locally against the chain's
+   * EIP-712 domain, and confirms the permit's public key matches
+   * `transportKeyPair`. Does not check the validity window. Reverse of
    * {@link serializeSignedDecryptionPermit}.
    *
-   * @throws if the permit is malformed, expired, or its signature is invalid.
+   * @throws if the permit is malformed, its signature does not recover to the
+   *   signer, or its public key does not match `transportKeyPair`.
    *
    * @example
    * ```ts

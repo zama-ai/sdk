@@ -60,10 +60,9 @@ export interface DelegatedDecryptOptions {
 interface DecryptionStrategy {
   requesterAddress: Address;
   /**
-   * Delegator whose permit scope this decrypt reads; undefined on the direct
-   * path. The single delegation discriminator: it also selects the delegated
-   * error classification and the ACL actor (delegator, or the requester when
-   * direct).
+   * Delegator whose permits and cache entries this decrypt uses; undefined on the
+   * direct path. Also selects the delegated error classification and the ACL actor
+   * (delegator, or the requester when direct).
    */
   delegator?: Address;
   validate?: (contractAddresses: readonly Address[]) => Promise<void>;

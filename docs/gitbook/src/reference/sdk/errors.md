@@ -35,6 +35,7 @@ import {
   TransportKeyPairChangedError,
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
+  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   NotEntitledError,
   RpcRateLimitError,
@@ -141,6 +142,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `TransportKeyPairChangedError`            | `TRANSPORT_KEY_PAIR_CHANGED`             | Transport key pair changed between `preparePermit` and `registerPermit`                                                                   |
 | `PreparedPermitChainMismatchError`        | `PREPARED_PERMIT_CHAIN_MISMATCH`         | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against                                       |
 | `PreparedPermitExpiredError`              | `PREPARED_PERMIT_EXPIRED`                | A prepared permit's validity window elapsed before its signature was registered                                                           |
+| `PermitCheckUnavailableError`             | `PERMIT_CHECK_UNAVAILABLE`               | The FHE backend could not check the stored permits; nothing was signed or removed                                                         |
 | `RelayerRequestFailedError`               | `RELAYER_REQUEST_FAILED`                 | Relayer HTTP request failed                                                                                                               |
 | `NotEntitledError`                        | `NOT_ENTITLED`                           | Direct signer lacks ACL permission to decrypt this encrypted value (don't retry; delegated path → `DelegationNotPropagatedError`)         |
 | `RpcRateLimitError`                       | `RPC_RATE_LIMITED`                       | Consumer's RPC provider rate-limited an on-chain read (HTTP 429 / -32005; retry)                                                          |
@@ -401,18 +403,15 @@ matchZamaError(error, {
 
 **Code:** `INVALID_KEYPAIR`
 
-The relayer rejected the transport key pair. This happens when the key pair is malformed or was generated for a different chain.
+The transport key pair was rejected. This happens when the key pair is malformed, was generated for a different chain, or can no longer be used after a KMS key rotation. When `grantPermit`, `grantDelegationPermit` or a decrypt throws it, the SDK has already evicted the key pair. `hasPermit` and `hasDelegationPermit` don't throw it: they evict the key pair and return `false`.
 
 ```ts
 matchZamaError(error, {
-  INVALID_KEYPAIR: () => {
-    sdk.permits.clear();
-    showPrompt("Transport key pair rejected — sign again to continue");
-  },
+  INVALID_KEYPAIR: () => showPrompt("Transport key pair rejected: sign again to continue"),
 });
 ```
 
-**How to handle:** Clear credentials and prompt the user to re-sign. The SDK generates a fresh transport key pair on the next operation.
+**How to handle:** Prompt the user to sign again. The next operation generates a fresh transport key pair, and `hasPermit` returns `false` until a new permit is signed for it.
 
 ### RevokedKmsContextError
 
@@ -527,6 +526,22 @@ matchZamaError(error, {
 ```
 
 **How to handle:** Call `preparePermit` again for a fresh validity window. Consider a longer `durationDays` (up to 365) if approval routinely takes this long.
+
+### PermitCheckUnavailableError
+
+**Code:** `PERMIT_CHECK_UNAVAILABLE`
+
+The FHE backend could not check the signatures of the stored permits, so the SDK cannot tell whether one already covers the request. Common causes: the backend failed to initialize (it reads the chain's protocol context and loads the decryption WASM module), or it runs on a different chain than the stored permits. Nothing was signed or removed, and `cause` holds the backend error, when there is one.
+
+It is thrown by `grantPermit`, `grantDelegationPermit`, `hasPermit`, `hasDelegationPermit`, and by decrypts that need the relayer (values that are not cached and not zero), when stored permits exist for the scope. The grant methods also emit a `ZamaSDKEvents.PermitError` event carrying it.
+
+```ts
+matchZamaError(error, {
+  PERMIT_CHECK_UNAVAILABLE: () => showError("Could not check your permits. Try again."),
+});
+```
+
+**How to handle:** Don't prompt for a new permit: granting fails the same way while the check cannot run. Show the error with a retry action. The check may succeed on a later attempt, for example once the backend is reachable again, but the error is not marked retryable because the backend may also be unable to start in this environment. Retry on a user action, not in an automatic loop.
 
 ### RelayerRequestFailedError
 

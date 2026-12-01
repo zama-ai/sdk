@@ -223,10 +223,10 @@ export interface FhevmRelayerOptions {
    *
    * @remarks
    * Bounds only the relayer request, not `@fhevm/sdk`'s one-time (per client)
-   * init phase — on-chain protocol-version resolution, the ~50 MB FHE key fetch,
-   * and the WASM module load — which runs before the first request and can hang
-   * independently of this value. A failed init does not self-recover; discard
-   * the client and build a new one to retry.
+   * init phase: on-chain protocol-version resolution, the ~50 MB FHE key fetch,
+   * and the WASM module load. Init runs before the first request and can hang
+   * independently of this value. A failed init is forgotten: the next call runs
+   * it again.
    *
    * @defaultValue `3_600_000` (1 hour) — `@fhevm/sdk`'s
    * `DEFAULT_GLOBAL_REQUEST_TIMEOUT_MS`, applied when no `timeout` is set at
@@ -234,8 +234,7 @@ export interface FhevmRelayerOptions {
    *
    * @privateRemarks
    * `@fhevm/sdk`'s `init()` accepts no options, so no timeout/signal reaches
-   * that phase, and it memoizes a rejected ready-promise (`??=`). Bounding init
-   * is tracked upstream in `@fhevm/sdk`.
+   * that phase. Bounding init is tracked upstream in `@fhevm/sdk`.
    */
   readonly timeout?: number;
 }

@@ -444,8 +444,8 @@ export class TransportKeyPairVault {
    * Delete the shared scope's transport key pair (operator-level rotation).
    *
    * Every permit in the scope embeds the old key pair's public key, so once it's gone,
-   * `pruneUnusable` drops all of them as stale on next access — no separate permit
-   * cleanup needed. No-op if no scope is configured on this vault.
+   * they fail the stored-permit check and are removed on next access, so no separate permit
+   * cleanup is needed. No-op if no scope is configured on this vault.
    *
    * Unlike {@link clear}, this is **not** best-effort: a storage failure propagates
    * instead of being swallowed. This is the primitive operators reach for on suspected

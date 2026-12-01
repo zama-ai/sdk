@@ -7,7 +7,7 @@ description: Query hook that checks whether stored permits cover the requested c
 
 Query hook that checks whether stored permits cover the requested contract addresses.
 
-Returns `true` if decrypt operations can proceed without a wallet prompt. Returns `false` when no permits exist or the `permitTTL` has expired.
+Returns `true` if decrypt operations can proceed without a wallet prompt, and `false` when no usable permit covers the addresses. The query errors when the stored permits could not be checked.
 
 ## Import
 
@@ -104,7 +104,9 @@ Standard React Query options forwarded to the underlying query. Pass `{ enabled:
 `data` is a `boolean`:
 
 - `true` -- stored permits cover all specified addresses; decrypts will not prompt the wallet.
-- `false` -- no stored permits, the stored permits failed verification, or the `permitTTL` has expired. Call [`useGrantPermit`](./useGrantPermit.md) to authorize.
+- `false` -- no usable stored permit covers the addresses: none was signed, it expired (`permitTTL`), it failed the signature check, or the transport key pair is invalid. The SDK evicts an invalid key pair. Call [`useGrantPermit`](./useGrantPermit.md) to authorize, which signs a permit for a new key pair when the old one was evicted.
+
+The query errors with [`PermitCheckUnavailableError`](../sdk/errors.md#permitcheckunavailableerror) instead of returning `false` when the FHE backend could not check the stored permits. Nothing was removed, and granting would fail the same way: show the error and `refetch()` later instead of offering to grant.
 
 {% include ".gitbook/includes/query-result.md" %}
 
