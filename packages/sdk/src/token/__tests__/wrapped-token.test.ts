@@ -3,6 +3,7 @@ import type { TypedValue } from "@fhevm/sdk/types";
 import { zeroAddress, type Address, type Hex } from "viem";
 import {
   DecryptionFailedError,
+  TransactionOutcomeUnknownError,
   TransactionRevertedError,
   ZamaError,
   ZamaErrorCode,
@@ -441,6 +442,19 @@ describe("WrappedToken", () => {
         unwrapRequestId,
         unwrapTxHash: undefined,
       });
+      expect((error as Error).cause).toBeInstanceOf(TransactionRevertedError);
+    });
+
+    test("throws UNSHIELD_ALREADY_FINALIZED for a finalize with no readable receipt once the request is gone", async ({
+      wrappedToken,
+      provider,
+    }) => {
+      vi.mocked(provider.waitForTransactionReceipt).mockRejectedValueOnce(new Error("RPC timeout"));
+      vi.mocked(provider.readContract).mockResolvedValueOnce(zeroAddress);
+
+      const error = await wrappedToken.finalizeUnwrap("0xburn" as Address).catch((e: unknown) => e);
+      expect(error).toMatchObject({ code: ZamaErrorCode.UnshieldAlreadyFinalized });
+      expect((error as Error).cause).toBeInstanceOf(TransactionOutcomeUnknownError);
     });
 
     test("throws UNSHIELD_ALREADY_FINALIZED for a finalize mined as reverted once the request is gone", async ({
@@ -822,10 +836,12 @@ describe("WrappedToken", () => {
         new Error('The contract reverted with custom error "InvalidUnwrapRequest".'),
       );
 
-      await expect(wrappedToken.resumeUnshield(UNWRAP_TX)).rejects.toMatchObject({
+      const error = await wrappedToken.resumeUnshield(UNWRAP_TX).catch((e: unknown) => e);
+      expect(error).toMatchObject({
         code: ZamaErrorCode.UnshieldAlreadyFinalized,
         unwrapTxHash: UNWRAP_TX,
       });
+      expect((error as Error).cause).toBeInstanceOf(TransactionRevertedError);
       expect(await storage.get(pendingUnshieldsKey(wrapperAddress))).toBeNull();
     });
 

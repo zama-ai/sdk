@@ -80,6 +80,26 @@ describe("useFinalizeUnwrap", () => {
     expect(queryClient).toHaveCacheInvalidated(wagmiBalanceKey);
   });
 
+  test("cache: leaves balances alone when the finalize fails for another reason", async ({
+    renderWithProviders,
+    signer,
+    unwrapRequestId,
+    tokenAddress,
+    userAddress,
+  }) => {
+    vi.mocked(signer.writeContract).mockRejectedValueOnce(new Error("user rejected"));
+    const { result, queryClient } = renderWithProviders(() => useFinalizeUnwrap(tokenAddress));
+
+    const balanceKey = zamaQueryKeys.confidentialBalance.owner(tokenAddress, userAddress);
+    queryClient.setQueryData(balanceKey, 3000n);
+
+    await act(async () => {
+      await expect(result.current.mutateAsync({ unwrapRequestId })).rejects.toThrow();
+    });
+
+    expect(queryClient).toHaveCacheUntouched(balanceKey, 3000n);
+  });
+
   test("behavior: forwards onSuccess callback", async ({
     renderWithProviders,
     unwrapRequestId,

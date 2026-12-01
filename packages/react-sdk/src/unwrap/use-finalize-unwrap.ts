@@ -2,11 +2,10 @@
 
 import type { UseMutationOptions } from "@tanstack/react-query";
 import { useMutation } from "@tanstack/react-query";
-import type { Address, TransactionResult } from "@zama-fhe/sdk";
+import { UnshieldAlreadyFinalizedError, type Address, type TransactionResult } from "@zama-fhe/sdk";
 import {
   finalizeUnwrapMutationOptions,
   invalidateAfterUnshield,
-  invalidateAfterUnshieldError,
   type FinalizeUnwrapParams,
 } from "@zama-fhe/sdk/query";
 import { useWrappedToken } from "../token/use-wrapped-token";
@@ -52,7 +51,9 @@ export function useFinalizeUnwrap(
     },
     onError: (error, variables, onMutateResult, context) => {
       options?.onError?.(error, variables, onMutateResult, context);
-      invalidateAfterUnshieldError(context.client, token.address, error);
+      if (error instanceof UnshieldAlreadyFinalizedError) {
+        invalidateAfterUnshield(context.client, token.address);
+      }
     },
   });
 }

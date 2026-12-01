@@ -5,7 +5,7 @@ import { extractRevertErrorName } from "./revert";
 
 /** Structured details identifying the consumed unwrap request. */
 export interface UnshieldAlreadyFinalizedDetails {
-  /** Transaction hash of the original unwrap request. Unknown to `finalizeUnwrap()`. */
+  /** Transaction hash of the original unwrap request. `undefined` when `finalizeUnwrap()` throws the error. */
   readonly unwrapTxHash?: Hex;
   /** Request identifier from the `UnwrapRequested` event. */
   readonly unwrapRequestId: EncryptedValue;
@@ -19,7 +19,7 @@ export interface UnshieldAlreadyFinalizedDetails {
  * `resumeUnshield()` clear the persisted pending-unshield entry before throwing.
  */
 export class UnshieldAlreadyFinalizedError extends ZamaError {
-  /** Transaction hash of the original unwrap request. Unknown to `finalizeUnwrap()`. */
+  /** Transaction hash of the original unwrap request. `undefined` when `finalizeUnwrap()` throws the error. */
   readonly unwrapTxHash: Hex | undefined;
   /** Request identifier from the `UnwrapRequested` event. */
   readonly unwrapRequestId: EncryptedValue;

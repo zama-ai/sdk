@@ -174,7 +174,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.PreparedPermitChainMismatch]: false, // caller must register against the chain the permit was prepared for
   [ZamaErrorCode.PreparedPermitExpired]: false, // caller must prepare the permit again for a fresh validity window
   [ZamaErrorCode.PermitCheckUnavailable]: false, // conservative: the backend may be offline (transient) or unable to start here (terminal)
-  [ZamaErrorCode.UnshieldAlreadyFinalized]: false, // the funds already arrived; the stale entry is cleared
+  [ZamaErrorCode.UnshieldAlreadyFinalized]: false, // the funds already arrived; nothing is left to finalize
   [ZamaErrorCode.UnwrapNotMined]: true, // a pending unwrap may still be mined
   [ZamaErrorCode.VaultBatcherPaused]: false, // stays paused until the batcher is unpaused, not on retry
   [ZamaErrorCode.VaultBatcherReadFailed]: false, // conditional: see doc above

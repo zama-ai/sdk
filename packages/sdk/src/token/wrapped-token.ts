@@ -651,7 +651,9 @@ export class WrappedToken extends Token {
    * @param unwrapRequestId - The `unwrapRequestId` from an {@link UnwrapResult}
    *   (`result.unwrapRequestId`) returned by {@link unwrap} / {@link unwrapAll},
    *   or one decoded from an `UnwrapRequested` event (e.g. when finalizing
-   *   across sessions).
+   *   across sessions). It must be a request of this wrapper: the chain cannot
+   *   tell another wrapper's id from a finalized one, so that also throws
+   *   {@link UnshieldAlreadyFinalizedError}.
    * @returns The transaction hash and mined receipt.
    * @throws if public decryption of the unwrap amount fails. {@link DecryptionFailedError}
    * @throws if the request was already finalized, for example by another tab or
@@ -670,6 +672,7 @@ export class WrappedToken extends Token {
   async #finalizeUnwrap(
     unwrapRequestId: EncryptedValue,
     telemetryOperation: TelemetryOperation,
+    unwrapTxHash?: Hex,
   ): Promise<TransactionResult> {
     this.#requireSigner("finalizeUnwrap");
     await requireChainAlignment("finalizeUnwrap", this.sdk.signer, this.sdk.provider);
@@ -682,12 +685,10 @@ export class WrappedToken extends Token {
         config: finalizeUnwrapContract(this.address, unwrapRequestId, value, decryptionProof),
       });
     } catch (error) {
-      // The id must come from this wrapper's UnwrapRequested event, and the only
-      // transition to "gone" is a successful finalize. Anyone can finalize, so an
-      // InvalidUnwrapRequest revert means another finalize won the race and the
-      // funds arrived. A finalize mined as reverted carries no revert reason, and
-      // one with no readable receipt may itself have succeeded. In both cases,
-      // ask the chain whether the request is gone.
+      // Anyone can finalize, and a request only disappears when a finalize
+      // succeeds, so InvalidUnwrapRequest means another finalize won. A reverted
+      // or unreadable finalize carries no reason, so ask the chain whether the
+      // request is gone.
       const settled =
         isInvalidUnwrapRequestRevert(error) ||
         ((error instanceof TransactionRevertedError ||
@@ -698,7 +699,7 @@ export class WrappedToken extends Token {
       }
       throw new UnshieldAlreadyFinalizedError(
         "The unwrap request is already finalized; the funds were delivered.",
-        { unwrapRequestId },
+        { unwrapTxHash, unwrapRequestId },
         { cause: error },
       );
     }
@@ -801,17 +802,16 @@ export class WrappedToken extends Token {
     void swallow("unshield: onFinalizing", () => callbacks?.onFinalizing?.(), this.sdk.logger);
     let finalizeResult: TransactionResult;
     try {
-      finalizeResult = await this.#finalizeUnwrap(unwrapRequestId, telemetryOperation);
-    } catch (error) {
-      if (!(error instanceof UnshieldAlreadyFinalizedError)) {
-        throw error;
-      }
-      await this.#clearStoredPendingUnshield("unshield", unwrapTxHash);
-      throw new UnshieldAlreadyFinalizedError(
-        error.message,
-        { unwrapTxHash, unwrapRequestId },
-        { cause: error.cause },
+      finalizeResult = await this.#finalizeUnwrap(
+        unwrapRequestId,
+        telemetryOperation,
+        unwrapTxHash,
       );
+    } catch (error) {
+      if (error instanceof UnshieldAlreadyFinalizedError) {
+        await this.#clearStoredPendingUnshield("unshield", unwrapTxHash);
+      }
+      throw error;
     }
     this.emit({
       type: ZamaSDKEvents.UnshieldPhase2Submitted,
