@@ -136,7 +136,6 @@ export {
   HcuTransactionLimitExceededError,
   TransportKeyPairChangedError,
   TransportKeyPairExpiredError,
-  UnifiedDecryptionUnsupportedError,
   InvalidationTimestampTooLowError,
   InvalidationTimestampInFutureError,
   UnifiedPermitNotSupportedError,
