@@ -1,5 +1,5 @@
 /**
- * TypeScript SDK for Zama's fhEVM — confidential smart contracts powered by Fully Homomorphic Encryption.
+ * TypeScript SDK for Zama's fhEVM: confidential smart contracts powered by Fully Homomorphic Encryption.
  *
  * Main classes: {@link ZamaSDK}, {@link Token}, {@link WrappedToken}.
  *
@@ -39,7 +39,7 @@ export type {
   TypedValue,
 } from "./relayer/types";
 
-// Decrypt parameter/result types — aligned with the canonical Zama glossary.
+// Decrypt parameter/result types, aligned with the canonical Zama glossary.
 // Re-exported from the underlying relayer types under their glossary names.
 export type { DecryptPublicValuesResult } from "./relayer/types";
 export type { GenericLogger } from "./types/logger";

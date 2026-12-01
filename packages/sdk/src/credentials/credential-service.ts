@@ -88,7 +88,7 @@ export interface CredentialServiceConfig {
   /**
    * Optional signer. Required for {@link CredentialService.grantPermit},
    * {@link CredentialService.revokePermits}, and
-   * {@link CredentialService.clearCredentials} — each throws
+   * {@link CredentialService.clearCredentials}: each throws
    * {@link SignerNotConfiguredError} without one. Omitted for signer-less
    * usage (public decryption / encryption, or construction before a wallet
    * connects). Deferred/custody signing is served by passing an
@@ -107,13 +107,13 @@ export interface CredentialServiceConfig {
   logger: GenericLogger;
   /**
    * Publishes structured SDK events (e.g. {@link ZamaSDKEvents.PermitError}) into
-   * the unified `onEvent` stream — the same callback every other `*Service` receives.
+   * the unified `onEvent` stream: the same callback every other `*Service` receives.
    */
   emitEvent: (input: ZamaSDKEventInput) => void;
   /**
    * Opt-in shared-tenant scope (B2B2C/WaaS operators). When set, every signer
    * configured with the same scope shares one transport key pair instead of one
-   * per signer address. Permits stay per-signer regardless — see
+   * per signer address. Permits stay per-signer regardless: see
    * {@link revokeTransportKeyPair} for the operator-level counterpart to
    * signer-level revocation.
    */
@@ -133,7 +133,7 @@ export interface CredentialServiceConfig {
  *
  * Two distinct revocation tiers exist and must not be conflated: {@link clearCredentials}
  * (signer-level, e.g. an end-user "disconnect") only ever removes that signer's own
- * key-pair slot and permits — when a scope is configured, the shared key pair was never
+ * key-pair slot and permits: when a scope is configured, the shared key pair was never
  * stored there, so it's untouched. {@link revokeTransportKeyPair} (operator-level) is
  * the only way to invalidate a scope's shared key pair, and it does so for every signer
  * in the scope at once.
@@ -188,7 +188,7 @@ export class CredentialService {
    * Emit the corresponding {@link ZamaSDKEvents.PermitError} event for a raw
    * permit-flow error and return it for the caller to throw. Single choke
    * point for `grantPermit`/`registerPermit` (and `#signPermit`) so every
-   * failure emits exactly once — safe to call with an error that has nothing
+   * failure emits exactly once: safe to call with an error that has nothing
    * to do with wallet signing (schema validation, a stale/expired prepared
    * permit, a permit-store read): {@link wrapSigningError} passes an
    * already-typed `ZamaError` through unchanged, so only a genuinely
@@ -197,7 +197,7 @@ export class CredentialService {
    *
    * Never call this with an error from credential/vault resolution
    * (`#vault.getOrCreate` / `#vault.readStored`, or anything derived from their
-   * result, e.g. `TransportKeyPairChangedError`) — those failures can be
+   * result, e.g. `TransportKeyPairChangedError`): those failures can be
    * adjacent to `transportKeyPairDerivationSecret` internals and must never
    * reach the public `onEvent` stream.
    */
@@ -223,7 +223,7 @@ export class CredentialService {
    * @throws if the FHE backend rejects the transport key pair, which is evicted so the next
    *   call generates a new one. {@link InvalidTransportKeyPairError}
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
-   *   unwrap — see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
+   *   unwrap: see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
    */
   async grantPermit(
     contracts: readonly Address[],
@@ -239,14 +239,14 @@ export class CredentialService {
       const account = signer.requireWalletAccount("grantPermit");
       signerAddress = checksum(account.address);
       // normalizeAddresses/#permissionScope both call checksum(), which can
-      // throw — kept in this try so a malformed address still emits PermitError.
+      // throw: kept in this try so a malformed address still emits PermitError.
       requested = normalizeAddresses(contracts);
       scope = this.#permissionScope(signerAddress, delegator);
     } catch (error) {
       throw this.#failPermit(operation, error);
     }
 
-    // Credential/vault resolution — deliberately not wrapped; those failures
+    // Credential/vault resolution: deliberately not wrapped; those failures
     // must never reach onEvent.
     const keypair = await this.#vault.getOrCreate(signerAddress);
     if (requested.length === 0) {
@@ -324,7 +324,7 @@ export class CredentialService {
    * signatures to {@link batchRegisterPermits}.
    *
    * Signer-less: the transport key pair is resolved from `request.signer`
-   * directly — no wallet account or configured signer needed. Signer-offline,
+   * directly: no wallet account or configured signer needed. Signer-offline,
    * not network-offline: building the typed data still reads the chain's KMS
    * signers context on-chain.
    *
@@ -351,7 +351,7 @@ export class CredentialService {
     }
     // PermitTTLSchema caps at MAX_V1_PERMIT_DURATION_DAYS, so an explicit
     // request.durationDays is bounded here, and the this.#permitTTL fallback
-    // is bounded the same way at config-build time — no separate check needed.
+    // is bounded the same way at config-build time: no separate check needed.
     const durationDays =
       request.durationDays !== undefined
         ? parseSchema(PermitTTLSchema, request.durationDays)
@@ -397,7 +397,7 @@ export class CredentialService {
    * failed store write is logged, not thrown.
    *
    * Idempotent: safe to call more than once for the same `(prepared, signature)`
-   * pair (e.g. a webhook re-delivery, or a retried registration call) — the
+   * pair (e.g. a webhook re-delivery, or a retried registration call): the
    * second call replaces the first call's stored entry instead of duplicating it.
    *
    * Every field (chain, timing, transport key, contracts, delegation) is read
@@ -487,7 +487,7 @@ export class CredentialService {
 
     // No key pair to fall back on generating here: `prepared.eip712` was built
     // against a specific transport public key, so a missing (or mismatched)
-    // stored key pair can only mean it changed after the permit was prepared —
+    // stored key pair can only mean it changed after the permit was prepared;
     // generating a fresh one via getOrCreate would just be discarded by the
     // comparison below, having wastefully persisted a key nothing will use.
     //
@@ -635,7 +635,7 @@ export class CredentialService {
    * Wipe FHE permits for the current signer.
    *
    * - With no argument: every permit referencing this signer is removed across
-   *   all chains and delegators. The keypair survives — use
+   *   all chains and delegators. The keypair survives: use
    *   {@link clearCredentials} to also wipe the keypair.
    * - With a contract list: every signed permit in the direct-decrypt scope
    *   (current chain) whose immutable payload touches any listed address is
@@ -672,7 +672,7 @@ export class CredentialService {
    * permission referencing it across all chains and delegators.
    *
    * Signer-level only: when a scope is configured, the shared key pair was never
-   * stored under this signer's own slot, so it survives untouched — only this
+   * stored under this signer's own slot, so it survives untouched: only this
    * signer's permits are removed. Use {@link revokeTransportKeyPair} to invalidate
    * the shared key pair itself.
    *
@@ -696,10 +696,10 @@ export class CredentialService {
    * {@link clearCredentials} never does.
    *
    * Not best-effort: unlike {@link clearCredentials}, a storage failure here rejects
-   * instead of being logged and swallowed — see {@link TransportKeyPairVault.clearScope}.
+   * instead of being logged and swallowed: see {@link TransportKeyPairVault.clearScope}.
    *
-   * Only stops the SDK from reissuing or reusing the deleted key going forward — does
-   * not revoke any permit already issued under it. A permit is a self-contained,
+   * Only stops the SDK from reissuing or reusing the deleted key going forward. It
+   * does not revoke any permit already issued under it. A permit is a self-contained,
    * bearer-style EIP-712 signature the relayer accepts independently of this SDK's
    * storage; one already exfiltrated alongside the key remains usable until its own
    * `permitTTL` expiry regardless of this call.
@@ -712,7 +712,7 @@ export class CredentialService {
   async revokeTransportKeyPair(scopeId: string): Promise<void> {
     if (this.#scope === undefined) {
       throw new ConfigurationError(
-        "revokeTransportKeyPair() requires a transportKeyPairScope to be configured on this SDK instance — there is no shared key pair to revoke.",
+        "revokeTransportKeyPair() requires a transportKeyPairScope to be configured on this SDK instance: there is no shared key pair to revoke.",
       );
     }
     if (scopeId !== this.#scope) {
@@ -728,7 +728,7 @@ export class CredentialService {
    *
    * Best-effort prefetch primitive: correctness still comes from `grantPermit`,
    * which lazily creates the transport key pair when needed. Errors (storage failure,
-   * relayer 4xx, missing Worker in SSR) are **not** swallowed here — the caller
+   * relayer 4xx, missing Worker in SSR) are **not** swallowed here: the caller
    * decides whether to log, ignore, or surface them.
    *
    * Not for pre-warming a shared scope: `address` is ignored for storage keying once
@@ -737,26 +737,26 @@ export class CredentialService {
    * {@link warmTransportKeyPairScope} instead.
    *
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
-   *   unwrap — see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
+   *   unwrap: see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
    */
   async warmTransportKeyPair(address: Address): Promise<void> {
     await this.#vault.getOrCreate(checksum(address));
   }
 
   /**
-   * Warm this scope's shared transport key pair (operator-level, no wallet needed) —
+   * Warm this scope's shared transport key pair (operator-level, no wallet needed):
    * the pre-warm counterpart to {@link revokeTransportKeyPair}.
    *
    * @param scopeId - Must match the scope this service was configured with. Requiring
    *   the caller to name it guards against warming the wrong scope by mistake.
    * @throws if no scope is configured, or `scopeId` doesn't match it. {@link ConfigurationError}
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
-   *   unwrap — see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
+   *   unwrap: see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
    */
   async warmTransportKeyPairScope(scopeId: string): Promise<void> {
     if (this.#scope === undefined) {
       throw new ConfigurationError(
-        "warmTransportKeyPairScope() requires a transportKeyPairScope to be configured on this SDK instance — there is no shared key pair to warm.",
+        "warmTransportKeyPairScope() requires a transportKeyPairScope to be configured on this SDK instance: there is no shared key pair to warm.",
       );
     }
     if (scopeId !== this.#scope) {
@@ -841,7 +841,7 @@ export class CredentialService {
 
   /**
    * Evict the current signer's transport key pair so the next credential
-   * resolution regenerates it — the self-heal hook the decrypt path calls when
+   * resolution regenerates it: the self-heal hook the decrypt path calls when
    * the relayer rejects the stored key pair as invalid (see
    * {@link InvalidTransportKeyPairError}). No-op when no wallet is connected;
    * best-effort, never throws.

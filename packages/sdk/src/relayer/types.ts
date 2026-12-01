@@ -27,12 +27,12 @@ import type { TelemetryOperation } from "../telemetry";
  * The FHE backend's typed clear-text value (`{ type, value }`) and the
  * `decryptValues` parameter shape, re-exported under the SDK's public surface so
  * downstream packages (the react-sdk, consumers) never import `@fhevm/sdk`
- * directly — the FHE backend stays an internal implementation detail.
+ * directly: the FHE backend stays an internal implementation detail.
  */
 export type { TypedValue } from "@fhevm/sdk/types";
 export type { DecryptValuesParameters } from "@fhevm/sdk/actions/decrypt";
 
-/** Canonical SDK type for an encrypted value — a `bytes32` ciphertext reference. */
+/** Canonical SDK type for an encrypted value: a `bytes32` ciphertext reference. */
 export type EncryptedValue = Hex;
 
 /** Canonical SDK type for a decrypted clear-text value. */
@@ -54,7 +54,7 @@ export interface EncryptParams {
   userAddress: Address;
 }
 
-/** Result from encryption — contract-ready hex encrypted values and input proof. */
+/** Result from encryption: contract-ready hex encrypted values and input proof. */
 export interface EncryptResult {
   /** Encrypted values, in the same order as the inputs, ready to pass to the contract. */
   readonly encryptedValues: readonly EncryptedValue[];
@@ -75,7 +75,7 @@ export interface DecryptPublicValuesResult {
 /**
  * EIP-712 typed data for a (delegated) user-decrypt permit. Built by the FHE
  * backend and handed to the signer layer (`GenericSigner.signTypedData`), which
- * forwards it to the wallet. A structural shape — the SDK's contract is "sign
+ * forwards it to the wallet. A structural shape: the SDK's contract is "sign
  * this typed data", independent of the specific KMS permit variant `@fhevm/sdk`
  * produces (which is versioned and evolves).
  */
@@ -144,10 +144,10 @@ export interface RelayerOptions extends Pick<FhevmRelayerOptions, "timeout" | "d
   readonly batchRpcCalls?: boolean;
   /**
    * A pre-fetched FHE public encryption key. Supply it to skip the ~50 MB key
-   * fetch `@fhevm/sdk` otherwise performs during init — e.g. to reuse a key
-   * cached across clients or sessions.
+   * fetch `@fhevm/sdk` otherwise performs during init, for example to reuse a
+   * key cached across clients or sessions.
    *
-   * @defaultValue none — the key is fetched from the relayer's `keyurl`.
+   * @defaultValue none: the key is fetched from the relayer's `keyurl`.
    */
   readonly fheEncryptionKey?: FhevmClientOptions["fheEncryptionKey"];
   /**
@@ -160,7 +160,7 @@ export interface RelayerOptions extends Pick<FhevmRelayerOptions, "timeout" | "d
 }
 
 /**
- * Global `@fhevm/sdk` runtime config — WASM load mode, threads, logger, auth,
+ * Global `@fhevm/sdk` runtime config: WASM load mode, threads, logger, auth,
  * module versions. Applied once per process (the underlying `setFhevmRuntimeConfig`
  * is one-shot and idempotent; conflicting configs across chains will throw).
  */
@@ -169,7 +169,7 @@ export type FhevmRuntimeConfig = Parameters<typeof setFhevmRuntimeConfig>[0];
 /**
  * The full set of per-request options `@fhevm/sdk`'s relayer accepts on every
  * round-trip (mirrors its `RelayerCommonOptions`). Distinct from
- * {@link RelayerOptions}, which configures a transport once at construction —
+ * {@link RelayerOptions}, which configures a transport once at construction:
  * these are applied per call.
  */
 export interface FhevmRelayerOptions {
@@ -210,12 +210,12 @@ export interface FhevmRelayerOptions {
   /**
    * Cancels the request (and its retry/backoff loop) when aborted.
    *
-   * @defaultValue none — the SDK injects no signal, so a request is uncancellable
+   * @defaultValue none: the SDK injects no signal, so a request is uncancellable
    * unless a per-call `signal` is passed.
    */
   readonly signal?: AbortSignal;
   /**
-   * Maximum duration, in milliseconds, to wait for a relayer **request** — an
+   * Maximum duration, in milliseconds, to wait for a relayer **request**: an
    * input-proof generation or a decryption, including its retry/backoff polling
    * loop, not a single HTTP call. Defaults to the `@fhevm/sdk` ceiling of one
    * hour; set a shorter bound only if you would rather fail than keep waiting. A
@@ -228,7 +228,7 @@ export interface FhevmRelayerOptions {
    * independently of this value. A failed init is forgotten: the next call runs
    * it again.
    *
-   * @defaultValue `3_600_000` (1 hour) — `@fhevm/sdk`'s
+   * @defaultValue `3_600_000` (1 hour): `@fhevm/sdk`'s
    * `DEFAULT_GLOBAL_REQUEST_TIMEOUT_MS`, applied when no `timeout` is set at
    * construction or per call.
    *
@@ -271,14 +271,14 @@ export interface RelayerSDK extends Pick<
   chain: FheChain;
   /**
    * Builds the unsigned EIP-712 typed data for a V1 (legacy) decryption
-   * permit — the signer-less counterpart to {@link FhevmClient.signDecryptionPermit}.
+   * permit: the signer-less counterpart to {@link FhevmClient.signDecryptionPermit}.
    * Not exposed on `@fhevm/sdk`'s client decorator, so it's called directly
    * against the base client rather than through a decorated method.
    *
    * Backs the offline permit flow (`Offline.preparePermit`): the SDK builds
    * the typed data here and hands it to an out-of-process signer for
    * `eth_signTypedData_v4`. Reads the chain's KMS signers context on-chain to
-   * resolve the active protocol version — signer-offline, not network-offline.
+   * resolve the active protocol version: signer-offline, not network-offline.
    */
   createUnsignedLegacyDecryptionPermitEip712(
     parameters: CreateUnsignedLegacyDecryptionPermitEip712Parameters,

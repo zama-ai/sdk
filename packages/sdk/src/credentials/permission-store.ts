@@ -63,7 +63,7 @@ export class PermissionStore {
    * Append signed permits to the given scope. Every permission is run through
    * `PermissionSchema` so the schema is the single normalization point for both
    * read and write paths. Signed payloads themselves are immutable and never
-   * edited — only addresses and types are normalized.
+   * edited: only addresses and types are normalized.
    */
   async append(scope: PermissionScope, permissions: readonly Permission[]): Promise<void> {
     if (permissions.length === 0) {
@@ -80,7 +80,7 @@ export class PermissionStore {
    *
    * Atomic relative to the storage backend's `set`: the old entry survives in
    * storage until the new list is written. If `oldSignature` is not found
-   * (raced eviction or concurrent prune), `newPermission` is still persisted —
+   * (raced eviction or concurrent prune), `newPermission` is still persisted,
    * equivalent to {@link append}.
    */
   async replace(

@@ -5,7 +5,7 @@ description: How EIP-712 signed permits authorize FHE decryption for specific co
 
 # Permit model
 
-Decrypting an on-chain FHE ciphertext requires two things: a transport key pair (generated once, stored persistently — see [Security Model](./security-model.md#credential-storage)) and a **signed permit** that authorizes decryption for specific contract addresses. This page explains how permits work.
+Decrypting an on-chain FHE ciphertext requires two things: a transport key pair (generated once, stored persistently: see [Security Model](./security-model.md#credential-storage)) and a **signed permit** that authorizes decryption for specific contract addresses. This page explains how permits work.
 
 ## What is a permit
 
@@ -21,11 +21,11 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 
 ## Key properties
 
-- **Immutable** — the signed contract addresses are part of the EIP-712 payload and cannot be edited after signing.
-- **Chunked** — each permit covers at most 10 contracts. When more are needed, the SDK chunks the addresses and requests one wallet signature per chunk.
-- **Chain-scoped** — stored under `(signerAddress, chainId, delegatorAddress)`, so permits on Sepolia never collide with permits on Mainnet, and direct permits never collide with delegated ones.
-- **Additive** — calling `permits.grantPermit()` with new contracts signs additional permits for the uncovered subset only. Existing permits remain valid and are not re-signed.
-- **Time-bounded** — each permit records its creation timestamp and duration. Expired permits are pruned on next access.
+- **Immutable**: the signed contract addresses are part of the EIP-712 payload and cannot be edited after signing.
+- **Chunked**: each permit covers at most 10 contracts. When more are needed, the SDK chunks the addresses and requests one wallet signature per chunk.
+- **Chain-scoped**: stored under `(signerAddress, chainId, delegatorAddress)`, so permits on Sepolia never collide with permits on Mainnet, and direct permits never collide with delegated ones.
+- **Additive**: calling `permits.grantPermit()` with new contracts signs additional permits for the uncovered subset only. Existing permits remain valid and are not re-signed.
+- **Time-bounded**: each permit records its creation timestamp and duration. Expired permits are pruned on next access.
 
 ## Lifecycle
 
@@ -33,10 +33,10 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 
 1. User connects wallet.
 2. App calls `permits.grantPermit([contractA, contractB])`.
-3. SDK checks storage — no permits cover these contracts yet.
+3. SDK checks storage: no permits cover these contracts yet.
 4. SDK builds EIP-712 typed data (contract addresses, timestamp, duration) and requests a wallet signature.
 5. Wallet signs → permit is stored (keyed by signer address, chain ID, and delegator).
-6. Ready — subsequent decrypts reuse the stored permit silently.
+6. Ready: subsequent decrypts reuse the stored permit silently.
 
 ### Returning visit
 
@@ -48,7 +48,7 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 
 1. Decrypt request arrives for a contract not covered by existing permits.
 2. SDK signs a new permit for the uncovered contracts only.
-3. New permit is appended alongside existing ones — nothing is invalidated.
+3. New permit is appended alongside existing ones: nothing is invalidated.
 
 ### Expiration
 
@@ -58,7 +58,7 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 4. The transport key pair is not affected.
 
 {% hint style="info" %}
-Each permit records its start timestamp and duration at creation time. Changing `permitTTL` between sessions does not retroactively alter existing permits — they use their original duration.
+Each permit records its start timestamp and duration at creation time. Changing `permitTTL` between sessions does not retroactively alter existing permits: they use their original duration.
 {% endhint %}
 
 ## How additive permits work
@@ -69,7 +69,7 @@ Unlike a session model where re-authorizing replaces the previous authorization,
 // Signs permits for all three contracts
 await sdk.permits.grantPermit(["0xContractA", "0xContractB", "0xContractC"]);
 
-// ContractA is already covered — only ContractD triggers a new signature
+// ContractA is already covered: only ContractD triggers a new signature
 await sdk.permits.grantPermit(["0xContractA", "0xContractD"]);
 ```
 
@@ -83,14 +83,14 @@ Batch all contract addresses you expect to need into a single `permits.grantPerm
 
 Permits can be removed in two ways:
 
-- **Selective** — `sdk.permits.revokePermits(["0xTokenA"])` removes permits touching those contracts on the current chain. Other permits are untouched.
-- **Full wipe** — `sdk.permits.revokePermits()` removes all permits for the current signer across all chains and delegators. The transport key pair is not affected.
+- **Selective**: `sdk.permits.revokePermits(["0xTokenA"])` removes permits touching those contracts on the current chain. Other permits are untouched.
+- **Full wipe**: `sdk.permits.revokePermits()` removes all permits for the current signer across all chains and delegators. The transport key pair is not affected.
 
 For a complete "log out" that also removes the transport key pair, use `sdk.permits.clear()`. See the [ZamaSDK reference](../reference/sdk/ZamaSDK.md#permits-revokepermits) for the full API.
 
 ### Two revocation tiers with a shared scope
 
-Both `revokePermits()` and `clear()` are **signer-level**: they only ever act on the calling signer's own permits (and, for `clear()`, that signer's own key-pair slot). This holds even when `transportKeyPairScope` is configured — an end-user disconnecting never invalidates other signers sharing the scope's key pair, because the shared key pair was never stored under any individual signer's slot to begin with.
+Both `revokePermits()` and `clear()` are **signer-level**: they only ever act on the calling signer's own permits (and, for `clear()`, that signer's own key-pair slot). This holds even when `transportKeyPairScope` is configured: an end-user disconnecting never invalidates other signers sharing the scope's key pair, because the shared key pair was never stored under any individual signer's slot to begin with.
 
 Invalidating the _shared_ key pair is a separate, operator-level operation: `sdk.permits.revokeTransportKeyPair(scopeId)`. It deletes the scope's key pair: no permit needs to be touched directly, and no wallet needs to be connected. `hasPermit`/`grantPermit` then treat every permit in the scope as stale on next access, though not via one single mechanism: immediately after the revoke, `hasPermit()` returns `false` because there's no stored key pair left to compare against; once some later caller regenerates a key for the scope, the old permits no longer match the new key, fail the signature check and are removed. Same end-user-visible outcome either way. Unlike other credential-store writes, this call is not best-effort: a storage failure rejects rather than being logged and swallowed, since a resolved promise here is expected to mean the key pair is actually gone. This is the primitive an operator reaches for on suspected compromise. This only stops the SDK from reissuing or reusing the key going forward; it does not revoke any permit already issued under it, which stays independently valid until its own `permitTTL` expiry. See [Security Model](./security-model.md#shared-tenant-scope-b2b2c-waas-operators) for the full explanation and when a shared scope makes sense.
 
@@ -148,10 +148,10 @@ See [ZamaSDK.onWalletAccountChange](../reference/sdk/ZamaSDK.md#onwalletaccountc
 
 ## Offline permits
 
-The lifecycle above assumes a connected wallet signs `grantPermit`'s EIP-712 message in-process. Custody partners — HSMs, policy engines, out-of-process signers — cannot do that: `sdk.offline.preparePermit` builds the same EIP-712 typed data without signing it, and `sdk.permits.registerPermit` verifies and persists the signature once the custodian returns it. See the [Offline signing guide](../guides/offline.md#offline-permits) for the workflow.
+The lifecycle above assumes a connected wallet signs `grantPermit`'s EIP-712 message in-process. Custody partners (HSMs, policy engines, out-of-process signers) cannot do that: `sdk.offline.preparePermit` builds the same EIP-712 typed data without signing it, and `sdk.permits.registerPermit` verifies and persists the signature once the custodian returns it. See the [Offline signing guide](../guides/offline.md#offline-permits) for the workflow.
 
 ## Related
 
-- [Security Model](./security-model.md) — transport key pair storage, threat model, and trust assumptions
-- [Configuration](../guides/configuration.md#5-optional-configure-ttls-credential-cleanup-and-event-listener) — `transportKeyPairTTL` and `permitTTL` settings
-- [ZamaSDK](../reference/sdk/ZamaSDK.md) — `permits.grantPermit()`, `permits.revokePermits()`, `permits.clear()` API
+- [Security Model](./security-model.md): transport key pair storage, threat model, and trust assumptions
+- [Configuration](../guides/configuration.md#5-optional-configure-ttls-credential-cleanup-and-event-listener): `transportKeyPairTTL` and `permitTTL` settings
+- [ZamaSDK](../reference/sdk/ZamaSDK.md): `permits.grantPermit()`, `permits.revokePermits()`, `permits.clear()` API

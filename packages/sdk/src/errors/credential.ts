@@ -57,7 +57,7 @@ export class KeyWrappingError extends ZamaError {
 /**
  * The transport key pair changed between `preparePermit` and `registerPermit`
  * (expired, evicted, or rotated in between). The prepared EIP-712 payload was
- * signed against the old key pair's public key — registering it under a
+ * signed against the old key pair's public key: registering it under a
  * different one would persist a permit bound to the wrong key. Call
  * `preparePermit` again to rebind the signature request to the current key pair.
  */

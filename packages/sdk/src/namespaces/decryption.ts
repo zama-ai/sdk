@@ -19,7 +19,7 @@ import { assertNonNullable } from "../utils";
 import { withOperation } from "../telemetry";
 
 /**
- * Public namespace for FHE decryption — the canonical way to decrypt.
+ * Public namespace for FHE decryption: the canonical way to decrypt.
  *
  * Exposed as `sdk.decryption`. Prefer these methods over the low-level
  * `sdk.relayer.decryptValues` / `decryptPublicValues`: they
@@ -38,7 +38,7 @@ import { withOperation } from "../telemetry";
  * does not. Each method documents its requirement in its JSDoc.
  *
  * **Request chunking:** decrypt requests are split internally to stay under
- * the relayer's 2048-cleartext-bit per-request budget — callers never need to
+ * the relayer's 2048-cleartext-bit per-request budget: callers never need to
  * size batches themselves.
  */
 export class Decryption {
@@ -65,7 +65,7 @@ export class Decryption {
   }
 
   /**
-   * Decrypt one or more FHE encrypted values. Results are cached — repeated calls
+   * Decrypt one or more FHE encrypted values. Results are cached: repeated calls
    * for the same encrypted value skip the relayer round-trip.
    *
    * Zero encrypted values are mapped to `0n` without hitting the relayer.
@@ -106,7 +106,7 @@ export class Decryption {
   /**
    * Decrypt one or more FHE encrypted values using delegated credentials.
    *
-   * Mirrors {@link decryptValues} with delegated credentials — same caching and
+   * Mirrors {@link decryptValues} with delegated credentials: same caching and
    * zero-value short-circuit. Before reading from cache or calling the relayer,
    * every non-zero encrypted value's contract must have an active delegation from the
    * delegator to the connected signer; missing or expired delegations fail fast.
@@ -219,7 +219,7 @@ export class Decryption {
    * Attempts a single batch request first. If the batch fails with a non-fatal
    * error (e.g. one entry is invalid), falls back to per-entry decryption so
    * healthy entries still resolve. Each item in the result carries either a
-   * decrypted value or an error — callers decide how to surface partial failures.
+   * decrypted value or an error: callers decide how to surface partial failures.
    *
    * @param encryptedInputs - FHE encrypted values paired with their contract addresses.
    * @param delegatorAddress - The address that granted delegation rights.

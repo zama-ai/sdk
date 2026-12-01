@@ -105,8 +105,8 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     expect(balances.get(TOKEN_A)).toBe(0n);
     expect(relayer.decryptValues).not.toHaveBeenCalled();
-    // Pre-flight is skipped only when every handle is zero — zero balances
-    // need no authorization — so getDelegationExpiry never calls readContract.
+    // Pre-flight is skipped only when every handle is zero: zero balances
+    // need no authorization, so getDelegationExpiry never calls readContract.
     expect(delegateProvider.readContract).toHaveBeenCalledTimes(1);
   });
 
@@ -316,7 +316,7 @@ describe("Token.batchDecryptBalancesAs", () => {
     const token = new Token(delegateSdk, TOKEN_A);
     stubDelegatedBatchDecrypt(delegateSdk, { [HANDLE_A]: 99n });
 
-    // Sabotage the storage so any cache write fails — decrypt should still succeed.
+    // Sabotage the storage so any cache write fails: decrypt should still succeed.
     vi.spyOn(storage, "set").mockRejectedValue(new Error("storage full"));
 
     const balances = await Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR });

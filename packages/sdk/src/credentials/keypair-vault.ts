@@ -30,7 +30,7 @@ interface TransportKeyPairVaultConfig {
    * Opt-in at-rest wrapping for headless contexts with no secure storage backend to
    * delegate to (CLI tools, bare-metal agents, local dev). When set, the private key
    * half is encrypted before every `storage.set()` and decrypted after every
-   * `storage.get()` — transparently, at this vault's storage boundary only. Undefined
+   * `storage.get()`: transparently, at this vault's storage boundary only. Undefined
    * preserves the default: plaintext, security delegated to the storage backend.
    */
   derivationSecret?: DerivationSecretHolder;
@@ -122,7 +122,7 @@ function unsupportedVersionMessage(version: unknown, scope: string | undefined):
  * One transport key pair per signer address by default; the key pair survives chain
  * switches and permit revocations. When `scope` is configured, reads/creates key
  * off the shared scope identity instead of the signer address. {@link clear} always
- * targets the per-signer key regardless of scope — an individual signer's teardown must
+ * targets the per-signer key regardless of scope: an individual signer's teardown must
  * never delete a scope's shared key pair. Only {@link clearScope} can do that.
  *
  * When `derivationSecret` is configured, the private key half is wrapped at rest. That is
@@ -279,7 +279,7 @@ export class TransportKeyPairVault {
    *
    * @remarks Deduplicates concurrent calls within this process. Across separate
    * processes/instances sharing a scope, two first-time callers can still race the
-   * underlying storage — unlike the per-signer version of this race, the loser here can
+   * underlying storage: unlike the per-signer version of this race, the loser here can
    * be a *different* end-user, whose existing permit then gets silently pruned as stale.
    * Pre-warm a scope once via {@link warmScope} before opening concurrent traffic to
    * avoid hitting this with a whole cohort at once.
@@ -318,8 +318,8 @@ export class TransportKeyPairVault {
 
   /**
    * @param strict - When `true`, a `storage.set` failure during persistence rejects
-   *   instead of being logged and swallowed. Used by {@link warmScope}, which — like
-   *   {@link clearScope} — must not resolve successfully while its write silently failed.
+   *   instead of being logged and swallowed. Used by {@link warmScope}, which, like
+   *   {@link clearScope}, must not resolve successfully while its write silently failed.
    */
   async #getOrCreateByKey(
     key: string,
@@ -329,7 +329,7 @@ export class TransportKeyPairVault {
     const strict = options?.strict ?? false;
     // Keyed on (key, strict), not key alone: a strict caller (warmScope) and a
     // non-strict caller (getOrCreate) can target the same shared scope identity, and
-    // must never adopt each other's persistence guarantee — whichever registers first
+    // must never adopt each other's persistence guarantee: whichever registers first
     // would otherwise silently impose its strictness on the other. See the strict
     // param doc above.
     const pendingKey = `${key}::${strict}`;
@@ -373,7 +373,7 @@ export class TransportKeyPairVault {
 
       // If a rotation bumped this key's epoch while `#generator()` (and, when
       // derivationSecret is configured, the wrap above) were in flight, this
-      // generation started before the rotation and must not persist — doing so would
+      // generation started before the rotation and must not persist: doing so would
       // silently resurrect the key the rotation just deleted (see `clearScope`).
       if ((this.#epoch.get(key) ?? 0) === epochAtStart) {
         if (strict) {
@@ -391,7 +391,7 @@ export class TransportKeyPairVault {
         // fine for a best-effort prefetch. A strict caller cannot: it promises
         // its result is durably stored, and a caller like `preparePermit` hands
         // this key's public key to an out-of-process signing ceremony that can
-        // take hours — returning an unpersisted key would silently strand that
+        // take hours: returning an unpersisted key would silently strand that
         // ceremony's result once the signer comes back and `registerPermit`
         // can't find a matching key pair.
         throw new TransportKeyPairChangedError(
@@ -411,12 +411,12 @@ export class TransportKeyPairVault {
   /**
    * Delete the stored transport key pair for the given signer address.
    *
-   * Always targets the per-signer key, never the shared scope key — even when this
+   * Always targets the per-signer key, never the shared scope key, even when this
    * vault is configured with a scope. Signer-level teardown (disconnect, revoke) must
    * never take down a shared-tenant key pair; use {@link clearScope} for that.
    *
    * Best-effort: a storage failure is logged and swallowed. Worst case, one signer's
-   * stale key lingers until its TTL — a low-stakes, self-correcting outcome.
+   * stale key lingers until its TTL: a low-stakes, self-correcting outcome.
    */
   async clear(signerAddress: ChecksummedAddress): Promise<void> {
     const key = transportKeyPairStorageKey(signerAddress);
@@ -425,13 +425,13 @@ export class TransportKeyPairVault {
 
   /**
    * Delete the stored key pair for this identity so the next {@link getOrCreate}
-   * regenerates it. Unlike {@link clear}, this is **scope-aware** — it targets the
+   * regenerates it. Unlike {@link clear}, this is **scope-aware**: it targets the
    * shared scope key when a scope is configured, else the per-signer key.
    *
    * The self-heal primitive for a key pair the relayer rejects as invalid (e.g. a
    * TKMS-version mismatch after a KMS rotation, which surfaces as
    * `invalid TransportKeyPairKeyPair`): the stored bytes can no longer be parsed,
-   * so dropping and regenerating them is the only recovery. Best-effort — a
+   * so dropping and regenerating them is the only recovery. Best-effort: a
    * storage failure is logged and swallowed, so a wedged entry is retried on the
    * next call rather than hard-failing the current one.
    */
@@ -449,17 +449,17 @@ export class TransportKeyPairVault {
    *
    * Unlike {@link clear}, this is **not** best-effort: a storage failure propagates
    * instead of being swallowed. This is the primitive operators reach for on suspected
-   * key compromise — a caller that gets a resolved promise must be able to trust that
+   * key compromise: a caller that gets a resolved promise must be able to trust that
    * the key pair is actually gone, not silently still live because a transient storage
    * error (exactly the kind of failure likely during an incident) was logged and
    * dropped.
    *
    * Also bumps the key's generation epoch *before* deleting, so a `getOrCreate`/
    * `warmScope` generation already in flight for this same scope discards its result
-   * instead of persisting it once the round trip completes — otherwise that write would
+   * instead of persisting it once the round trip completes: otherwise that write would
    * land after this delete and silently resurrect the key this call just removed. This
    * relies on the backing {@link GenericStorage} applying same-key writes in dispatch
-   * order — true for `MemoryStorage` and conventional stores, but a custom async
+   * order: true for `MemoryStorage` and conventional stores, but a custom async
    * adapter without that guarantee could still let an in-flight `set` land after this
    * `delete`.
    */
@@ -473,17 +473,17 @@ export class TransportKeyPairVault {
   }
 
   /**
-   * Generate and persist the shared scope's transport key pair if absent — the
+   * Generate and persist the shared scope's transport key pair if absent: the
    * pre-warm counterpart to {@link clearScope}. No-op if no scope is configured.
    *
    * Unlike {@link getOrCreate}, this needs no signer address at all: a scoped identity
    * never depends on one. Operators use this to warm a scope once, deliberately,
-   * before opening concurrent traffic to it — see the class docs on {@link getOrCreate}
+   * before opening concurrent traffic to it: see the class docs on {@link getOrCreate}
    * for why that avoids a thundering-herd race across the whole cohort.
    *
    * Not best-effort: like {@link clearScope}, a `storage.set` failure during persistence
    * propagates instead of being swallowed. A resolved promise here is meant to mean the
-   * key pair is actually warmed in shared storage — an operator pre-warming ahead of
+   * key pair is actually warmed in shared storage: an operator pre-warming ahead of
    * traffic to avoid the thundering-herd race must be able to trust that, not silently
    * still be exposed to it because a transient write failure was logged and dropped.
    *

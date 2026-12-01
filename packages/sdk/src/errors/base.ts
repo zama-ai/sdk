@@ -42,7 +42,7 @@ export const ZamaErrorCode = {
   NoCiphertext: "NO_CIPHERTEXT",
   /** Relayer HTTP request failed. */
   RelayerRequestFailed: "RELAYER_REQUEST_FAILED",
-  /** The configured signer/account is not entitled (ACL) to decrypt this encrypted value. Don't retry — wait for a grant. */
+  /** The configured signer/account is not entitled (ACL) to decrypt this encrypted value. Don't retry: wait for a grant. */
   NotEntitled: "NOT_ENTITLED",
   /** The consumer's RPC provider rate-limited an on-chain read (e.g. HTTP 429 / JSON-RPC -32005). Retryable. */
   RpcRateLimited: "RPC_RATE_LIMITED",
@@ -66,11 +66,11 @@ export const ZamaErrorCode = {
   BalanceCheckUnavailable: "BALANCE_CHECK_UNAVAILABLE",
   /** Public ERC-20 read (e.g. balanceOf) failed due to a network or contract error. */
   ERC20ReadFailed: "ERC20_READ_FAILED",
-  /** The new expiration date equals the current one — no on-chain change needed. */
+  /** The new expiration date equals the current one, so no on-chain change is needed. */
   DelegationExpiryUnchanged: "DELEGATION_EXPIRY_UNCHANGED",
   /** Delegate address cannot be the contract address. */
   DelegationDelegateEqualsContract: "DELEGATION_DELEGATE_EQUALS_CONTRACT",
-  /** Delegate address cannot be the wildcard address — it's only valid as `contractAddress`. */
+  /** Delegate address cannot be the wildcard address: it's only valid as `contractAddress`. */
   DelegationDelegateCannotBeWildcard: "DELEGATION_DELEGATE_CANNOT_BE_WILDCARD",
   /** Contract address cannot be the sender address. */
   DelegationContractIsSelf: "DELEGATION_CONTRACT_IS_SELF",
@@ -120,8 +120,8 @@ type Complete<T extends Record<ZamaErrorCode, boolean>> = T;
 
 /**
  * Default retryability for each {@link ZamaErrorCode}. `Complete` fails the build
- * if a new code is added without an entry here — the same exhaustiveness guard
- * `matchZamaError`'s `ErrorForCode` map uses (see `match.ts`) — so a new
+ * if a new code is added without an entry here (the same exhaustiveness guard
+ * `matchZamaError`'s `ErrorForCode` map uses, see `match.ts`), so a new
  * transient (or terminal) cause can't silently default to the wrong signal.
  *
  * {@link RelayerRequestFailedError} and `VaultBatcherReadFailedError` are the
@@ -142,7 +142,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.InvalidTransportKeyPair]: false,
   [ZamaErrorCode.RevokedKmsContext]: false, // the retry already re-granted; a blind retry re-hits the stale validity cache
   [ZamaErrorCode.NoCiphertext]: false,
-  [ZamaErrorCode.RelayerRequestFailed]: false, // conditional — see doc above
+  [ZamaErrorCode.RelayerRequestFailed]: false, // conditional: see doc above
   [ZamaErrorCode.NotEntitled]: false,
   [ZamaErrorCode.RpcRateLimited]: true,
   [ZamaErrorCode.Configuration]: false,
@@ -227,7 +227,7 @@ export class ZamaError extends Error {
  *   if (isRetryable(e)) {
  *     // back off and retry (see retryAfterSeconds for a server-suggested delay)
  *   } else {
- *     throw e; // terminal — surface it
+ *     throw e; // terminal: surface it
  *   }
  * }
  * ```
@@ -238,10 +238,10 @@ export function isRetryable(error: unknown): error is ZamaError & { retryable: t
 
 /**
  * The server-suggested retry delay, in **seconds**, for a retryable
- * {@link ZamaError} — unifying the `retryAfter` field that today lives on
+ * {@link ZamaError}, unifying the `retryAfter` field that today lives on
  * {@link RelayerRequestFailedError} and {@link RpcRateLimitError} only.
  * `undefined` when the error isn't retryable, or is retryable but carries no
- * server-driven delay (e.g. {@link DelegationNotPropagatedError} — retry that
+ * server-driven delay (e.g. {@link DelegationNotPropagatedError}: retry that
  * with your own backoff).
  */
 export function retryAfterSeconds(error: unknown): number | undefined {

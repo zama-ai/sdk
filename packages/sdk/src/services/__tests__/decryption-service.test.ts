@@ -148,7 +148,7 @@ describe("DecryptionService", () => {
     userAddress,
   }) => {
     // 40 euint64 handles (64 bits each) on one contract = 2560 bits, over the
-    // 2048 cap — must split into a 32-handle chunk (exactly 2048 bits) and an
+    // 2048 cap: must split into a 32-handle chunk (exactly 2048 bits) and an
     // 8-handle remainder, each within budget.
     const euint64Handles: EncryptedValue[] = Array.from(
       { length: 40 },
@@ -788,7 +788,7 @@ describe("DecryptionService", () => {
       // The relayer's ACL gate throws a message-only Error; after the worker
       // boundary only the message survives. On the delegated path that verdict
       // comes from the *delegator's* `persistAllowed` L1 read, which is false
-      // transiently under propagation lag — so it is surfaced as the retryable
+      // transiently under propagation lag, so it is surfaced as the retryable
       // DelegationNotPropagatedError, not the terminal NotEntitledError used for a
       // direct signer denial.
       vi.mocked(relayer.decryptValues).mockRejectedValue(
@@ -800,7 +800,7 @@ describe("DecryptionService", () => {
           handles([[HANDLE_A, CONTRACT_A]]),
           delegatorAddress,
           delegateAddress,
-          // Assert the mapping only — opt out of the propagation retry so the
+          // Assert the mapping only: opt out of the propagation retry so the
           // first not-propagated response surfaces immediately.
           { waitForPropagation: false },
         )
@@ -1011,7 +1011,7 @@ describe("DecryptionService", () => {
 
       // 3 bulk calls (one per contract) + 2 per-item calls (HANDLE_A fatal,
       // HANDLE_B in-flight). HANDLE_C is short-circuited by the abort flag, so it
-      // never reaches the relayer — without the flag this would be 6.
+      // never reaches the relayer: without the flag this would be 6.
       expect(relayer.decryptValues).toHaveBeenCalledTimes(5);
     });
   });

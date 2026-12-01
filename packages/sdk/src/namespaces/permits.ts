@@ -17,13 +17,13 @@ import { requireAlignedWalletAccount, requireChainAlignment } from "../utils/ali
  * internal {@link CredentialService}.
  *
  * The namespace is named `permits` because the user-facing concept is the signed-permit
- * store. The transport key pair is invisible plumbing — there is no `getTransportKeyPair()`
+ * store. The transport key pair is invisible plumbing: there is no `getTransportKeyPair()`
  * surfaced; the key pair exists to sign permits and is created automatically when needed.
  * {@link clear} wipes both the permit store and the transport key pair (permits
  * cascade-delete with the key pair).
  *
  * When `transportKeyPairScope` is configured (opt-in shared-tenant scope for B2B2C/WaaS
- * operators), {@link clear} and {@link revokePermits} stay signer-level only — they never
+ * operators), {@link clear} and {@link revokePermits} stay signer-level only: they never
  * touch the shared key pair. {@link revokeTransportKeyPair} is the distinct,
  * operator-level operation for that.
  */
@@ -64,7 +64,7 @@ export class Permits {
    * point) is ever reached, so without this they'd be invisible to `onEvent`
    * regardless of what CredentialService itself emits.
    *
-   * Only for the pre-flight guards below — never wrap a delegated
+   * Only for the pre-flight guards below: never wrap a delegated
    * `CredentialService` call in this, since that call already emits
    * internally on failure; doing it here too would double-emit.
    */
@@ -191,7 +191,7 @@ export class Permits {
    *
    * Silent no-op when no signer is configured or no wallet account is
    * available. The transport key pair is generated through the relayer dispatcher's
-   * currently active chain — see {@link LifecycleService}, which calls
+   * currently active chain: see {@link LifecycleService}, which calls
    * `switchChain` before fanning the wallet-account change out to listeners,
    * so any downstream caller (including React adapters) observes the
    * dispatcher on the wallet chain by the time it invokes warmup.
@@ -269,7 +269,7 @@ export class Permits {
    * Wipe FHE permits for the current signer.
    *
    * - With no argument: every permit referencing this signer is removed across
-   *   all chains and delegators. The transport key pair survives — use {@link clear} to
+   *   all chains and delegators. The transport key pair survives: use {@link clear} to
    *   also wipe the transport key pair.
    * - With a contract list: every signed permit in the direct-decrypt scope
    *   (current chain) whose immutable payload touches any listed address is
@@ -323,14 +323,14 @@ export class Permits {
    *
    * Deletes the shared key pair; every permit in the scope embeds its public key, so
    * they're all treated as stale on next access. Signer-level {@link clear} never does
-   * this — it only ever wipes the calling signer's own permits.
+   * this: it only ever wipes the calling signer's own permits.
    *
    * Not best-effort, unlike most credential-store writes: a storage failure rejects
    * instead of being logged and swallowed. This is the primitive an operator reaches
-   * for on suspected key compromise — a resolved promise must mean the key pair is
+   * for on suspected key compromise: a resolved promise must mean the key pair is
    * actually gone.
    *
-   * Stops the SDK from reissuing or reusing the deleted key — does not revoke any
+   * Stops the SDK from reissuing or reusing the deleted key, but does not revoke any
    * permit already issued under it. A permit is a self-contained, bearer-style EIP-712
    * signature the relayer accepts independently of this SDK; one exfiltrated alongside
    * the key remains usable until its own `permitTTL` expiry regardless of this call.
@@ -346,7 +346,7 @@ export class Permits {
   }
 
   /**
-   * Warm the shared transport key pair for `transportKeyPairScope` — the pre-warm
+   * Warm the shared transport key pair for `transportKeyPairScope`: the pre-warm
    * counterpart to {@link revokeTransportKeyPair}. Storage-only, operator-level action:
    * no wallet account or signer needs to be connected. Prefer this over
    * {@link warmTransportKeyPair} for a scoped key pair: unlike that method, this never

@@ -161,25 +161,25 @@ describe("ZamaError.retryable / isRetryable", () => {
     expect(isRetryable(err)).toBe(true);
   });
 
-  test("is true for DelegationCooldownError — a next-block retry resolves it", () => {
+  test("is true for DelegationCooldownError: a next-block retry resolves it", () => {
     const err = new DelegationCooldownError("cooldown");
     expect(err.retryable).toBe(true);
     expect(isRetryable(err)).toBe(true);
   });
 
-  test("is true for WalletAccountNotReadyError — wallet account discovery is still resolving", () => {
+  test("is true for WalletAccountNotReadyError: wallet account discovery is still resolving", () => {
     const err = new WalletAccountNotReadyError("decrypt");
     expect(err.retryable).toBe(true);
     expect(isRetryable(err)).toBe(true);
   });
 
-  test("is true for HcuBlockLimitExceededError — the block budget resets next block", () => {
+  test("is true for HcuBlockLimitExceededError: the block budget resets next block", () => {
     const err = new HcuBlockLimitExceededError("block budget spent");
     expect(err.retryable).toBe(true);
     expect(isRetryable(err)).toBe(true);
   });
 
-  test("is false for HcuTransactionLimitExceededError — the transaction costs the same HCU every time", () => {
+  test("is false for HcuTransactionLimitExceededError: the transaction costs the same HCU every time", () => {
     const err = new HcuTransactionLimitExceededError("too much HCU");
     expect(err.retryable).toBe(false);
     expect(isRetryable(err)).toBe(false);
@@ -197,7 +197,7 @@ describe("ZamaError.retryable / isRetryable", () => {
     expect(isRetryable(undefined)).toBe(false);
   });
 
-  test("NotEntitledError stays non-retryable — an ACL denial should never be busy-looped", () => {
+  test("NotEntitledError stays non-retryable: an ACL denial should never be busy-looped", () => {
     const err = new NotEntitledError({
       encryptedValue: `0x${"12".repeat(32)}`,
       contractAddress: `0x${"20".repeat(20)}`,
@@ -288,7 +288,7 @@ describe("wrapSigningError", () => {
 
   test("maps @fhevm/sdk's stale-key-pair error to InvalidTransportKeyPairError", () => {
     // verifyTkmsPublicKey throws this when a stored key pair can't be re-derived
-    // under the current TKMS version — a self-heal signal, not a signing failure.
+    // under the current TKMS version: a self-heal signal, not a signing failure.
     const original = new Error("invalid TransportKeyPairKeyPair");
     const wrapped = wrapSigningError(original, { operation: "grantPermit" });
     expect(wrapped).toMatchObject({ code: ZamaErrorCode.InvalidTransportKeyPair, cause: original });

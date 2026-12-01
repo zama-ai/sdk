@@ -174,8 +174,8 @@ export class DecryptionService {
   /**
    * Absorb the gateway propagation window on the delegated path: retry `attempt`
    * (bounded by {@link DELEGATION_PROPAGATION_RETRY_BUDGET_MS}) while it fails
-   * with a transient {@link DelegationNotPropagatedError}. Every other error —
-   * including a missing/expired grant surfaced by the pre-check — throws
+   * with a transient {@link DelegationNotPropagatedError}. Every other error
+   * (including a missing/expired grant surfaced by the pre-check) throws
    * immediately, and passing `waitForPropagation: false` disables the retry so
    * the first not-propagated response propagates unchanged.
    */
@@ -303,7 +303,7 @@ export class DecryptionService {
   /**
    * Run a user (or delegated-user) decrypt for one contract: rebuild the
    * `@fhevm/sdk` transport key pair and signed permit from the resolved permit,
-   * then decrypt. The delegation, if any, is encoded in the permit — both paths
+   * then decrypt. The delegation, if any, is encoded in the permit: both paths
    * share this call. Returns the positional clear values for `encryptedValues`.
    */
   async #decryptValues(
@@ -418,7 +418,7 @@ export class DecryptionService {
     }
 
     // Split each contract's handles to stay under the relayer's per-request
-    // cleartext-bit budget — a contract with many/wide handles becomes
+    // cleartext-bit budget: a contract with many/wide handles becomes
     // several relayer calls instead of one oversized, rejected call.
     const requests: DecryptRequest[] = [];
     for (const [contractAddress, encryptedValues] of byContract) {

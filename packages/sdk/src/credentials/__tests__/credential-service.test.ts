@@ -693,7 +693,7 @@ describe("CredentialService chain switching", () => {
     // A `CredentialService` outlives chain-only switches (LifecycleService keeps
     // credentials across them). Permits are EIP-712-signed against the *active*
     // chain's decryption domain, so post-switch grants must route through the new
-    // chain's backend — not the one active at construction (SDK-458 regression).
+    // chain's backend: not the one active at construction (SDK-458 regression).
     const relayerA = createMockRelayer();
     const relayerB = createMockRelayer();
     const router = createMockRouter({
@@ -715,8 +715,8 @@ describe("CredentialService chain switching", () => {
   test("permits are keyed by the router chain, not the wallet account", async ({
     createCredentialService,
   }) => {
-    // The permit storage key follows the router's active chain — the same chain
-    // its EIP-712 domain is signed against — so a permit granted on one chain is
+    // The permit storage key follows the router's active chain: the same chain
+    // its EIP-712 domain is signed against, so a permit granted on one chain is
     // invisible on another and reappears on switch-back. The mock signer's fixed
     // account.chainId (31337) is deliberately unrelated to the router chains
     // here, proving the key no longer derives from the wallet account.
@@ -894,7 +894,7 @@ describe("CredentialService.allow signing-error event emission", () => {
     expect(emitEvent).not.toHaveBeenCalled();
   });
 
-  // No signer configured is a failure mode that pre-dates any signing attempt —
+  // No signer configured is a failure mode that pre-dates any signing attempt:
   // #requireSigner throws directly, before #vault.getOrCreate is ever reached.
   // Constructs CredentialService directly (not via createCredentialService,
   // whose factory always falls back to a configured signer) to reach it.
@@ -1091,7 +1091,7 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
     await serviceA.clearCredentials();
 
     // serviceA's own permit is gone, but serviceB (same scope) is untouched and the
-    // shared key pair itself survives — no second generation call.
+    // shared key pair itself survives: no second generation call.
     expect(await serviceA.hasPermit([A])).toBe(false);
     expect(await serviceB.hasPermit([A])).toBe(true);
     const after = await serviceA.grantPermit([]);
@@ -1122,10 +1122,10 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
     // Force regeneration with a *distinct* public key (the fixture's default mock
     // always returns the same static key pair, which would mask the mechanism under
     // test) and confirm the old permit is filtered out as stale by its embedded
-    // (now-mismatched) public key — not because the permit itself was deleted.
+    // (now-mismatched) public key: not because the permit itself was deleted.
     // `generateTransportKeyPair` returns an opaque, unconstructable key-pair handle
-    // post-#458, so the distinct value is injected at `serializeTransportKeyPair` —
-    // the step that actually produces the hex the vault stores — instead.
+    // post-#458, so the distinct value is injected at `serializeTransportKeyPair`,
+    // the step that actually produces the hex the vault stores, instead.
     vi.mocked(relayer.serializeTransportKeyPair).mockResolvedValueOnce({
       publicKey:
         `0x${"33".repeat(32)}` as unknown as SerializeTransportKeyPairReturnType["publicKey"],
@@ -1177,7 +1177,7 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
     await serviceA.warmTransportKeyPairScope("tenant-1");
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
 
-    // serviceB never warmed itself — it finds the same pre-warmed key pair.
+    // serviceB never warmed itself: it finds the same pre-warmed key pair.
     const result = await serviceB.grantPermit([]);
     expect(result.keypair.publicKey).toBeDefined();
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
@@ -1212,7 +1212,7 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
     expect(await service.hasPermit([A])).toBe(true);
   });
 
-  test("permits are never wrapped — only the private key is", async ({
+  test("permits are never wrapped: only the private key is", async ({
     createCredentialService,
     storage,
   }) => {
@@ -1266,7 +1266,7 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
     // publicKey equality alone would pass even if serviceB silently regenerated its own
     // key instead of genuinely reading serviceA's wrapped entry. Assert the generator
     // was only invoked once to prove the second call is a real, successfully-decrypted
-    // shared read — the same pattern the unwrapped scope-sharing tests above use.
+    // shared read: the same pattern the unwrapped scope-sharing tests above use.
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
     expect(resultB.keypair.publicKey).toBe(resultA.keypair.publicKey);
     expect(await serviceA.hasPermit([A])).toBe(true);
@@ -1305,7 +1305,7 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
     storage,
   }) => {
     // hasPermit()'s no-throw contract only covers KeyWrappingError (a documented,
-    // expected failure mode of this feature) — a genuine backing-storage exception
+    // expected failure mode of this feature): a genuine backing-storage exception
     // (a broken GenericStorage adapter, IndexedDB quota, etc.) is unrelated to
     // derivationSecret entirely and must not be silently downgraded to "no permit".
     const service = createCredentialService({

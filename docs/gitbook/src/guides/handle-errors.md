@@ -41,7 +41,7 @@ try {
 {% endtab %}
 {% tab title="React SDK" %}
 
-Hooks surface the same error classes on `.error` — narrow them with the same `instanceof` checks, no `try/catch` needed:
+Hooks surface the same error classes on `.error`. Narrow them with the same `instanceof` checks, no `try/catch` needed:
 
 ```tsx
 import { ZamaError, SigningRejectedError, EncryptionFailedError } from "@zama-fhe/sdk";
@@ -107,7 +107,7 @@ match sdk.decryption().decrypt_values(&inputs, None).await {
 {% endtabs %}
 
 {% hint style="info" %}
-The "no `try/catch`" note applies to the declarative `.error` field shown above. If you instead `await` a mutation's `mutateAsync(...)` directly (as several guides do for shield/unshield/transfer), that promise **rejects** on failure — wrap those calls in `try/catch`, or read the hook's `.error` field rather than awaiting.
+The "no `try/catch`" note applies to the declarative `.error` field shown above. If you instead `await` a mutation's `mutateAsync(...)` directly (as several guides do for shield/unshield/transfer), that promise **rejects** on failure: wrap those calls in `try/catch`, or read the hook's `.error` field rather than awaiting.
 {% endhint %}
 
 Always check the most specific types first and fall back to `ZamaError` last.
@@ -118,7 +118,7 @@ Always check the most specific types first and fall back to `ZamaError` last.
 Available in the Core SDK and React SDK.
 {% endhint %}
 
-Instead of `instanceof` chains, use `matchZamaError` to route errors by code. This helper is framework-neutral — it works the same on a caught error in the core SDK and on a hook's `.error` in React (see the reusable React component in step 6):
+Instead of `instanceof` chains, use `matchZamaError` to route errors by code. This helper is framework-neutral: it works the same on a caught error in the core SDK and on a hook's `.error` in React (see the reusable React component in step 6):
 
 ```ts
 import { matchZamaError } from "@zama-fhe/sdk";
@@ -137,7 +137,7 @@ matchZamaError(error, {
 
 The `_` wildcard catches any `ZamaError` not explicitly handled. If the error is not a `ZamaError` at all (and no `_` is provided), `matchZamaError` returns `undefined`.
 
-Each handler receives the error class for its code, so subclass fields are available without a cast — `INSUFFICIENT_CONFIDENTIAL_BALANCE` hands you an `InsufficientConfidentialBalanceError` with `.available` / `.requested`, `RELAYER_REQUEST_FAILED` an error with `.statusCode`, and so on.
+Each handler receives the error class for its code, so subclass fields are available without a cast. `INSUFFICIENT_CONFIDENTIAL_BALANCE` hands you an `InsufficientConfidentialBalanceError` with `.available` / `.requested`, `RELAYER_REQUEST_FAILED` an error with `.statusCode`, and so on.
 
 ### 4. Handle specific errors
 
@@ -297,7 +297,7 @@ async function decryptWithRetry(fn: () => Promise<bigint>, maxAttempts = 3): Pro
 {% endtab %}
 {% tab title="React SDK" %}
 
-Feed the same helpers into React Query's `retry` and `retryDelay` — per hook, or globally on your `QueryClient`:
+Feed the same helpers into React Query's `retry` and `retryDelay`, per hook or globally on your `QueryClient`:
 
 ```tsx
 import { isRetryable, retryAfterSeconds } from "@zama-fhe/sdk";

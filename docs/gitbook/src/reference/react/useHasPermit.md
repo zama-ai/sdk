@@ -35,7 +35,7 @@ function AuthGuard() {
     return <button onClick={() => grantPermit([...CONTRACTS])}>Authorize wallet</button>;
   }
 
-  return <span>Permits active — decrypts will not prompt the wallet</span>;
+  return <span>Permits active: decrypts will not prompt the wallet</span>;
 }
 ```
 
@@ -75,7 +75,7 @@ function GatedDecrypt({
 
 ### contractAddresses
 
-`Address[]` — **required**
+`Address[]`: **required**
 
 Contract addresses to check credentials against. Returns `true` only when stored permits cover **all** specified addresses.
 
@@ -87,12 +87,12 @@ An empty list is a no-op: the query is disabled and `data` stays `undefined`, so
 
 ## options
 
-`Omit<UseQueryOptions<boolean>, "queryKey" | "queryFn">` — **optional**
+`Omit<UseQueryOptions<boolean>, "queryKey" | "queryFn">`: **optional**
 
 Standard React Query options forwarded to the underlying query. Pass `{ enabled: false }` to mount the hook in an idle state (no work, no signature while disabled).
 
 {% hint style="warning" %}
-**You must gate decrypt queries yourself.** `useDecryptValues` does not automatically wait for permits — if you call it before `useGrantPermit`, the user sees an unexpected wallet popup. Use `useHasPermit` to conditionally enable the decrypt query via `{ enabled: !!hasPermit }` as the second argument, or conditionally render the decrypt component only when `hasPermit` is `true`.
+**You must gate decrypt queries yourself.** `useDecryptValues` does not automatically wait for permits: if you call it before `useGrantPermit`, the user sees an unexpected wallet popup. Use `useHasPermit` to conditionally enable the decrypt query via `{ enabled: !!hasPermit }` as the second argument, or conditionally render the decrypt component only when `hasPermit` is `true`.
 {% endhint %}
 
 ## Return Type
