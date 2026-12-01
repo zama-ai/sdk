@@ -599,6 +599,8 @@ export class FhevmRelayer implements RelayerSDK {
     });
   };
 
+  initPermitVerification = (): Promise<void> => this.#base.init();
+
   /**
    * Generates a fresh ephemeral transport key pair for a user-decrypt session.
    * The relayer re-encrypts decrypted values to this pair's public key, so only

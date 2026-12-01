@@ -10,6 +10,7 @@ import {
   HcuTransactionLimitExceededError,
   NotEntitledError,
   KeyWrappingError,
+  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   RpcRateLimitError,
   SigningRejectedError,
@@ -83,6 +84,18 @@ describe("KeyWrappingError", () => {
     const cause = new Error("upstream");
     const err = new KeyWrappingError("wrap failed", { cause });
     expect(err.cause).toBe(cause);
+  });
+});
+
+describe("PermitCheckUnavailableError", () => {
+  test("has correct code and name, keeps the backend error as cause, and is not retryable", () => {
+    const cause = new Error("backend offline");
+    const err = new PermitCheckUnavailableError("cannot check", { cause });
+    expect(err).toBeInstanceOf(ZamaError);
+    expect(err.code).toBe(ZamaErrorCode.PermitCheckUnavailable);
+    expect(err.name).toBe("PermitCheckUnavailableError");
+    expect(err.cause).toBe(cause);
+    expect(isRetryable(err)).toBe(false);
   });
 });
 

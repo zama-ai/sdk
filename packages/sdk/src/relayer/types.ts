@@ -284,6 +284,8 @@ export interface RelayerSDK extends Pick<
   createUnsignedLegacyDecryptionPermitEip712(
     parameters: CreateUnsignedLegacyDecryptionPermitEip712Parameters,
   ): Promise<CreateUnsignedLegacyDecryptionPermitEip712ReturnType>;
+  /** @internal */
+  initPermitVerification(): Promise<void>;
   /**
    * Releases backend resources (e.g. an encrypt worker) once in-flight work
    * finishes; a later call re-acquires them. Safe to omit and safe to call twice.

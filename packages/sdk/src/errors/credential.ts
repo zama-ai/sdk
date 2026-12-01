@@ -96,6 +96,18 @@ export class PreparedPermitChainMismatchError extends ZamaError {
   }
 }
 
+/**
+ * The FHE backend could not check the stored permits, so the SDK cannot tell whether one
+ * already covers the request. Nothing was signed or removed. `cause` holds the backend error,
+ * when there is one.
+ */
+export class PermitCheckUnavailableError extends ZamaError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(ZamaErrorCode.PermitCheckUnavailable, message, options);
+    this.name = "PermitCheckUnavailableError";
+  }
+}
+
 /** A prepared permit's validity window elapsed before its signature was registered. */
 export class PreparedPermitExpiredError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {

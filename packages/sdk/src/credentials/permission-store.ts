@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import type { GenericLogger, GenericStorage } from "../types";
 import { swallow } from "../utils/swallow";
-import { matchesScope, pruneUnusable, withoutPermitsTouching } from "./permissions";
+import { matchesScope } from "./permissions";
 import { PermissionListSchema, PermissionSchema, ScopeIndexSchema } from "./schemas";
 import { permissionIndexKey, permissionScopeKey, type PermissionScope } from "./storage-keys";
 import type { Permission } from "./types";
@@ -48,34 +48,15 @@ export class PermissionStore {
   }
 
   /**
-   * Return permissions that `verify` keeps, are still live and are bound to the current keypair.
-   * The others are pruned in one storage pass. When `verify` returns `null` it could not
-   * check them: none is returned and none is pruned.
+   * Delete the permits with the given signatures. Reads the scope again before writing,
+   * so permits stored since the caller read it survive.
    */
-  async listUsableAndPrune(
-    scope: PermissionScope,
-    keypairPublicKey: Hex,
-    verify: (permissions: Permission[]) => Promise<Permission[] | null>,
-  ): Promise<Permission[]> {
-    const all = await this.list(scope);
-    const verified = await verify(all);
-    if (verified === null) {
-      return [];
+  async deleteBySignature(scope: PermissionScope, signatures: readonly Hex[]): Promise<void> {
+    if (signatures.length === 0) {
+      return;
     }
-    const usable = pruneUnusable(verified, keypairPublicKey, Math.floor(Date.now() / 1000));
-
-    if (usable.length !== all.length) {
-      if (usable.length === 0) {
-        await this.clearScope(scope);
-      } else {
-        await swallow(
-          "update permit entry",
-          () => this.#storage.set(permissionScopeKey(scope), usable),
-          this.#logger,
-        );
-      }
-    }
-    return usable;
+    const doomed = new Set(signatures);
+    await this.#keepOnly(scope, (p) => !doomed.has(p.serializedPermit.signature));
   }
 
   /**
@@ -124,16 +105,8 @@ export class PermissionStore {
     scope: PermissionScope,
     contractsToRemove: ChecksummedAddress[],
   ): Promise<void> {
-    const existing = await this.list(scope);
-    if (existing.length === 0) {
-      return;
-    }
-    const next = withoutPermitsTouching(existing, contractsToRemove);
-    if (next.length === 0) {
-      await this.clearScope(scope);
-    } else {
-      await this.#storage.set(permissionScopeKey(scope), next);
-    }
+    const removed = new Set(contractsToRemove);
+    await this.#keepOnly(scope, (p) => !p.contractAddresses.some((a) => removed.has(a)));
   }
 
   /** Delete every permit in the scope and untrack it from the per-signer index. */
@@ -151,6 +124,20 @@ export class PermissionStore {
     const scopeKeys = await this.#readIndex(indexKey);
     await Promise.all(scopeKeys.map((k) => this.#deleteScope(k)));
     await swallow("delete permit index", () => this.#storage.delete(indexKey), this.#logger);
+  }
+
+  /** Rewrite the scope with only the permits `keep` accepts; an emptied scope is cleared. */
+  async #keepOnly(scope: PermissionScope, keep: (permit: Permission) => boolean): Promise<void> {
+    const existing = await this.list(scope);
+    const next = existing.filter(keep);
+    if (next.length === existing.length) {
+      return;
+    }
+    if (next.length === 0) {
+      await this.clearScope(scope);
+    } else {
+      await this.#storage.set(permissionScopeKey(scope), next);
+    }
   }
 
   async #readIndex(indexKey: string): Promise<string[]> {

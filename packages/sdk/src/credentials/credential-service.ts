@@ -2,8 +2,9 @@ import type { Address, Hex } from "viem";
 import type { ParseTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
 import type { ChainRouter } from "../chains/router";
 import type { RelayerSDK } from "../relayer/types";
-import { ZamaError } from "../errors/base";
+import type { ZamaError } from "../errors/base";
 import {
+  InvalidTransportKeyPairError,
   KeyWrappingError,
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
@@ -18,15 +19,20 @@ import type { ChecksummedAddress } from "../schemas/primitives";
 import { checksum } from "../schemas/primitives";
 import type { GenericLogger, GenericSigner, GenericStorage } from "../types";
 import { assertNonNullable } from "../utils/assertions";
-import { isInvalidTransportKeyPairMessage } from "../utils/error";
 import { swallow } from "../utils/swallow";
 import { parseSchema } from "../validation";
 import { TransportKeyPairVault } from "./keypair-vault";
 import type { DerivationSecretHolder } from "./keypair-wrapping";
 import { parsePreparedPermit } from "./parse-prepared-permit";
 import { PermissionStore } from "./permission-store";
-import { sameScope, verifySignedPermit } from "./permit-verification";
-import { chunkContracts, findPermitToWiden, sortedUnion, uncoveredContracts } from "./permissions";
+import { checkStoredPermits, verifySignedPermit } from "./permit-verification";
+import {
+  chunkContracts,
+  findPermitToWiden,
+  pruneUnusable,
+  sortedUnion,
+  uncoveredContracts,
+} from "./permissions";
 import { Eip712Schema, PermitTTLSchema, SerializedPermitSchema } from "./schemas";
 import { permissionScopeKey, type PermissionScope } from "./storage-keys";
 import type {
@@ -212,6 +218,10 @@ export class CredentialService {
    * @returns The resolved keypair and permits covering the requested contracts.
    * @throws if the user rejects a wallet signature prompt. {@link SigningRejectedError}
    * @throws if signing fails for any other reason. {@link SigningFailedError}
+   * @throws if the FHE backend cannot check the stored permits. Nothing is signed.
+   *   {@link PermitCheckUnavailableError}
+   * @throws if the FHE backend rejects the transport key pair, which is evicted so the next
+   *   call generates a new one. {@link InvalidTransportKeyPairError}
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
    *   unwrap — see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
    */
@@ -245,8 +255,9 @@ export class CredentialService {
 
     let permissions: Permission[];
     try {
-      permissions = await this.#listUsablePermits(scope, keypair);
+      permissions = await this.#usablePermits(scope, keypair);
     } catch (error) {
+      // Never sign past a failed check: a stored permit may already cover `requested`.
       throw this.#failPermit(operation, error);
     }
 
@@ -514,17 +525,24 @@ export class CredentialService {
   }
 
   /**
-   * Are stored permits, verified by the relayer, sufficient to cover `contracts`? No wallet prompt.
+   * Do stored permits cover `contracts`? No wallet prompt.
    *
-   * Never throws on a `KeyWrappingError`: a stored keypair that fails to unwrap reports
-   * no permit instead, since this is a read-only status check. `grantPermit()` still
-   * surfaces that same failure normally.
+   * @remarks
+   * The FHE backend checks each stored permit's signature. The first check initializes the
+   * backend, which reads the chain's protocol context and loads the decryption WASM module;
+   * later checks run locally. Stored permits that are expired, bound to another key pair, or fail the
+   * check are removed, as in {@link grantPermit}.
    *
-   * @returns `true` if verified stored permits cover all requested contracts (vacuously
-   *   true for an empty list); `false` if no keypair exists, it fails to unwrap, the
-   *   permits cannot be verified, or coverage is incomplete.
+   * A stored keypair that fails to unwrap reports no permit instead of throwing;
+   * `grantPermit()` still surfaces that `KeyWrappingError`.
+   *
+   * @returns `true` if usable stored permits cover all requested contracts (vacuously
+   *   true for an empty list); `false` if no keypair exists, it fails to unwrap, the FHE
+   *   backend rejects it (it is then evicted), or coverage is incomplete.
+   * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
+   *   {@link PermitCheckUnavailableError}
    * @throws if the backing storage read fails for a reason unrelated to `derivationSecret`
-   *   wrapping: this is not swallowed, unlike a `KeyWrappingError`.
+   *   wrapping.
    */
   async hasPermit(contracts: readonly Address[], delegator?: Address): Promise<boolean> {
     if (contracts.length === 0) {
@@ -542,63 +560,75 @@ export class CredentialService {
       if (!(error instanceof KeyWrappingError)) {
         throw error;
       }
-      // The vault already logged this failure; this read-only status check must not
-      // surface it a second time as a rejection.
+      // The vault already logged this failure; a status check must not surface it a
+      // second time as a rejection.
       return false;
     }
     if (keypair === null) {
       return false;
     }
     const scope = this.#permissionScope(signerAddress, delegator);
-    const permits = await this.#listUsablePermits(scope, keypair);
-    return uncoveredContracts(permits, normalizeAddresses(contracts)).length === 0;
-  }
-
-  #listUsablePermits(scope: PermissionScope, keypair: StoredTransportKeyPair) {
-    return this.#store.listUsableAndPrune(scope, keypair.publicKey, (permissions) =>
-      this.#verifyStoredPermits(scope, keypair, permissions),
-    );
+    let usable: Permission[];
+    try {
+      usable = await this.#usablePermits(scope, keypair);
+    } catch (error) {
+      if (error instanceof InvalidTransportKeyPairError) {
+        // Already evicted: no stored permit can be used with a rejected key pair.
+        return false;
+      }
+      throw error;
+    }
+    return uncoveredContracts(usable, normalizeAddresses(contracts)).length === 0;
   }
 
   /**
-   * Keep the stored permits the relayer verifies as signed for `scope` and
-   * `keypair`. Coverage and validity are read from the signed message, not from
-   * the stored copies.
+   * Stored permits of `scope`, and those of them that pass {@link checkStoredPermits}.
    *
-   * @returns `null` when the permits could not be checked: the relayer is on
-   *   another chain than `scope`, it cannot parse `keypair`, or it verified none
-   *   of them, which is also what a relayer that failed to start looks like.
+   * @throws if the FHE backend rejects `keypair`. {@link InvalidTransportKeyPairError}
+   * @throws if the FHE backend cannot run the check. {@link PermitCheckUnavailableError}
+   * @throws if reading the stored permits fails.
    */
-  async #verifyStoredPermits(
+  async #checkScope(
     scope: PermissionScope,
     keypair: StoredTransportKeyPair,
-    permissions: readonly Permission[],
-  ): Promise<Permission[] | null> {
-    if (permissions.length === 0) {
-      return [];
-    }
-    const relayer = this.#router.relayer;
-    if (relayer.chain.id !== scope.chainId) {
-      return null;
-    }
-    let transportKeyPair: ParseTransportKeyPairReturnType;
-    try {
-      transportKeyPair = await relayer.parseTransportKeyPair(keypair);
-    } catch {
-      return null;
-    }
-    const verified = await Promise.all(
-      permissions.map(async ({ serializedPermit }): Promise<Permission | null> => {
-        try {
-          const signed = await verifySignedPermit(relayer, serializedPermit, transportKeyPair);
-          return sameScope(signed.scope, scope) ? { serializedPermit, ...signed.coverage } : null;
-        } catch {
-          return null;
-        }
-      }),
+  ): Promise<{ stored: Permission[]; valid: Permission[] }> {
+    const stored = await this.#store.list(scope);
+    return {
+      stored,
+      valid: await checkStoredPermits(this.#router.relayer, scope, keypair, stored),
+    };
+  }
+
+  /**
+   * Stored permits of `scope` that pass the check and are still live for `keypair`. The
+   * others are removed. A key pair the FHE backend rejects is evicted.
+   *
+   * @throws if the FHE backend rejects `keypair`. {@link InvalidTransportKeyPairError}
+   * @throws if the FHE backend cannot run the check. Nothing is removed.
+   *   {@link PermitCheckUnavailableError}
+   * @throws if reading the stored permits fails.
+   */
+  async #usablePermits(
+    scope: PermissionScope,
+    keypair: StoredTransportKeyPair,
+  ): Promise<Permission[]> {
+    const { stored, valid } = await this.#checkScope(scope, keypair).catch(
+      async (error: unknown) => {
+        await this.#evictIfInvalidKeyPair(error, scope.signerAddress);
+        throw error;
+      },
     );
-    const kept = verified.filter((permission) => permission !== null);
-    return kept.length > 0 ? kept : null;
+    const permits = pruneUnusable(valid, keypair.publicKey, nowSeconds());
+    const kept = new Set(permits.map((p) => p.serializedPermit.signature));
+    const dropped = stored
+      .map((p) => p.serializedPermit.signature)
+      .filter((signature) => !kept.has(signature));
+    await swallow(
+      "prune permits",
+      () => this.#store.deleteBySignature(scope, dropped),
+      this.#logger,
+    );
+    return permits;
   }
 
   /**
@@ -660,8 +690,8 @@ export class CredentialService {
    * Revoke this scope's shared transport key pair (operator-level action).
    *
    * Deletes the shared key pair. Every permit signed under it embeds the old
-   * public key, so `listUsableAndPrune` treats them all as stale on next access —
-   * no permit is touched directly, and no connected wallet is required. This is
+   * public key, so the next permit check treats them all as stale. No permit
+   * is touched directly, and no connected wallet is required. This is
    * the only operation that can invalidate a shared key pair; signer-level
    * {@link clearCredentials} never does.
    *
@@ -796,17 +826,16 @@ export class CredentialService {
       };
     } catch (error) {
       const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
-      // A key pair the relayer can't re-derive (post KMS/TKMS rotation) is
-      // unusable: evict it so the next grantPermit regenerates a valid one, then
-      // surface the typed InvalidTransportKeyPairError via wrapSigningError.
-      if (
-        !(error instanceof ZamaError) &&
-        error instanceof Error &&
-        isInvalidTransportKeyPairMessage(error.message)
-      ) {
-        await this.#vault.evict(scope.signerAddress);
-      }
-      throw this.#failPermit(operation, error);
+      const failure = wrapSigningError(error, { operation });
+      await this.#evictIfInvalidKeyPair(failure, scope.signerAddress);
+      throw this.#failPermit(operation, failure);
+    }
+  }
+
+  /** Evict the key pair when `error` says the FHE backend rejected it, so the next grant regenerates one. */
+  async #evictIfInvalidKeyPair(error: unknown, signerAddress: ChecksummedAddress): Promise<void> {
+    if (error instanceof InvalidTransportKeyPairError) {
+      await this.#vault.evict(signerAddress);
     }
   }
 
@@ -836,15 +865,21 @@ export class CredentialService {
    * Concurrent and repeated recoveries for the same scope cost at most one
    * wallet prompt: a running recovery is shared, and a call whose
    * `staleSignatures` are no longer stored re-signs nothing because the scope
-   * was already recovered. If the stored permits cannot be read, nothing is
-   * evicted and the stored (dead) permits are returned unchanged. If the
-   * re-grant fails, the stored permits minus `staleSignatures` are put back
-   * before the error propagates.
+   * was already recovered. Only stored permits whose signature checks out
+   * count as prior coverage. If the stored permits cannot be read or checked,
+   * nothing is evicted and resolution falls back to {@link grantPermit}, which
+   * checks them again and throws instead of re-signing when that check fails
+   * too. If the re-grant fails, the stored permits minus `staleSignatures` are
+   * put back before the error propagates.
    *
    * @param staleSignatures Signatures of the permits the failed decrypt used.
    *   Omitted or empty makes recovery unconditional.
    * @throws if the user rejects the re-grant prompt. {@link SigningRejectedError}
    * @throws if re-signing fails for any other reason. {@link SigningFailedError}
+   * @throws if the FHE backend cannot check the stored permits. Nothing is signed.
+   *   {@link PermitCheckUnavailableError}
+   * @throws if the FHE backend rejects the transport key pair, which is evicted so the next
+   *   call generates a new one. {@link InvalidTransportKeyPairError}
    */
   async recoverPermits(
     contracts: readonly Address[],
@@ -876,8 +911,8 @@ export class CredentialService {
       return this.grantPermit(contracts, delegator);
     }
 
-    // The read failed: never clear a scope we could not read, or coverage we
-    // cannot re-sign would be lost.
+    // Never clear a scope we could not read or check, or coverage we cannot
+    // re-sign would be lost.
     if (stored === null) {
       return this.grantPermit(contracts, delegator);
     }
@@ -909,13 +944,13 @@ export class CredentialService {
     return this.grantPermit(contracts, delegator);
   }
 
-  /** `null` marks permits that could not be read or checked, distinct from an empty scope. */
+  /** Stored permits that pass {@link checkStoredPermits}; `null` when they cannot be read or checked. */
   async #readScopePermits(
     scope: PermissionScope,
     keypair: StoredTransportKeyPair,
   ): Promise<Permission[] | null> {
     try {
-      return await this.#verifyStoredPermits(scope, keypair, await this.#store.list(scope));
+      return (await this.#checkScope(scope, keypair)).valid;
     } catch (error) {
       this.#logger.warn("read permits for recovery failed", { error });
       return null;

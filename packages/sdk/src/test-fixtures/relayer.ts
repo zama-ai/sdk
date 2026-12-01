@@ -28,6 +28,7 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
         tkmsVersion: TEST_TKMS_VERSION,
       }),
     parseTransportKeyPair: vi.fn().mockImplementation((kp: unknown) => kp),
+    initPermitVerification: vi.fn().mockResolvedValue(undefined),
     serializeTransportKeyPair: vi
       .fn()
       .mockResolvedValue({

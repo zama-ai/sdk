@@ -107,6 +107,7 @@ export {
   matchZamaError,
   NoCiphertextError,
   NotEntitledError,
+  PermitCheckUnavailableError,
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
   RelayerRequestFailedError,

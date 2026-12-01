@@ -26,7 +26,8 @@ export function BalancesCard({
   onSuccess,
 }: BalancesCardProps) {
   const { explorerUrl, canMint } = useNetwork();
-  const { data: isAllowed } = useHasPermit({ contractAddresses: [token.confidentialTokenAddress] });
+  const permitCheck = useHasPermit({ contractAddresses: [token.confidentialTokenAddress] });
+  const isAllowed = permitCheck.data;
 
   const { data: erc20Balance } = useUnderlyingBalance(token, account, { enabled: !disabled });
 
@@ -49,12 +50,14 @@ export function BalancesCard({
   const isLoadingConfidential = balance.isLoading || balance.isFetching;
 
   const mintError = mint.isError ? (mint.error?.message ?? null) : null;
-  // Surface both failure points: the permit signature and the decryption itself.
-  const decryptError = grantPermit.isError
-    ? describeError(grantPermit.error, "Signing failed")
-    : balance.isError
-      ? describeError(balance.error, "Decryption failed")
-      : null;
+  // Surface every failure point: the permit check, the permit signature and the decryption.
+  const decryptError = permitCheck.isError
+    ? describeError(permitCheck.error, "Could not check the permit")
+    : grantPermit.isError
+      ? describeError(grantPermit.error, "Signing failed")
+      : balance.isError
+        ? describeError(balance.error, "Decryption failed")
+        : null;
 
   return (
     <section className="card" aria-labelledby="balances-title">
@@ -80,7 +83,14 @@ export function BalancesCard({
       </div>
       <div className="balance-row">
         <span className="balance-label">Confidential (private)</span>
-        {!isAllowed ? (
+        {permitCheck.isError ? (
+          // Retry the check before offering a grant: the stored permits could not be checked.
+          <form action={() => void permitCheck.refetch()}>
+            <button type="submit" className="btn btn-sm btn-secondary">
+              Retry
+            </button>
+          </form>
+        ) : !isAllowed ? (
           <form
             action={() =>
               grantPermit.mutate(validPairs.map((pair) => pair.confidentialTokenAddress))

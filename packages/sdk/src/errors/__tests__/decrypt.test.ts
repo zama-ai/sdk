@@ -6,6 +6,7 @@ import {
   InvalidTransportKeyPairError,
   NoCiphertextError,
   NotEntitledError,
+  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   RevokedKmsContextError,
   RpcRateLimitError,
@@ -370,6 +371,7 @@ describe("wrapDecryptError", () => {
       [RpcRateLimitError, () => new RpcRateLimitError("throttled")],
       [InvalidTransportKeyPairError, () => new InvalidTransportKeyPairError("stale key pair")],
       [RevokedKmsContextError, () => new RevokedKmsContextError("revoked context")],
+      [PermitCheckUnavailableError, () => new PermitCheckUnavailableError("backend offline")],
     ];
 
     test("every entry in DECRYPT_PASSTHROUGH_ERROR_TYPES has a passthrough example", () => {

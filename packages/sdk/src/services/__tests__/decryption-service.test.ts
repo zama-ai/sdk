@@ -4,6 +4,7 @@ import {
   DelegationNotPropagatedError,
   InvalidTransportKeyPairError,
   NotEntitledError,
+  PermitCheckUnavailableError,
   RevokedKmsContextError,
   RpcRateLimitError,
   SigningFailedError,
@@ -715,6 +716,27 @@ describe("DecryptionService", () => {
       expect((error as Error).cause).toBeInstanceOf(SigningFailedError);
     });
 
+    test("a recovery that cannot check the stored permits surfaces that, unwrapped", async ({
+      decryptionService,
+      credentialService,
+      relayer,
+      signer,
+      userAddress,
+    }) => {
+      await credentialService.grantPermit([CONTRACT_A]);
+      vi.mocked(signer.signTypedData).mockClear();
+      vi.mocked(relayer.decryptValues).mockRejectedValue(revokedContextRevert());
+      // The first check resolves the decrypt's credentials; the recovery's checks fail.
+      vi.mocked(relayer.initPermitVerification)
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValue(new Error("backend offline"));
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).rejects.toBeInstanceOf(PermitCheckUnavailableError);
+      expect(signer.signTypedData).not.toHaveBeenCalled();
+    });
+
     test("a rejected recovery re-grant prompt stays a rejection", async ({
       decryptionService,
       credentialService,
@@ -897,6 +919,35 @@ describe("DecryptionService", () => {
           maxConcurrency: 1,
         }),
       ).rejects.toBeInstanceOf(RpcRateLimitError);
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+    });
+
+    test("delegatedBatchDecryptHandlesAs aborts on PermitCheckUnavailableError instead of per-item retry", async ({
+      decryptionService,
+      credentialService,
+      provider,
+      relayer,
+      delegatorAddress,
+      delegateAddress,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+      await credentialService.grantPermit([CONTRACT_A, CONTRACT_B], delegatorAddress);
+      vi.mocked(relayer.initPermitVerification)
+        .mockClear()
+        .mockRejectedValue(new Error("backend offline"));
+
+      await expect(
+        decryptionService.delegatedBatchDecryptHandlesAs({
+          encryptedInputs: handles([
+            [HANDLE_A, CONTRACT_A],
+            [HANDLE_B, CONTRACT_B],
+          ]),
+          delegatorAddress,
+          delegateAddress,
+          maxConcurrency: 1,
+        }),
+      ).rejects.toBeInstanceOf(PermitCheckUnavailableError);
+      expect(relayer.initPermitVerification).toHaveBeenCalledTimes(1);
       expect(relayer.decryptValues).not.toHaveBeenCalled();
     });
 

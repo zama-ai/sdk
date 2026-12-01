@@ -96,6 +96,8 @@ export const ZamaErrorCode = {
   PreparedPermitChainMismatch: "PREPARED_PERMIT_CHAIN_MISMATCH",
   /** A prepared permit's validity window elapsed before its signature was registered. */
   PreparedPermitExpired: "PREPARED_PERMIT_EXPIRED",
+  /** The FHE backend could not check the stored permits; nothing was signed or removed. */
+  PermitCheckUnavailable: "PERMIT_CHECK_UNAVAILABLE",
   /** The unwrap request was already finalized on-chain; there is nothing left to finalize. */
   UnshieldAlreadyFinalized: "UNSHIELD_ALREADY_FINALIZED",
   /** The unwrap behind a resumed unshield is not mined yet; its entry is kept. */
@@ -168,6 +170,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.TransportKeyPairChanged]: false, // caller must prepare the permit again against the current key pair
   [ZamaErrorCode.PreparedPermitChainMismatch]: false, // caller must register against the chain the permit was prepared for
   [ZamaErrorCode.PreparedPermitExpired]: false, // caller must prepare the permit again for a fresh validity window
+  [ZamaErrorCode.PermitCheckUnavailable]: false, // conservative: the backend may be offline (transient) or unable to start here (terminal)
   [ZamaErrorCode.UnshieldAlreadyFinalized]: false, // the funds already arrived; the stale entry is cleared
   [ZamaErrorCode.UnwrapNotMined]: true, // a pending unwrap may still be mined
   [ZamaErrorCode.VaultBatcherPaused]: false, // stays paused until the batcher is unpaused, not on retry

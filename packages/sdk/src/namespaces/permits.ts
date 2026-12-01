@@ -90,6 +90,10 @@ export class Permits {
    * @param contracts - Contract addresses to authorize.
    * @throws if `transportKeyPairDerivationSecret` is configured and the keypair fails to wrap or
    *   unwrap. {@link KeyWrappingError}
+   * @throws if the stored permits cannot be checked, for example when the FHE backend fails to
+   *   initialize. Nothing is signed. {@link PermitCheckUnavailableError}
+   * @throws if the FHE backend rejects the transport key pair. The key pair is evicted, so the
+   *   next call generates a new one. {@link InvalidTransportKeyPairError}
    */
   async grantPermit(contracts: Address[]): Promise<void> {
     if (contracts.length === 0) {
@@ -113,6 +117,10 @@ export class Permits {
    * @param contracts - Contract addresses to authorize.
    * @throws if `transportKeyPairDerivationSecret` is configured and the keypair fails to wrap or
    *   unwrap. {@link KeyWrappingError}
+   * @throws if the stored permits cannot be checked, for example when the FHE backend fails to
+   *   initialize. Nothing is signed. {@link PermitCheckUnavailableError}
+   * @throws if the FHE backend rejects the transport key pair. The key pair is evicted, so the
+   *   next call generates a new one. {@link InvalidTransportKeyPairError}
    */
   async grantDelegationPermit(delegator: Address, contracts: Address[]): Promise<void> {
     if (contracts.length === 0) {
@@ -129,11 +137,23 @@ export class Permits {
   }
 
   /**
-   * Is there a stored permit, verified by the relayer, covering `contracts`?
-   * No wallet prompt, no transport key pair generation. Returns `false` when no signer
-   * is configured, or when `transportKeyPairDerivationSecret` is configured and the stored keypair
-   * fails to unwrap. Does not swallow other errors (e.g. a failing storage backend), which
-   * propagate normally.
+   * Is there a stored permit covering `contracts`? No wallet prompt, no transport key pair
+   * generation.
+   *
+   * @remarks
+   * The FHE backend checks each stored permit's signature. The first check initializes the
+   * backend, which reads the chain's protocol context and loads the decryption WASM module;
+   * later checks run locally. Stored permits that are expired, bound to another key pair, or
+   * fail the check are removed.
+   *
+   * Returns `false` when no signer is configured, when `transportKeyPairDerivationSecret`
+   * is configured and the stored keypair fails to unwrap, or when the FHE backend rejects the
+   * stored transport key pair. A rejected key pair is evicted, so the next grant generates a
+   * new one.
+   *
+   * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
+   *   {@link PermitCheckUnavailableError}
+   * @throws if the backing storage fails.
    */
   async hasPermit(contracts: Address[]): Promise<boolean> {
     if (!this.#credentialService) {

@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import { describe, test, expect } from "../../test-fixtures";
 import { checksum } from "../utils";
-import { findPermitToWiden, sortedUnion } from "../permissions";
+import { findPermitToWiden, pruneUnusable, sortedUnion } from "../permissions";
 import type { Permission } from "../types";
 import type { ChecksummedAddress } from "../../schemas/primitives";
 
@@ -67,6 +67,25 @@ function makePermission(
     },
   };
 }
+
+describe("pruneUnusable", () => {
+  const START = 1_700_000_000;
+
+  test("drops a permit once its validity window has elapsed", () => {
+    const permit = makePermission([T1], { startTimestamp: START, durationDays: 30 });
+    const end = START + 30 * 86400;
+
+    expect(pruneUnusable([permit], PUBLIC_KEY, end - 1)).toEqual([permit]);
+    expect(pruneUnusable([permit], PUBLIC_KEY, end)).toEqual([]);
+  });
+
+  test("drops a permit bound to another key pair", () => {
+    const current = makePermission([T1]);
+    const stale = makePermission([T2], { keypairPublicKey: `0x${"22".repeat(32)}` });
+
+    expect(pruneUnusable([stale, current], PUBLIC_KEY, START)).toEqual([current]);
+  });
+});
 
 describe("findPermitToWiden", () => {
   test("returns null when permits is empty", () => {

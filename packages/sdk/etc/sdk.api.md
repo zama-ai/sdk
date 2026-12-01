@@ -8157,6 +8157,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.TransportKeyPairExpired]: TransportKeyPairExpiredError;
     [ZamaErrorCode.NoCiphertext]: NoCiphertextError;
     [ZamaErrorCode.NotEntitled]: NotEntitledError;
+    [ZamaErrorCode.PermitCheckUnavailable]: PermitCheckUnavailableError;
     [ZamaErrorCode.PreparedPermitChainMismatch]: PreparedPermitChainMismatchError;
     [ZamaErrorCode.PreparedPermitExpired]: PreparedPermitExpiredError;
     [ZamaErrorCode.RelayerRequestFailed]: RelayerRequestFailedError;
@@ -13804,6 +13805,11 @@ export interface Permission {
     keypairPublicKey: Hex;
     serializedPermit: SerializedPermit;
     startTimestamp: number;
+}
+
+// @public
+export class PermitCheckUnavailableError extends ZamaError {
+    constructor(message: string, options?: ErrorOptions);
 }
 
 // @public
@@ -24466,6 +24472,7 @@ export const ZamaErrorCode: {
     readonly TransportKeyPairChanged: "TRANSPORT_KEY_PAIR_CHANGED";
     readonly PreparedPermitChainMismatch: "PREPARED_PERMIT_CHAIN_MISMATCH";
     readonly PreparedPermitExpired: "PREPARED_PERMIT_EXPIRED";
+    readonly PermitCheckUnavailable: "PERMIT_CHECK_UNAVAILABLE";
     readonly UnshieldAlreadyFinalized: "UNSHIELD_ALREADY_FINALIZED";
     readonly UnwrapNotMined: "UNWRAP_NOT_MINED";
     readonly VaultBatcherPaused: "VAULT_BATCHER_PAUSED";

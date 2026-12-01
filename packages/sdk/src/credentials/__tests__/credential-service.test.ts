@@ -5,7 +5,7 @@ import { createMockChain } from "../../test-fixtures/chain";
 import { createMockRelayer } from "../../test-fixtures/relayer";
 import { TEST_TKMS_VERSION } from "../../test-fixtures/constants";
 import { SigningRejectedError, SigningFailedError } from "../../errors/signing";
-import { InvalidTransportKeyPairError } from "../../errors/credential";
+import { InvalidTransportKeyPairError, PermitCheckUnavailableError } from "../../errors/credential";
 import { ConfigurationError } from "../../errors/relayer";
 import { SignerNotConfiguredError } from "../../errors/signer";
 import { ZamaSDKEvents } from "../../events/sdk-events";
@@ -15,6 +15,9 @@ import { DerivationSecretHolder } from "../keypair-wrapping";
 import type { Permission, SerializedTransportKeyPairWithPermissions } from "../types";
 import type { GenericStorage } from "../../types";
 import type { RelayerSDK } from "../../relayer/types";
+import { anvil } from "../../chains";
+import { checksum } from "../../schemas/primitives";
+import { permissionScopeKey } from "../storage-keys";
 
 const USER = "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B" as Address;
 const DELEGATOR = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" as Address;
@@ -35,41 +38,39 @@ function signatures(credentials: SerializedTransportKeyPairWithPermissions): Hex
 
 const UNVERIFIED_SIGNATURE = "0xdead" as Hex;
 
-/** The permits stored under the one scope a test has written to. */
-async function storedPermits(
-  permitStorage: GenericStorage,
-): Promise<{ scopeKey: string; stored: Permission[] }> {
-  const scopeKey = vi
-    .mocked(permitStorage.set)
-    .mock.calls.map(([key]) => key)
-    .find((key) => key.startsWith("permits:"))!;
-  return { scopeKey, stored: (await permitStorage.get(scopeKey)) as Permission[] };
+const DIRECT_SCOPE_KEY = permissionScopeKey({
+  signerAddress: checksum(USER),
+  chainId: anvil.id,
+  delegatorAddress: checksum(USER),
+});
+
+async function storedPermits(permitStorage: GenericStorage): Promise<Permission[]> {
+  return ((await permitStorage.get(DIRECT_SCOPE_KEY)) as Permission[] | null) ?? [];
 }
 
 /**
- * Stores a second permit for `contracts` next to the one already granted, with a
- * signature the relayer mock fails to verify.
+ * Stores a copy of the first granted permit for `contracts`, with a signature the
+ * relayer mock rejects. `replace` drops the granted permit.
  */
 async function storeUnverifiedPermit(
   permitStorage: GenericStorage,
   relayer: RelayerSDK,
   contracts: readonly Address[],
+  { replace = false } = {},
 ): Promise<void> {
-  const { scopeKey, stored } = await storedPermits(permitStorage);
+  const stored = await storedPermits(permitStorage);
   const granted = stored[0]!;
   const { eip712 } = granted.serializedPermit;
-  await permitStorage.set(scopeKey, [
-    ...stored,
-    {
-      ...granted,
-      contractAddresses: contracts,
-      serializedPermit: {
-        ...granted.serializedPermit,
-        signature: UNVERIFIED_SIGNATURE,
-        eip712: { ...eip712, message: { ...eip712.message, contractAddresses: contracts } },
-      },
+  const unverified: Permission = {
+    ...granted,
+    contractAddresses: contracts.map(checksum),
+    serializedPermit: {
+      ...granted.serializedPermit,
+      signature: UNVERIFIED_SIGNATURE,
+      eip712: { ...eip712, message: { ...eip712.message, contractAddresses: contracts } },
     },
-  ]);
+  };
+  await permitStorage.set(DIRECT_SCOPE_KEY, replace ? [unverified] : [...stored, unverified]);
   const parse = vi.mocked(relayer.parseSignedDecryptionPermit);
   const verify = parse.getMockImplementation()!;
   parse.mockImplementation(async (parameters) => {
@@ -90,7 +91,7 @@ function signedContracts(signer: { signTypedData: unknown }): unknown[] {
 }
 
 describe("CredentialService stored permit verification", () => {
-  test("a stored permit the relayer fails to verify covers nothing and is removed", async ({
+  test("a stored permit that fails the check covers nothing and is removed", async ({
     createCredentialService,
     createMockStorage,
     relayer,
@@ -109,8 +110,22 @@ describe("CredentialService stored permit verification", () => {
 
     expect(signedContracts(signer)).toEqual([[A, B]]);
     expect(signatures(granted)).not.toContain(UNVERIFIED_SIGNATURE);
-    const { stored } = await storedPermits(permitStorage);
+    const stored = await storedPermits(permitStorage);
     expect(stored.map((p) => p.serializedPermit.signature)).toEqual(signatures(granted));
+  });
+
+  test("removes stored permits when every one fails the check", async ({
+    createCredentialService,
+    createMockStorage,
+    relayer,
+  }) => {
+    const permitStorage = createMockStorage();
+    const service = createCredentialService({ permitStorage });
+    await service.grantPermit([A]);
+    await storeUnverifiedPermit(permitStorage, relayer, [A], { replace: true });
+
+    expect(await service.hasPermit([A])).toBe(false);
+    expect(await storedPermits(permitStorage)).toEqual([]);
   });
 
   test("coverage comes from the signed message, not the stored copy", async ({
@@ -120,35 +135,160 @@ describe("CredentialService stored permit verification", () => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
     await service.grantPermit([A]);
-    const { scopeKey, stored } = await storedPermits(permitStorage);
-    await permitStorage.set(scopeKey, [{ ...stored[0]!, contractAddresses: [A, B] }]);
+    const [granted] = await storedPermits(permitStorage);
+    await permitStorage.set(DIRECT_SCOPE_KEY, [{ ...granted!, contractAddresses: [A, B] }]);
 
     expect(await service.hasPermit([A])).toBe(true);
     expect(await service.hasPermit([B])).toBe(false);
   });
 
-  test("keeps stored permits it could not check because the key pair failed to parse", async ({
+  test.for([
+    ["the key pair fails to parse", "parseTransportKeyPair"],
+    ["the FHE backend fails to initialize", "initPermitVerification"],
+  ] as const)(
+    "keeps stored permits it could not check because %s",
+    async ([, method], { createCredentialService, createMockStorage, relayer }) => {
+      const permitStorage = createMockStorage();
+      const service = createCredentialService({ permitStorage });
+      await service.grantPermit([A]);
+      const stored = await storedPermits(permitStorage);
+      const offline = new Error("backend offline");
+      vi.mocked(relayer[method]).mockRejectedValueOnce(offline);
+
+      const error = await service.hasPermit([A]).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(PermitCheckUnavailableError);
+      expect((error as PermitCheckUnavailableError).cause).toBe(offline);
+      expect(await storedPermits(permitStorage)).toEqual(stored);
+      expect(await service.hasPermit([A])).toBe(true);
+    },
+  );
+
+  test("hasPermit rejects for a delegation permit it could not check", async ({
     credentialService,
     relayer,
   }) => {
-    await credentialService.grantPermit([A]);
-    vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(new Error("relayer offline"));
+    await credentialService.grantPermit([A], DELEGATOR);
+    vi.mocked(relayer.initPermitVerification).mockRejectedValueOnce(new Error("backend offline"));
 
-    expect(await credentialService.hasPermit([A])).toBe(false);
-    expect(await credentialService.hasPermit([A])).toBe(true);
+    await expect(credentialService.hasPermit([A], DELEGATOR)).rejects.toBeInstanceOf(
+      PermitCheckUnavailableError,
+    );
+    expect(await credentialService.hasPermit([A], DELEGATOR)).toBe(true);
   });
 
-  test("keeps stored permits when the relayer verifies none of them", async ({
+  test("rejects and removes nothing when the backend serves another chain", async ({
+    createCredentialService,
+    createMockStorage,
+    relayer,
+    signer,
+  }) => {
+    const permitStorage = createMockStorage();
+    const service = createCredentialService({ permitStorage });
+    await service.grantPermit([A]);
+    const stored = await storedPermits(permitStorage);
+    vi.mocked(signer.signTypedData).mockClear();
+    Object.assign(relayer, { chain: createMockChain({ id: 1 }) });
+
+    await expect(service.hasPermit([A])).rejects.toBeInstanceOf(PermitCheckUnavailableError);
+    await expect(service.grantPermit([A])).rejects.toBeInstanceOf(PermitCheckUnavailableError);
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    expect(await storedPermits(permitStorage)).toEqual(stored);
+  });
+
+  test.for([
+    ["delegator", { encryptedDataOwnerAddress: DELEGATOR }],
+    ["signer", { signerAddress: DELEGATOR_B }],
+  ] as const)(
+    "drops a valid permit whose signed message names another %s",
+    async ([, signed], { createCredentialService, createMockStorage, relayer }) => {
+      const permitStorage = createMockStorage();
+      const service = createCredentialService({ permitStorage });
+      await service.grantPermit([A]);
+      const parse = vi.mocked(relayer.parseSignedDecryptionPermit);
+      const verify = parse.getMockImplementation()!;
+      parse.mockImplementation(async (parameters) =>
+        Object.assign(await verify(parameters), signed),
+      );
+
+      expect(await service.hasPermit([A])).toBe(false);
+      expect(await storedPermits(permitStorage)).toEqual([]);
+    },
+  );
+
+  test.for([
+    ["the key pair fails to parse", "parseTransportKeyPair"],
+    ["the FHE backend fails to initialize", "initPermitVerification"],
+  ] as const)(
+    "grantPermit never signs when %s",
+    async ([, method], { credentialService, relayer, signer }) => {
+      const granted = await credentialService.grantPermit([A]);
+      vi.mocked(signer.signTypedData).mockClear();
+      vi.mocked(relayer[method]).mockRejectedValueOnce(new Error("backend offline"));
+
+      await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(
+        PermitCheckUnavailableError,
+      );
+      expect(signer.signTypedData).not.toHaveBeenCalled();
+
+      expect(signatures(await credentialService.grantPermit([A]))).toEqual(signatures(granted));
+      expect(signer.signTypedData).not.toHaveBeenCalled();
+    },
+  );
+
+  test("grantDelegationPermit never signs when the stored permits cannot be checked", async ({
+    createCredentialService,
+    relayer,
+    signer,
+  }) => {
+    const emitEvent = vi.fn();
+    const service = createCredentialService({ emitEvent });
+    await service.grantPermit([A], DELEGATOR);
+    vi.mocked(signer.signTypedData).mockClear();
+    vi.mocked(relayer.initPermitVerification).mockRejectedValueOnce(new Error("backend offline"));
+
+    await expect(service.grantPermit([A], DELEGATOR)).rejects.toBeInstanceOf(
+      PermitCheckUnavailableError,
+    );
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    expect(emitEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: ZamaSDKEvents.PermitError,
+        operation: "grantDelegationPermit",
+        error: expect.any(PermitCheckUnavailableError),
+      }),
+    );
+  });
+
+  test("grantPermit evicts a key pair the stored permits cannot be checked with", async ({
     credentialService,
     relayer,
   }) => {
     await credentialService.grantPermit([A]);
-    vi.mocked(relayer.parseSignedDecryptionPermit).mockRejectedValueOnce(
-      new Error("relayer failed to start"),
+    vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(
+      new Error("invalid TransportKeyPairKeyPair"),
     );
 
-    expect(await credentialService.hasPermit([A])).toBe(false);
-    expect(await credentialService.hasPermit([A])).toBe(true);
+    await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(
+      InvalidTransportKeyPairError,
+    );
+
+    await credentialService.grantPermit([A]);
+    expect(relayer.generateTransportKeyPair).toHaveBeenCalledTimes(2);
+  });
+
+  test("recoverPermits keeps stored permits it could not check and signs nothing", async ({
+    credentialService,
+    relayer,
+    signer,
+  }) => {
+    const granted = await credentialService.grantPermit([A, B]);
+    vi.mocked(signer.signTypedData).mockClear();
+    vi.mocked(relayer.initPermitVerification).mockRejectedValueOnce(new Error("backend offline"));
+
+    await credentialService.recoverPermits([A], undefined, signatures(granted));
+
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    expect(await credentialService.hasPermit([A, B])).toBe(true);
   });
 
   test("recoverPermits re-signs only the coverage of verified permits", async ({

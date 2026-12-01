@@ -3,6 +3,7 @@ import { DecryptionFailedError } from "./encryption";
 import {
   InvalidTransportKeyPairError,
   NoCiphertextError,
+  PermitCheckUnavailableError,
   RevokedKmsContextError,
 } from "./credential";
 import { RelayerRequestFailedError } from "./relayer";
@@ -60,6 +61,7 @@ export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
   RpcRateLimitError,
   InvalidTransportKeyPairError,
   RevokedKmsContextError,
+  PermitCheckUnavailableError,
 ] as const;
 
 /**

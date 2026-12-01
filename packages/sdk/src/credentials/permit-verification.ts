@@ -2,11 +2,13 @@ import type {
   ParseSignedDecryptionPermitReturnType,
   ParseTransportKeyPairReturnType,
 } from "@fhevm/sdk/actions/chain";
+import { InvalidTransportKeyPairError, PermitCheckUnavailableError } from "../errors/credential";
 import type { RelayerSDK } from "../relayer/types";
 import { ConfigurationError } from "../errors/relayer";
 import { checksum } from "../schemas/primitives";
+import { isInvalidTransportKeyPairMessage } from "../utils/error";
 import type { PermissionScope } from "./storage-keys";
-import type { Permission, SerializedPermit } from "./types";
+import type { Permission, SerializedPermit, StoredTransportKeyPair } from "./types";
 import { normalizeAddresses } from "./utils";
 
 /** A permit whose signature the FHE backend checked, with everything read from its signed message. */
@@ -56,10 +58,62 @@ export async function verifySignedPermit(
   };
 }
 
-export function sameScope(a: PermissionScope, b: PermissionScope): boolean {
+function sameScope(a: PermissionScope, b: PermissionScope): boolean {
   return (
     a.signerAddress === b.signerAddress &&
     a.chainId === b.chainId &&
     a.delegatorAddress === b.delegatorAddress
   );
+}
+
+/**
+ * Stored permits of `scope` whose signature checks out for `keypair` and whose signed message
+ * names `scope`, with coverage read from that message. Permits that fail are left out.
+ *
+ * @throws if the FHE backend rejects `keypair`. {@link InvalidTransportKeyPairError}
+ * @throws if the FHE backend cannot run the check. {@link PermitCheckUnavailableError}
+ */
+export async function checkStoredPermits(
+  relayer: RelayerSDK,
+  scope: PermissionScope,
+  keypair: StoredTransportKeyPair,
+  permissions: readonly Permission[],
+): Promise<Permission[]> {
+  if (permissions.length === 0) {
+    return [];
+  }
+  if (relayer.chain.id !== scope.chainId) {
+    throw new PermitCheckUnavailableError(
+      `Stored permits for chain ${scope.chainId} cannot be checked with the FHE backend of ` +
+        `chain ${relayer.chain.id}. Nothing was signed or removed.`,
+    );
+  }
+  let transportKeyPair: ParseTransportKeyPairReturnType;
+  try {
+    // Init must settle before the checks below, so a rejection from one is about its permit.
+    [, transportKeyPair] = await Promise.all([
+      relayer.initPermitVerification(),
+      relayer.parseTransportKeyPair(keypair),
+    ]);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    if (isInvalidTransportKeyPairMessage(reason)) {
+      throw new InvalidTransportKeyPairError(reason, { cause: error });
+    }
+    throw new PermitCheckUnavailableError(
+      `Stored permits cannot be checked, so nothing was signed or removed: ${reason}`,
+      { cause: error },
+    );
+  }
+  const results = await Promise.all(
+    permissions.map(async ({ serializedPermit }): Promise<Permission | null> => {
+      try {
+        const signed = await verifySignedPermit(relayer, serializedPermit, transportKeyPair);
+        return sameScope(signed.scope, scope) ? { serializedPermit, ...signed.coverage } : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return results.filter((p) => p !== null);
 }
