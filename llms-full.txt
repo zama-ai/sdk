@@ -7534,7 +7534,7 @@ Every permit is verified before any is stored, so a permit that fails verificati
 
 ### Offline wildcard (V2) permits
 
-`preparePermit` prefers V2 (unified) permits whenever the connected chain supports them, same as `grantPermit` — an explicit contract list still upgrades to V2 in that case, falling back to V1 otherwise. Passing `contracts: WILDCARD_PERMIT` additionally requests a [wildcard (V2)](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) scope:
+`preparePermit` prepares V2 (unified) permits whenever the chain's `FheChain` has a `protocolConfigContractAddress`, same as `grantPermit`. An explicit contract list is prepared as V2 in that case, and as V1 otherwise. Passing `contracts: WILDCARD_PERMIT` additionally requests a [wildcard (V2)](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) scope:
 
 ```ts
 import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
@@ -14488,7 +14488,6 @@ import {
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
   UnifiedPermitNotSupportedError,
-  UnifiedDecryptionUnsupportedError,
   PermitCheckUnavailableError,
   RelayerRequestFailedError,
   NotEntitledError,
@@ -14599,8 +14598,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `TransportKeyPairChangedError`            | `TRANSPORT_KEY_PAIR_CHANGED`             | Transport key pair changed between `preparePermit` and `registerPermit`                                                                   |
 | `PreparedPermitChainMismatchError`        | `PREPARED_PERMIT_CHAIN_MISMATCH`         | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against                                       |
 | `PreparedPermitExpiredError`              | `PREPARED_PERMIT_EXPIRED`                | A prepared permit's validity window elapsed before its signature was registered                                                           |
-| `UnifiedPermitNotSupportedError`          | `UNIFIED_PERMIT_NOT_SUPPORTED`           | A wildcard permit, or the V2 permit the SDK picked, can't be signed (no v0.14+, `protocolConfigContractAddress` or relayer V2 support)    |
-| `UnifiedDecryptionUnsupportedError`       | `UNIFIED_DECRYPTION_UNSUPPORTED`         | A decrypt needs a stored V2 (unified) permit, but the connected relayer doesn't support unified decryption yet                            |
+| `UnifiedPermitNotSupportedError`          | `UNIFIED_PERMIT_NOT_SUPPORTED`           | A wildcard permit, or the V2 permit the SDK picked, can't be signed (no v0.14+ or `protocolConfigContractAddress`)                        |
 | `PermitCheckUnavailableError`             | `PERMIT_CHECK_UNAVAILABLE`               | The FHE backend could not check the stored permits; nothing was signed or removed                                                         |
 | `RelayerRequestFailedError`               | `RELAYER_REQUEST_FAILED`                 | Relayer HTTP request failed                                                                                                               |
 | `NotEntitledError`                        | `NOT_ENTITLED`                           | Direct signer lacks ACL permission to decrypt this encrypted value (don't retry; delegated path → `DelegationNotPropagatedError`)         |
@@ -15033,7 +15031,7 @@ matchZamaError(error, {
 
 **Code:** `UNIFIED_PERMIT_NOT_SUPPORTED`
 
-Thrown by `grantPermit`, `grantDelegationPermit`, `preparePermit` and `batchPreparePermits` when a V2 (unified) permit can't be signed: the chain isn't on protocol v0.14+, its `FheChain` has no `protocolConfigContractAddress`, or the relayer lacks unified decryption support. It fails before any wallet prompt. A [`WILDCARD_PERMIT`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) request throws in every case. A contract-list request falls back to a V1 permit when the `protocolConfigContractAddress` or relayer support is missing, and throws only when the chain turns out not to be on protocol v0.14+.
+Thrown by `grantPermit`, `grantDelegationPermit`, `preparePermit` and `batchPreparePermits` when a V2 (unified) permit can't be signed: the chain isn't on protocol v0.14+, or its `FheChain` has no `protocolConfigContractAddress`. It fails before any wallet prompt. A [`WILDCARD_PERMIT`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) request throws in every case. A contract-list request falls back to a V1 permit when the `protocolConfigContractAddress` is missing, and throws only when the chain turns out not to be on protocol v0.14+.
 
 ```ts
 matchZamaError(error, {
@@ -15041,26 +15039,7 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** The error message names the cause. When the `protocolConfigContractAddress` or relayer support is missing, request an explicit contract list instead of `WILDCARD_PERMIT`: the SDK signs a V1 permit. On a chain not yet on protocol v0.14+, retry once it upgrades. On a custom chain, set `protocolConfigContractAddress` if the network has a `ProtocolConfig` contract.
-
-### UnifiedDecryptionUnsupportedError
-
-**Code:** `UNIFIED_DECRYPTION_UNSUPPORTED`
-
-Thrown by decrypt operations when the stored permit covering the requested contracts is a V2 (unified) permit, such as a wildcard one, but the connected relayer doesn't support unified decryption yet. The chain and the permit are both V2-capable; only the relayer lags.
-
-```ts
-matchZamaError(error, {
-  UNIFIED_DECRYPTION_UNSUPPORTED: async () => {
-    await sdk.permits.revokePermits([tokenAddress]);
-    await sdk.permits.grantPermit([tokenAddress]);
-  },
-});
-```
-
-**How to handle:** Revoke the stored V2 permit for those contracts with `revokePermits`, then call `grantPermit`: the SDK signs a V1 permit while the relayer lacks unified support. Or retry once the relayer upgrades.
-
-For a delegated decrypt, retry once the relayer upgrades: `revokePermits` with a contract list leaves delegated permits alone. As a last resort, `revokePermits()` with no argument drops the delegated permit so `grantDelegationPermit` can sign a V1 one, but it also removes every other permit for this signer on every chain, so the user has to sign again everywhere.
+**How to handle:** The error message names the cause. When the `protocolConfigContractAddress` is missing, request an explicit contract list instead of `WILDCARD_PERMIT`: the SDK signs a V1 permit. On a chain not yet on protocol v0.14+, retry once it upgrades. On a custom chain, set `protocolConfigContractAddress` if the network has a `ProtocolConfig` contract.
 
 ### PermitCheckUnavailableError
 
@@ -26803,7 +26782,7 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 A wildcard permit covers every contract the signer is allowed to decrypt from, present and future, with a single wallet signature — including contracts the app doesn't know about yet at grant time. It's the same additive/reuse model as a normal permit: granting it again, or requesting decryption for any contract while a valid wildcard permit is in scope, never re-prompts.
 
-The SDK prefers V2 (unified) permits by default, wildcard or not: even a plain, bounded contract list signs a V2 permit once the connected chain supports it, falling back to V1 transparently on a chain that hasn't upgraded yet. `WILDCARD_PERMIT` only controls the _wildcard scope_ on top of that — whether the permit's contract list is empty (covers everything) or the specific addresses requested.
+The SDK prefers V2 (unified) permits by default, wildcard or not: even a plain, bounded contract list signs a V2 permit whenever the connected chain's `FheChain` has a `protocolConfigContractAddress`, and a V1 permit otherwise (for example on a local development chain). A chain that has a `protocolConfigContractAddress` but isn't on protocol v0.14+ yet fails with `UnifiedPermitNotSupportedError` instead of falling back. `WILDCARD_PERMIT` only controls the _wildcard scope_ on top of that, whether the permit's contract list is empty (covers everything) or the specific addresses requested.
 
 A few things a wildcard permit does **not** change:
 
@@ -26884,7 +26863,7 @@ See [ZamaSDK.onWalletAccountChange](https://raw.githubusercontent.com/zama-ai/sd
 
 The lifecycle above assumes a connected wallet signs `grantPermit`'s EIP-712 message in-process. Custody partners (HSMs, policy engines, out-of-process signers) cannot do that: `sdk.offline.preparePermit` builds the same EIP-712 typed data without signing it, and `sdk.permits.registerPermit` verifies and persists the signature once the custodian returns it. See the [Offline signing guide](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-permits) for the workflow.
 
-`preparePermit` follows the same [version-selection policy](#wildcard-v2-permits) as `grantPermit` — it prefers V2 whenever the connected chain supports it, and `WILDCARD_PERMIT` requests a wildcard-scoped permit either way. See [Offline wildcard (V2) permits](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-wildcard-v2-permits) for the offline-specific detail: V2 delegation isn't part of the signed message, so a delegated request carries it on the prepared payload instead.
+`preparePermit` follows the same [version-selection policy](#wildcard-v2-permits) as `grantPermit`: it signs V2 whenever the chain has a `protocolConfigContractAddress`, and `WILDCARD_PERMIT` requests a wildcard-scoped permit either way. See [Offline wildcard (V2) permits](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-wildcard-v2-permits) for the offline-specific detail: V2 delegation isn't part of the signed message, so a delegated request carries it on the prepared payload instead.
 
 ## Related
 

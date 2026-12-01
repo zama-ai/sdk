@@ -91,7 +91,7 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 A wildcard permit covers every contract the signer is allowed to decrypt from, present and future, with a single wallet signature — including contracts the app doesn't know about yet at grant time. It's the same additive/reuse model as a normal permit: granting it again, or requesting decryption for any contract while a valid wildcard permit is in scope, never re-prompts.
 
-The SDK prefers V2 (unified) permits by default, wildcard or not: even a plain, bounded contract list signs a V2 permit once the connected chain supports it, falling back to V1 transparently on a chain that hasn't upgraded yet. `WILDCARD_PERMIT` only controls the _wildcard scope_ on top of that — whether the permit's contract list is empty (covers everything) or the specific addresses requested.
+The SDK prefers V2 (unified) permits by default, wildcard or not: even a plain, bounded contract list signs a V2 permit whenever the connected chain's `FheChain` has a `protocolConfigContractAddress`, and a V1 permit otherwise (for example on a local development chain). A chain that has a `protocolConfigContractAddress` but isn't on protocol v0.14+ yet fails with `UnifiedPermitNotSupportedError` instead of falling back. `WILDCARD_PERMIT` only controls the _wildcard scope_ on top of that, whether the permit's contract list is empty (covers everything) or the specific addresses requested.
 
 A few things a wildcard permit does **not** change:
 
@@ -176,7 +176,7 @@ See [ZamaSDK.onWalletAccountChange](../reference/sdk/ZamaSDK.md#onwalletaccountc
 
 The lifecycle above assumes a connected wallet signs `grantPermit`'s EIP-712 message in-process. Custody partners (HSMs, policy engines, out-of-process signers) cannot do that: `sdk.offline.preparePermit` builds the same EIP-712 typed data without signing it, and `sdk.permits.registerPermit` verifies and persists the signature once the custodian returns it. See the [Offline signing guide](../guides/offline.md#offline-permits) for the workflow.
 
-`preparePermit` follows the same [version-selection policy](#wildcard-v2-permits) as `grantPermit` — it prefers V2 whenever the connected chain supports it, and `WILDCARD_PERMIT` requests a wildcard-scoped permit either way. See [Offline wildcard (V2) permits](../guides/offline.md#offline-wildcard-v2-permits) for the offline-specific detail: V2 delegation isn't part of the signed message, so a delegated request carries it on the prepared payload instead.
+`preparePermit` follows the same [version-selection policy](#wildcard-v2-permits) as `grantPermit`: it signs V2 whenever the chain has a `protocolConfigContractAddress`, and `WILDCARD_PERMIT` requests a wildcard-scoped permit either way. See [Offline wildcard (V2) permits](../guides/offline.md#offline-wildcard-v2-permits) for the offline-specific detail: V2 delegation isn't part of the signed message, so a delegated request carries it on the prepared payload instead.
 
 ## Related
 
