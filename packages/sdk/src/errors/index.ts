@@ -8,6 +8,7 @@ export {
 } from "./encryption";
 export {
   TransactionRevertedError,
+  TransactionOutcomeUnknownError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
 } from "./transaction";

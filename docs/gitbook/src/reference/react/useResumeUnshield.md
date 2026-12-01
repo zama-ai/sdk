@@ -118,6 +118,8 @@ Run this check on mount to handle any session that was interrupted. Resuming is 
 If the unwrap reverted, or was mined without opening an unwrap request from this wrapper, the mutation fails with [`TransactionRevertedError`](../sdk/errors.md#transactionrevertederror). The SDK clears that entry and the hook invalidates the pending-unshield query, so the prompt moves on to the next pending unshield, if any.
 
 If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), the mutation fails at once with [`UnwrapNotMinedError`](../sdk/errors.md#unwrapnotminederror). The SDK keeps the entry. Retry later.
+
+If the unwrap receipt could not be read (for example an RPC error), the mutation fails with [`TransactionOutcomeUnknownError`](../sdk/errors.md#transactionoutcomeunknownerror). The SDK keeps the entry. Retry later.
 {% endhint %}
 
 {% hint style="info" %}

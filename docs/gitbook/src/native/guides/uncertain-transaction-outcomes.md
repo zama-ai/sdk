@@ -23,7 +23,7 @@ Record every transaction hash in your wallet's write path, together with the acc
 | Transport failure or cancellation after the wallet received the write                  | Treat the outcome as uncertain, whatever the error code                      |
 | Cancellation, deadline, account change, or context close before the wallet received it | The operation fails with `CANCELLED`; nothing was sent                       |
 
-`TRANSACTION_OUTCOME_UNKNOWN` also covers a closed signer channel, an invalid wallet reply, or a cancellation after the wallet received the write, even when no hash reached the daemon.
+`TRANSACTION_OUTCOME_UNKNOWN` also covers a transaction whose receipt the SDK could not read. It also covers a closed signer channel, an invalid wallet reply, or a cancellation after the wallet received the write, even when no hash reached the daemon.
 
 The SDK operation returns only an error code and message, not the hash. In Go, the built-in adapter exposes the hash as `BroadcastUncertainError.Hash` inside your wallet callback, so record it there.
 

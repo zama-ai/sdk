@@ -14,7 +14,11 @@ import type {
   WriteContractConfig,
   WriteFunctionName,
 } from "@zama-fhe/sdk";
-import { ConfigurationError, TransactionRevertedError } from "@zama-fhe/sdk";
+import {
+  ConfigurationError,
+  TransactionOutcomeUnknownError,
+  TransactionRevertedError,
+} from "@zama-fhe/sdk";
 import {
   encodeFunctionData,
   serializeTransaction,
@@ -31,7 +35,6 @@ import {
   getTransactionReceipt,
   multicall,
   readContract,
-  waitForTransactionReceipt,
 } from "wagmi/actions";
 
 /** Configuration for {@link WagmiProvider}. */
@@ -42,10 +45,7 @@ export interface WagmiProviderConfig {
   logger?: GenericLogger;
 }
 
-/**
- * wagmi waits for a receipt with no timeout by default, which never ends on a
- * wallet-side hash the chain never sees; viem's own default bounds it.
- */
+/** Without a timeout, the receipt wait never ends on a wallet-side hash the chain never sees. */
 const RECEIPT_TIMEOUT_MS = 180_000;
 
 /** EIP-1193 / JSON-RPC codes a wallet answers with when it does not implement a method. */
@@ -114,16 +114,28 @@ export class WagmiProvider implements GenericProvider {
    * a wallet-side hash the chain never sees, so only the wallet can map it to
    * the mined receipt. A reverted transaction fails from either source.
    *
-   * @throws {@link TransactionRevertedError} when the transaction reverted, or
-   *   when no receipt arrived within the timeout (the outcome is then unknown).
+   * @throws if the transaction reverted. {@link TransactionRevertedError}
+   * @throws if no receipt arrived within the timeout. {@link TransactionOutcomeUnknownError}
    */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {
+    const publicClient = getPublicClient(this.#config);
+    if (!publicClient) {
+      throw new ConfigurationError(
+        "WagmiProvider.waitForTransactionReceipt: no public client configured for the active chain.",
+      );
+    }
     let settled = false;
     try {
-      return await Promise.race([
-        waitForTransactionReceipt(this.#config, { hash, timeout: RECEIPT_TIMEOUT_MS }),
+      // Use viem's action, not wagmi's. wagmi's throws a plain Error when the
+      // receipt is reverted, so the SDK cannot tell a revert from a failed wait.
+      const receipt = await Promise.race([
+        publicClient.waitForTransactionReceipt({ hash, timeout: RECEIPT_TIMEOUT_MS }),
         this.#pollWalletReceipt(hash, () => settled),
       ]);
+      if (receipt.status === "reverted") {
+        throw new TransactionRevertedError(`Transaction ${hash} reverted.`);
+      }
+      return receipt;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (
@@ -131,9 +143,10 @@ export class WagmiProvider implements GenericProvider {
         message.includes("could not be found") ||
         message.includes("Transaction not found")
       ) {
-        throw new TransactionRevertedError(
+        throw new TransactionOutcomeUnknownError(
           `No receipt for transaction ${hash.slice(0, 10)}… within ${RECEIPT_TIMEOUT_MS / 1000}s; its outcome is unknown. ` +
             "It may still be pending (e.g. a Safe awaiting other signers), or the wallet may have returned a wallet-side hash.",
+          hash,
           { cause: error instanceof Error ? error : undefined },
         );
       }

@@ -19,6 +19,7 @@ import {
   EncryptOffloadUnavailableError,
   DecryptionFailedError,
   TransactionRevertedError,
+  TransactionOutcomeUnknownError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -126,6 +127,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                  |
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                     |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                            |
+| `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
@@ -302,7 +304,21 @@ matchZamaError(error, {
 });
 ```
 
+A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
+
 **How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()` or `resumeUnshield()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
+
+### TransactionOutcomeUnknownError
+
+**Code:** `TRANSACTION_OUTCOME_UNKNOWN`
+
+The transaction was sent, but the SDK could not read its receipt: for example, the RPC rate-limited or dropped the request, or the wait timed out. The transaction may still be pending, or it may have been mined and succeeded. The error carries `txHash`, and `cause` holds the underlying error.
+
+```ts
+matchZamaError(error, { TRANSACTION_OUTCOME_UNKNOWN: (e) => markPending(e.txHash) });
+```
+
+**How to handle:** Do not send the operation again until you know the outcome: a retry can move funds twice. Look up `txHash` on the chain or a block explorer. If it was mined, read its `status`. If it was never mined, check the account's pending nonce before you send again. In a flow with two transactions, such as `shield()` through `approve` and `wrap`, `txHash` is the transaction that failed.
 
 ### HcuBlockLimitExceededError
 

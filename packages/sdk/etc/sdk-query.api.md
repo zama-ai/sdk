@@ -1367,6 +1367,7 @@ export const ZamaErrorCode: {
     readonly DecryptionFailed: "DECRYPTION_FAILED";
     readonly EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE";
     readonly TransactionReverted: "TRANSACTION_REVERTED";
+    readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
     readonly HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED";
     readonly HcuTransactionLimitExceeded: "HCU_TRANSACTION_LIMIT_EXCEEDED";
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";

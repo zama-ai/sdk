@@ -8168,6 +8168,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.SignerNotConfigured]: SignerNotConfiguredError;
     [ZamaErrorCode.SigningFailed]: SigningFailedError;
     [ZamaErrorCode.SigningRejected]: SigningRejectedError;
+    [ZamaErrorCode.TransactionOutcomeUnknown]: TransactionOutcomeUnknownError;
     [ZamaErrorCode.TransactionReverted]: TransactionRevertedError;
     [ZamaErrorCode.TransportKeyPairChanged]: TransportKeyPairChangedError;
     [ZamaErrorCode.UnshieldAlreadyFinalized]: UnshieldAlreadyFinalizedError;
@@ -16898,6 +16899,12 @@ export type TransactionKind = PrepareTransactionRequest["kind"];
 export type TransactionOperation = "approveUnderlying" | "approveUnderlying:reset" | "delegateDecryption" | "finalizeUnwrap" | "revokeDelegation" | "setOperator" | "shield:transferAndCall" | "shield:approveAndWrap" | "wrap" | "transfer" | "transferAndCall" | "transferFrom" | "transferFromAndCall" | "unwrap" | "unwrapAll" | "vault:join" | "vault:quit" | "vault:claim" | "vault:recover" | "vault:dispatchBatch" | "vault:finalize" | "vault:routerJoin";
 
 // @public
+export class TransactionOutcomeUnknownError extends ZamaError {
+    constructor(message: string, txHash: Hex, options?: ErrorOptions);
+    readonly txHash: Hex;
+}
+
+// @public
 export interface TransactionReceipt {
     readonly logs: readonly RawLog[];
     readonly status?: "success" | "reverted";
@@ -24440,6 +24447,7 @@ export const ZamaErrorCode: {
     readonly DecryptionFailed: "DECRYPTION_FAILED";
     readonly EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE";
     readonly TransactionReverted: "TRANSACTION_REVERTED";
+    readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
     readonly HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED";
     readonly HcuTransactionLimitExceeded: "HCU_TRANSACTION_LIMIT_EXCEEDED";
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";
