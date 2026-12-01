@@ -84,13 +84,11 @@ async fn preserves_context_options_typed_values_and_sdk_errors() {
         "DelegatedDecryptValues" => {
             let request = DelegatedDecryptValuesRequest::decode(bytes).unwrap();
             assert_eq!(request.delegator_address, vec![3; 20]);
-            assert!(request.account_address.is_none());
             assert_eq!(request.wait_for_propagation, Some(false));
             response(DecryptValuesResponse { values: vec![] })
         }
         "DelegatedBatchDecryptValues" => {
             let request = DelegatedBatchDecryptValuesRequest::decode(bytes).unwrap();
-            assert_eq!(request.account_address, Some(vec![4; 20]));
             assert_eq!(request.max_concurrency, Some(2));
             response(DelegatedBatchDecryptValuesResponse {
                 items: vec![generated::BatchItem {
@@ -194,7 +192,6 @@ async fn preserves_context_options_typed_values_and_sdk_errors() {
             &[],
             Address::repeat_byte(3),
             DelegatedBatchOptions {
-                account_address: Some(Address::repeat_byte(4)),
                 max_concurrency: Some(2),
                 ..Default::default()
             },

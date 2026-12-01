@@ -239,7 +239,6 @@ export class Token {
     const result = await this.sdk.decryption.delegatedDecryptValues(
       [{ encryptedValue, contractAddress: this.address }],
       normalizedDelegator,
-      undefined,
       { operation: "decrypt-balance-as" },
     );
 

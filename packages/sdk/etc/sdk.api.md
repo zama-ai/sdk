@@ -7700,7 +7700,9 @@ export class Decryption {
         accountAddress?: Address;
         maxConcurrency?: number;
     } & DelegatedDecryptOptions): Promise<BatchDecryptResult>;
-    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress?: Address, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    // @deprecated
+    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress: Address | undefined, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
 }
 
 // @public

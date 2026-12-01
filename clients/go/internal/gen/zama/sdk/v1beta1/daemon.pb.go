@@ -1638,12 +1638,15 @@ func (x *DecryptValuesResponse) GetValues() []*ClearEntry {
 }
 
 type DelegatedDecryptValuesRequest struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	Operation          *Operation             `protobuf:"bytes,1,opt,name=operation,proto3" json:"operation,omitempty"`
-	Inputs             []*EncryptedInput      `protobuf:"bytes,2,rep,name=inputs,proto3" json:"inputs,omitempty"`
-	DelegatorAddress   []byte                 `protobuf:"bytes,3,opt,name=delegator_address,json=delegatorAddress,proto3" json:"delegator_address,omitempty"`
-	AccountAddress     []byte                 `protobuf:"bytes,4,opt,name=account_address,json=accountAddress,proto3,oneof" json:"account_address,omitempty"`
-	WaitForPropagation *bool                  `protobuf:"varint,5,opt,name=wait_for_propagation,json=waitForPropagation,proto3,oneof" json:"wait_for_propagation,omitempty"`
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Operation        *Operation             `protobuf:"bytes,1,opt,name=operation,proto3" json:"operation,omitempty"`
+	Inputs           []*EncryptedInput      `protobuf:"bytes,2,rep,name=inputs,proto3" json:"inputs,omitempty"`
+	DelegatorAddress []byte                 `protobuf:"bytes,3,opt,name=delegator_address,json=delegatorAddress,proto3" json:"delegator_address,omitempty"`
+	// Deprecated and ignored; leave unset. Kept for wire compatibility.
+	//
+	// Deprecated: Marked as deprecated in zama/sdk/v1beta1/daemon.proto.
+	AccountAddress     []byte `protobuf:"bytes,4,opt,name=account_address,json=accountAddress,proto3,oneof" json:"account_address,omitempty"`
+	WaitForPropagation *bool  `protobuf:"varint,5,opt,name=wait_for_propagation,json=waitForPropagation,proto3,oneof" json:"wait_for_propagation,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1699,6 +1702,7 @@ func (x *DelegatedDecryptValuesRequest) GetDelegatorAddress() []byte {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in zama/sdk/v1beta1/daemon.proto.
 func (x *DelegatedDecryptValuesRequest) GetAccountAddress() []byte {
 	if x != nil {
 		return x.AccountAddress
@@ -1839,7 +1843,10 @@ type DelegatedBatchDecryptValuesRequest struct {
 	Operation        *Operation             `protobuf:"bytes,1,opt,name=operation,proto3" json:"operation,omitempty"`
 	Inputs           []*EncryptedInput      `protobuf:"bytes,2,rep,name=inputs,proto3" json:"inputs,omitempty"`
 	DelegatorAddress []byte                 `protobuf:"bytes,3,opt,name=delegator_address,json=delegatorAddress,proto3" json:"delegator_address,omitempty"`
-	AccountAddress   []byte                 `protobuf:"bytes,4,opt,name=account_address,json=accountAddress,proto3,oneof" json:"account_address,omitempty"`
+	// Deprecated and ignored; leave unset. Kept for wire compatibility.
+	//
+	// Deprecated: Marked as deprecated in zama/sdk/v1beta1/daemon.proto.
+	AccountAddress []byte `protobuf:"bytes,4,opt,name=account_address,json=accountAddress,proto3,oneof" json:"account_address,omitempty"`
 	// Omission uses the SDK default; zero explicitly selects unlimited concurrency.
 	MaxConcurrency     *uint32 `protobuf:"varint,5,opt,name=max_concurrency,json=maxConcurrency,proto3,oneof" json:"max_concurrency,omitempty"`
 	WaitForPropagation *bool   `protobuf:"varint,6,opt,name=wait_for_propagation,json=waitForPropagation,proto3,oneof" json:"wait_for_propagation,omitempty"`
@@ -1898,6 +1905,7 @@ func (x *DelegatedBatchDecryptValuesRequest) GetDelegatorAddress() []byte {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in zama/sdk/v1beta1/daemon.proto.
 func (x *DelegatedBatchDecryptValuesRequest) GetAccountAddress() []byte {
 	if x != nil {
 		return x.AccountAddress
@@ -8414,12 +8422,12 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"timeout_ms\x18\x03 \x01(\rH\x00R\ttimeoutMs\x88\x01\x01B\r\n" +
 	"\v_timeout_ms\"M\n" +
 	"\x15DecryptValuesResponse\x124\n" +
-	"\x06values\x18\x01 \x03(\v2\x1c.zama.sdk.v1beta1.ClearEntryR\x06values\"\xd3\x02\n" +
+	"\x06values\x18\x01 \x03(\v2\x1c.zama.sdk.v1beta1.ClearEntryR\x06values\"\xd7\x02\n" +
 	"\x1dDelegatedDecryptValuesRequest\x129\n" +
 	"\toperation\x18\x01 \x01(\v2\x1b.zama.sdk.v1beta1.OperationR\toperation\x128\n" +
 	"\x06inputs\x18\x02 \x03(\v2 .zama.sdk.v1beta1.EncryptedInputR\x06inputs\x12+\n" +
-	"\x11delegator_address\x18\x03 \x01(\fR\x10delegatorAddress\x12,\n" +
-	"\x0faccount_address\x18\x04 \x01(\fH\x00R\x0eaccountAddress\x88\x01\x01\x125\n" +
+	"\x11delegator_address\x18\x03 \x01(\fR\x10delegatorAddress\x120\n" +
+	"\x0faccount_address\x18\x04 \x01(\fB\x02\x18\x01H\x00R\x0eaccountAddress\x88\x01\x01\x125\n" +
 	"\x14wait_for_propagation\x18\x05 \x01(\bH\x01R\x12waitForPropagation\x88\x01\x01B\x12\n" +
 	"\x10_account_addressB\x17\n" +
 	"\x15_wait_for_propagation\"\xb5\x01\n" +
@@ -8432,12 +8440,12 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"\x1bDecryptPublicValuesResponse\x124\n" +
 	"\x06values\x18\x01 \x03(\v2\x1c.zama.sdk.v1beta1.ClearEntryR\x06values\x127\n" +
 	"\x18abi_encoded_clear_values\x18\x02 \x01(\fR\x15abiEncodedClearValues\x12)\n" +
-	"\x10decryption_proof\x18\x03 \x01(\fR\x0fdecryptionProof\"\x9a\x03\n" +
+	"\x10decryption_proof\x18\x03 \x01(\fR\x0fdecryptionProof\"\x9e\x03\n" +
 	"\"DelegatedBatchDecryptValuesRequest\x129\n" +
 	"\toperation\x18\x01 \x01(\v2\x1b.zama.sdk.v1beta1.OperationR\toperation\x128\n" +
 	"\x06inputs\x18\x02 \x03(\v2 .zama.sdk.v1beta1.EncryptedInputR\x06inputs\x12+\n" +
-	"\x11delegator_address\x18\x03 \x01(\fR\x10delegatorAddress\x12,\n" +
-	"\x0faccount_address\x18\x04 \x01(\fH\x00R\x0eaccountAddress\x88\x01\x01\x12,\n" +
+	"\x11delegator_address\x18\x03 \x01(\fR\x10delegatorAddress\x120\n" +
+	"\x0faccount_address\x18\x04 \x01(\fB\x02\x18\x01H\x00R\x0eaccountAddress\x88\x01\x01\x12,\n" +
 	"\x0fmax_concurrency\x18\x05 \x01(\rH\x01R\x0emaxConcurrency\x88\x01\x01\x125\n" +
 	"\x14wait_for_propagation\x18\x06 \x01(\bH\x02R\x12waitForPropagation\x88\x01\x01B\x12\n" +
 	"\x10_account_addressB\x12\n" +

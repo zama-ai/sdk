@@ -99,14 +99,15 @@ async function harness() {
               (error) => (error ? reject(error) : resolve()),
             ),
           ),
-        delegated: (delegator: Address, account?: Address) =>
+        delegated: (delegator: Address, account?: Address | Buffer) =>
           new Promise<ReturnType<typeof values>>((resolve, reject) =>
             client.delegatedDecryptValues(
               {
                 operation: operation(),
                 inputs: encodedInputs,
                 delegatorAddress: bytes(delegator),
-                accountAddress: account === undefined ? undefined : bytes(account),
+                accountAddress:
+                  account === undefined || Buffer.isBuffer(account) ? account : bytes(account),
                 waitForPropagation: false,
               },
               (error, result) => (error ? reject(error) : resolve(values(result.values))),
@@ -175,7 +176,7 @@ test("multiple SDK contexts isolate signer identity and preserve account-change 
   }
 });
 
-test("delegated decrypts match the canonical SDK cache whatever account is named", async () => {
+test("delegated decrypts ignore the account and match the canonical SDK cache", async () => {
   const signer = new Signer(A);
   const direct = fixture(signer, storage());
   const remote = await harness();
@@ -189,6 +190,11 @@ test("delegated decrypts match the canonical SDK cache whatever account is named
       });
       expect(await context.delegated(B, requester)).toEqual(expected);
     }
+    expect(await context.delegated(B, Buffer.from([1, 2, 3]))).toEqual(
+      await direct.sdk.decryption.delegatedDecryptValues(inputs, B, undefined, {
+        waitForPropagation: false,
+      }),
+    );
     expect(context.relayer.decryptValues).toHaveBeenCalledTimes(1);
     expect(direct.relayer.decryptValues).toHaveBeenCalledTimes(1);
     expect(context.signatures).toEqual(signer.signatures);

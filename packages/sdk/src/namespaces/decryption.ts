@@ -113,8 +113,6 @@ export class Decryption {
    *
    * @param encryptedInputs - FHE encrypted values paired with their contract addresses.
    * @param delegatorAddress - The address that granted delegation rights.
-   * @param accountAddress - Ignored. Cached values are keyed by the connected
-   *   signer and `delegatorAddress`.
    * @param options - Delegated-decrypt options. By default the call rides out the
    *   gateway propagation window ({@link DelegatedDecryptOptions.waitForPropagation});
    *   pass `{ waitForPropagation: false }` to fail fast instead.
@@ -128,12 +126,33 @@ export class Decryption {
    * console.log(values[balance]); // 1000n
    * ```
    */
+  delegatedDecryptValues(
+    encryptedInputs: EncryptedInput[],
+    delegatorAddress: Address,
+    options?: DelegatedDecryptOptions,
+  ): Promise<Record<EncryptedValue, ClearValue>>;
+  /**
+   * Same as the three-argument form, with an `accountAddress` that is ignored.
+   *
+   * @deprecated `accountAddress` is ignored. Call
+   *   `delegatedDecryptValues(encryptedInputs, delegatorAddress, options)` instead.
+   */
+  delegatedDecryptValues(
+    encryptedInputs: EncryptedInput[],
+    delegatorAddress: Address,
+    accountAddress: Address | undefined,
+    options?: DelegatedDecryptOptions,
+  ): Promise<Record<EncryptedValue, ClearValue>>;
   async delegatedDecryptValues(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
-    accountAddress?: Address,
-    options?: DelegatedDecryptOptions,
+    optionsOrAccountAddress?: DelegatedDecryptOptions | Address,
+    deprecatedOptions?: DelegatedDecryptOptions,
   ): Promise<Record<EncryptedValue, ClearValue>> {
+    const options =
+      typeof optionsOrAccountAddress === "string"
+        ? deprecatedOptions
+        : (optionsOrAccountAddress ?? deprecatedOptions);
     const service = this.#requireDecryptionService("delegatedDecryptValues");
     const account = await requireAlignedWalletAccount(
       "delegatedDecryptValues",
@@ -204,7 +223,6 @@ export class Decryption {
    *
    * @param encryptedInputs - FHE encrypted values paired with their contract addresses.
    * @param delegatorAddress - The address that granted delegation rights.
-   * @param accountAddress - Ignored. Cached values are keyed by the connected signer and `delegatorAddress`.
    * @param maxConcurrency - Maximum parallel decrypt calls during per-entry fallback.
    * @param waitForPropagation - Ride out the gateway propagation window on the
    *   initial batch attempt (default `true`). See {@link DelegatedDecryptOptions.waitForPropagation}.
@@ -240,6 +258,7 @@ export class Decryption {
   }: {
     encryptedInputs: EncryptedInput[];
     delegatorAddress: Address;
+    /** @deprecated Ignored; leave unset. */
     accountAddress?: Address;
     maxConcurrency?: number;
   } & DelegatedDecryptOptions): Promise<BatchDecryptResult> {

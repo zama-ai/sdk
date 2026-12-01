@@ -911,6 +911,11 @@ export interface DelegatedDecryptValuesRequest {
   operation: Operation | undefined;
   inputs: EncryptedInput[];
   delegatorAddress: Buffer;
+  /**
+   * Deprecated and ignored; leave unset. Kept for wire compatibility.
+   *
+   * @deprecated
+   */
   accountAddress?: Buffer | undefined;
   waitForPropagation?: boolean | undefined;
 }
@@ -932,6 +937,11 @@ export interface DelegatedBatchDecryptValuesRequest {
   operation: Operation | undefined;
   inputs: EncryptedInput[];
   delegatorAddress: Buffer;
+  /**
+   * Deprecated and ignored; leave unset. Kept for wire compatibility.
+   *
+   * @deprecated
+   */
   accountAddress?:
     | Buffer
     | undefined;
@@ -14529,7 +14539,7 @@ export const DaemonServiceService = {
       Buffer.from(DecryptValuesResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): DecryptValuesResponse => DecryptValuesResponse.decode(value),
   },
-  /** Calls decryption.delegatedDecryptValues; account_address is ignored. */
+  /** Calls decryption.delegatedDecryptValues. */
   delegatedDecryptValues: {
     path: "/zama.sdk.v1beta1.DaemonService/DelegatedDecryptValues" as const,
     requestStream: false as const,
@@ -14793,7 +14803,7 @@ export interface DaemonServiceServer extends UntypedServiceImplementation {
   eventChannel: handleBidiStreamingCall<EventClientMessage, EventServerMessage>;
   /** Calls decryption.decryptValues, including automatic permit acquisition and credential recovery. */
   decryptValues: handleUnaryCall<DecryptValuesRequest, DecryptValuesResponse>;
-  /** Calls decryption.delegatedDecryptValues; account_address is ignored. */
+  /** Calls decryption.delegatedDecryptValues. */
   delegatedDecryptValues: handleUnaryCall<DelegatedDecryptValuesRequest, DelegatedDecryptValuesResponse>;
   /** Calls decryption.decryptPublicValues without requiring a signer. */
   decryptPublicValues: handleUnaryCall<DecryptPublicValuesRequest, DecryptPublicValuesResponse>;
@@ -14939,7 +14949,7 @@ export interface DaemonServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DecryptValuesResponse) => void,
   ): ClientUnaryCall;
-  /** Calls decryption.delegatedDecryptValues; account_address is ignored. */
+  /** Calls decryption.delegatedDecryptValues. */
   delegatedDecryptValues(
     request: DelegatedDecryptValuesRequest,
     callback: (error: ServiceError | null, response: DelegatedDecryptValuesResponse) => void,

@@ -21,7 +21,7 @@ service DaemonService {
   rpc EventChannel(stream EventClientMessage) returns (stream EventServerMessage);
   // Calls decryption.decryptValues, including automatic permit acquisition and credential recovery.
   rpc DecryptValues(DecryptValuesRequest) returns (DecryptValuesResponse);
-  // Calls decryption.delegatedDecryptValues; account_address is ignored.
+  // Calls decryption.delegatedDecryptValues.
   rpc DelegatedDecryptValues(DelegatedDecryptValuesRequest) returns (DelegatedDecryptValuesResponse);
   // Calls decryption.decryptPublicValues without requiring a signer.
   rpc DecryptPublicValues(DecryptPublicValuesRequest) returns (DecryptPublicValuesResponse);
@@ -151,7 +151,8 @@ message DelegatedDecryptValuesRequest {
   Operation operation = 1;
   repeated EncryptedInput inputs = 2;
   bytes delegator_address = 3;
-  optional bytes account_address = 4;
+  // Deprecated and ignored; leave unset. Kept for wire compatibility.
+  optional bytes account_address = 4 [deprecated = true];
   optional bool wait_for_propagation = 5;
 }
 message DecryptPublicValuesRequest {
@@ -169,7 +170,8 @@ message DelegatedBatchDecryptValuesRequest {
   Operation operation = 1;
   repeated EncryptedInput inputs = 2;
   bytes delegator_address = 3;
-  optional bytes account_address = 4;
+  // Deprecated and ignored; leave unset. Kept for wire compatibility.
+  optional bytes account_address = 4 [deprecated = true];
   // Omission uses the SDK default; zero explicitly selects unlimited concurrency.
   optional uint32 max_concurrency = 5;
   optional bool wait_for_propagation = 6;
