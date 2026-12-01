@@ -801,6 +801,27 @@ describe("WrappedToken", () => {
       expect(await storage.get(pendingUnshieldsKey(wrapperAddress))).toBeNull();
     });
 
+    test("resumeUnshield maps a finalize with no readable receipt to UNSHIELD_ALREADY_FINALIZED once the request is gone", async ({
+      userAddress,
+      wrappedToken,
+      wrapperAddress,
+      storage,
+      provider,
+    }) => {
+      await savePendingUnshield(storage, wrapperAddress, UNWRAP_TX);
+      vi.mocked(provider.waitForTransactionReceipt)
+        .mockResolvedValueOnce(receiptWithUnwrapRequested(userAddress))
+        .mockRejectedValueOnce(new Error("RPC timeout"));
+      vi.mocked(provider.readContract)
+        .mockResolvedValueOnce(REQUESTER) // pre-check: still open
+        .mockResolvedValueOnce(zeroAddress); // after the finalize: gone
+
+      await expect(wrappedToken.resumeUnshield(UNWRAP_TX)).rejects.toMatchObject({
+        code: ZamaErrorCode.UnshieldAlreadyFinalized,
+      });
+      expect(await storage.get(pendingUnshieldsKey(wrapperAddress))).toBeNull();
+    });
+
     test("resumeUnshield rejects an unwrap transaction that reverted", async ({
       signer,
       wrappedToken,
@@ -847,6 +868,24 @@ describe("WrappedToken", () => {
         unwrapTxHash: UNWRAP_TX,
       });
       expect(provider.waitForTransactionReceipt).not.toHaveBeenCalled();
+      expect(signer.writeContract).not.toHaveBeenCalled();
+      expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([UNWRAP_TX]);
+    });
+
+    test("resumeUnshield throws TRANSACTION_OUTCOME_UNKNOWN and keeps the entry when the unwrap receipt cannot be read", async ({
+      signer,
+      wrappedToken,
+      wrapperAddress,
+      storage,
+      provider,
+    }) => {
+      await savePendingUnshield(storage, wrapperAddress, UNWRAP_TX);
+      provider.getTransactionReceipt = vi.fn().mockRejectedValue(new Error("RPC down"));
+
+      await expect(wrappedToken.resumeUnshield(UNWRAP_TX)).rejects.toMatchObject({
+        code: ZamaErrorCode.TransactionOutcomeUnknown,
+        txHash: UNWRAP_TX,
+      });
       expect(signer.writeContract).not.toHaveBeenCalled();
       expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([UNWRAP_TX]);
     });

@@ -119,6 +119,7 @@ export {
   SigningFailedError,
   SigningRejectedError,
   TransactionRevertedError,
+  TransactionOutcomeUnknownError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   TransportKeyPairChangedError,

@@ -2543,6 +2543,12 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **The Go and Rust clients connect only to a daemon that runs as their own UID.** An application that runs as another user, such as root, now fails to connect with `daemon socket peer runs as UID …, expected UID …`. Run it as the daemon's UID. The Go client refuses to connect on platforms other than Linux and macOS. The container healthcheck now also fails when the socket file does not belong to the user it runs as. See [Client cannot connect to the daemon](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/operations/monitor-and-troubleshoot.md#client-cannot-connect-to-the-daemon).
 
+### Errors
+
+**A transaction whose receipt could not be read now throws `TransactionOutcomeUnknownError`.** When the SDK sent a transaction but could not read its receipt (an RPC error, a rate limit or a timeout), it used to throw `TransactionRevertedError`. The transaction may still have been mined, so it now throws [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror) with code `TRANSACTION_OUTCOME_UNKNOWN`. The error carries `txHash` and is not retryable: look up `txHash` before you send the operation again. `resumeUnshield` throws it too when it cannot read the unwrap receipt, and keeps the saved entry.
+
+**Behavior change:** code that catches `TransactionRevertedError` or `TRANSACTION_REVERTED` for a receipt timeout now gets the new error. The Go and Rust clients now see `TRANSACTION_OUTCOME_UNKNOWN` in that case, as the native docs already describe. A transaction that was mined and reverted still throws `TransactionRevertedError`.
+
 ## T-Rex Zenith testnet removed
 
 The SDK no longer supports the T-Rex Zenith testnet (chain ID `936486`), which has been shut down. The `zenithTrexTestnet` preset is removed from `@zama-fhe/sdk/chains`, from the built-in `chains` map and from the deprecated `DefaultRegistryAddresses`. Use `hoodi` for a cleartext testnet.
@@ -6504,6 +6510,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `ENCRYPTION_FAILED`                 | `EncryptionFailedError`                | Check your CSP headers -- WASM execution needs `wasm-unsafe-eval`.                                                                                                                                                                                                                                                            |
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
 | `TRANSACTION_REVERTED`              | `TransactionRevertedError`             | Inspect the revert reason. Common causes: insufficient balance, expired approval.                                                                                                                                                                                                                                             |
+| `TRANSACTION_OUTCOME_UNKNOWN`       | `TransactionOutcomeUnknownError`       | The transaction was sent, but its receipt could not be read. Don't retry yet: look up `error.txHash` first, since the transaction may have been mined.                                                                                                                                                                        |
 | `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. The SDK already evicted it: prompt for a fresh signature.                                                                                                                                                                                                                                    |
 | `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
@@ -11157,7 +11164,7 @@ Record every transaction hash in your wallet's write path, together with the acc
 | Transport failure or cancellation after the wallet received the write                  | Treat the outcome as uncertain, whatever the error code                      |
 | Cancellation, deadline, account change, or context close before the wallet received it | The operation fails with `CANCELLED`; nothing was sent                       |
 
-`TRANSACTION_OUTCOME_UNKNOWN` also covers a closed signer channel, an invalid wallet reply, or a cancellation after the wallet received the write, even when no hash reached the daemon.
+`TRANSACTION_OUTCOME_UNKNOWN` also covers a transaction whose receipt the SDK could not read. Even when no hash reached the daemon, it covers a closed signer channel, an invalid wallet reply, and a cancellation after the wallet received the write.
 
 The SDK operation returns only an error code and message, not the hash. In Go, the built-in adapter exposes the hash as `BroadcastUncertainError.Hash` inside your wallet callback, so record it there.
 
@@ -11715,7 +11722,7 @@ Every event extends a common shape (an optional `tokenAddress`, a `timestamp`, a
 | `DelegationSubmitted` / `RevokeDelegationSubmitted`                                                                                                                                  | A delegation grant or revoke transaction is submitted: see [Delegation events](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/delegation.md#events).                                                                                                                                                                                                                                                                                        |
 | `UnshieldPhase1Submitted` / `UnshieldPhase2Started` / `UnshieldPhase2Submitted`                                                                                                      | The two-phase unshield flow's request and finalize steps progress.                                                                                                                                                                                                                                                                                                                             |
 
-`TransactionError` and `PermitError` usually carry the same classified error your `await` also throws or rejects with, so you can wire similar handling into telemetry, but don't assume they always match exactly. One documented exception: the unwrap request was already finalized, for example by another tab or account. The SDK then emits `TransactionError` with the raw `TransactionRevertedError` from the failed finalize. `unshield()`, `unshieldAll()` and `resumeUnshield()` translate it into the more specific [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror) before it reaches your `await`.
+`TransactionError` and `PermitError` usually carry the same classified error your `await` also throws or rejects with, so you can wire similar handling into telemetry, but don't assume they always match exactly. One documented exception: the unwrap request was already finalized, for example by another tab or account. The SDK then emits `TransactionError` with the raw `TransactionRevertedError` or `TransactionOutcomeUnknownError` from the failed finalize. `unshield()`, `unshieldAll()` and `resumeUnshield()` translate it into the more specific [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror) before it reaches your `await`.
 
 ```ts
 import { ZamaSDKEvents, type TransactionErrorEvent, type PermitErrorEvent } from "@zama-fhe/sdk";
@@ -12536,6 +12543,8 @@ If the unwrap reverted, or was mined without opening an unwrap request from this
 
 If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), it throws [`UnwrapNotMinedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unwrapnotminederror) at once and keeps the entry. Retry later.
 
+If the unwrap receipt could not be read (for example an RPC error), it throws [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror) and keeps the entry. Retry later.
+
 ```ts
 const pending = await wrappedToken.getPendingUnshield();
 if (pending) {
@@ -13087,6 +13096,7 @@ Each send method prepares the same calls as its `prepare*` counterpart, signs th
 - [`SignerNotConfiguredError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signernotconfigurederror) when the SDK has no signer.
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror) when the wallet is not on the target's or batch's chain.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror) when a transaction reverts or fails to send.
+- [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror) when a transaction was sent but its receipt could not be read.
 
 ### deposit
 
@@ -13713,7 +13723,7 @@ Optional. Run many reads in one Multicall3 call, on `chainId` when given, and re
 waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt>
 ```
 
-Poll for a transaction receipt by hash.
+Poll for a transaction receipt by hash. For a reverted transaction, return its receipt or throw [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror); SDK write methods treat both as a revert. They report any other failure here that is not a `ZamaError`, such as a timeout, as [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror). A direct call gets the provider's own error.
 
 ### getTransactionReceipt
 
@@ -14425,6 +14435,7 @@ import {
   EncryptOffloadUnavailableError,
   DecryptionFailedError,
   TransactionRevertedError,
+  TransactionOutcomeUnknownError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -14532,6 +14543,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                  |
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                     |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                            |
+| `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
@@ -14708,7 +14720,21 @@ matchZamaError(error, {
 });
 ```
 
+A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
+
 **How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()` or `resumeUnshield()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
+
+### TransactionOutcomeUnknownError
+
+**Code:** `TRANSACTION_OUTCOME_UNKNOWN`
+
+The transaction was sent, but the SDK could not read its receipt: for example, the RPC rate-limited or dropped the request, or the wait timed out. The transaction may still be pending, or it may have been mined and succeeded. The error carries `txHash`, and `cause` holds the underlying error.
+
+```ts
+matchZamaError(error, { TRANSACTION_OUTCOME_UNKNOWN: (e) => markPending(e.txHash) });
+```
+
+**How to handle:** Do not send the operation again until you know the outcome: a retry can move funds twice. Look up `txHash` on the chain or a block explorer. If it was mined, read its `status`. If it was never mined, check the account's pending nonce before you send again. In a flow with two transactions, such as `shield()` through `approve` and `wrap`, `txHash` is the transaction that failed.
 
 ### HcuBlockLimitExceededError
 
@@ -18939,6 +18965,8 @@ Run this check on mount to handle any session that was interrupted. Resuming is 
 > If the unwrap reverted, or was mined without opening an unwrap request from this wrapper, the mutation fails with [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror). The SDK clears that entry and the hook invalidates the pending-unshield query, so the prompt moves on to the next pending unshield, if any.
 >
 > If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), the mutation fails at once with [`UnwrapNotMinedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unwrapnotminederror). The SDK keeps the entry. Retry later.
+>
+> If the unwrap receipt could not be read (for example an RPC error), the mutation fails with [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror). The SDK keeps the entry. Retry later.
 
 
 
@@ -26299,7 +26327,7 @@ The daemon sets `Retryable: false` on these codes. The **Retry** column says whe
 | `OPERATION_LIMIT`             | The SDK context already runs `ZAMA_SDK_DAEMON_MAX_OPERATIONS_PER_CONTEXT` operations.                                                                                  | After an operation finishes  | Limit concurrent calls per context, or raise the limit.                                                                                                                                                         |
 | `OPERATION_EXISTS`            | An operation with the same ID is already running in this context. The clients generate operation IDs, so this points to a client defect.                               | No                           | Report it with your client version.                                                                                                                                                                             |
 | `ACCOUNT_CHANGING`            | An account update is in progress on this SDK context.                                                                                                                  | After the update completes   | Wait for `UpdateAccount` / `update_account` to return, then send the operation again.                                                                                                                           |
-| `TRANSACTION_OUTCOME_UNKNOWN` | A contract write reached your wallet, and the daemon cannot tell whether it was broadcast.                                                                             | Not until reconciled         | Check your transaction records and the chain first. See [Resolve uncertain transaction outcomes](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/guides/uncertain-transaction-outcomes.md). Go `IsOutcomeUnknown` and Rust `is_outcome_unknown()` detect it. |
+| `TRANSACTION_OUTCOME_UNKNOWN` | A contract write reached your wallet, and the daemon cannot tell whether it was broadcast or mined: for example, the receipt could not be read.                        | Not until reconciled         | Check your transaction records and the chain first. See [Resolve uncertain transaction outcomes](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/guides/uncertain-transaction-outcomes.md). Go `IsOutcomeUnknown` and Rust `is_outcome_unknown()` detect it. |
 | `INTERNAL`                    | The daemon hit an unclassified failure. The message is generic; the daemon writes `[zama-daemon] INTERNAL <error type>` to stderr.                                     | No                           | Check the daemon logs. See [Monitor and troubleshoot](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/operations/monitor-and-troubleshoot.md).                                                                                                               |
 
 ## Credential storage

@@ -19,6 +19,7 @@ import {
   InsufficientAllowanceError,
   InsufficientERC20BalanceError,
   SignerNotConfiguredError,
+  TransactionOutcomeUnknownError,
   TransactionRevertedError,
   UnshieldAlreadyFinalizedError,
   UnwrapNotMinedError,
@@ -453,6 +454,8 @@ export class WrappedToken extends Token {
    *   wrapper; its saved entry is cleared first. {@link TransactionRevertedError}
    * @throws if the unwrap has no receipt: it is still pending, or it was
    *   dropped or replaced. Its saved entry is kept. {@link UnwrapNotMinedError}
+   * @throws if the unwrap receipt could not be read. Its saved entry is kept.
+   *   {@link TransactionOutcomeUnknownError}
    *
    * @example
    * ```ts
@@ -471,7 +474,11 @@ export class WrappedToken extends Token {
       if (error instanceof ZamaError) {
         throw error;
       }
-      throw new TransactionRevertedError("Failed to get unwrap receipt", { cause: error });
+      throw new TransactionOutcomeUnknownError(
+        `Could not read the receipt of unwrap transaction ${unwrapTxHash}`,
+        unwrapTxHash,
+        { cause: error },
+      );
     }
     const verdict = judgeUnwrapReceipt(receipt, this.address);
     if (verdict === "unknown") {
@@ -773,20 +780,22 @@ export class WrappedToken extends Token {
       finalizeResult = await this.#finalizeUnwrap(unwrapRequestId, telemetryOperation);
     } catch (error) {
       // The id comes from this wrapper's own UnwrapRequested event and the only
-      // transition to "gone" is a successful finalize, so this revert means a
-      // concurrent finalize won the race (second tab, double click, third
-      // party). The funds arrived; heal. A finalize mined as reverted carries no
-      // revert reason, so for a plain revert ask the chain whether the request is gone.
-      const finalizedElsewhere =
+      // transition to "gone" is a successful finalize. An InvalidUnwrapRequest
+      // revert therefore means another finalize won the race (second tab, double
+      // click, third party) and the funds arrived. A finalize mined as reverted
+      // carries no revert reason, and one with no readable receipt may itself have
+      // succeeded. In both cases, ask the chain whether the request is gone.
+      const requestSettled =
         isInvalidUnwrapRequestRevert(error) ||
-        (error instanceof TransactionRevertedError &&
+        ((error instanceof TransactionRevertedError ||
+          error instanceof TransactionOutcomeUnknownError) &&
           (await this.#unwrapRequestState(unwrapRequestId)) === "settled");
-      if (!finalizedElsewhere) {
+      if (!requestSettled) {
         throw error;
       }
       await this.#clearStoredPendingUnshield("unshield", unwrapTxHash);
       throw new UnshieldAlreadyFinalizedError(
-        "The unwrap request was finalized concurrently — the funds were already delivered.",
+        "The unwrap request is already finalized; the funds were delivered.",
         { unwrapTxHash, unwrapRequestId },
         { cause: error },
       );

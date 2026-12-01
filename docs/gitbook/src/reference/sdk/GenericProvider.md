@@ -108,7 +108,7 @@ Optional. Run many reads in one Multicall3 call, on `chainId` when given, and re
 waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt>
 ```
 
-Poll for a transaction receipt by hash.
+Poll for a transaction receipt by hash. For a reverted transaction, return its receipt or throw [`TransactionRevertedError`](errors.md#transactionrevertederror); SDK write methods treat both as a revert. They report any other failure here that is not a `ZamaError`, such as a timeout, as [`TransactionOutcomeUnknownError`](errors.md#transactionoutcomeunknownerror). A direct call gets the provider's own error.
 
 ### getTransactionReceipt
 

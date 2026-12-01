@@ -290,7 +290,7 @@ describe("Token event emissions", () => {
         token.confidentialTransfer("0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address, 100n, {
           skipBalanceCheck: true,
         }),
-      ).rejects.toThrow();
+      ).rejects.toBeInstanceOf(TransactionRevertedError);
 
       const types = events.map((e) => e.type);
       expect(types).toContain(ZamaSDKEvents.EncryptEnd);

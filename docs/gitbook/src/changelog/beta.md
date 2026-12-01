@@ -13,6 +13,12 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 **The Go and Rust clients connect only to a daemon that runs as their own UID.** An application that runs as another user, such as root, now fails to connect with `daemon socket peer runs as UID …, expected UID …`. Run it as the daemon's UID. The Go client refuses to connect on platforms other than Linux and macOS. The container healthcheck now also fails when the socket file does not belong to the user it runs as. See [Client cannot connect to the daemon](../native/operations/monitor-and-troubleshoot.md#client-cannot-connect-to-the-daemon).
 
+### Errors
+
+**A transaction whose receipt could not be read now throws `TransactionOutcomeUnknownError`.** When the SDK sent a transaction but could not read its receipt (an RPC error, a rate limit or a timeout), it used to throw `TransactionRevertedError`. The transaction may still have been mined, so it now throws [`TransactionOutcomeUnknownError`](../reference/sdk/errors.md#transactionoutcomeunknownerror) with code `TRANSACTION_OUTCOME_UNKNOWN`. The error carries `txHash` and is not retryable: look up `txHash` before you send the operation again. `resumeUnshield` throws it too when it cannot read the unwrap receipt, and keeps the saved entry.
+
+**Behavior change:** code that catches `TransactionRevertedError` or `TRANSACTION_REVERTED` for a receipt timeout now gets the new error. The Go and Rust clients now see `TRANSACTION_OUTCOME_UNKNOWN` in that case, as the native docs already describe. A transaction that was mined and reverted still throws `TransactionRevertedError`.
+
 ## T-Rex Zenith testnet removed
 
 The SDK no longer supports the T-Rex Zenith testnet (chain ID `936486`), which has been shut down. The `zenithTrexTestnet` preset is removed from `@zama-fhe/sdk/chains`, from the built-in `chains` map and from the deprecated `DefaultRegistryAddresses`. Use `hoodi` for a cleartext testnet.

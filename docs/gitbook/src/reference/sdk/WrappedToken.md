@@ -190,6 +190,8 @@ If the unwrap reverted, or was mined without opening an unwrap request from this
 
 If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), it throws [`UnwrapNotMinedError`](errors.md#unwrapnotminederror) at once and keeps the entry. Retry later.
 
+If the unwrap receipt could not be read (for example an RPC error), it throws [`TransactionOutcomeUnknownError`](errors.md#transactionoutcomeunknownerror) and keeps the entry. Retry later.
+
 ```ts
 const pending = await wrappedToken.getPendingUnshield();
 if (pending) {

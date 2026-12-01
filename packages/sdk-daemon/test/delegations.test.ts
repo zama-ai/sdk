@@ -15,6 +15,7 @@ import {
   revokeDelegationContract,
   SignerNotConfiguredError,
   SigningRejectedError,
+  TransactionOutcomeUnknownError,
   TransactionRevertedError,
   ZamaError,
   type Hex,
@@ -569,7 +570,7 @@ test("a wallet rejection reaches the caller with the SDK signing code", async ()
   }
 });
 
-test("a failing receipt wait reports TRANSACTION_REVERTED on both sides", async () => {
+test("a failing receipt wait reports TRANSACTION_OUTCOME_UNKNOWN on both sides", async () => {
   const env = await setup();
   try {
     expiry(env, 0n);
@@ -590,9 +591,9 @@ test("a failing receipt wait reports TRANSACTION_REVERTED on both sides", async 
         expirationDateMs: undefined,
       }),
     );
-    expect(directError).toBeInstanceOf(TransactionRevertedError);
+    expect(directError).toBeInstanceOf(TransactionOutcomeUnknownError);
     expect(errorCode(remoteError)).toBe(errorCode(directError));
-    expect(errorCode(remoteError)).toBe("TRANSACTION_REVERTED");
+    expect(errorCode(remoteError)).toBe("TRANSACTION_OUTCOME_UNKNOWN");
   } finally {
     await env.close();
   }
