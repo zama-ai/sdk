@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.1-beta.6](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.5...v3.9.1-beta.6) (2026-12-01)
+
+### Bug Fixes
+
+- **sdk:** key delegated decrypt cache by signer and verify stored permits ([#1027](https://github.com/zama-ai/sdk/issues/1027)) ([e6531dd]())
+- **sdk:** report a failed receipt wait after broadcast as TransactionOutcomeUnknownError ([#1034](https://github.com/zama-ai/sdk/issues/1034)) ([b093bce]())
+
 ## [3.9.1-beta.5](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.4...v3.9.1-beta.5) (2026-11-30)
 
 ### Bug Fixes
