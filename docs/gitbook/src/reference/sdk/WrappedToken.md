@@ -252,6 +252,8 @@ const { unwrapRequestId } = await wrappedToken.unwrap(500n);
 await wrappedToken.finalizeUnwrap(unwrapRequestId);
 ```
 
+Anyone can finalize an unwrap request, and the funds always go to the requester. If another tab or account finalized it first, `finalizeUnwrap` throws [`UnshieldAlreadyFinalizedError`](errors.md#unshieldalreadyfinalizederror) with `unwrapTxHash` set to `undefined`. The funds already arrived, so treat the error as completion.
+
 ## Related
 
 - [Token](Token.md) — base ERC-7984 confidential-token API

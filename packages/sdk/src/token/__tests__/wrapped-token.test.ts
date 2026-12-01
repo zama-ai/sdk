@@ -426,6 +426,54 @@ describe("WrappedToken", () => {
         code: ZamaErrorCode.TransactionReverted,
       });
     });
+    test("throws UNSHIELD_ALREADY_FINALIZED without an unwrap hash when another finalize won the race", async ({
+      signer,
+      wrappedToken,
+    }) => {
+      const unwrapRequestId = ("0x" + "ab".repeat(32)) as `0x${string}`;
+      vi.mocked(signer.writeContract).mockRejectedValueOnce(
+        new Error('The contract reverted with custom error "InvalidUnwrapRequest".'),
+      );
+
+      const error = await wrappedToken.finalizeUnwrap(unwrapRequestId).catch((e: unknown) => e);
+      expect(error).toMatchObject({
+        code: ZamaErrorCode.UnshieldAlreadyFinalized,
+        unwrapRequestId,
+        unwrapTxHash: undefined,
+      });
+    });
+
+    test("throws UNSHIELD_ALREADY_FINALIZED for a finalize mined as reverted once the request is gone", async ({
+      wrappedToken,
+      provider,
+    }) => {
+      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+        logs: [],
+        status: "reverted",
+      });
+      vi.mocked(provider.readContract).mockResolvedValueOnce(zeroAddress);
+
+      await expect(wrappedToken.finalizeUnwrap("0xburn" as Address)).rejects.toMatchObject({
+        code: ZamaErrorCode.UnshieldAlreadyFinalized,
+      });
+    });
+
+    test("keeps TRANSACTION_REVERTED for a finalize mined as reverted while the request is still open", async ({
+      wrappedToken,
+      provider,
+    }) => {
+      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+        logs: [],
+        status: "reverted",
+      });
+      vi.mocked(provider.readContract).mockResolvedValueOnce(
+        "0x1111111111111111111111111111111111111111" as Address,
+      );
+
+      await expect(wrappedToken.finalizeUnwrap("0xburn" as Address)).rejects.toMatchObject({
+        code: ZamaErrorCode.TransactionReverted,
+      });
+    });
   });
 
   describe("unshield orchestration", () => {
@@ -776,6 +824,7 @@ describe("WrappedToken", () => {
 
       await expect(wrappedToken.resumeUnshield(UNWRAP_TX)).rejects.toMatchObject({
         code: ZamaErrorCode.UnshieldAlreadyFinalized,
+        unwrapTxHash: UNWRAP_TX,
       });
       expect(await storage.get(pendingUnshieldsKey(wrapperAddress))).toBeNull();
     });

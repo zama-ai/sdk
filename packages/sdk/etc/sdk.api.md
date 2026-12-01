@@ -18395,14 +18395,14 @@ export function underlyingContract(wrapperAddress: Address): {
 // @public
 export interface UnshieldAlreadyFinalizedDetails {
     readonly unwrapRequestId: EncryptedValue;
-    readonly unwrapTxHash: Hex;
+    readonly unwrapTxHash?: Hex;
 }
 
 // @public
 export class UnshieldAlreadyFinalizedError extends ZamaError {
     constructor(message: string, details: UnshieldAlreadyFinalizedDetails, options?: ErrorOptions);
     readonly unwrapRequestId: EncryptedValue;
-    readonly unwrapTxHash: Hex;
+    readonly unwrapTxHash: Hex | undefined;
 }
 
 // @public

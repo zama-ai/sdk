@@ -2549,6 +2549,12 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **Behavior change:** code that catches `TransactionRevertedError` or `TRANSACTION_REVERTED` for a receipt timeout now gets the new error. The Go and Rust clients now see `TRANSACTION_OUTCOME_UNKNOWN` in that case, as the native docs already describe. A transaction that was mined and reverted still throws `TransactionRevertedError`.
 
+### Unshield
+
+**`finalizeUnwrap` reports a request that someone else already finalized as `UnshieldAlreadyFinalizedError`.** Anyone can finalize an unwrap request, and the funds always go to the requester. When another account or tab finalizes first, `WrappedToken.finalizeUnwrap` and `useFinalizeUnwrap` used to fail with a plain `TransactionRevertedError`. They now throw [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror), the same error `unshield`, `unshieldAll` and `resumeUnshield` throw. Treat it as completion. `useFinalizeUnwrap` now refreshes balances when it gets this error.
+
+**Type change: `UnshieldAlreadyFinalizedError.unwrapTxHash` is now `Hex | undefined`.** `finalizeUnwrap` does not know the unwrap transaction hash, so the field is `undefined` when that method throws the error. `unshield`, `unshieldAll` and `resumeUnshield` still set it. TypeScript code that passes `error.unwrapTxHash` where a `Hex` is required needs a check for `undefined`.
+
 ## T-Rex Zenith testnet removed
 
 The SDK no longer supports the T-Rex Zenith testnet (chain ID `936486`), which has been shut down. The `zenithTrexTestnet` preset is removed from `@zama-fhe/sdk/chains`, from the built-in `chains` map and from the deprecated `DefaultRegistryAddresses`. Use `hoodi` for a cleartext testnet.
@@ -5701,6 +5707,8 @@ await finalize.mutateAsync(result);
 
 
 Use `unwrapAll()` / `useUnwrapAll` in place of `unwrap` / `useUnwrap` to request the full confidential balance instead of a fixed amount.
+
+Anyone can finalize an unwrap request, so another tab or account can finalize it before you do. `finalizeUnwrap` and `useFinalizeUnwrap` then throw [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror). The funds already arrived, so treat it as completion. `useFinalizeUnwrap` refreshes balances automatically.
 
 
 > [!WARNING]
@@ -12573,6 +12581,8 @@ const { unwrapRequestId } = await wrappedToken.unwrap(500n);
 await wrappedToken.finalizeUnwrap(unwrapRequestId);
 ```
 
+Anyone can finalize an unwrap request, and the funds always go to the requester. If another tab or account finalized it first, `finalizeUnwrap` throws [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror) with `unwrapTxHash` set to `undefined`. The funds already arrived, so treat the error as completion.
+
 ## Related
 
 - [Token](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md) — base ERC-7984 confidential-token API
@@ -14692,7 +14702,7 @@ matchZamaError(error, {
 
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
 
-**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()` or `resumeUnshield()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
+**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
 ### TransactionOutcomeUnknownError
 
@@ -14739,7 +14749,7 @@ matchZamaError(error, {
 
 **Code:** `UNSHIELD_ALREADY_FINALIZED`
 
-Thrown by `resumeUnshield()` when the unwrap request no longer exists on-chain: it was already finalized, so the underlying ERC-20 tokens were delivered. `unshield()` and `unshieldAll()` throw it too when the unwrap request was already finalized, for example by another tab or account. The SDK clears the matching entry before throwing, so `getPendingUnshield()` no longer returns this `unwrapTxHash`. The error carries `unwrapTxHash` and `unwrapRequestId`.
+Thrown by `resumeUnshield()` when the unwrap request no longer exists on-chain: it was already finalized, so the underlying ERC-20 tokens were delivered. `unshield()` and `unshieldAll()` throw it too when the unwrap request was already finalized, for example by another tab or account. The SDK clears the matching entry before throwing, so `getPendingUnshield()` no longer returns this `unwrapTxHash`. `finalizeUnwrap()` throws it when another finalize won the race. The error carries `unwrapRequestId`, and `unwrapTxHash` when the SDK knows it: `finalizeUnwrap()` leaves it `undefined`.
 
 ```ts
 matchZamaError(error, {
@@ -14747,7 +14757,7 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** Treat it as completion, not a failure: show the unshield as complete (or dismiss the resume prompt) and refresh balances. `useUnshield`, `useUnshieldAll` and `useResumeUnshield` invalidate the affected queries automatically. Do not retry; nothing is left to finalize.
+**How to handle:** Treat it as completion, not a failure: show the unshield as complete (or dismiss the resume prompt) and refresh balances. `useUnshield`, `useUnshieldAll`, `useResumeUnshield` and `useFinalizeUnwrap` invalidate the affected queries automatically. Do not retry; nothing is left to finalize.
 
 ### UnwrapNotMinedError
 
@@ -19461,7 +19471,7 @@ await finalize({ unwrapRequestId: requestId });
 
 ## Return Type
 
-On success, the hook invalidates the confidential balance, underlying allowance, pending-unshield and wagmi balance queries.
+On success, the hook invalidates the confidential balance, underlying allowance, pending-unshield and wagmi balance queries. It does the same when the mutation fails with [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror), because another tab or account already finalized the request and the funds arrived.
 
 ### `mutate`
 
