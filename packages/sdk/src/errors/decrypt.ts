@@ -3,6 +3,7 @@ import { DecryptionFailedError } from "./encryption";
 import {
   InvalidTransportKeyPairError,
   NoCiphertextError,
+  PermitCheckUnavailableError,
   RevokedKmsContextError,
 } from "./credential";
 import { RelayerRequestFailedError } from "./relayer";
@@ -40,13 +41,13 @@ export interface DecryptErrorContext {
  * classification, a worker rethrow, or a caller-level retry) and must pass
  * through unchanged rather than collapse into terminal `DecryptionFailedError`.
  * A single source of truth for the early-return check below and for the
- * `errors.test.ts` "every typed cause passes through unchanged" test — so a
+ * `errors.test.ts` "every typed cause passes through unchanged" test, so a
  * class dropped from this array is caught by that test instead of silently
  * falling through to the generic fallback.
  *
  * This is a fixed, decrypt-scoped subset of the taxonomy maintained by hand
  * (unlike {@link RETRYABLE_BY_CODE} in `base.ts`, it has no `Complete<>` tie
- * to `ZamaErrorCode`) — a new decrypt-path error class must be added here
+ * to `ZamaErrorCode`): a new decrypt-path error class must be added here
  * explicitly, since there's no compiler check forcing it.
  */
 export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
@@ -60,6 +61,7 @@ export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
   RpcRateLimitError,
   InvalidTransportKeyPairError,
   RevokedKmsContextError,
+  PermitCheckUnavailableError,
 ] as const;
 
 /**
@@ -111,8 +113,8 @@ export function wrapDecryptError(
     // *delegator's* `persistAllowed` L1 read, which has no staleness tolerance:
     // it returns false *transiently* when the delegation has just landed or the
     // consumer's RPC serves a lagging block. Terminal `NotEntitledError` ("never
-    // retry") would be the wrong signal for that propagation window, so — mirroring
-    // the delegated-500 branch below — surface the retryable
+    // retry") would be the wrong signal for that propagation window, so (mirroring
+    // the delegated-500 branch below) surface the retryable
     // `DelegationNotPropagatedError` instead. A direct signer denial (non-
     // delegated) stays terminal `NotEntitledError`.
     if (ctx.isDelegated) {
@@ -147,7 +149,7 @@ export function wrapDecryptError(
   const statusCode = extractHttpStatus(error);
 
   // A message-only throttle ("Too Many Requests" / "rate limit") is trusted only
-  // when no HTTP status is present — otherwise the status classification (e.g. a
+  // when no HTTP status is present; otherwise the status classification (e.g. a
   // relayer error whose body mentions a rate limit) takes precedence.
   if (statusCode === undefined && isRpcRateLimitError(error)) {
     return new RpcRateLimitError(message, { cause: error, retryAfter: extractRetryAfter(error) });
@@ -165,7 +167,7 @@ export function wrapDecryptError(
       "Delegated decryption failed with a server error. " +
         "This is most commonly caused by the delegation not having propagated to the gateway yet. " +
         "Cross-chain sync usually completes within ~10 blocks (a few seconds) and the SDK retries " +
-        "across that window; seeing this means it did not sync in time — retry shortly. " +
+        "across that window; seeing this means it did not sync in time. Retry shortly. " +
         "If the error persists, the gateway or relayer may be experiencing an unrelated issue.",
       { cause: error },
     );

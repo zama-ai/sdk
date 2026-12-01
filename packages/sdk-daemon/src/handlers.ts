@@ -107,7 +107,6 @@ export function createHandlers(
         await sdk.decryption.delegatedDecryptValues(
           request.inputs.map(input),
           address(request.delegatorAddress),
-          request.accountAddress === undefined ? undefined : address(request.accountAddress),
           request.waitForPropagation === undefined
             ? undefined
             : { waitForPropagation: request.waitForPropagation },
@@ -135,9 +134,6 @@ export function createHandlers(
         const result = await sdk.decryption.delegatedBatchDecryptValues({
           encryptedInputs: request.inputs.map(input),
           delegatorAddress: address(request.delegatorAddress),
-          ...(request.accountAddress === undefined
-            ? {}
-            : { accountAddress: address(request.accountAddress) }),
           ...(request.maxConcurrency === undefined
             ? {}
             : {

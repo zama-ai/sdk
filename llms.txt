@@ -63,7 +63,7 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 
 - [Overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/README.md): API reference for the core `@zama-fhe/sdk` package. Each page documents a single class or utility with constructor options, methods, properties, and working code examples.
 - [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md): Entry point for all confidential contract operations.
-- [Token](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md): Read/write interface for an ERC-7984 confidential token — balances, transfers, operator approvals.
+- [Token](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md): Read/write interface for an ERC-7984 confidential token, covering balances, transfers and operator approvals.
 - [WrappedToken](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappedToken.md): ERC-7984 ERC-20 wrapper interface — shield, unshield, allowance.
 - [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md): Query the on-chain token wrappers registry — list pairs, look up tokens, and validate confidential tokens.
 - [VaultClient](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md): Reference for defineVault, defineVaultGroup, createVaultClient and the VaultClient methods and types.
@@ -175,7 +175,7 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 ### Changelog
 
 - [Release channels](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/README.md): What stable, beta, and alpha mean for @zama-fhe/sdk, and where to find what changed in each.
-- [Beta](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/beta.md): Unreleased changes on the prerelease (beta) line — not yet in a stable release.
+- [Beta](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/beta.md): Unreleased changes on the prerelease (beta) line, not yet in a stable release.
 - [3.x](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/v3.md): Human-readable release notes for the 3.x line — what changed in each minor version of @zama-fhe/sdk and @zama-fhe/react-sdk, in plain language.
 - [3.9.x](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/v3-9.md): FHE public key and CRS verification against the KMSGeneration contract, BNB Smart Chain testnet on the real protocol, several batchers per vault direction with a 4-vault group limit, recoverable interrupted unshields, and daemon traffic in telemetry.
 - [3.8.x](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/v3-8.md): Experimental Go and Rust clients through the SDK daemon, a new vault client API that replaces the 3.7 vault classes, typed errors for FHE compute limits, batched reads with multicall, and the removal of ApiKeyCookie relayer auth.

@@ -46,15 +46,6 @@ export function pruneUnusable(
   );
 }
 
-/** Drop every permission whose signed payload touches any address in `contracts`. */
-export function withoutPermitsTouching(
-  permissions: readonly Permission[],
-  contracts: readonly ChecksummedAddress[],
-): Permission[] {
-  const removeSet = new Set(contracts);
-  return permissions.filter((p) => !p.contractAddresses.some((a) => removeSet.has(a)));
-}
-
 /** Deduplicate and sort the union of two pre-checksummed address lists. */
 export function sortedUnion<T extends string>(a: readonly T[], b: readonly T[]): T[] {
   return [...new Set([...a, ...b])].sort();

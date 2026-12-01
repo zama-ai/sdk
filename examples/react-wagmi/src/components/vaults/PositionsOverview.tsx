@@ -38,7 +38,8 @@ export function PositionsOverview({ vaults, details, account, onSelect }: Positi
     ],
     [vaults, details],
   );
-  const { data: hasPermit } = useHasPermit({ contractAddresses: permitContracts });
+  const permitCheck = useHasPermit({ contractAddresses: permitContracts });
+  const hasPermit = permitCheck.data;
   const grantPermit = useGrantPermit();
   const balances = useConfidentialBalances(
     { addresses: shareTokens, account },
@@ -88,7 +89,7 @@ export function PositionsOverview({ vaults, details, account, onSelect }: Positi
   }
   // A single failed read leaves the whole query successful, so look into each result too.
   const valueFailure = valueError ?? values?.find((read) => read.status === "failure")?.error;
-  const decryptError = grantPermit.error ?? balances.error;
+  const decryptError = permitCheck.error ?? grantPermit.error ?? balances.error;
   const failed = balances.data?.errors.size ?? 0;
 
   return (
@@ -96,7 +97,19 @@ export function PositionsOverview({ vaults, details, account, onSelect }: Positi
       <h2 className="card-title" id="vault-positions-title">
         Your positions
       </h2>
-      {!hasPermit ? (
+      {permitCheck.isError ? (
+        // Retry the check before offering a grant: the stored permits could not be checked.
+        <div className="balance-row">
+          <span className="balance-label">Shares in every vault</span>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => void permitCheck.refetch()}
+          >
+            Retry
+          </button>
+        </div>
+      ) : !hasPermit ? (
         <div className="balance-row">
           <span className="balance-label">Shares in every vault</span>
           <button

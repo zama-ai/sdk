@@ -1,12 +1,12 @@
 ---
 title: Beta
-description: Unreleased changes on the prerelease (beta) line — not yet in a stable release.
+description: Unreleased changes on the prerelease (beta) line, not yet in a stable release.
 ---
 
 # Beta
 
 {% hint style="warning" %}
-**Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview — details may still change before release.
+**Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 {% endhint %}
 
 ### Daemon
@@ -16,3 +16,15 @@ description: Unreleased changes on the prerelease (beta) line — not yet in a s
 ## T-Rex Zenith testnet removed
 
 The SDK no longer supports the T-Rex Zenith testnet (chain ID `936486`), which has been shut down. The `zenithTrexTestnet` preset is removed from `@zama-fhe/sdk/chains`, from the built-in `chains` map and from the deprecated `DefaultRegistryAddresses`. Use `hoodi` for a cleartext testnet.
+
+## Stored permits are checked before reuse
+
+The SDK now checks the signature of each stored permit locally before reusing it, and removes permits that fail the check. `sdk.permits.hasPermit`, `hasDelegationPermit`, `grantPermit`, `grantDelegationPermit` and decrypts that need the relayer (values that are not cached and not zero) run this check. The first check initializes the FHE backend.
+
+When the check cannot run (for example the backend failed to initialize), nothing is signed or removed, and these methods throw the new `PermitCheckUnavailableError` (`PERMIT_CHECK_UNAVAILABLE`). This changes `hasPermit` and `hasDelegationPermit`, which returned `false` in this case and now reject with `PermitCheckUnavailableError`, so the `useHasPermit` query errors. When the transport key pair is invalid, they evict it and return `false`. Handle the error of a permit check with a retry rather than a grant button: see [PermitCheckUnavailableError](../reference/sdk/errors.md#permitcheckunavailableerror).
+
+## Delegated decrypt cache keyed by signer and delegator
+
+Cached clear values of delegated decrypts are now keyed by the connected signer and the delegator. Entries cached by earlier versions are not read, so each value decrypts once more and is then cached again.
+
+The `accountAddress` argument of `sdk.decryption.delegatedDecryptValues` and the `accountAddress` option of `delegatedBatchDecryptValues` are deprecated and ignored. Remove them: `delegatedDecryptValues` now takes `options` as its third argument, as in `delegatedDecryptValues(encryptedInputs, delegatorAddress, { waitForPropagation: false })`. The four-argument form still works and is marked deprecated. The same field is deprecated in the native clients: `AccountAddress` in the Go client and `account_address` in the Rust client, which warns at compile time when a caller sets it. `Token.decryptBalanceAs` and `batchDecryptBalancesAs` still use `accountAddress` to pick whose balance to read.

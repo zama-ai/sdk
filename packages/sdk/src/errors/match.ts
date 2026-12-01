@@ -4,6 +4,7 @@ import type { ChainMismatchError } from "./chain";
 import type {
   KeyWrappingError,
   NoCiphertextError,
+  PermitCheckUnavailableError,
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
   TransportKeyPairChangedError,
@@ -144,6 +145,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.PreparedPermitChainMismatch]: PreparedPermitChainMismatchError;
   /** Thrown for {@link ZamaErrorCode.PreparedPermitExpired}. */
   [ZamaErrorCode.PreparedPermitExpired]: PreparedPermitExpiredError;
+  /** Thrown for {@link ZamaErrorCode.PermitCheckUnavailable}. */
+  [ZamaErrorCode.PermitCheckUnavailable]: PermitCheckUnavailableError;
   /** Thrown for {@link ZamaErrorCode.UnshieldAlreadyFinalized}. */
   [ZamaErrorCode.UnshieldAlreadyFinalized]: UnshieldAlreadyFinalizedError;
   /** Thrown for {@link ZamaErrorCode.UnwrapNotMined}. */

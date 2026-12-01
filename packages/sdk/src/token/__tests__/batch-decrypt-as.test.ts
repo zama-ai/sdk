@@ -105,8 +105,8 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     expect(balances.get(TOKEN_A)).toBe(0n);
     expect(relayer.decryptValues).not.toHaveBeenCalled();
-    // Pre-flight is skipped only when every handle is zero — zero balances
-    // need no authorization — so getDelegationExpiry never calls readContract.
+    // Pre-flight is skipped only when every handle is zero: zero balances
+    // need no authorization, so getDelegationExpiry never calls readContract.
     expect(delegateProvider.readContract).toHaveBeenCalledTimes(1);
   });
 
@@ -120,8 +120,7 @@ describe("Token.batchDecryptBalancesAs", () => {
     const delegateSigner = createMockSigner(DELEGATE);
     const delegateProvider = createMockProvider();
     const delegateSdk = createSDK({ signer: delegateSigner, provider: delegateProvider });
-    // Pre-populate cache via shared storage: ownerAddress = DELEGATOR
-    await cachingService.set(DELEGATOR, TOKEN_A, HANDLE_A, 42n);
+    await cachingService.set(DELEGATE, TOKEN_A, HANDLE_A, 42n, DELEGATOR);
 
     vi.mocked(delegateProvider.readContract)
       .mockResolvedValueOnce(HANDLE_A) // confidentialBalanceOf
@@ -149,7 +148,7 @@ describe("Token.batchDecryptBalancesAs", () => {
     const delegateSigner = createMockSigner(DELEGATE);
     const delegateProvider = createMockProvider();
     const delegateSdk = createSDK({ signer: delegateSigner, provider: delegateProvider });
-    await cachingService.set(DELEGATOR, TOKEN_A, HANDLE_A, 42n);
+    await cachingService.set(DELEGATE, TOKEN_A, HANDLE_A, 42n, DELEGATOR);
 
     vi.mocked(delegateProvider.readContract)
       .mockResolvedValueOnce(HANDLE_A) // confidentialBalanceOf
@@ -317,7 +316,7 @@ describe("Token.batchDecryptBalancesAs", () => {
     const token = new Token(delegateSdk, TOKEN_A);
     stubDelegatedBatchDecrypt(delegateSdk, { [HANDLE_A]: 99n });
 
-    // Sabotage the storage so any cache write fails — decrypt should still succeed.
+    // Sabotage the storage so any cache write fails: decrypt should still succeed.
     vi.spyOn(storage, "set").mockRejectedValue(new Error("storage full"));
 
     const balances = await Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR });

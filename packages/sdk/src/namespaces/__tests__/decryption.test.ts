@@ -73,6 +73,32 @@ describe("Decryption", () => {
       );
     });
 
+    test("forwards options in both the current and the deprecated form", async ({
+      sdk,
+      provider,
+      relayer,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+      // A distinct value per call, so no call is answered from the cache.
+      const inputs = (n: number) => [
+        {
+          encryptedValue: `0x${n.toString(16).padStart(64, "0")}` as const,
+          contractAddress: TOKEN,
+        },
+      ];
+      const options = { operation: "decrypt-balance-as" } as const;
+
+      await sdk.decryption.delegatedDecryptValues(inputs(1), DELEGATOR, options);
+      await sdk.decryption.delegatedDecryptValues(inputs(2), DELEGATOR, undefined, options);
+      await sdk.decryption.delegatedDecryptValues(inputs(3), DELEGATOR, DELEGATOR, options);
+
+      expect(vi.mocked(relayer.decryptValues).mock.calls.map(([call]) => call.options)).toEqual([
+        options,
+        options,
+        options,
+      ]);
+    });
+
     test("labels the batch variant separately", async ({ sdk, provider, relayer, handle }) => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
 

@@ -179,14 +179,14 @@ func TestSDKContextParametersAndOptionalDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := (<-requests).(*pb.DelegatedDecryptValuesRequest)
-	if r.AccountAddress != nil || r.WaitForPropagation == nil || *r.WaitForPropagation || r.Operation.ContextId != second.id {
+	if r.WaitForPropagation == nil || *r.WaitForPropagation || r.Operation.ContextId != second.id {
 		t.Fatal("delegation defaults changed")
 	}
-	if _, err := first.DelegatedBatchDecryptValues(ctx, nil, delegator, DelegatedBatchOptions{AccountAddress: &signer, MaxConcurrency: number(0)}); err != nil {
+	if _, err := first.DelegatedBatchDecryptValues(ctx, nil, delegator, DelegatedBatchOptions{MaxConcurrency: number(0)}); err != nil {
 		t.Fatal(err)
 	}
 	batch := (<-requests).(*pb.DelegatedBatchDecryptValuesRequest)
-	if batch.MaxConcurrency == nil || *batch.MaxConcurrency != 0 || !bytes.Equal(batch.AccountAddress, signer.Bytes()) || batch.WaitForPropagation != nil {
+	if batch.MaxConcurrency == nil || *batch.MaxConcurrency != 0 || batch.WaitForPropagation != nil {
 		t.Fatal("batch option presence changed")
 	}
 	if _, err := first.DecryptValues(ctx, nil, DecryptOptions{TimeoutMS: number(0)}); err != nil {

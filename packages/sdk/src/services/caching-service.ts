@@ -56,8 +56,8 @@ function taggedCodec(derivationSecret: DerivationSecretHolder): CacheEntryCodec 
 /**
  * Storage-backed cache for decrypted FHE plaintext values.
  *
- * Each entry is keyed by `(requester, contractAddress, handle)` so different
- * signers cannot read each other's cached decryptions.
+ * Entries are scoped to the connected signer and, on delegated decrypts, to the
+ * delegator, so different signers cannot read each other's cached decryptions.
  *
  * With a derivation secret, each entry is stored with a tag derived from that
  * secret, and an entry whose tag does not verify is a miss.
@@ -86,16 +86,17 @@ export class CachingService {
     requester: Address,
     contractAddress: Address,
     encryptedValue: EncryptedValue,
+    delegator?: Address,
   ): Promise<ClearValue | null> {
     try {
-      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue);
+      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
       const stored = await this.#storage.get(key);
       if (stored === null) {
         return null;
       }
       const value = await this.#codec.decode(key, stored);
       if (value === null) {
-        await this.delete(requester, contractAddress, encryptedValue);
+        await this.delete(requester, contractAddress, encryptedValue, delegator);
       }
       return value;
     } catch (error) {
@@ -109,9 +110,10 @@ export class CachingService {
     contractAddress: Address,
     encryptedValue: EncryptedValue,
     value: ClearValue,
+    delegator?: Address,
   ): Promise<void> {
     try {
-      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue);
+      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
       await this.#storage.set(key, await this.#codec.encode(key, CacheValueSchema.parse(value)));
       this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
         this.#addToIndex(key).catch((error) => {
@@ -128,8 +130,9 @@ export class CachingService {
     requester: Address,
     contractAddress: Address,
     encryptedValue: EncryptedValue,
+    delegator?: Address,
   ): Promise<void> {
-    const key = this.#buildStorageKey(requester, contractAddress, encryptedValue);
+    const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
     this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
       this.#doDelete(key).catch((error) => {
         this.#logger.warn("CachingService.delete failed", { error });
@@ -192,8 +195,12 @@ export class CachingService {
     requester: Address,
     contractAddress: Address,
     encryptedValue: EncryptedValue,
+    delegator?: Address,
   ): string {
-    return `${this.#decryptNamespace}:${getAddress(requester)}:${getAddress(contractAddress)}:${encryptedValue.toLowerCase()}`;
+    const owner = delegator
+      ? `${getAddress(requester)}:${getAddress(delegator)}`
+      : getAddress(requester);
+    return `${this.#decryptNamespace}:${owner}:${getAddress(contractAddress)}:${encryptedValue.toLowerCase()}`;
   }
 
   async #readIndex(): Promise<string[]> {
