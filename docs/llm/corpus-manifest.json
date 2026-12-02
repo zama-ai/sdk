@@ -81,7 +81,7 @@
       "source_type": "official-doc",
       "category": "tutorials",
       "logical_path": "tutorials/wallet-exchange-integration",
-      "description": "How wallets, exchanges, and custodians support ERC-7984 confidential tokens with the Zama SDK, and which guide covers each flow.",
+      "description": "How wallets, exchanges, and custodians support ERC-7984 confidential tokens with the Zama SDK or through a custody provider, and which guide covers each flow.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },
@@ -345,7 +345,7 @@
       "source_type": "official-doc",
       "category": "guides",
       "logical_path": "guides/relayer-api-keys",
-      "description": "How to obtain, configure, and securely manage your Zama relayer API key.",
+      "description": "How to obtain, configure, and securely manage your Zama Relayer API key.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },

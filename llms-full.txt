@@ -1284,7 +1284,7 @@ Open the app in your browser, connect your wallet, and try the full flow: shield
 > Available in the Core SDK and React SDK.
 
 
-This page is for wallets, exchanges, and custodians that support [ERC-7984 confidential tokens](https://eips.ethereum.org/EIPS/eip-7984). You don't run any FHE infrastructure: the SDK talks to the relayer for you. Each section below points to the guide that covers the flow and adds what matters for custody and exchange setups.
+This page is for wallets, exchanges, and custodians that support [ERC-7984 confidential tokens](https://eips.ethereum.org/EIPS/eip-7984), whether you build on the Zama SDK or integrate through a custody provider. You don't run any FHE infrastructure: the SDK talks to the Relayer for you. Each section below points to the guide that covers the flow and adds what matters for custody and exchange setups.
 
 ## Pick your setup
 
@@ -1295,16 +1295,16 @@ This page is for wallets, exchanges, and custodians that support [ERC-7984 confi
 | A custody platform that signs out of process (HSM, policies) | [Offline signing](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/offline.md)                                                 |
 | A Go or Rust service                                         | [Go & Rust overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/README.md) (the daemon and its clients are experimental) |
 
-### Integrate through a provider
+## Integrate through a provider
 
-These providers already support Zama confidential tokens, so a wallet or exchange can build on them instead of implementing every flow with the Zama SDK.
+These custody and integration providers already support Zama confidential tokens, so a wallet, exchange, or custodian can build on them instead of implementing every flow with the Zama SDK.
 
-- **Dfns** (custody and wallet infrastructure): Dfns wallets send ERC-7984 transfers, and decrypt balances and transfer amounts for each token where the wallet has [delegated user decryption](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/delegated-decryption.md) to Dfns. See [Dfns: Confidential tokens (ERC-7984)](https://docs.dfns.co/networks/evm#confidential-tokens-erc-7984).
-- **Yield.xyz** (Earn API and widget): handles deposits, withdrawals, and cancellations for Zama confidential vaults. Your app encrypts amounts with the Zama SDK and signs the transactions the API returns. See [Yield.xyz: Zama confidential vaults](https://docs.yield.xyz/guides/zama).
+- **Dfns** (custody and wallet infrastructure): Dfns wallets send ERC-7984 transfers, and decrypt balances and transfer amounts for each token where the wallet has [delegated decryption](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/delegated-decryption.md) to Dfns. See [Dfns: Confidential tokens (ERC-7984)](https://docs.dfns.co/networks/evm#confidential-tokens-erc-7984).
+- **Yield.xyz** (Earn API and widget): builds the transactions for deposits, withdrawals, and cancellations on Zama confidential vaults. Your app encrypts amounts with the Zama SDK, [shields](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md) plain tokens first, and signs and broadcasts the transactions the API returns. See [Yield.xyz: Zama confidential vaults](https://docs.yield.xyz/guides/zama).
 
 ## Before mainnet
 
-- **Get a relayer API key.** The Zama-hosted mainnet relayer needs one. See [Relayer API keys](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/relayer-api-keys.md).
+- **Get a Relayer API key.** The Zama-hosted mainnet Relayer needs one. See [Relayer API keys](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/relayer-api-keys.md).
 - **Test on Sepolia first.** See [Network presets](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/network-presets.md) for what each preset includes.
 - **Develop locally** on a cleartext chain. See [Local development](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/local-development.md).
 - **On a backend, pass persistent storage.** The Node default is in-memory, so a restart loses every permit (users sign again) and the saved unwrap hash of any unshield in flight (it can no longer be resumed). See [`GenericStorage`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/GenericStorage.md) for a Redis-backed example.
@@ -4571,20 +4571,20 @@ framework's CSRF middleware). The `web()` transport does not manage CSRF tokens.
 
 # Relayer API keys
 
-The relayer API key provides secure access to Zama's hosted relayer service on mainnet. This guide explains how to obtain and use your API key.
+The Relayer API key provides secure access to Zama's hosted Relayer service on mainnet. This guide explains how to obtain and use your API key.
 
 
 > [!INFO]
-> Only the Zama-hosted **mainnet** relayer needs an API key. On **Sepolia testnet** the relayer is open: the `sepolia` preset works with no key, so you can build and test the full flow before requesting one.
+> Only the Zama-hosted **mainnet** Relayer needs an API key. On **Sepolia testnet** the Relayer is open: the `sepolia` preset works with no key, so you can build and test the full flow before requesting one.
 
 
 ## Overview
 
-There are two options to access the FHEVM relayer for mainnet deployment:
+There are two options to access the FHEVM Relayer for mainnet deployment:
 
-**Self-hosted relayer:** Deploy and operate your own relayer instance, fund your own gateway wallet, and handle transactions independently. To get access to the relayer for self-hosting, contact [support@zama.ai](mailto:support@zama.ai).
+**Self-hosted Relayer:** Deploy and operate your own Relayer instance, fund your own gateway wallet, and handle transactions independently. To get access to the Relayer for self-hosting, contact [support@zama.ai](mailto:support@zama.ai).
 
-**Zama-hosted relayer:** Connect to Zama's hosted relayer using an API key for authentication. Transaction fees are billed monthly based on usage, with possible discounts and grants applied directly in the invoice.
+**Zama-hosted Relayer:** Connect to Zama's hosted Relayer using an API key for authentication. If transaction fees apply, they are billed on a discretionary basis.
 
 Start by submitting the form below, the Zama team will review your request and contact you with next steps.
 
@@ -4630,13 +4630,13 @@ let chain = ChainConfig::new(11_155_111, "https://sepolia.infura.io/v3/YOUR_KEY"
 ```
 
 
-For the Zama-hosted relayer, `ApiKeyHeader` is the supported `auth` method: the hosted endpoint accepts the key only in the `x-api-key` header. (`BearerToken` applies to self-hosted relayers or proxied setups.)
+For the Zama-hosted Relayer, `ApiKeyHeader` is the supported `auth` method: the hosted endpoint accepts the key only in the `x-api-key` header. (`BearerToken` applies to self-hosted Relayers or proxied setups.)
 
 The Authentication guide includes copy-paste examples for both, an Express proxy reference implementation, and the full table of supported `auth` methods.
 
 ## Security best practices
 
-Your API key grants access to Zama's hosted relayer with sponsored operations. Follow these security guidelines to protect your key:
+Your API key grants access to Zama's hosted Relayer with sponsored operations. Follow these security guidelines to protect your key:
 
 ### Keep your key private
 
@@ -4648,12 +4648,12 @@ Your API key grants access to Zama's hosted relayer with sponsored operations. F
 
 The recommended approach depends on your application architecture:
 
-- **In-browser applications**: Proxy all relayer requests through your backend server so the API key remains server-side and never reaches the client.
+- **In-browser applications**: Proxy all Relayer requests through your backend server so the API key remains server-side and never reaches the client.
 - **Server-side applications**: Store the API key in environment variables and load it securely at runtime.
 
 ### Backend proxy pattern
 
-The proxy must add the `x-api-key` header to every forwarded request, so the key stays server-side and your frontend never sees it. It should also pass through the `x-zama-sdk-*` headers the SDK sets, so [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/telemetry.md) still reaches the relayer; a proxy that cannot forward custom headers can forward the request URL's query string instead, with `telemetry: "query"` in the SDK config. See the [Authentication guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/authentication.md) for a working Express proxy and the matching client-side `relayerUrl` configuration. The patterns there apply unchanged when the upstream is the Zama-hosted relayer.
+The proxy must add the `x-api-key` header to every forwarded request, so the key stays server-side and your frontend never sees it. It should also pass through the `x-zama-sdk-*` headers the SDK sets, so [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/telemetry.md) still reaches the Relayer; a proxy that cannot forward custom headers can forward the request URL's query string instead, with `telemetry: "query"` in the SDK config. See the [Authentication guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/authentication.md) for a working Express proxy and the matching client-side `relayerUrl` configuration. The patterns there apply unchanged when the upstream is the Zama-hosted Relayer.
 
 ## Compromised keys
 
@@ -4945,7 +4945,7 @@ In React, balance caches are automatically invalidated after a successful shield
 
 ## Amounts and decimals
 
-A wrapper's decimals are the underlying ERC-20's decimals, capped at 6. Its `rate()` is the number of underlying units per wrapper unit: `10^(underlying decimals - wrapper decimals)`. For an 18-decimal underlying, the wrapper has 6 decimals and a rate of `10^12`.
+A wrapper's decimals are the underlying ERC-20's decimals, capped at 6 by default. Its `rate()` is the number of underlying units per wrapper unit: `10^(underlying decimals - wrapper decimals)`. For an 18-decimal underlying, the wrapper has 6 decimals and a rate of `10^12`.
 
 The wrapper rounds the shielded amount down to a multiple of `rate()`. On the `approve` + `wrap` path the wrapper only pulls the rounded amount, so with an exact approval the remainder stays approved to the wrapper. On the `transferAndCall` path it refunds the remainder.
 
