@@ -157,7 +157,7 @@ export function wrapDecryptError(
 
   if (statusCode === 400) {
     return new NoCiphertextError(
-      error instanceof Error ? error.message : "No ciphertext for this account",
+      error instanceof Error ? error.message : "Relayer rejected the decryption request (HTTP 400)",
       { cause: error },
     );
   }

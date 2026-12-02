@@ -34,7 +34,7 @@ Each chain object implements the `FheChain` interface:
 | `id`                                        | `number`                          | Chain identifier                                                                                                                                                                                                                                                             |
 | `gatewayChainId`                            | `number`                          | Chain ID of the gateway                                                                                                                                                                                                                                                      |
 | `relayerUrl`                                | `string`                          | Default relayer endpoint for this network                                                                                                                                                                                                                                    |
-| `network`                                   | `EIP1193Provider \| string`       | Default RPC URL or EIP-1193 provider for this network                                                                                                                                                                                                                        |
+| `network`                                   | `EIP1193Provider \| string`       | RPC URL or EIP-1193 provider for the SDK's FHE reads of the host chain. Hosted presets use a free public RPC. See [Override the RPC](#override-the-rpc)                                                                                                                      |
 | `aclContractAddress`                        | `Address`                         | ACL contract address                                                                                                                                                                                                                                                         |
 | `kmsContractAddress`                        | `Address`                         | KMS contract address                                                                                                                                                                                                                                                         |
 | `inputVerifierContractAddress`              | `Address`                         | Input verifier contract address                                                                                                                                                                                                                                              |
@@ -69,6 +69,26 @@ const config = createConfig({
 
 Per-chain overrides (e.g. `relayerUrl`, `network`) are set by spreading the chain preset in the `chains` array. The chain object provides all contract addresses automatically.
 
+### Override the RPC
+
+The SDK reads the host chain through two RPCs. The provider you pass to `createConfig` (a viem `publicClient`, an ethers provider or a wagmi config) serves token reads, such as balances and allowances. The chain's `network` serves the FHE reads: the FHEVM contracts' configuration and the ACL and delegation checks for each decryption request. The presets for hosted networks set `network` to a free public RPC, such as `https://ethereum-sepolia-rpc.publicnode.com` for `sepolia`.
+
+That default works for a quick test. For a backend, production traffic, or a delegation flow, set `network` to your own RPC, usually the same one your provider uses:
+
+- A shared public RPC can rate-limit the ACL check, which then throws [`RpcRateLimitError`](errors.md#rpcratelimiterror).
+- An RPC that lags behind the chain can miss a recent delegation grant, and delegated decryption fails until it catches up.
+
+```ts
+import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";
+
+const mySepolia = {
+  ...sepolia,
+  network: "https://sepolia.infura.io/v3/YOUR_KEY",
+} as const satisfies FheChain;
+```
+
+Pass `mySepolia` in `chains` and key `relayers` by `mySepolia.id`.
+
 ### Browser apps
 
 When using the keyed **mainnet** relayer, proxy requests through your backend so the API key never reaches the client (the Sepolia testnet relayer needs no key, so this is mainnet-only). Override `relayerUrl` in the chain definition:
@@ -84,18 +104,7 @@ const mySepolia = {
 
 ### Server apps
 
-On the server, use `node()`. Chain data (network, relayerUrl) comes from the preset, so a bare call is all you need — it also accepts optional `@fhevm/sdk` client options (`batchRpcCalls`, `fheEncryptionKey`) for per-client tuning:
-
-```ts
-import { node } from "@zama-fhe/sdk/node";
-import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";
-
-const mySepolia = {
-  ...sepolia,
-  network: "https://sepolia.infura.io/v3/YOUR_KEY",
-} as const satisfies FheChain;
-// Then in createConfig: relayers: { [mySepolia.id]: node() }
-```
+On the server, use `node()` and [set `network` to your own RPC](#override-the-rpc). `node()` also accepts `@fhevm/sdk` client options (`batchRpcCalls`, `fheEncryptionKey`); see [`RelayerNode`](RelayerNode.md).
 
 ### Local development
 
@@ -168,6 +177,6 @@ console.log(sepolia.registryAddress);
 
 ## Related
 
-- [WrappersRegistry](./WrappersRegistry.md) — high-level registry query API
-- [Configuration guide](../../guides/configuration.md) — full chains, relayers, signer, and storage setup
-- [ZamaSDK](./ZamaSDK.md) — SDK constructor reference
+- [WrappersRegistry](./WrappersRegistry.md): high-level registry query API
+- [Configuration guide](../../guides/configuration.md): full chains, relayers, signer, and storage setup
+- [ZamaSDK](./ZamaSDK.md): SDK constructor reference

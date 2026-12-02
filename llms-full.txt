@@ -5294,6 +5294,29 @@ const { txHash } = await transfer({ to: "0xRecipientAddress", amount: 500n });
 
 The user sees a single wallet prompt. The encrypted amount is included in the transaction calldata -- it is unreadable to anyone without the FHE decryption key.
 
+#### When the amount is above the balance
+
+A confidential transfer above the sender's balance does not revert. The token transfers an encrypted 0 and leaves both balances unchanged. The transaction succeeds, and its receipt and `ConfidentialTransfer` event look like those of any other transfer. Only decryption shows the amount that moved.
+
+The pre-flight balance check stops most of these transfers, but not all. It reads the balance before the transaction is mined, so another transaction from the same account, such as a second transfer or an unshield, can lower the balance in between. With `skipBalanceCheck: true` there is no check, and a sender that has never held the token gets an `ERC7984ZeroBalance` revert instead of a zero transfer.
+
+To confirm the amount that moved, decrypt the `encryptedAmount` of the `ConfidentialTransfer` event in the receipt. The sender and the recipient can both decrypt it:
+
+```ts
+import { decodeConfidentialTransfer } from "@zama-fhe/sdk";
+
+const { receipt } = await token.confidentialTransfer("0xRecipientAddress", 500n);
+const [transfer] = receipt.logs.flatMap((log) => decodeConfidentialTransfer(log) ?? []);
+if (transfer) {
+  const cleartext = await sdk.decryption.decryptValues([
+    { encryptedValue: transfer.encryptedAmount, contractAddress: token.address },
+  ]);
+  const moved = cleartext[transfer.encryptedAmount]; // 0n when the balance was too low
+}
+```
+
+See [Decrypt values from event logs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/decrypt-from-event-logs.md) to reconcile transfers in bulk.
+
 ### 3. Send as an operator (transferFrom)
 
 If an owner has approved you as an operator (via `token.setOperator()`), you can transfer on their behalf using `confidentialTransferFrom`:
@@ -5354,7 +5377,7 @@ const {
 
 // Balance caches are invalidated automatically on success.
 // The useConfidentialBalance hook picks up the updated balance
-// on its next poll cycle — no manual refresh needed.
+// on its next poll cycle. No manual refresh needed.
 ```
 
 
@@ -5381,8 +5404,8 @@ function TransferForm() {
   const errorMessage = error
     ? matchZamaError(error, {
         SIGNING_REJECTED: () => "Transaction cancelled.",
-        ENCRYPTION_FAILED: () => "Encryption failed — please retry.",
-        TRANSACTION_REVERTED: () => "Transfer reverted — check your balance.",
+        ENCRYPTION_FAILED: () => "Encryption failed. Please retry.",
+        TRANSACTION_REVERTED: () => "Transfer reverted. Check your balance.",
         _: () => "Something went wrong.",
       })
     : null;
@@ -5403,14 +5426,14 @@ The `matchZamaError` helper maps SDK error codes to user-friendly messages. See 
 
 ## Transfer into a contract (receiver hook)
 
-Sometimes the recipient is a contract that needs to _react_ to the transfer — for example a confidential vault that credits a deposit, or a payment splitter that fans the amount out. `confidentialTransferAndCall` moves the encrypted amount **and** invokes the recipient's ERC-7984 receiver hook (`onConfidentialTransferReceived`) in a single transaction. If `to` is a deployed contract that doesn't implement the hook (or the hook itself reverts), the whole transaction reverts with `TransactionRevertedError` — transfer and hook invocation are atomic there, so there's no way to land only the transfer.
+Sometimes the recipient is a contract that needs to _react_ to the transfer (for example a confidential vault that credits a deposit, or a payment splitter that fans the amount out). `confidentialTransferAndCall` moves the encrypted amount **and** invokes the recipient's ERC-7984 receiver hook (`onConfidentialTransferReceived`) in a single transaction. If `to` is a deployed contract that doesn't implement the hook (or the hook itself reverts), the whole transaction reverts with `TransactionRevertedError`. Transfer and hook invocation are atomic there, so there's no way to land only the transfer.
 
 
 > [!WARNING]
-> This guarantee only holds for deployed contracts. If `to` has no code — a plain wallet address, or a contract that hasn't been deployed yet — the hook is silently skipped and the transfer succeeds exactly like a plain `confidentialTransfer`, with no error and no way for the recipient to react. Double-check the address before relying on this for vault-style integrations.
+> This guarantee only holds for deployed contracts. If `to` has no code (a plain wallet address, or a contract that hasn't been deployed yet), the hook is silently skipped and the transfer succeeds exactly like a plain `confidentialTransfer`, with no error and no way for the recipient to react. Double-check the address before relying on this for vault-style integrations.
 
 
-Use `token.confidentialTransferAndCall()` (or the `useConfidentialTransferAndCall` hook). The third argument, `data`, is an opaque payload forwarded verbatim to the receiver's hook. The SDK never encodes, validates, or inspects it — its layout is defined by the receiving contract's ABI, not the token's. Encode it with viem's `encodeAbiParameters` to match what the contract expects.
+Use `token.confidentialTransferAndCall()` (or the `useConfidentialTransferAndCall` hook). The third argument, `data`, is an opaque payload forwarded verbatim to the receiver's hook. The SDK never encodes, validates, or inspects it. Its layout is defined by the receiving contract's ABI, not the token's. Encode it with viem's `encodeAbiParameters` to match what the contract expects.
 
 This example deposits `500` confidential tokens into a vault, passing the depositor's account so the vault credits the right balance:
 
@@ -5447,21 +5470,21 @@ await depositAndCall({ to: VAULT, amount: 500n, data });
 ```
 
 
-Like `confidentialTransfer`, this validates the confidential balance before submitting and throws `InsufficientConfidentialBalanceError` if it is too low — catching an over-deposit before you spend gas on a transfer the vault would revert. Leave the check on for ordinary wallets; only set `skipBalanceCheck: true` for smart wallets that cannot produce the EIP-712 signature the decrypt-and-compare requires. (This is the same escape hatch introduced for `confidentialTransfer` above, not a per-deposit toggle.)
+Like `confidentialTransfer`, this validates the confidential balance before submitting and throws `InsufficientConfidentialBalanceError` if it is too low. This catches an over-deposit before you spend gas on a transfer the vault would revert. Leave the check on for ordinary wallets; only set `skipBalanceCheck: true` for smart wallets that cannot produce the EIP-712 signature the decrypt-and-compare requires. (This is the same escape hatch introduced for `confidentialTransfer` above, not a per-deposit toggle.)
 
-To deposit on behalf of an owner who has approved you as an operator, use `confidentialTransferFromAndCall(owner, vault, amount, data)` — the operator-initiated counterpart, mirroring `confidentialTransferFrom`.
+To deposit on behalf of an owner who has approved you as an operator, use `confidentialTransferFromAndCall(owner, vault, amount, data)`. It is the operator-initiated counterpart of `confidentialTransferFrom`.
 
 
 > [!WARNING]
-> A confirmed transaction means the receiver hook **ran**, not that your deposit has **settled**. A vault that queues or batches deposits may accept the call and credit your balance later. Don't treat the mined receipt as proof of settlement — read the vault's own state (or listen for its settlement event) before showing the user a final balance.
+> A confirmed transaction means the receiver hook **ran**, not that your deposit has **settled**. A vault that queues or batches deposits may accept the call and credit your balance later. Don't treat the mined receipt as proof of settlement. Read the vault's own state (or listen for its settlement event) before showing the user a final balance.
 
 
 ## Next steps
 
-- [Shield Tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md) — convert public ERC-20 tokens into confidential form
-- [Token.confidentialTransfer reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md#confidentialtransfer) — full API signature
-- [useConfidentialTransfer reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransfer.md) — React hook details
-- [useConfidentialTransferFrom reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransferFrom.md) — operator transfer hook
+- [Shield Tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md): convert public ERC-20 tokens into confidential form
+- [Token.confidentialTransfer reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md#confidentialtransfer): full API signature
+- [useConfidentialTransfer reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransfer.md): React hook details
+- [useConfidentialTransferFrom reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransferFrom.md): operator transfer hook
 
 ## Unshield tokens
 
@@ -5821,7 +5844,7 @@ import { isEncryptedValueZero } from "@zama-fhe/sdk";
 
 const encryptedValue = await token.confidentialBalanceOf(userAddress);
 
-// Check if the encrypted value is zero (account has never shielded)
+// Zero encrypted value: no balance yet (never shielded or received this token)
 if (isEncryptedValueZero(encryptedValue)) {
   console.log("No confidential balance yet");
 }
@@ -5841,42 +5864,20 @@ const decrypted = await sdk.decryption.decryptValues(
 
 ### 5. Distinguish "no balance" from "zero balance"
 
-These are different situations that your UI should handle separately:
-
-- **`NoCiphertextError`** -- the account has never shielded tokens. There is no encrypted balance to decrypt. Show something like "No confidential balance" in your UI.
-- **Balance of `0n`** -- the account has shielded before but currently holds zero. Show "Balance: 0".
-
-
-### Tab: Core SDK
+`balanceOf` returns `0n` in both cases. An account that has never shielded or received this token has the zero encrypted value, and the SDK reads that as `0n` without calling the relayer. To tell the two apart, read the encrypted value with `confidentialBalanceOf` and check it with `isEncryptedValueZero`:
 
 ```ts
-import { NoCiphertextError } from "@zama-fhe/sdk";
+import { isEncryptedValueZero } from "@zama-fhe/sdk";
 
-try {
-  const [address] = await walletClient.getAddresses();
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // could be 0n
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
+const encryptedValue = await token.confidentialBalanceOf(address);
+if (isEncryptedValueZero(encryptedValue)) {
+  showEmptyState("Shield tokens to get started"); // no balance yet
+} else {
+  showBalance(await token.balanceOf(address)); // can be 0n
 }
 ```
 
-### Tab: React SDK
-
-```tsx
-import { useConfidentialBalance } from "@zama-fhe/react-sdk";
-import { NoCiphertextError } from "@zama-fhe/sdk";
-import { useAccount } from "wagmi";
-
-const { address } = useAccount();
-const { data: balance, error } = useConfidentialBalance({ address: "0xToken", account: address });
-
-if (error instanceof NoCiphertextError) return <EmptyState label="Shield tokens to get started" />;
-// balance can still be 0n: render "Balance: 0" in that case
-```
-
+`useConfidentialBalance` also returns `0n` for an account with no balance yet.
 
 ### 6. Batch decrypt across multiple tokens
 
@@ -5992,7 +5993,7 @@ See the [query keys reference](https://raw.githubusercontent.com/zama-ai/sdk/bet
 - See [Avoid blind-sign wallet popups](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md#gating-useconfidentialbalance) to gate balance queries behind explicit user action.
 - See [Token Operations](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md) for the full `Token` API.
 - See [Hooks](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/query-keys.md) for `useConfidentialBalance`, `useConfidentialBalances`, and query key details.
-- To handle `NoCiphertextError` and other failures, see [Handle Errors](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/handle-errors.md).
+- To handle decryption failures, see [Handle Errors](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/handle-errors.md).
 
 ## Decrypt values from event logs
 
@@ -6515,7 +6516,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
 | `PERMIT_CHECK_UNAVAILABLE`          | `PermitCheckUnavailableError`          | The stored permits could not be checked, so nothing was signed or removed. Don't prompt for a new permit: show the error with a retry action.                                                                                                                                                                                 |
-| `NO_CIPHERTEXT`                     | `NoCiphertextError`                    | Not an error per se. The account has never shielded. Show an empty state in your UI.                                                                                                                                                                                                                                          |
+| `NO_CIPHERTEXT`                     | `NoCiphertextError`                    | The relayer rejected the decryption request with HTTP 400. It does not mean the account has no balance: that reads as `0n`. The error message says what the relayer rejected.                                                                                                                                                 |
 | `RELAYER_REQUEST_FAILED`            | `RelayerRequestFailedError`            | Verify `relayerUrl` in your config. If using API key auth, check the `auth` option. On a 429, see "Retry transient failures" below.                                                                                                                                                                                           |
 | `RPC_RATE_LIMITED`                  | `RpcRateLimitError`                    | See "Retry transient failures" below -- consider a higher-throughput RPC endpoint.                                                                                                                                                                                                                                            |
 | `DELEGATION_NOT_PROPAGATED`         | `DelegationNotPropagatedError`         | See "Retry transient failures" below.                                                                                                                                                                                                                                                                                         |
@@ -6537,48 +6538,7 @@ Here is a quick reference for the most common errors and how to respond:
 
 ### 5. Distinguish "no balance" from "zero balance"
 
-
-> [!INFO]
-> Available in the Core SDK and React SDK.
-
-
-This is a common source of confusion. They require different UI treatments:
-
-
-### Tab: Core SDK
-
-```ts
-import { NoCiphertextError } from "@zama-fhe/sdk";
-
-try {
-  const balance = await token.balanceOf(address);
-  // balance could be 0n -- that means "zero balance"
-  showBalance(balance);
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    // No encrypted balance exists -- "no balance"
-    showEmptyState("Shield tokens to get started");
-  }
-}
-```
-
-### Tab: React SDK
-
-```tsx
-import { NoCiphertextError } from "@zama-fhe/sdk";
-import { useConfidentialBalance } from "@zama-fhe/react-sdk";
-
-const { data: balance, error } = useConfidentialBalance({ address: "0xToken", account });
-
-if (error instanceof NoCiphertextError) {
-  // No encrypted balance exists -- "no balance"
-  return <EmptyState label="Shield tokens to get started" />;
-}
-// balance can still be 0n -- render "Balance: 0" in that case
-```
-
-
-See [Check Balances](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md) for more detail on balance handling patterns.
+`NoCiphertextError` does not mean the account has no balance. `balanceOf` returns `0n` both for an account that holds zero and for one that has never shielded or received the token. To tell them apart, see [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
 ### 6. Use matchZamaError in React components
 
@@ -6605,18 +6565,18 @@ When `matchZamaError` returns `undefined` (because the error is not a `ZamaError
 
 ### 7. Common problems troubleshooting
 
-| What you see                                                     | Why                                                          | Fix                                                                                                                                                                                                                                                           |
-| ---------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SigningRejectedError` (`SIGNING_REJECTED`) on every decrypt     | Wallet rejected the EIP-712 signature                        | Make sure the wallet supports `eth_signTypedData_v4`. Some hardware wallets need a firmware update.                                                                                                                                                           |
-| Balance always `undefined`                                       | Encrypted value is zero (never shielded)                     | Check if the user has shielded tokens first. Catch `NoCiphertextError` (`NO_CIPHERTEXT`).                                                                                                                                                                     |
-| `ConfigurationError` (`CONFIGURATION`) on first operation        | FHE runtime failed to initialize                             | Check your CSP headers -- the FHE runtime needs `wasm-unsafe-eval`. Check transport config.                                                                                                                                                                   |
-| `EncryptionFailedError` (`ENCRYPTION_FAILED`)                    | FHE encryption failed during an operation                    | Check your CSP headers -- the FHE runtime needs `wasm-unsafe-eval`.                                                                                                                                                                                           |
-| `DecryptionFailedError` (`DECRYPTION_FAILED`) after page reload  | Unshield was interrupted                                     | Use `getPendingUnshield()` on mount to detect and `resumeUnshield()` to complete it.                                                                                                                                                                          |
-| `UnshieldAlreadyFinalizedError` (`UNSHIELD_ALREADY_FINALIZED`)   | The unwrap request was already finalized                     | Funds already arrived -- treat as completion, not failure. `useUnshield`, `useUnshieldAll` and `useResumeUnshield` refresh balances automatically; if calling the `WrappedToken` methods directly, catch this error and refresh balances instead of retrying. |
-| `UnwrapNotMinedError` (`UNWRAP_NOT_MINED`) on resume             | The unwrap has no receipt yet: still pending, or dropped     | The entry is kept. Show the unshield as not confirmed and offer the resume again later.                                                                                                                                                                       |
-| `RelayerRequestFailedError` (`RELAYER_REQUEST_FAILED`)           | Relayer URL wrong or auth missing                            | Verify `relayerUrl` in your transport config. If using API key auth, check the `auth` option.                                                                                                                                                                 |
-| Go or Rust error with no SDK code                                | The daemon connection or a callback channel failed           | Follow [Monitor and troubleshoot](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/operations/monitor-and-troubleshoot.md) and [Recover from disconnections](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/guides/recover-from-disconnections.md).                                                                                       |
-| Go or Rust error with a daemon code, such as `CONTEXT_NOT_FOUND` | The daemon rejected the request or closed a callback channel | Look up the code in [Daemon error codes](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/reference/error-codes.md).                                                                                                                                                                                 |
+| What you see                                                     | Why                                                                                   | Fix                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SigningRejectedError` (`SIGNING_REJECTED`) on every decrypt     | Wallet rejected the EIP-712 signature                                                 | Make sure the wallet supports `eth_signTypedData_v4`. Some hardware wallets need a firmware update.                                                                                                                                                           |
+| Balance always `undefined`                                       | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`, not `undefined`.                                                                                                                                                           |
+| `ConfigurationError` (`CONFIGURATION`) on first operation        | FHE runtime failed to initialize                                                      | Check your CSP headers -- the FHE runtime needs `wasm-unsafe-eval`. Check transport config.                                                                                                                                                                   |
+| `EncryptionFailedError` (`ENCRYPTION_FAILED`)                    | FHE encryption failed during an operation                                             | Check your CSP headers -- the FHE runtime needs `wasm-unsafe-eval`.                                                                                                                                                                                           |
+| `DecryptionFailedError` (`DECRYPTION_FAILED`) after page reload  | Unshield was interrupted                                                              | Use `getPendingUnshield()` on mount to detect and `resumeUnshield()` to complete it.                                                                                                                                                                          |
+| `UnshieldAlreadyFinalizedError` (`UNSHIELD_ALREADY_FINALIZED`)   | The unwrap request was already finalized                                              | Funds already arrived -- treat as completion, not failure. `useUnshield`, `useUnshieldAll` and `useResumeUnshield` refresh balances automatically; if calling the `WrappedToken` methods directly, catch this error and refresh balances instead of retrying. |
+| `UnwrapNotMinedError` (`UNWRAP_NOT_MINED`) on resume             | The unwrap has no receipt yet: still pending, or dropped                              | The entry is kept. Show the unshield as not confirmed and offer the resume again later.                                                                                                                                                                       |
+| `RelayerRequestFailedError` (`RELAYER_REQUEST_FAILED`)           | Relayer URL wrong or auth missing                                                     | Verify `relayerUrl` in your transport config. If using API key auth, check the `auth` option.                                                                                                                                                                 |
+| Go or Rust error with no SDK code                                | The daemon connection or a callback channel failed                                    | Follow [Monitor and troubleshoot](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/operations/monitor-and-troubleshoot.md) and [Recover from disconnections](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/guides/recover-from-disconnections.md).                                                                                       |
+| Go or Rust error with a daemon code, such as `CONTEXT_NOT_FOUND` | The daemon rejected the request or closed a callback channel                          | Look up the code in [Daemon error codes](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/reference/error-codes.md).                                                                                                                                                                                 |
 
 ### 8. Retry transient failures
 
@@ -8255,10 +8215,18 @@ A complete delegation flow: grant, then decrypt as delegate (the SDK rides out A
 ### Tab: Core SDK
 
 ```ts
-import { createConfig, ZamaSDK } from "@zama-fhe/sdk";
+import { createConfig } from "@zama-fhe/sdk/viem";
+import { ZamaSDK } from "@zama-fhe/sdk";
+import { web } from "@zama-fhe/sdk/web";
 import { sepolia } from "@zama-fhe/sdk/chains";
 
-const sdk = new ZamaSDK(config); // config from createConfig()
+const config = createConfig({
+  chains: [sepolia],
+  publicClient,
+  walletClient,
+  relayers: { [sepolia.id]: web() },
+});
+const sdk = new ZamaSDK(config);
 const token = sdk.createToken("0xConfidentialToken");
 
 // 1. Delegator grants decryption rights
@@ -13479,7 +13447,7 @@ Cross-origin isolation headers (`Cross-Origin-Opener-Policy: same-origin`, `Cros
 
 # `node()` transport
 
-The `node()` transport factory configures a chain to run FHE operations in Node.js. It drives `@fhevm/sdk` directly on the calling thread — the server-side counterpart to [`web()`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md).
+The `node()` transport factory configures a chain to run FHE operations in Node.js. It drives `@fhevm/sdk` directly on the calling thread. It is the server-side counterpart to [`web()`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md).
 
 ## Import
 
@@ -13507,6 +13475,8 @@ const config = createConfig({
 const sdk = new ZamaSDK(config);
 ```
 
+This example uses the `sepolia` preset as is, so the SDK's FHE reads go to the preset's free public RPC. On a server, set `network` to your own RPC, as the [Node.js backend guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/node-js-backend.md) does. See [Override the RPC](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/network-presets.md#override-the-rpc) for when and why.
+
 ## Parameters
 
 `node()` accepts an optional options object: per-client tuning forwarded to `@fhevm/sdk`, plus request defaults applied to every relayer round-trip on this chain. Most apps omit it and call `node()` bare; parallelism and FHE-artifact caching are handled internally.
@@ -13514,10 +13484,10 @@ const sdk = new ZamaSDK(config);
 | Option             | Type                                               | Default                                    | Purpose                                                                                                                                                                                            |
 | ------------------ | -------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `batchRpcCalls`    | `boolean`                                          | `false`                                    | Batch the client's on-chain version-resolution reads into one JSON-RPC request instead of issuing them individually.                                                                               |
-| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none — fetched from the relayer's `keyurl` | A pre-fetched FHE public encryption key — the object `fetchFheEncryptionKeyBytes()` returns — to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                |
+| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none (fetched from the relayer's `keyurl`) | A pre-fetched FHE public encryption key (the object `fetchFheEncryptionKeyBytes()` returns) to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                  |
 | `moduleVersions`   | `"auto"` \| `{ tfhe?; kms?; checkCompatibility? }` | `"auto"`                                   | Pin the TFHE/KMS WASM module versions instead of auto-resolving them from the chain's on-chain protocol version.                                                                                   |
-| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** — an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call. A per-call `timeout` overrides this default. |
-| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log` — a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                          |
+| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** (an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call). A per-call `timeout` overrides this default. |
+| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log`. It is a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                     |
 
 ```ts
 node({
@@ -13532,15 +13502,15 @@ node({
 
 ## Return Type
 
-`NodeRelayerConfig` — a relayer config object you assign per chain in `createConfig({ relayers })`. You do not construct or interact with it directly.
+`NodeRelayerConfig`: a relayer config object you assign per chain in `createConfig({ relayers })`. You do not construct or interact with it directly.
 
 ## Related
 
-- [`web()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md) — the browser variant, running FHE via bundled WASM
-- [`cleartext()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerCleartext.md) — the development variant, no FHE
-- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md) — pass the config to the SDK constructor
-- [Node.js backend guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/node-js-backend.md) — server setup and per-request isolation
-- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md) — authentication and network presets
+- [`web()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md): the browser variant, running FHE via bundled WASM
+- [`cleartext()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerCleartext.md): the development variant, no FHE
+- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md): pass the config to the SDK constructor
+- [Node.js backend guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/node-js-backend.md): server setup and per-request isolation
+- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md): authentication and network presets
 
 ## `cleartext()` transport
 
@@ -14492,7 +14462,7 @@ const message = matchZamaError(error, {
   SIGNING_REJECTED: () => "Please approve the transaction in your wallet",
   ENCRYPTION_FAILED: () => "Encryption failed. Try again.",
   TRANSACTION_REVERTED: (e) => `Transaction failed: ${e.message}`,
-  NO_CIPHERTEXT: () => "No confidential balance. Shield tokens first.",
+  NO_CIPHERTEXT: (e) => `Decryption request rejected: ${e.message}`,
   INSUFFICIENT_CONFIDENTIAL_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   INSUFFICIENT_ERC20_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   BALANCE_CHECK_UNAVAILABLE: () => "Sign to verify your balance first",
@@ -14555,7 +14525,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `InvalidTransportKeyPairError`            | `INVALID_KEYPAIR`                        | Relayer rejected transport key pair (stale or malformed)                                                                                  |
 | `TransportKeyPairExpiredError`            | `KEYPAIR_EXPIRED`                        | Transport key pair expired; user must re-sign                                                                                             |
 | `RevokedKmsContextError`                  | `REVOKED_KMS_CONTEXT`                    | Permit's KMS context revoked on-chain; the automatic recovery could not restore a usable permit                                           |
-| `NoCiphertextError`                       | `NO_CIPHERTEXT`                          | No encrypted balance for this account                                                                                                     |
+| `NoCiphertextError`                       | `NO_CIPHERTEXT`                          | The relayer rejected the decryption request with HTTP 400                                                                                 |
 | `KeyWrappingError`                        | `KEY_WRAPPING_FAILED`                    | At-rest encryption or decryption of the transport private key failed (`transportKeyPairDerivationSecret`)                                 |
 | `TransportKeyPairChangedError`            | `TRANSPORT_KEY_PAIR_CHANGED`             | Transport key pair changed between `preparePermit` and `registerPermit`                                                                   |
 | `PreparedPermitChainMismatchError`        | `PREPARED_PERMIT_CHAIN_MISMATCH`         | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against                                       |
@@ -14878,20 +14848,9 @@ matchZamaError(error, {
 
 **Code:** `NO_CIPHERTEXT`
 
-The account has no encrypted balance on-chain: it has never shielded tokens for this contract. This is different from a zero balance.
+The relayer rejected the decryption request with HTTP 400. Despite its name, this error does not mean the account has no balance. An account that has never shielded or received a token has the zero encrypted value, and `balanceOf` returns `0n` for it without calling the relayer. To tell an empty account from one holding zero, see [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
-```ts
-try {
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // could be 0n
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
-}
-```
-
-**How to handle:** Show an empty state in your UI prompting the user to shield tokens. Do not display "0": there is no balance to show.
+**How to handle:** Not retryable. The error message, and the relayer error in `cause`, say what the relayer rejected.
 
 ### KeyWrappingError
 
@@ -15049,24 +15008,6 @@ try {
 ```
 
 **How to handle:** Back off and retry. If it persists, raise your RPC provider's rate limit or switch to a higher-throughput endpoint.
-
-## "No balance" vs "zero balance"
-
-These are distinct states:
-
-- **`NoCiphertextError`**: the account has never shielded tokens. There is no encrypted balance to decrypt. Show an empty state like "No confidential balance".
-- **Balance of `0n`**: the account has shielded before but currently holds zero. Show "Balance: 0".
-
-```ts
-try {
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // 0n is a valid balance
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
-}
-```
 
 ### ConfigurationError
 
@@ -15350,21 +15291,21 @@ matchZamaError(error, { ACL_PAUSED: () => showError("Delegation is temporarily d
 
 ## Common problems
 
-| Symptom                                   | Cause                                        | Fix                                                                                             |
-| ----------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `SigningRejectedError` on every decrypt   | Wallet rejects EIP-712 signature             | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.      |
-| Balance always `undefined`                | Encrypted value is zero (never shielded)     | Catch `NoCiphertextError` and show an empty state.                                              |
-| `ConfigurationError` on first operation   | FHE runtime failed to initialize             | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                     |
-| `EncryptionFailedError`                   | FHE encryption failed during an operation    | Add `wasm-unsafe-eval` to your CSP headers.                                                     |
-| `DecryptionFailedError` after page reload | Unshield was interrupted mid-flow            | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                      |
-| `TransactionRevertedError` on finalize    | Unwrap already finalized or invalid tx hash  | Check unwrap state. If already finalized, the unshield is complete -- stop prompting to resume. |
-| `RelayerRequestFailedError`               | Wrong relayer URL or missing auth            | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.         |
-| `NotEntitledError` on decrypt             | Account lacks ACL grant for the value        | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.             |
-| `RpcRateLimitError` on decrypt            | Consumer RPC provider throttled (429/-32005) | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.              |
-| `InsufficientConfidentialBalanceError`    | Confidential balance < requested amount      | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.      |
-| `InsufficientERC20BalanceError`           | ERC-20 balance < requested shield amount     | Show the user their public token balance. They need to acquire more tokens.                     |
-| `BalanceCheckUnavailableError`            | No stored permits for balance check          | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.        |
-| `ERC20ReadFailedError`                    | ERC-20 balanceOf read failed                 | Check network connectivity and RPC endpoint. Retry the shield.                                  |
+| Symptom                                   | Cause                                                                                 | Fix                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `SigningRejectedError` on every decrypt   | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.      |
+| Balance always `undefined`                | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.              |
+| `ConfigurationError` on first operation   | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                     |
+| `EncryptionFailedError`                   | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                     |
+| `DecryptionFailedError` after page reload | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                      |
+| `TransactionRevertedError` on finalize    | Unwrap already finalized or invalid tx hash                                           | Check unwrap state. If already finalized, the unshield is complete -- stop prompting to resume. |
+| `RelayerRequestFailedError`               | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.         |
+| `NotEntitledError` on decrypt             | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.             |
+| `RpcRateLimitError` on decrypt            | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.              |
+| `InsufficientConfidentialBalanceError`    | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.      |
+| `InsufficientERC20BalanceError`           | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                     |
+| `BalanceCheckUnavailableError`            | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.        |
+| `ERC20ReadFailedError`                    | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                                  |
 
 ## Related
 
@@ -16299,7 +16240,7 @@ Each chain object implements the `FheChain` interface:
 | `id`                                        | `number`                          | Chain identifier                                                                                                                                                                                                                                                             |
 | `gatewayChainId`                            | `number`                          | Chain ID of the gateway                                                                                                                                                                                                                                                      |
 | `relayerUrl`                                | `string`                          | Default relayer endpoint for this network                                                                                                                                                                                                                                    |
-| `network`                                   | `EIP1193Provider \| string`       | Default RPC URL or EIP-1193 provider for this network                                                                                                                                                                                                                        |
+| `network`                                   | `EIP1193Provider \| string`       | RPC URL or EIP-1193 provider for the SDK's FHE reads of the host chain. Hosted presets use a free public RPC. See [Override the RPC](#override-the-rpc)                                                                                                                      |
 | `aclContractAddress`                        | `Address`                         | ACL contract address                                                                                                                                                                                                                                                         |
 | `kmsContractAddress`                        | `Address`                         | KMS contract address                                                                                                                                                                                                                                                         |
 | `inputVerifierContractAddress`              | `Address`                         | Input verifier contract address                                                                                                                                                                                                                                              |
@@ -16334,6 +16275,26 @@ const config = createConfig({
 
 Per-chain overrides (e.g. `relayerUrl`, `network`) are set by spreading the chain preset in the `chains` array. The chain object provides all contract addresses automatically.
 
+### Override the RPC
+
+The SDK reads the host chain through two RPCs. The provider you pass to `createConfig` (a viem `publicClient`, an ethers provider or a wagmi config) serves token reads, such as balances and allowances. The chain's `network` serves the FHE reads: the FHEVM contracts' configuration and the ACL and delegation checks for each decryption request. The presets for hosted networks set `network` to a free public RPC, such as `https://ethereum-sepolia-rpc.publicnode.com` for `sepolia`.
+
+That default works for a quick test. For a backend, production traffic, or a delegation flow, set `network` to your own RPC, usually the same one your provider uses:
+
+- A shared public RPC can rate-limit the ACL check, which then throws [`RpcRateLimitError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#rpcratelimiterror).
+- An RPC that lags behind the chain can miss a recent delegation grant, and delegated decryption fails until it catches up.
+
+```ts
+import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";
+
+const mySepolia = {
+  ...sepolia,
+  network: "https://sepolia.infura.io/v3/YOUR_KEY",
+} as const satisfies FheChain;
+```
+
+Pass `mySepolia` in `chains` and key `relayers` by `mySepolia.id`.
+
 ### Browser apps
 
 When using the keyed **mainnet** relayer, proxy requests through your backend so the API key never reaches the client (the Sepolia testnet relayer needs no key, so this is mainnet-only). Override `relayerUrl` in the chain definition:
@@ -16349,18 +16310,7 @@ const mySepolia = {
 
 ### Server apps
 
-On the server, use `node()`. Chain data (network, relayerUrl) comes from the preset, so a bare call is all you need — it also accepts optional `@fhevm/sdk` client options (`batchRpcCalls`, `fheEncryptionKey`) for per-client tuning:
-
-```ts
-import { node } from "@zama-fhe/sdk/node";
-import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";
-
-const mySepolia = {
-  ...sepolia,
-  network: "https://sepolia.infura.io/v3/YOUR_KEY",
-} as const satisfies FheChain;
-// Then in createConfig: relayers: { [mySepolia.id]: node() }
-```
+On the server, use `node()` and [set `network` to your own RPC](#override-the-rpc). `node()` also accepts `@fhevm/sdk` client options (`batchRpcCalls`, `fheEncryptionKey`); see [`RelayerNode`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerNode.md).
 
 ### Local development
 
@@ -16435,9 +16385,9 @@ console.log(sepolia.registryAddress);
 
 ## Related
 
-- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) — high-level registry query API
-- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md) — full chains, relayers, signer, and storage setup
-- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md) — SDK constructor reference
+- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md): high-level registry query API
+- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md): full chains, relayers, signer, and storage setup
+- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md): SDK constructor reference
 
 ## Overview
 

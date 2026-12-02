@@ -76,7 +76,7 @@ const message = matchZamaError(error, {
   SIGNING_REJECTED: () => "Please approve the transaction in your wallet",
   ENCRYPTION_FAILED: () => "Encryption failed. Try again.",
   TRANSACTION_REVERTED: (e) => `Transaction failed: ${e.message}`,
-  NO_CIPHERTEXT: () => "No confidential balance. Shield tokens first.",
+  NO_CIPHERTEXT: (e) => `Decryption request rejected: ${e.message}`,
   INSUFFICIENT_CONFIDENTIAL_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   INSUFFICIENT_ERC20_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   BALANCE_CHECK_UNAVAILABLE: () => "Sign to verify your balance first",
@@ -139,7 +139,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `InvalidTransportKeyPairError`            | `INVALID_KEYPAIR`                        | Relayer rejected transport key pair (stale or malformed)                                                                                  |
 | `TransportKeyPairExpiredError`            | `KEYPAIR_EXPIRED`                        | Transport key pair expired; user must re-sign                                                                                             |
 | `RevokedKmsContextError`                  | `REVOKED_KMS_CONTEXT`                    | Permit's KMS context revoked on-chain; the automatic recovery could not restore a usable permit                                           |
-| `NoCiphertextError`                       | `NO_CIPHERTEXT`                          | No encrypted balance for this account                                                                                                     |
+| `NoCiphertextError`                       | `NO_CIPHERTEXT`                          | The relayer rejected the decryption request with HTTP 400                                                                                 |
 | `KeyWrappingError`                        | `KEY_WRAPPING_FAILED`                    | At-rest encryption or decryption of the transport private key failed (`transportKeyPairDerivationSecret`)                                 |
 | `TransportKeyPairChangedError`            | `TRANSPORT_KEY_PAIR_CHANGED`             | Transport key pair changed between `preparePermit` and `registerPermit`                                                                   |
 | `PreparedPermitChainMismatchError`        | `PREPARED_PERMIT_CHAIN_MISMATCH`         | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against                                       |
@@ -462,20 +462,9 @@ matchZamaError(error, {
 
 **Code:** `NO_CIPHERTEXT`
 
-The account has no encrypted balance on-chain: it has never shielded tokens for this contract. This is different from a zero balance.
+The relayer rejected the decryption request with HTTP 400. Despite its name, this error does not mean the account has no balance. An account that has never shielded or received a token has the zero encrypted value, and `balanceOf` returns `0n` for it without calling the relayer. To tell an empty account from one holding zero, see [Check balances](../../guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
-```ts
-try {
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // could be 0n
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
-}
-```
-
-**How to handle:** Show an empty state in your UI prompting the user to shield tokens. Do not display "0": there is no balance to show.
+**How to handle:** Not retryable. The error message, and the relayer error in `cause`, say what the relayer rejected.
 
 ### KeyWrappingError
 
@@ -633,24 +622,6 @@ try {
 ```
 
 **How to handle:** Back off and retry. If it persists, raise your RPC provider's rate limit or switch to a higher-throughput endpoint.
-
-## "No balance" vs "zero balance"
-
-These are distinct states:
-
-- **`NoCiphertextError`**: the account has never shielded tokens. There is no encrypted balance to decrypt. Show an empty state like "No confidential balance".
-- **Balance of `0n`**: the account has shielded before but currently holds zero. Show "Balance: 0".
-
-```ts
-try {
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // 0n is a valid balance
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
-}
-```
 
 ### ConfigurationError
 
@@ -933,21 +904,21 @@ The SDK automatically maps known ACL Solidity revert reasons to typed `ZamaError
 
 ## Common problems
 
-| Symptom                                   | Cause                                        | Fix                                                                                             |
-| ----------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `SigningRejectedError` on every decrypt   | Wallet rejects EIP-712 signature             | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.      |
-| Balance always `undefined`                | Encrypted value is zero (never shielded)     | Catch `NoCiphertextError` and show an empty state.                                              |
-| `ConfigurationError` on first operation   | FHE runtime failed to initialize             | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                     |
-| `EncryptionFailedError`                   | FHE encryption failed during an operation    | Add `wasm-unsafe-eval` to your CSP headers.                                                     |
-| `DecryptionFailedError` after page reload | Unshield was interrupted mid-flow            | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                      |
-| `TransactionRevertedError` on finalize    | Unwrap already finalized or invalid tx hash  | Check unwrap state. If already finalized, the unshield is complete -- stop prompting to resume. |
-| `RelayerRequestFailedError`               | Wrong relayer URL or missing auth            | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.         |
-| `NotEntitledError` on decrypt             | Account lacks ACL grant for the value        | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.             |
-| `RpcRateLimitError` on decrypt            | Consumer RPC provider throttled (429/-32005) | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.              |
-| `InsufficientConfidentialBalanceError`    | Confidential balance < requested amount      | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.      |
-| `InsufficientERC20BalanceError`           | ERC-20 balance < requested shield amount     | Show the user their public token balance. They need to acquire more tokens.                     |
-| `BalanceCheckUnavailableError`            | No stored permits for balance check          | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.        |
-| `ERC20ReadFailedError`                    | ERC-20 balanceOf read failed                 | Check network connectivity and RPC endpoint. Retry the shield.                                  |
+| Symptom                                   | Cause                                                                                 | Fix                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `SigningRejectedError` on every decrypt   | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.      |
+| Balance always `undefined`                | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.              |
+| `ConfigurationError` on first operation   | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                     |
+| `EncryptionFailedError`                   | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                     |
+| `DecryptionFailedError` after page reload | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                      |
+| `TransactionRevertedError` on finalize    | Unwrap already finalized or invalid tx hash                                           | Check unwrap state. If already finalized, the unshield is complete -- stop prompting to resume. |
+| `RelayerRequestFailedError`               | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.         |
+| `NotEntitledError` on decrypt             | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.             |
+| `RpcRateLimitError` on decrypt            | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.              |
+| `InsufficientConfidentialBalanceError`    | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.      |
+| `InsufficientERC20BalanceError`           | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                     |
+| `BalanceCheckUnavailableError`            | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.        |
+| `ERC20ReadFailedError`                    | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                                  |
 
 ## Related
 

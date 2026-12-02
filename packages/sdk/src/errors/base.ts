@@ -40,7 +40,7 @@ export const ZamaErrorCode = {
   InvalidTransportKeyPair: "INVALID_KEYPAIR",
   /** The permit's KMS context was revoked on-chain; the SDK's evict-and-regrant retry also failed. */
   RevokedKmsContext: "REVOKED_KMS_CONTEXT",
-  /** No FHE ciphertext exists for this account (never shielded). */
+  /** The relayer rejected a decryption request with HTTP 400. */
   NoCiphertext: "NO_CIPHERTEXT",
   /** Relayer HTTP request failed. */
   RelayerRequestFailed: "RELAYER_REQUEST_FAILED",
