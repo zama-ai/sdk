@@ -4827,11 +4827,11 @@ const wrappedToken = sdk.createWrappedToken("0xWrapperAddress");
 
 ### Tab: Resolve wrapper via registry
 
+The chain needs a registry address, or `getConfidentialToken` throws `ConfigurationError`. See [What each chain includes](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/network-presets.md#what-each-chain-includes).
+
 ```ts
-// The registry resolves the confidential wrapper for any registered ERC-20.
-// On Mainnet, Sepolia, and Hoodi the registry address is built-in.
 const result = await sdk.registry.getConfidentialToken("0xUnderlyingERC20");
-if (!result) throw new Error("No wrapper registered for this token");
+if (!result?.isValid) throw new Error("No valid wrapper registered for this token");
 
 const wrappedToken = sdk.createWrappedToken(result.confidentialTokenAddress);
 ```
