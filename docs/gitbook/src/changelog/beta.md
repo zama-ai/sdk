@@ -19,6 +19,12 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 **Behavior change:** code that catches `TransactionRevertedError` or `TRANSACTION_REVERTED` for a receipt timeout now gets the new error. The Go and Rust clients now see `TRANSACTION_OUTCOME_UNKNOWN` in that case, as the native docs already describe. A transaction that was mined and reverted still throws `TransactionRevertedError`.
 
+### Unshield
+
+**`finalizeUnwrap` reports a request that someone else already finalized as `UnshieldAlreadyFinalizedError`.** Anyone can finalize an unwrap request, and the funds always go to the requester. When another account or tab finalizes first, `WrappedToken.finalizeUnwrap` and `useFinalizeUnwrap` used to fail with a plain `TransactionRevertedError`. They now throw [`UnshieldAlreadyFinalizedError`](../reference/sdk/errors.md#unshieldalreadyfinalizederror), the same error `unshield`, `unshieldAll` and `resumeUnshield` throw. Treat it as completion. A request id from another wrapper still throws the finalize's own error, usually `TransactionRevertedError`. `useFinalizeUnwrap` now refreshes balances when it gets this error.
+
+**Type change: `UnshieldAlreadyFinalizedError.unwrapTxHash` is now `Hex | undefined`.** `finalizeUnwrap` does not know the unwrap transaction hash, so the field is `undefined` when that method throws the error. `unshield`, `unshieldAll` and `resumeUnshield` still set it. TypeScript code that passes `error.unwrapTxHash` where a `Hex` is required needs a check for `undefined`.
+
 ## T-Rex Zenith testnet removed
 
 The SDK no longer supports the T-Rex Zenith testnet (chain ID `936486`), which has been shut down. The `zenithTrexTestnet` preset is removed from `@zama-fhe/sdk/chains`, from the built-in `chains` map and from the deprecated `DefaultRegistryAddresses`. Use `hoodi` for a cleartext testnet.

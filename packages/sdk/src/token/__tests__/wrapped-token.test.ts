@@ -3,12 +3,14 @@ import type { TypedValue } from "@fhevm/sdk/types";
 import { zeroAddress, type Address, type Hex } from "viem";
 import {
   DecryptionFailedError,
+  TransactionOutcomeUnknownError,
   TransactionRevertedError,
   ZamaError,
   ZamaErrorCode,
 } from "../../errors";
 import { Topics } from "../../events";
 import { describe, expect, test, vi } from "../../test-fixtures";
+import type { GenericProvider } from "../../types";
 import type { TransactionReceipt } from "../../types/transaction";
 import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
 import {
@@ -19,6 +21,37 @@ import {
 
 const UNDERLYING = "0x9C9c9c9c9c9c9C9c9c9C9C9c9c9C9c9c9c9c9C9c" as Address;
 const REQUEST_ID = ("0x" + "ff".repeat(32)) as `0x${string}`;
+
+/**
+ * Mocks `unwrapRequester` reads (answers in order, the last repeats) and
+ * `persistAllowed` reads (`owned`). An `Error` answer rejects, and so does any
+ * read without an answer.
+ */
+function mockUnwrapReads(
+  provider: GenericProvider,
+  {
+    requesters = [],
+    owned,
+  }: { requesters?: readonly (Address | Error)[]; owned?: boolean | Error },
+): void {
+  let next = 0;
+  vi.mocked(provider.readContract).mockImplementation(async (call: unknown) => {
+    const { functionName } = call as { functionName: string };
+    let answer: Address | boolean | Error | undefined;
+    if (functionName === "persistAllowed") {
+      answer = owned;
+    } else if (functionName === "unwrapRequester" && requesters.length > 0) {
+      answer = requesters[Math.min(next++, requesters.length - 1)];
+    }
+    if (answer === undefined) {
+      throw new Error(`unexpected read ${functionName}`);
+    }
+    if (answer instanceof Error) {
+      throw answer;
+    }
+    return answer;
+  });
+}
 
 function receiptWithUnwrapRequested(userAddress: Address, emitter?: Address): TransactionReceipt {
   return {
@@ -426,6 +459,119 @@ describe("WrappedToken", () => {
         code: ZamaErrorCode.TransactionReverted,
       });
     });
+    test("throws UNSHIELD_ALREADY_FINALIZED without an unwrap hash when another finalize won the race", async ({
+      signer,
+      wrappedToken,
+      wrapperAddress,
+      provider,
+    }) => {
+      const unwrapRequestId = ("0x" + "ab".repeat(32)) as `0x${string}`;
+      vi.mocked(signer.writeContract).mockRejectedValueOnce(
+        new Error('The contract reverted with custom error "InvalidUnwrapRequest".'),
+      );
+      mockUnwrapReads(provider, { owned: true });
+
+      const error = await wrappedToken.finalizeUnwrap(unwrapRequestId).catch((e: unknown) => e);
+      expect(error).toMatchObject({
+        code: ZamaErrorCode.UnshieldAlreadyFinalized,
+        unwrapRequestId,
+        unwrapTxHash: undefined,
+      });
+      expect((error as Error).cause).toBeInstanceOf(TransactionRevertedError);
+      expect(provider.readContract).toHaveBeenCalledWith(
+        expect.objectContaining({
+          functionName: "persistAllowed",
+          args: [unwrapRequestId, wrapperAddress],
+        }),
+      );
+    });
+
+    test("throws UNSHIELD_ALREADY_FINALIZED for a finalize with no readable receipt once the request is gone", async ({
+      wrappedToken,
+      provider,
+    }) => {
+      vi.mocked(provider.waitForTransactionReceipt).mockRejectedValueOnce(new Error("RPC timeout"));
+      mockUnwrapReads(provider, { requesters: [zeroAddress], owned: true });
+
+      const error = await wrappedToken.finalizeUnwrap("0xburn" as Address).catch((e: unknown) => e);
+      expect(error).toMatchObject({ code: ZamaErrorCode.UnshieldAlreadyFinalized });
+      expect((error as Error).cause).toBeInstanceOf(TransactionOutcomeUnknownError);
+    });
+
+    test("throws UNSHIELD_ALREADY_FINALIZED for a finalize mined as reverted once the request is gone", async ({
+      wrappedToken,
+      provider,
+    }) => {
+      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+        logs: [],
+        status: "reverted",
+      });
+      mockUnwrapReads(provider, { requesters: [zeroAddress], owned: true });
+
+      const error = await wrappedToken.finalizeUnwrap("0xburn" as Address).catch((e: unknown) => e);
+      expect(error).toMatchObject({ code: ZamaErrorCode.UnshieldAlreadyFinalized });
+      expect((error as Error).cause).toBeInstanceOf(TransactionRevertedError);
+    });
+
+    test("keeps TRANSACTION_REVERTED for a finalize mined as reverted while the request is still open", async ({
+      wrappedToken,
+      provider,
+    }) => {
+      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+        logs: [],
+        status: "reverted",
+      });
+      vi.mocked(provider.readContract).mockResolvedValueOnce(
+        "0x1111111111111111111111111111111111111111" as Address,
+      );
+
+      await expect(wrappedToken.finalizeUnwrap("0xburn" as Address)).rejects.toMatchObject({
+        code: ZamaErrorCode.TransactionReverted,
+      });
+    });
+
+    test("keeps the InvalidUnwrapRequest revert for a request id of another wrapper", async ({
+      signer,
+      wrappedToken,
+      provider,
+    }) => {
+      const revert = new Error('The contract reverted with custom error "InvalidUnwrapRequest".');
+      vi.mocked(signer.writeContract).mockRejectedValueOnce(revert);
+      mockUnwrapReads(provider, { owned: false });
+
+      const error = await wrappedToken.finalizeUnwrap("0xburn" as Address).catch((e: unknown) => e);
+      expect(error).toMatchObject({ code: ZamaErrorCode.TransactionReverted });
+      expect((error as Error).cause).toBe(revert);
+    });
+
+    test("keeps TRANSACTION_REVERTED for a finalize mined as reverted on a request id of another wrapper", async ({
+      wrappedToken,
+      provider,
+    }) => {
+      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+        logs: [],
+        status: "reverted",
+      });
+      mockUnwrapReads(provider, { requesters: [zeroAddress], owned: false });
+
+      await expect(wrappedToken.finalizeUnwrap("0xburn" as Address)).rejects.toMatchObject({
+        code: ZamaErrorCode.TransactionReverted,
+      });
+    });
+
+    test("keeps the original error when the ACL ownership read fails", async ({
+      signer,
+      wrappedToken,
+      provider,
+    }) => {
+      const revert = new Error('The contract reverted with custom error "InvalidUnwrapRequest".');
+      vi.mocked(signer.writeContract).mockRejectedValueOnce(revert);
+      mockUnwrapReads(provider, { owned: new Error("RPC unavailable") });
+
+      const error = await wrappedToken.finalizeUnwrap("0xburn" as Address).catch((e: unknown) => e);
+      expect(error).toMatchObject({ code: ZamaErrorCode.TransactionReverted });
+      expect((error as Error).cause).toBe(revert);
+    });
   });
 
   describe("unshield orchestration", () => {
@@ -769,14 +915,17 @@ describe("WrappedToken", () => {
       vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue(
         receiptWithUnwrapRequested(userAddress),
       );
-      vi.mocked(provider.readContract).mockResolvedValueOnce(REQUESTER); // pre-check: still open
+      mockUnwrapReads(provider, { requesters: [REQUESTER] }); // pre-check: still open
       vi.mocked(signer.writeContract).mockRejectedValueOnce(
         new Error('The contract reverted with custom error "InvalidUnwrapRequest".'),
       );
 
-      await expect(wrappedToken.resumeUnshield(UNWRAP_TX)).rejects.toMatchObject({
+      const error = await wrappedToken.resumeUnshield(UNWRAP_TX).catch((e: unknown) => e);
+      expect(error).toMatchObject({
         code: ZamaErrorCode.UnshieldAlreadyFinalized,
+        unwrapTxHash: UNWRAP_TX,
       });
+      expect((error as Error).cause).toBeInstanceOf(TransactionRevertedError);
       expect(await storage.get(pendingUnshieldsKey(wrapperAddress))).toBeNull();
     });
 
@@ -791,9 +940,8 @@ describe("WrappedToken", () => {
       vi.mocked(provider.waitForTransactionReceipt)
         .mockResolvedValueOnce(receiptWithUnwrapRequested(userAddress))
         .mockResolvedValueOnce({ logs: [], status: "reverted" });
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(REQUESTER) // pre-check: still open
-        .mockResolvedValueOnce(zeroAddress); // after the reverted finalize: gone
+      // Pre-check: still open. After the reverted finalize: gone.
+      mockUnwrapReads(provider, { requesters: [REQUESTER, zeroAddress] });
 
       await expect(wrappedToken.resumeUnshield(UNWRAP_TX)).rejects.toMatchObject({
         code: ZamaErrorCode.UnshieldAlreadyFinalized,
@@ -812,9 +960,8 @@ describe("WrappedToken", () => {
       vi.mocked(provider.waitForTransactionReceipt)
         .mockResolvedValueOnce(receiptWithUnwrapRequested(userAddress))
         .mockRejectedValueOnce(new Error("RPC timeout"));
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(REQUESTER) // pre-check: still open
-        .mockResolvedValueOnce(zeroAddress); // after the finalize: gone
+      // Pre-check: still open. After the finalize: gone.
+      mockUnwrapReads(provider, { requesters: [REQUESTER, zeroAddress] });
 
       await expect(wrappedToken.resumeUnshield(UNWRAP_TX)).rejects.toMatchObject({
         code: ZamaErrorCode.UnshieldAlreadyFinalized,

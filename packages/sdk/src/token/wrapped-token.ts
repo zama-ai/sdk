@@ -5,6 +5,7 @@ import {
   balanceOfContract,
   finalizeUnwrapContract,
   isPayableTokenContract,
+  persistAllowedContract,
   transferAndCallContract,
   underlyingContract,
   unwrapContract,
@@ -654,6 +655,10 @@ export class WrappedToken extends Token {
    *   across sessions).
    * @returns The transaction hash and mined receipt.
    * @throws if public decryption of the unwrap amount fails. {@link DecryptionFailedError}
+   * @throws if the request was already finalized, for example by another tab or
+   *   account. The funds arrived, so treat it as completion. {@link UnshieldAlreadyFinalizedError}
+   * @throws if the finalize reverts, including for a request id of another
+   *   wrapper or when the ownership check cannot be read. {@link TransactionRevertedError}
    *
    * @example
    * ```ts
@@ -662,22 +667,53 @@ export class WrappedToken extends Token {
    * ```
    */
   async finalizeUnwrap(unwrapRequestId: EncryptedValue): Promise<TransactionResult> {
-    return this.#finalizeUnwrap(unwrapRequestId, "finalize-unwrap");
+    try {
+      return await this.#finalizeUnwrap(unwrapRequestId, "finalize-unwrap");
+    } catch (error) {
+      // A caller-supplied id may belong to another wrapper, which also reads as finalized here.
+      if (
+        error instanceof UnshieldAlreadyFinalizedError &&
+        !(await this.#isRequestOfThisWrapper(unwrapRequestId))
+      ) {
+        throw error.cause;
+      }
+      throw error;
+    }
   }
 
   async #finalizeUnwrap(
     unwrapRequestId: EncryptedValue,
     telemetryOperation: TelemetryOperation,
+    unwrapTxHash?: Hex,
   ): Promise<TransactionResult> {
     this.#requireSigner("finalizeUnwrap");
     await requireChainAlignment("finalizeUnwrap", this.sdk.signer, this.sdk.provider);
     const { value, decryptionProof } = await decryptPublicUint(this.sdk.relayer, unwrapRequestId, {
       operation: telemetryOperation,
     });
-    return this.submitTransaction({
-      operation: "finalizeUnwrap",
-      config: finalizeUnwrapContract(this.address, unwrapRequestId, value, decryptionProof),
-    });
+    try {
+      return await this.submitTransaction({
+        operation: "finalizeUnwrap",
+        config: finalizeUnwrapContract(this.address, unwrapRequestId, value, decryptionProof),
+      });
+    } catch (error) {
+      // Anyone can finalize, so for a request of this wrapper InvalidUnwrapRequest
+      // means another finalize won. A reverted or unreadable finalize carries no
+      // reason, so ask the chain whether the request is gone.
+      const settled =
+        isInvalidUnwrapRequestRevert(error) ||
+        ((error instanceof TransactionRevertedError ||
+          error instanceof TransactionOutcomeUnknownError) &&
+          (await this.#unwrapRequestState(unwrapRequestId)) === "settled");
+      if (!settled) {
+        throw error;
+      }
+      throw new UnshieldAlreadyFinalizedError(
+        "The unwrap request is already finalized; the funds were delivered.",
+        { unwrapTxHash, unwrapRequestId },
+        { cause: error },
+      );
+    }
   }
 
   // PRIVATE HELPERS
@@ -697,10 +733,28 @@ export class WrappedToken extends Token {
   }
 
   /**
+   * The request id is the wrapper's burnt-amount handle; the wrapper's persistent
+   * ACL access to it outlives finalize. A failed read is `false`.
+   */
+  async #isRequestOfThisWrapper(unwrapRequestId: EncryptedValue): Promise<boolean> {
+    try {
+      return await this.sdk.provider.readContract(
+        persistAllowedContract(
+          this.sdk.relayer.chain.aclContractAddress,
+          unwrapRequestId,
+          this.address,
+        ),
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * `unwrapRequester` returns the zero address once finalize deletes the
-   * request, and the id always comes from the unwrap tx's own
-   * `UnwrapRequested` event, so zero can only mean "already finalized". A
-   * failed read is "unknown": a network error never heals recovery state.
+   * request and for an id of another wrapper, so "settled" means finalized
+   * only for an id this wrapper issued. A failed read is "unknown": a network
+   * error never heals recovery state.
    */
   async #unwrapRequestState(unwrapRequestId: EncryptedValue): Promise<UnwrapRequestState> {
     try {
@@ -777,28 +831,16 @@ export class WrappedToken extends Token {
     void swallow("unshield: onFinalizing", () => callbacks?.onFinalizing?.(), this.sdk.logger);
     let finalizeResult: TransactionResult;
     try {
-      finalizeResult = await this.#finalizeUnwrap(unwrapRequestId, telemetryOperation);
-    } catch (error) {
-      // The id comes from this wrapper's own UnwrapRequested event and the only
-      // transition to "gone" is a successful finalize. An InvalidUnwrapRequest
-      // revert therefore means another finalize won the race (second tab, double
-      // click, third party) and the funds arrived. A finalize mined as reverted
-      // carries no revert reason, and one with no readable receipt may itself have
-      // succeeded. In both cases, ask the chain whether the request is gone.
-      const requestSettled =
-        isInvalidUnwrapRequestRevert(error) ||
-        ((error instanceof TransactionRevertedError ||
-          error instanceof TransactionOutcomeUnknownError) &&
-          (await this.#unwrapRequestState(unwrapRequestId)) === "settled");
-      if (!requestSettled) {
-        throw error;
-      }
-      await this.#clearStoredPendingUnshield("unshield", unwrapTxHash);
-      throw new UnshieldAlreadyFinalizedError(
-        "The unwrap request is already finalized; the funds were delivered.",
-        { unwrapTxHash, unwrapRequestId },
-        { cause: error },
+      finalizeResult = await this.#finalizeUnwrap(
+        unwrapRequestId,
+        telemetryOperation,
+        unwrapTxHash,
       );
+    } catch (error) {
+      if (error instanceof UnshieldAlreadyFinalizedError) {
+        await this.#clearStoredPendingUnshield("unshield", unwrapTxHash);
+      }
+      throw error;
     }
     this.emit({
       type: ZamaSDKEvents.UnshieldPhase2Submitted,

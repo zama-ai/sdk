@@ -2,7 +2,7 @@
 
 import type { UseMutationOptions } from "@tanstack/react-query";
 import { useMutation } from "@tanstack/react-query";
-import type { Address, TransactionResult } from "@zama-fhe/sdk";
+import { UnshieldAlreadyFinalizedError, type Address, type TransactionResult } from "@zama-fhe/sdk";
 import {
   finalizeUnwrapMutationOptions,
   invalidateAfterUnshield,
@@ -18,6 +18,9 @@ import { useWrappedToken } from "../token/use-wrapped-token";
  * - {@link SigningRejectedError} — user rejected the wallet prompt
  * - {@link DecryptionFailedError} — public decryption of the unwrap amount failed
  * - {@link TransactionRevertedError} — on-chain finalize transaction reverted
+ * - {@link UnshieldAlreadyFinalizedError}: the request was already finalized, for
+ *   example by another tab or account. The funds arrived and this hook refreshes
+ *   balances, so treat it as completion
  *
  * @param address - Address of the confidential wrapper contract.
  * @param options - React Query mutation options.
@@ -45,6 +48,12 @@ export function useFinalizeUnwrap(
     onSuccess: (data, variables, onMutateResult, context) => {
       options?.onSuccess?.(data, variables, onMutateResult, context);
       invalidateAfterUnshield(context.client, token.address);
+    },
+    onError: (error, variables, onMutateResult, context) => {
+      options?.onError?.(error, variables, onMutateResult, context);
+      if (error instanceof UnshieldAlreadyFinalizedError) {
+        invalidateAfterUnshield(context.client, token.address);
+      }
     },
   });
 }
