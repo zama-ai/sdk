@@ -34,12 +34,19 @@ While building support for [ERC-7984 confidential tokens](https://eips.ethereum.
 
 ## Integration at a glance
 
-You do **not** need to run FHE infrastructure to integrate. Wallets and exchanges interact with the protocol entirely through the Zama SDK:
+You do **not** need to run FHE infrastructure. Wallets and exchanges can [integrate through a provider](#integrate-through-a-provider) that already supports Zama, or use the Zama SDK directly:
 
 1. Install and configure `@zama-fhe/sdk` (or `@zama-fhe/react-sdk` for React apps). See [Quick start](./quick-start.md) for stack-by-stack setup.
 2. Initialize a `ZamaSDK` instance with a relayer, signer, and storage. See the [`ZamaSDK` reference](../reference/sdk/ZamaSDK.md).
 3. For each confidential token contract, create a `Token` instance via `sdk.createToken(address)`.
 4. Read encrypted balances, build transfers, and manage operators using the `Token` API or React hooks.
+
+### Integrate through a provider
+
+These providers already support Zama confidential tokens, so a wallet or exchange can build on them instead of implementing every flow with the Zama SDK.
+
+- **Dfns** (custody and wallet infrastructure): Dfns wallets send ERC-7984 transfers, and decrypt balances and transfer amounts for each token where the wallet has [delegated user decryption](../guides/delegated-decryption.md) to Dfns. See [Dfns: Confidential tokens (ERC-7984)](https://docs.dfns.co/networks/evm#confidential-tokens-erc-7984).
+- **Yield.xyz** (Earn API and widget): handles deposits, withdrawals, and cancellations for Zama confidential vaults. Your app encrypts amounts with the Zama SDK and signs the transactions the API returns. See [Yield.xyz: Zama confidential vaults](https://docs.yield.xyz/guides/zama).
 
 ## What wallets and exchanges should support
 
