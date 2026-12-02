@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.9.1-beta.8](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.7...v3.9.1-beta.8) (2026-12-02)
+
+### Bug Fixes
+
+- **sdk:** report a concurrent finalize in finalizeUnwrap as UnshieldAlreadyFinalizedError ([#1035](https://github.com/zama-ai/sdk/issues/1035)) ([92a4cd2]()), closes [#1034]()
+
 ## [3.9.1-beta.7](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.6...v3.9.1-beta.7) (2026-12-02)
 
 ### Build System
