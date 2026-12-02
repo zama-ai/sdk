@@ -76,7 +76,7 @@ const message = matchZamaError(error, {
   SIGNING_REJECTED: () => "Please approve the transaction in your wallet",
   ENCRYPTION_FAILED: () => "Encryption failed. Try again.",
   TRANSACTION_REVERTED: (e) => `Transaction failed: ${e.message}`,
-  NO_CIPHERTEXT: () => "No confidential balance. Shield tokens first.",
+  NO_CIPHERTEXT: (e) => `Decryption request rejected: ${e.message}`,
   INSUFFICIENT_CONFIDENTIAL_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   INSUFFICIENT_ERC20_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   BALANCE_CHECK_UNAVAILABLE: () => "Sign to verify your balance first",
@@ -462,7 +462,7 @@ matchZamaError(error, {
 
 **Code:** `NO_CIPHERTEXT`
 
-The relayer rejected the decryption request with HTTP 400. Despite its name, this error does not mean the account has no balance. An account that has never shielded or received a token has the zero encrypted value, and `balanceOf` returns `0n` for it without calling the relayer. See ["No balance" vs "zero balance"](#no-balance-vs-zero-balance).
+The relayer rejected the decryption request with HTTP 400. Despite its name, this error does not mean the account has no balance. An account that has never shielded or received a token has the zero encrypted value, and `balanceOf` returns `0n` for it without calling the relayer. To tell an empty account from one holding zero, see [Check balances](../../guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
 **How to handle:** Not retryable. The error message, and the relayer error in `cause`, say what the relayer rejected.
 
@@ -622,21 +622,6 @@ try {
 ```
 
 **How to handle:** Back off and retry. If it persists, raise your RPC provider's rate limit or switch to a higher-throughput endpoint.
-
-## "No balance" vs "zero balance"
-
-`balanceOf` returns `0n` both for an account that holds zero and for one that has never shielded or received the token. To tell them apart, check the encrypted value:
-
-```ts
-import { isEncryptedValueZero } from "@zama-fhe/sdk";
-
-const encryptedValue = await token.confidentialBalanceOf(address);
-if (isEncryptedValueZero(encryptedValue)) {
-  showEmptyState("Shield tokens to get started"); // no balance yet
-} else {
-  showBalance(await token.balanceOf(address)); // can be 0n
-}
-```
 
 ### ConfigurationError
 

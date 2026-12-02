@@ -177,22 +177,7 @@ Here is a quick reference for the most common errors and how to respond:
 
 ### 5. Distinguish "no balance" from "zero balance"
 
-`balanceOf` returns `0n` in both cases. An account that has never shielded or received this token has the zero encrypted value, and the SDK reads that as `0n` without calling the relayer. To tell the two apart, read the encrypted value with `confidentialBalanceOf` and check it with `isEncryptedValueZero`:
-
-```ts
-import { isEncryptedValueZero } from "@zama-fhe/sdk";
-
-const encryptedValue = await token.confidentialBalanceOf(address);
-if (isEncryptedValueZero(encryptedValue)) {
-  showEmptyState("Shield tokens to get started"); // no balance yet
-} else {
-  showBalance(await token.balanceOf(address)); // can be 0n
-}
-```
-
-`useConfidentialBalance` also returns `0n` for an account with no balance yet.
-
-See [Check Balances](check-balances.md) for more detail on balance handling patterns.
+`NoCiphertextError` does not mean the account has no balance. `balanceOf` returns `0n` both for an account that holds zero and for one that has never shielded or received the token. To tell them apart, see [Check balances](check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
 ### 6. Use matchZamaError in React components
 

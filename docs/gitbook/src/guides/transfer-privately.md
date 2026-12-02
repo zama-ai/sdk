@@ -72,7 +72,7 @@ The user sees a single wallet prompt. The encrypted amount is included in the tr
 
 A confidential transfer above the sender's balance does not revert. The token transfers an encrypted 0 and leaves both balances unchanged. The transaction succeeds, and its receipt and `ConfidentialTransfer` event look like those of any other transfer. Only decryption shows the amount that moved.
 
-The pre-flight balance check stops most of these transfers, but it cannot stop all of them. It reads the balance before the transaction is mined, so another transaction from the same account, such as a second transfer or an unshield, can lower the balance in between. With `skipBalanceCheck: true`, there is no check at all. A sender that has never held the token is different: that transfer reverts with `ERC7984ZeroBalance`.
+The pre-flight balance check stops most of these transfers, but not all. It reads the balance before the transaction is mined, so another transaction from the same account, such as a second transfer or an unshield, can lower the balance in between. With `skipBalanceCheck: true` there is no check, and a sender that has never held the token gets an `ERC7984ZeroBalance` revert instead of a zero transfer.
 
 To confirm the amount that moved, decrypt the `encryptedAmount` of the `ConfidentialTransfer` event in the receipt. The sender and the recipient can both decrypt it:
 

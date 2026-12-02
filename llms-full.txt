@@ -5298,7 +5298,7 @@ The user sees a single wallet prompt. The encrypted amount is included in the tr
 
 A confidential transfer above the sender's balance does not revert. The token transfers an encrypted 0 and leaves both balances unchanged. The transaction succeeds, and its receipt and `ConfidentialTransfer` event look like those of any other transfer. Only decryption shows the amount that moved.
 
-The pre-flight balance check stops most of these transfers, but it cannot stop all of them. It reads the balance before the transaction is mined, so another transaction from the same account, such as a second transfer or an unshield, can lower the balance in between. With `skipBalanceCheck: true`, there is no check at all. A sender that has never held the token is different: that transfer reverts with `ERC7984ZeroBalance`.
+The pre-flight balance check stops most of these transfers, but not all. It reads the balance before the transaction is mined, so another transaction from the same account, such as a second transfer or an unshield, can lower the balance in between. With `skipBalanceCheck: true` there is no check, and a sender that has never held the token gets an `ERC7984ZeroBalance` revert instead of a zero transfer.
 
 To confirm the amount that moved, decrypt the `encryptedAmount` of the `ConfidentialTransfer` event in the receipt. The sender and the recipient can both decrypt it:
 
@@ -6538,22 +6538,7 @@ Here is a quick reference for the most common errors and how to respond:
 
 ### 5. Distinguish "no balance" from "zero balance"
 
-`balanceOf` returns `0n` in both cases. An account that has never shielded or received this token has the zero encrypted value, and the SDK reads that as `0n` without calling the relayer. To tell the two apart, read the encrypted value with `confidentialBalanceOf` and check it with `isEncryptedValueZero`:
-
-```ts
-import { isEncryptedValueZero } from "@zama-fhe/sdk";
-
-const encryptedValue = await token.confidentialBalanceOf(address);
-if (isEncryptedValueZero(encryptedValue)) {
-  showEmptyState("Shield tokens to get started"); // no balance yet
-} else {
-  showBalance(await token.balanceOf(address)); // can be 0n
-}
-```
-
-`useConfidentialBalance` also returns `0n` for an account with no balance yet.
-
-See [Check Balances](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md) for more detail on balance handling patterns.
+`NoCiphertextError` does not mean the account has no balance. `balanceOf` returns `0n` both for an account that holds zero and for one that has never shielded or received the token. To tell them apart, see [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
 ### 6. Use matchZamaError in React components
 
@@ -14477,7 +14462,7 @@ const message = matchZamaError(error, {
   SIGNING_REJECTED: () => "Please approve the transaction in your wallet",
   ENCRYPTION_FAILED: () => "Encryption failed. Try again.",
   TRANSACTION_REVERTED: (e) => `Transaction failed: ${e.message}`,
-  NO_CIPHERTEXT: () => "No confidential balance. Shield tokens first.",
+  NO_CIPHERTEXT: (e) => `Decryption request rejected: ${e.message}`,
   INSUFFICIENT_CONFIDENTIAL_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   INSUFFICIENT_ERC20_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   BALANCE_CHECK_UNAVAILABLE: () => "Sign to verify your balance first",
@@ -14863,7 +14848,7 @@ matchZamaError(error, {
 
 **Code:** `NO_CIPHERTEXT`
 
-The relayer rejected the decryption request with HTTP 400. Despite its name, this error does not mean the account has no balance. An account that has never shielded or received a token has the zero encrypted value, and `balanceOf` returns `0n` for it without calling the relayer. See ["No balance" vs "zero balance"](#no-balance-vs-zero-balance).
+The relayer rejected the decryption request with HTTP 400. Despite its name, this error does not mean the account has no balance. An account that has never shielded or received a token has the zero encrypted value, and `balanceOf` returns `0n` for it without calling the relayer. To tell an empty account from one holding zero, see [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
 **How to handle:** Not retryable. The error message, and the relayer error in `cause`, say what the relayer rejected.
 
@@ -15023,21 +15008,6 @@ try {
 ```
 
 **How to handle:** Back off and retry. If it persists, raise your RPC provider's rate limit or switch to a higher-throughput endpoint.
-
-## "No balance" vs "zero balance"
-
-`balanceOf` returns `0n` both for an account that holds zero and for one that has never shielded or received the token. To tell them apart, check the encrypted value:
-
-```ts
-import { isEncryptedValueZero } from "@zama-fhe/sdk";
-
-const encryptedValue = await token.confidentialBalanceOf(address);
-if (isEncryptedValueZero(encryptedValue)) {
-  showEmptyState("Shield tokens to get started"); // no balance yet
-} else {
-  showBalance(await token.balanceOf(address)); // can be 0n
-}
-```
 
 ### ConfigurationError
 
@@ -16307,12 +16277,12 @@ Per-chain overrides (e.g. `relayerUrl`, `network`) are set by spreading the chai
 
 ### Override the RPC
 
-The SDK reads the host chain through two RPCs. The provider you pass to `createConfig` (a viem `publicClient`, an ethers provider or a wagmi config) serves token reads, such as balances and allowances. The chain's `network` serves the FHE reads: the FHEVM contracts' configuration, the ACL and delegation checks for each decryption request, and the FHE key check. The presets for hosted networks set `network` to a free public RPC, such as `https://ethereum-sepolia-rpc.publicnode.com` for `sepolia`.
+The SDK reads the host chain through two RPCs. The provider you pass to `createConfig` (a viem `publicClient`, an ethers provider or a wagmi config) serves token reads, such as balances and allowances. The chain's `network` serves the FHE reads: the FHEVM contracts' configuration and the ACL and delegation checks for each decryption request. The presets for hosted networks set `network` to a free public RPC, such as `https://ethereum-sepolia-rpc.publicnode.com` for `sepolia`.
 
 That default works for a quick test. For a backend, production traffic, or a delegation flow, set `network` to your own RPC, usually the same one your provider uses:
 
 - A shared public RPC can rate-limit the ACL check, which then throws [`RpcRateLimitError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#rpcratelimiterror).
-- An RPC that lags behind the chain can serve an ACL state from before a recent grant. Delegated decryption then fails with [`DelegationNotPropagatedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#delegationnotpropagatederror) until it catches up.
+- An RPC that lags behind the chain can miss a recent delegation grant, and delegated decryption fails until it catches up.
 
 ```ts
 import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";
@@ -16340,18 +16310,7 @@ const mySepolia = {
 
 ### Server apps
 
-On the server, use `node()`. Chain data (network, relayerUrl) comes from the preset, so a bare call is all you need — it also accepts optional `@fhevm/sdk` client options (`batchRpcCalls`, `fheEncryptionKey`) for per-client tuning:
-
-```ts
-import { node } from "@zama-fhe/sdk/node";
-import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";
-
-const mySepolia = {
-  ...sepolia,
-  network: "https://sepolia.infura.io/v3/YOUR_KEY",
-} as const satisfies FheChain;
-// Then in createConfig: relayers: { [mySepolia.id]: node() }
-```
+On the server, use `node()` and [set `network` to your own RPC](#override-the-rpc). `node()` also accepts `@fhevm/sdk` client options (`batchRpcCalls`, `fheEncryptionKey`); see [`RelayerNode`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerNode.md).
 
 ### Local development
 

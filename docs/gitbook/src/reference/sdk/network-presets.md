@@ -71,12 +71,12 @@ Per-chain overrides (e.g. `relayerUrl`, `network`) are set by spreading the chai
 
 ### Override the RPC
 
-The SDK reads the host chain through two RPCs. The provider you pass to `createConfig` (a viem `publicClient`, an ethers provider or a wagmi config) serves token reads, such as balances and allowances. The chain's `network` serves the FHE reads: the FHEVM contracts' configuration, the ACL and delegation checks for each decryption request, and the FHE key check. The presets for hosted networks set `network` to a free public RPC, such as `https://ethereum-sepolia-rpc.publicnode.com` for `sepolia`.
+The SDK reads the host chain through two RPCs. The provider you pass to `createConfig` (a viem `publicClient`, an ethers provider or a wagmi config) serves token reads, such as balances and allowances. The chain's `network` serves the FHE reads: the FHEVM contracts' configuration and the ACL and delegation checks for each decryption request. The presets for hosted networks set `network` to a free public RPC, such as `https://ethereum-sepolia-rpc.publicnode.com` for `sepolia`.
 
 That default works for a quick test. For a backend, production traffic, or a delegation flow, set `network` to your own RPC, usually the same one your provider uses:
 
 - A shared public RPC can rate-limit the ACL check, which then throws [`RpcRateLimitError`](errors.md#rpcratelimiterror).
-- An RPC that lags behind the chain can serve an ACL state from before a recent grant. Delegated decryption then fails with [`DelegationNotPropagatedError`](errors.md#delegationnotpropagatederror) until it catches up.
+- An RPC that lags behind the chain can miss a recent delegation grant, and delegated decryption fails until it catches up.
 
 ```ts
 import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";
@@ -104,18 +104,7 @@ const mySepolia = {
 
 ### Server apps
 
-On the server, use `node()`. Chain data (network, relayerUrl) comes from the preset, so a bare call is all you need — it also accepts optional `@fhevm/sdk` client options (`batchRpcCalls`, `fheEncryptionKey`) for per-client tuning:
-
-```ts
-import { node } from "@zama-fhe/sdk/node";
-import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";
-
-const mySepolia = {
-  ...sepolia,
-  network: "https://sepolia.infura.io/v3/YOUR_KEY",
-} as const satisfies FheChain;
-// Then in createConfig: relayers: { [mySepolia.id]: node() }
-```
+On the server, use `node()` and [set `network` to your own RPC](#override-the-rpc). `node()` also accepts `@fhevm/sdk` client options (`batchRpcCalls`, `fheEncryptionKey`); see [`RelayerNode`](RelayerNode.md).
 
 ### Local development
 
