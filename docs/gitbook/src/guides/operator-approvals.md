@@ -167,11 +167,11 @@ function OperatorPanel({ tokenAddress }: { tokenAddress: `0x${string}` }) {
 }
 ```
 
-### 6. Finalize-unwrap operator approval
+### 6. Operators and unshield
 
-Operator approval also applies to the unshield (unwrap + finalize) flow. If an operator needs to unshield tokens on the owner's behalf, the owner must approve the operator separately for this action. The approval mechanism is the same (`token.setOperator("0xOperator")`), and the operator can then call `unshield` or `unshieldAll` on the owner's tokens.
+The approval from `setOperator` also covers unwrapping: the wrapper's `unwrap(from, to, amount)` accepts a call from the holder or from any approved operator. No separate approval exists for it.
 
-This is a distinct concern from transfer approval: approving an operator for transfers does not automatically allow them to unshield.
+The SDK's `unshield`, `unshieldAll`, `unwrap`, and `unwrapAll` methods always unwrap the signer's own balance. They don't take a holder address, so an operator can't use them to unshield on the owner's behalf.
 
 ### 7. Revoke an operator
 
