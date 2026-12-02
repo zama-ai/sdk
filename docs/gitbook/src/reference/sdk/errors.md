@@ -306,7 +306,7 @@ matchZamaError(error, {
 
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
 
-**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
+**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
 ### TransactionOutcomeUnknownError
 
@@ -353,7 +353,7 @@ matchZamaError(error, {
 
 **Code:** `UNSHIELD_ALREADY_FINALIZED`
 
-Thrown by `resumeUnshield()` when the unwrap request no longer exists on-chain: it was already finalized, so the underlying ERC-20 tokens were delivered. `unshield()` and `unshieldAll()` throw it too when the unwrap request was already finalized, for example by another tab or account. The SDK clears the matching entry before throwing, so `getPendingUnshield()` no longer returns this `unwrapTxHash`. `finalizeUnwrap()` throws it when another tab or account finalized the request first. The error always carries `unwrapRequestId`. It also carries `unwrapTxHash`, except when `finalizeUnwrap()` throws it: that method does not know the unwrap transaction hash, so the field is `undefined`.
+Thrown by `resumeUnshield()` when the unwrap request no longer exists on-chain: it was already finalized, so the underlying ERC-20 tokens were delivered. `unshield()` and `unshieldAll()` throw it too when the unwrap request was already finalized, for example by another tab or account. The SDK clears the matching entry before throwing, so `getPendingUnshield()` no longer returns this `unwrapTxHash`. `finalizeUnwrap()` throws it when the request was already finalized, for example by another tab or account or by an earlier attempt. The error always carries `unwrapRequestId`. It also carries `unwrapTxHash`, except when `finalizeUnwrap()` throws it: that method does not know the unwrap transaction hash, so the field is `undefined`.
 
 ```ts
 matchZamaError(error, {
@@ -911,7 +911,7 @@ The SDK automatically maps known ACL Solidity revert reasons to typed `ZamaError
 | `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                |
 | `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                |
 | `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                 |
-| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account finalized the unwrap first                                     | The funds arrived. Treat it as completion and stop prompting to resume.                    |
+| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                 |
 | `RelayerRequestFailedError`                 | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.    |
 | `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.        |
 | `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.         |

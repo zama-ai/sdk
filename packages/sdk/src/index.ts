@@ -309,6 +309,7 @@ export {
   isHandleDelegatedContract,
   isOperatorContract,
   nameContract,
+  persistAllowedContract,
   rateContract,
   revokeDelegationContract,
   setOperatorContract,

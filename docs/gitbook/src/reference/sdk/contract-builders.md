@@ -52,6 +52,7 @@ import {
   revokeDelegationContract,
   getDelegationExpiryContract,
   isHandleDelegatedContract,
+  persistAllowedContract,
   getTokenPairsContract,
   getTokenPairsLengthContract,
   getTokenPairsSliceContract,
@@ -134,6 +135,12 @@ The [WrappersRegistry class](./WrappersRegistry.md) wraps these builders with au
 | `revokeDelegationContract(acl, delegate, contract)`                     | Revoke decryption delegation               |
 | `getDelegationExpiryContract(acl, delegator, delegate, contract)`       | Read delegation expiry date                |
 | `isHandleDelegatedContract(acl, delegator, delegate, contract, handle)` | Check if a handle is covered by delegation |
+
+## Access control
+
+| Builder                                        | What it does                                              |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `persistAllowedContract(acl, handle, account)` | Check if an account has persistent ACL access to a handle |
 
 ## Executing calls
 

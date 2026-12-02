@@ -19,7 +19,7 @@ import { useWrappedToken } from "../token/use-wrapped-token";
  * - {@link DecryptionFailedError} — public decryption of the unwrap amount failed
  * - {@link TransactionRevertedError} — on-chain finalize transaction reverted
  * - {@link UnshieldAlreadyFinalizedError}: the request was already finalized, for
- *   example by another tab or account. The funds arrived and this hook refreshed
+ *   example by another tab or account. The funds arrived and this hook refreshes
  *   balances, so treat it as completion
  *
  * @param address - Address of the confidential wrapper contract.

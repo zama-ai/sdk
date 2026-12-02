@@ -44,12 +44,17 @@ describe("useFinalizeUnwrap", () => {
 
   test("cache: invalidates balance, allowance, and wagmi when another account finalized first", async ({
     renderWithProviders,
+    provider,
     signer,
     unwrapRequestId,
     tokenAddress,
     userAddress,
     wagmiBalanceKey,
   }) => {
+    // The wrapper holds persistent ACL access to its own request ids.
+    vi.mocked(provider.readContract).mockImplementation(async (call: unknown) =>
+      (call as { functionName: string }).functionName === "persistAllowed" ? true : undefined,
+    );
     vi.mocked(signer.writeContract).mockRejectedValueOnce(
       new Error('The contract reverted with custom error "InvalidUnwrapRequest".'),
     );

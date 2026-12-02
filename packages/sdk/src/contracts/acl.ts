@@ -96,3 +96,26 @@ export function isHandleDelegatedContract(
     args: [delegatorAddress, delegateAddress, contractAddress, handle],
   } as const;
 }
+
+/**
+ * Returns the contract config to check if an account holds persistent ACL access to a handle.
+ *
+ * @example
+ * ```ts
+ * const allowed = await provider.readContract(
+ *   persistAllowedContract(aclAddress, handle, accountAddress),
+ * );
+ * ```
+ */
+export function persistAllowedContract(
+  aclAddress: Address,
+  handle: `0x${string}`,
+  account: Address,
+) {
+  return {
+    address: aclAddress,
+    abi: aclAbi,
+    functionName: "persistAllowed",
+    args: [handle, account],
+  } as const;
+}

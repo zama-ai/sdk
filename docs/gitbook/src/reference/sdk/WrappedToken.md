@@ -252,7 +252,7 @@ const { unwrapRequestId } = await wrappedToken.unwrap(500n);
 await wrappedToken.finalizeUnwrap(unwrapRequestId);
 ```
 
-Anyone can finalize an unwrap request, and the funds always go to the requester. If another tab or account finalized it first, `finalizeUnwrap` throws [`UnshieldAlreadyFinalizedError`](errors.md#unshieldalreadyfinalizederror) with `unwrapTxHash` set to `undefined`. The funds already arrived, so treat the error as completion. Pass only a request id from this wrapper: the chain cannot tell another wrapper's id from a finalized one, so `finalizeUnwrap` reports that as `UnshieldAlreadyFinalizedError` too.
+Anyone can finalize an unwrap request, and the funds always go to the requester. If another tab or account, or an earlier attempt, finalized it first, `finalizeUnwrap` throws [`UnshieldAlreadyFinalizedError`](errors.md#unshieldalreadyfinalizederror) with `unwrapTxHash` set to `undefined`. The funds already arrived, so treat the error as completion. `finalizeUnwrap` first checks that the id belongs to this wrapper. For an id from another wrapper, or when that check cannot read the chain, it throws the finalize's own error instead, usually `TransactionRevertedError`.
 
 ## Related
 

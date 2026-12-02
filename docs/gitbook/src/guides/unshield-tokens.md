@@ -224,7 +224,7 @@ await finalize.mutateAsync(result);
 
 Use `unwrapAll()` / `useUnwrapAll` in place of `unwrap` / `useUnwrap` to request the full confidential balance instead of a fixed amount.
 
-Anyone can finalize an unwrap request, so another tab or account can finalize it before you do. `finalizeUnwrap` and `useFinalizeUnwrap` then throw [`UnshieldAlreadyFinalizedError`](../reference/sdk/errors.md#unshieldalreadyfinalizederror). The funds already arrived, so treat it as completion. `useFinalizeUnwrap` refreshes balances automatically.
+If the request was already finalized, by another tab or account or by an earlier attempt, `finalizeUnwrap` and `useFinalizeUnwrap` throw [`UnshieldAlreadyFinalizedError`](../reference/sdk/errors.md#unshieldalreadyfinalizederror). The funds already arrived, so treat it as completion. `useFinalizeUnwrap` refreshes balances automatically.
 
 {% hint style="warning" %}
 When you drive the two phases yourself, you own the state between them. `getPendingUnshield()` and `resumeUnshield()` only track unshields started through `unshield()` -- they will not pick up an `unwrap` you submitted directly. Persist the `unwrapRequestId` yourself if the session might end before you finalize.
