@@ -17,7 +17,7 @@ There are two options to access the FHEVM Relayer for mainnet deployment:
 
 **Self-hosted Relayer:** Deploy and operate your own Relayer instance, fund your own gateway wallet, and handle transactions independently. To get access to the Relayer for self-hosting, contact [support@zama.ai](mailto:support@zama.ai).
 
-**Zama-hosted Relayer:** Connect to Zama's hosted Relayer using an API key for authentication. If transaction fees apply, they are billed on a discretionary basis.
+**Zama-hosted Relayer:** Connect to Zama's hosted Relayer using an API key for authentication. Transaction fees apply, but they are billed on a discretionary basis.
 
 Start by submitting the form below, the Zama team will review your request and contact you with next steps.
 
