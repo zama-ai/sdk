@@ -1,5 +1,4 @@
 import { getAddress, type Address } from "viem";
-import { anvil } from "../../chains";
 import { MAX_UINT64, WILDCARD_CONTRACT } from "../../contracts";
 import {
   DelegationCooldownError,
@@ -14,6 +13,7 @@ const CONTRACT = getAddress("0x3333333333333333333333333333333333333333") as Add
 
 describe("DelegationService", () => {
   test("reads delegation expiry from the ACL contract", async ({
+    chain,
     delegationService,
     provider,
     delegatorAddress,
@@ -30,7 +30,7 @@ describe("DelegationService", () => {
     ).resolves.toBe(1234n);
     expect(provider.readContract).toHaveBeenCalledWith(
       expect.objectContaining({
-        address: anvil.aclContractAddress,
+        address: chain.aclContractAddress,
         functionName: "getUserDecryptionDelegationExpirationDate",
         args: [delegatorAddress, delegateAddress, CONTRACT],
       }),
@@ -415,6 +415,7 @@ describe("DelegationService", () => {
 
   describe("invalidateDecryptionSignaturesBefore", () => {
     test("defaults to timestamp 0, letting the ACL resolve the cutoff on-chain", async ({
+      chain,
       delegationService,
       signer,
     }) => {
@@ -423,7 +424,7 @@ describe("DelegationService", () => {
       expect(result).toEqual({ txHash: "0xtxhash", receipt: { logs: [] } });
       expect(signer.writeContract).toHaveBeenCalledWith(
         expect.objectContaining({
-          address: anvil.aclContractAddress,
+          address: chain.aclContractAddress,
           functionName: "invalidateDecryptionSignaturesBefore",
           args: [0n],
         }),

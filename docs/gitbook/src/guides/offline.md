@@ -632,7 +632,7 @@ Every permit is verified before any is stored, so a permit that fails verificati
 
 ### Offline wildcard (V2) permits
 
-`preparePermit` prefers V2 (unified) permits whenever the connected chain supports them, same as `grantPermit` — an explicit contract list still upgrades to V2 in that case, falling back to V1 otherwise. Passing `contracts: WILDCARD_PERMIT` additionally requests a [wildcard (V2)](../concepts/permit-model.md#wildcard-v2-permits) scope:
+`preparePermit` prepares V2 (unified) permits whenever the chain's `FheChain` has a `protocolConfigContractAddress`, same as `grantPermit`. An explicit contract list is prepared as V2 in that case, and as V1 otherwise. Passing `contracts: WILDCARD_PERMIT` additionally requests a [wildcard (V2)](../concepts/permit-model.md#wildcard-v2-permits) scope:
 
 ```ts
 import { WILDCARD_PERMIT } from "@zama-fhe/sdk";

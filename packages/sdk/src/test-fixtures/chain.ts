@@ -46,4 +46,10 @@ export const chainFixtures: FixturesOf<ChainFixtures> = {
   },
 };
 
+/** A chain with no `ProtocolConfig`, so the SDK signs V1 permits. */
+export const chainWithoutProtocolConfig = createMockChain({
+  id: 31337,
+  protocolConfigContractAddress: undefined,
+});
+
 export { createMockChain };

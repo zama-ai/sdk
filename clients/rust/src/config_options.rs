@@ -63,7 +63,7 @@ pub struct KmsVersion(Cow<'static, str>);
 impl KmsVersion {
     pub const V0_13_10: Self = Self(Cow::Borrowed("0.13.10"));
     pub const V0_13_20_0: Self = Self(Cow::Borrowed("0.13.20-0"));
-    pub const V0_14_0_1: Self = Self(Cow::Borrowed("0.14.0-1"));
+    pub const V0_14_3: Self = Self(Cow::Borrowed("0.14.3"));
 
     pub fn as_str(&self) -> &str {
         &self.0

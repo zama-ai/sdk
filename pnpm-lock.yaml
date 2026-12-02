@@ -211,8 +211,8 @@ importers:
   packages/sdk:
     dependencies:
       '@fhevm/sdk':
-        specifier: 0.14.7
-        version: 0.14.7(ethers@6.17.0)(typescript@7.0.2)(viem@2.58.4(typescript@7.0.2)(zod@4.6.7))
+        specifier: 0.14.8
+        version: 0.14.8(ethers@6.17.0)(typescript@7.0.2)(viem@2.58.4(typescript@7.0.2)(zod@4.6.7))
       ethers:
         specifier: '>=6'
         version: 6.17.0
@@ -661,8 +661,8 @@ packages:
       typescript:
         optional: true
 
-  '@fhevm/sdk@0.14.7':
-    resolution: {integrity: sha512-XEqCNYP2TwfQulBc6t6C/vKxwGbc5nkZznR34mfLX18lrPoCV7QbknLqhOZdgWSLrCjAXeg7j74dPlS33m66Ng==}
+  '@fhevm/sdk@0.14.8':
+    resolution: {integrity: sha512-pBUZ3lOhjC7oeg6pptTwHLjQMZIkNAN+lbEIHQ4y4/RXULwv8w45JT9iHdv0+o3mp7t+3r9fMUwL4TlL7KVGCQ==}
     engines: {node: '>=22.0'}
     peerDependencies:
       ethers: '>=6.8.0'
@@ -1804,6 +1804,7 @@ packages:
 
   '@terrastruct/d2@0.1.33':
     resolution: {integrity: sha512-eK5hyfGIJFolC7sUsiKvWdY9xGFctTe3d+PSijo09IYDso8psztC+A4SammizXtlwYZpnnW0AtDjfBYauceSeA==}
+    deprecated: '@terrastruct/d2 has moved to @d2lang/d2. Please migrate to @d2lang/d2.'
 
   '@testing-library/dom@10.4.1':
     resolution: {integrity: sha512-o4PXJQidqJl82ckFaXUeoAW+XysPLauYI43Abki5hABd853iMhitooc6znOnczgbTYmEP6U6/y1ZyKAIsvMKGg==}
@@ -2171,6 +2172,7 @@ packages:
   '@zama-fhe/relayer-sdk@0.4.1':
     resolution: {integrity: sha512-bS7tVQbXnsPFgiqm5R4pJ8hbPMYZuRh/Pv89S+jxO60y0mD296F4qIKEO7dgiHjC87V5GFM9DqCLNejjCNVw2Q==}
     engines: {node: '>=22'}
+    deprecated: This package is deprecated, use @zama-fhe/sdk instead
     hasBin: true
 
   abitype@1.2.3:
@@ -4738,7 +4740,7 @@ snapshots:
     optionalDependencies:
       typescript: 7.0.2
 
-  '@fhevm/sdk@0.14.7(ethers@6.17.0)(typescript@7.0.2)(viem@2.58.4(typescript@7.0.2)(zod@4.6.7))':
+  '@fhevm/sdk@0.14.8(ethers@6.17.0)(typescript@7.0.2)(viem@2.58.4(typescript@7.0.2)(zod@4.6.7))':
     dependencies:
       '@noble/curves': 2.0.1
       '@noble/hashes': 2.0.1

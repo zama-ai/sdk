@@ -12,7 +12,6 @@ import type {
   InvalidTransportKeyPairError,
   RevokedKmsContextError,
   UnifiedPermitNotSupportedError,
-  UnifiedDecryptionUnsupportedError,
   InvalidationTimestampTooLowError,
   InvalidationTimestampInFutureError,
 } from "./credential";
@@ -154,8 +153,6 @@ export interface ErrorForCode {
   [ZamaErrorCode.PreparedPermitExpired]: PreparedPermitExpiredError;
   /** Thrown for {@link ZamaErrorCode.UnifiedPermitNotSupported}. */
   [ZamaErrorCode.UnifiedPermitNotSupported]: UnifiedPermitNotSupportedError;
-  /** Thrown for {@link ZamaErrorCode.UnifiedDecryptionUnsupported}. */
-  [ZamaErrorCode.UnifiedDecryptionUnsupported]: UnifiedDecryptionUnsupportedError;
   /** Thrown for {@link ZamaErrorCode.InvalidationTimestampTooLow}. */
   [ZamaErrorCode.InvalidationTimestampTooLow]: InvalidationTimestampTooLowError;
   /** Thrown for {@link ZamaErrorCode.InvalidationTimestampInFuture}. */

@@ -6,8 +6,6 @@
 
 import { Abi } from 'viem';
 import { Address } from 'viem';
-import { CanUseUnifiedDecryptionPermitParameters } from '@fhevm/sdk/actions/base';
-import { CanUseUnifiedDecryptionPermitReturnType } from '@fhevm/sdk/actions/base';
 import { ContractFunctionArgs } from 'viem';
 import { ContractFunctionName } from 'viem';
 import { ContractFunctionReturnType } from 'viem';
@@ -8189,7 +8187,6 @@ export interface ErrorForCode {
     [ZamaErrorCode.TransactionOutcomeUnknown]: TransactionOutcomeUnknownError;
     [ZamaErrorCode.TransactionReverted]: TransactionRevertedError;
     [ZamaErrorCode.TransportKeyPairChanged]: TransportKeyPairChangedError;
-    [ZamaErrorCode.UnifiedDecryptionUnsupported]: UnifiedDecryptionUnsupportedError;
     [ZamaErrorCode.UnifiedPermitNotSupported]: UnifiedPermitNotSupportedError;
     [ZamaErrorCode.UnshieldAlreadyFinalized]: UnshieldAlreadyFinalizedError;
     [ZamaErrorCode.UnwrapNotMined]: UnwrapNotMinedError;
@@ -15460,7 +15457,6 @@ export interface RelayerRequestOptions extends Pick<FhevmRelayerOptions, "signal
 
 // @public
 export interface RelayerSDK extends Pick<FhevmClient, "encryptValue" | "encryptValues" | "decryptPublicValue" | "decryptPublicValues" | "decryptPublicValuesWithSignatures" | "decryptValue" | "decryptValues" | "decryptValuesFromPairs" | "fetchFheEncryptionKeyBytes" | "generateTransportKeyPair" | "serializeTransportKeyPair" | "serializeSignedDecryptionPermit" | "signDecryptionPermit" | "signUnifiedDecryptionPermit" | "parseTransportKeyPair" | "parseSignedDecryptionPermit"> {
-    canUseUnifiedDecryptionPermit(parameters?: CanUseUnifiedDecryptionPermitParameters): Promise<CanUseUnifiedDecryptionPermitReturnType>;
     chain: FheChain;
     createUnsignedLegacyDecryptionPermitEip712(parameters: CreateUnsignedLegacyDecryptionPermitEip712Parameters): Promise<CreateUnsignedLegacyDecryptionPermitEip712ReturnType>;
     createUnsignedUnifiedDecryptionPermitEip712(parameters: CreateUnsignedUnifiedDecryptionPermitEip712Parameters): Promise<CreateUnsignedUnifiedDecryptionPermitEip712ReturnType>;
@@ -18715,11 +18711,6 @@ export function underlyingContract(wrapperAddress: Address): {
     readonly functionName: "underlying";
     readonly args: readonly [];
 };
-
-// @public
-export class UnifiedDecryptionUnsupportedError extends ZamaError {
-    constructor(message: string, options?: ErrorOptions);
-}
 
 // @public
 export class UnifiedPermitNotSupportedError extends ZamaError {
@@ -24823,7 +24814,6 @@ export const ZamaErrorCode: {
     readonly PreparedPermitChainMismatch: "PREPARED_PERMIT_CHAIN_MISMATCH";
     readonly PreparedPermitExpired: "PREPARED_PERMIT_EXPIRED";
     readonly UnifiedPermitNotSupported: "UNIFIED_PERMIT_NOT_SUPPORTED";
-    readonly UnifiedDecryptionUnsupported: "UNIFIED_DECRYPTION_UNSUPPORTED";
     readonly InvalidationTimestampTooLow: "INVALIDATION_TIMESTAMP_TOO_LOW";
     readonly InvalidationTimestampInFuture: "INVALIDATION_TIMESTAMP_IN_FUTURE";
     readonly PermitCheckUnavailable: "PERMIT_CHECK_UNAVAILABLE";

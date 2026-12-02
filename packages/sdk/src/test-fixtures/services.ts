@@ -12,6 +12,7 @@ import { EncryptionService } from "../services/encryption-service";
 import { LifecycleService } from "../services/lifecycle-service";
 import { LoggerService } from "../services/logger-service";
 import type { GenericProvider, GenericSigner } from "../types";
+import type { ChainFixtures } from "./chain";
 import type { ProviderFixtures } from "./provider";
 import type { RelayerFixtures } from "./relayer";
 import { createMockRouter } from "./router";
@@ -64,16 +65,20 @@ export interface ServiceFixtures {
   createLifecycleService: CreateLifecycleServiceFn;
 }
 
-type ServiceDeps = RelayerFixtures & SignerFixtures & ProviderFixtures & StorageFixtures;
+type ServiceDeps = ChainFixtures &
+  RelayerFixtures &
+  SignerFixtures &
+  ProviderFixtures &
+  StorageFixtures;
 
 export const serviceFixtures: FixturesOf<ServiceFixtures, ServiceDeps> = {
   cachingService: async ({ storage }, use) => {
     await use(new CachingService(storage, new LoggerService()));
   },
-  createCredentialService: async ({ relayer, signer, storage }, use) => {
+  createCredentialService: async ({ chain, relayer, signer, storage }, use) => {
     const factory: CreateCredentialServiceFn = (config = {}) =>
       new CredentialService({
-        router: config.router ?? createMockRouter({ relayer }),
+        router: config.router ?? createMockRouter({ chains: [chain], relayer }),
         signer: config.signer ?? signer,
         transportKeyPairTTL: config.transportKeyPairTTL ?? 86400,
         permitTTL: config.permitTTL ?? 1,
@@ -89,11 +94,11 @@ export const serviceFixtures: FixturesOf<ServiceFixtures, ServiceDeps> = {
   credentialService: async ({ createCredentialService }, use) => {
     await use(createCredentialService({}));
   },
-  createDelegationService: async ({ provider, relayer }, use) => {
+  createDelegationService: async ({ chain, provider, relayer }, use) => {
     const factory: CreateDelegationServiceFn = (overrides = {}) =>
       new DelegationService({
         provider: overrides.provider ?? provider,
-        router: overrides.router ?? createMockRouter({ relayer }),
+        router: overrides.router ?? createMockRouter({ chains: [chain], relayer }),
         emitEvent: overrides.emitEvent,
         logger: overrides.logger ?? new LoggerService(),
       });
@@ -103,7 +108,7 @@ export const serviceFixtures: FixturesOf<ServiceFixtures, ServiceDeps> = {
     await use(createDelegationService());
   },
   createDecryptionService: async (
-    { cachingService, credentialService, delegationService, relayer },
+    { cachingService, chain, credentialService, delegationService, relayer },
     use,
   ) => {
     const factory: CreateDecryptionServiceFn = (overrides = {}) =>
@@ -111,7 +116,7 @@ export const serviceFixtures: FixturesOf<ServiceFixtures, ServiceDeps> = {
         cache: overrides.cache ?? cachingService,
         credentialService: overrides.credentialService ?? credentialService,
         delegationService: overrides.delegationService ?? delegationService,
-        router: overrides.router ?? createMockRouter({ relayer }),
+        router: overrides.router ?? createMockRouter({ chains: [chain], relayer }),
         emitEvent: overrides.emitEvent ?? vi.fn(),
       });
     await use(factory);
@@ -119,10 +124,10 @@ export const serviceFixtures: FixturesOf<ServiceFixtures, ServiceDeps> = {
   decryptionService: async ({ createDecryptionService }, use) => {
     await use(createDecryptionService());
   },
-  createEncryptionService: async ({ relayer }, use) => {
+  createEncryptionService: async ({ chain, relayer }, use) => {
     const factory: CreateEncryptionServiceFn = (overrides = {}) =>
       new EncryptionService({
-        router: overrides.router ?? createMockRouter({ relayer }),
+        router: overrides.router ?? createMockRouter({ chains: [chain], relayer }),
         emitEvent: overrides.emitEvent ?? vi.fn(),
       });
     await use(factory);
@@ -130,12 +135,12 @@ export const serviceFixtures: FixturesOf<ServiceFixtures, ServiceDeps> = {
   encryptionService: async ({ createEncryptionService }, use) => {
     await use(createEncryptionService());
   },
-  createLifecycleService: async ({ signer, cachingService, relayer }, use) => {
+  createLifecycleService: async ({ signer, cachingService, chain, relayer }, use) => {
     const factory: CreateLifecycleServiceFn = (overrides = {}) =>
       new LifecycleService({
         signer: "signer" in overrides ? overrides.signer : signer,
         cachingService: overrides.cachingService ?? cachingService,
-        router: overrides.router ?? createMockRouter({ relayer }),
+        router: overrides.router ?? createMockRouter({ chains: [chain], relayer }),
         credentialService: overrides.credentialService,
         clearCredentialsOnWalletChange: overrides.clearCredentialsOnWalletChange ?? true,
         logger: new LoggerService(),

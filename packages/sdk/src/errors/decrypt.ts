@@ -5,7 +5,6 @@ import {
   NoCiphertextError,
   PermitCheckUnavailableError,
   RevokedKmsContextError,
-  UnifiedDecryptionUnsupportedError,
 } from "./credential";
 import { RelayerRequestFailedError } from "./relayer";
 import { DelegationNotPropagatedError } from "./delegation";
@@ -22,7 +21,6 @@ import {
   isRelayerTimeoutError,
   isRevokedKmsContextError,
   isRpcRateLimitError,
-  isUnifiedDecryptionUnsupportedMessage,
   parseHandleFromMessage,
 } from "../utils/error";
 
@@ -63,7 +61,6 @@ export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
   RpcRateLimitError,
   InvalidTransportKeyPairError,
   RevokedKmsContextError,
-  UnifiedDecryptionUnsupportedError,
   PermitCheckUnavailableError,
 ] as const;
 
@@ -104,17 +101,6 @@ export function wrapDecryptError(
         "failed the same way. The on-chain validity check is cached for up to 15 minutes, so a " +
         "just-revoked context can keep failing across that window. Retry after the window; the " +
         "SDK re-runs the recovery on the next decrypt, no manual cleanup is needed.",
-      { cause: error },
-    );
-  }
-
-  // A new grantPermit alone signs nothing: the stored V2 permit still counts as covering.
-  if (error instanceof Error && isUnifiedDecryptionUnsupportedMessage(error.message)) {
-    return new UnifiedDecryptionUnsupportedError(
-      "The stored permit covering these contracts is a V2 (unified) permit, but the connected " +
-        "relayer does not yet support unified decryption (/v3/user-decrypt). Revoke it with " +
-        "sdk.permits.revokePermits([...]), then call sdk.permits.grantPermit([...]) to sign a V1 " +
-        "permit, or retry once the relayer upgrades.",
       { cause: error },
     );
   }

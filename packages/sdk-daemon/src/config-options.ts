@@ -30,7 +30,7 @@ const TFHE_VERSIONS = { "1.5.3": true, "1.6.2": true } satisfies Record<
   NonNullable<PinnedModuleVersions["tfhe"]>,
   true
 >;
-const KMS_VERSIONS = { "0.13.10": true, "0.13.20-0": true, "0.14.0-1": true } satisfies Record<
+const KMS_VERSIONS = { "0.13.10": true, "0.13.20-0": true, "0.14.3": true } satisfies Record<
   NonNullable<PinnedModuleVersions["kms"]>,
   true
 >;

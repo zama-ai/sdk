@@ -1,6 +1,6 @@
 import { createMockRouter, describe, expect, test, vi } from "../../test-fixtures";
 import type { Address, Hex } from "viem";
-import { createMockChain } from "../../test-fixtures/chain";
+import { chainWithoutProtocolConfig, createMockChain } from "../../test-fixtures/chain";
 import { createMockRelayer } from "../../test-fixtures/relayer";
 import { SigningFailedError } from "../../errors/signing";
 import {
@@ -32,7 +32,23 @@ const A = ADDRS[0]!;
 const B = ADDRS[1]!;
 const C = ADDRS[2]!;
 
-describe("CredentialService.preparePermit", () => {
+async function prepareAndSign(
+  credentialService: CredentialService,
+  signer: GenericSigner,
+  overrides: { delegator?: Address; contracts?: Address[] | typeof WILDCARD_PERMIT } = {},
+) {
+  const prepared = await credentialService.preparePermit({
+    signer: USER,
+    contracts: overrides.contracts ?? [A],
+    delegator: overrides.delegator,
+  });
+  const signature = (await signer.signTypedData(prepared.eip712)) as Hex;
+  return { prepared, signature };
+}
+
+describe("CredentialService.preparePermit, V1 (legacy)", () => {
+  test.override({ chain: chainWithoutProtocolConfig });
+
   test("builds unsigned EIP-712 typed data without prompting the signer", async ({
     credentialService,
     signer,
@@ -72,7 +88,9 @@ describe("CredentialService.preparePermit", () => {
     });
     expect(prepared.eip712.message.durationDays).toBe(String(7));
   });
+});
 
+describe("CredentialService.preparePermit", () => {
   test("rejects an empty contracts list", async ({ credentialService }) => {
     await expect(
       credentialService.preparePermit({ signer: USER, contracts: [] }),
@@ -95,7 +113,7 @@ describe("CredentialService.preparePermit", () => {
       signer: USER,
       contracts: ADDRS.slice(0, MAX_CONTRACTS_PER_PERMIT),
     });
-    expect(prepared.eip712.message.contractAddresses).toHaveLength(MAX_CONTRACTS_PER_PERMIT);
+    expect(prepared.eip712.message.allowedContracts).toHaveLength(MAX_CONTRACTS_PER_PERMIT);
   });
 
   test("rejects self-delegation (delegator === signer)", async ({ credentialService }) => {
@@ -174,13 +192,13 @@ describe("CredentialService.preparePermit", () => {
     // relayer call, simulating a race with a concurrent switchChain(). Delegates
     // to the default mock implementation; only the timing is under test here.
     const originalCreate = vi
-      .mocked(relayerA.createUnsignedLegacyDecryptionPermitEip712)
+      .mocked(relayerA.createUnsignedUnifiedDecryptionPermitEip712)
       .getMockImplementation();
     assertNonNullable(
       originalCreate,
-      "relayerA.createUnsignedLegacyDecryptionPermitEip712 mock implementation",
+      "relayerA.createUnsignedUnifiedDecryptionPermitEip712 mock implementation",
     );
-    vi.mocked(relayerA.createUnsignedLegacyDecryptionPermitEip712).mockImplementationOnce(
+    vi.mocked(relayerA.createUnsignedUnifiedDecryptionPermitEip712).mockImplementationOnce(
       async (params) => {
         router.switchChain(2);
         return originalCreate(params);
@@ -193,7 +211,38 @@ describe("CredentialService.preparePermit", () => {
     // relayer instance snapshotted before the first await), not chain 2 (active
     // by the time the relayer call returned).
     expect(prepared.eip712.domain.chainId).toBe(String(1));
-    expect(relayerA.createUnsignedLegacyDecryptionPermitEip712).toHaveBeenCalledOnce();
+    expect(relayerA.createUnsignedUnifiedDecryptionPermitEip712).toHaveBeenCalledOnce();
+    expect(relayerB.createUnsignedUnifiedDecryptionPermitEip712).not.toHaveBeenCalled();
+  });
+
+  test("keeps the permit version of the chain active when the call started, despite a switch mid-flight", async ({
+    createCredentialService,
+  }) => {
+    const chainA = createMockChain({ id: 1 });
+    const chainB = createMockChain({ id: 2, protocolConfigContractAddress: undefined });
+    const relayerA = createMockRelayer({ chain: chainA });
+    const relayerB = createMockRelayer({ chain: chainB });
+    const router = createMockRouter({
+      chains: [chainA, chainB],
+      relayers: { 1: relayerA, 2: relayerB },
+      activeChainId: 1,
+    });
+    const credentialService = createCredentialService({ router });
+
+    // Switch to a V1-only chain while the transport key pair is being parsed,
+    // before any EIP-712 typed data is built.
+    const originalParse = vi.mocked(relayerA.parseTransportKeyPair).getMockImplementation();
+    assertNonNullable(originalParse, "relayerA.parseTransportKeyPair mock implementation");
+    vi.mocked(relayerA.parseTransportKeyPair).mockImplementationOnce(async (keypair) => {
+      router.switchChain(2);
+      return originalParse(keypair);
+    });
+
+    const prepared = await credentialService.preparePermit({ signer: USER, contracts: [A] });
+
+    expect(prepared.version).toBe(2);
+    expect(relayerA.createUnsignedUnifiedDecryptionPermitEip712).toHaveBeenCalledOnce();
+    expect(relayerA.createUnsignedLegacyDecryptionPermitEip712).not.toHaveBeenCalled();
     expect(relayerB.createUnsignedLegacyDecryptionPermitEip712).not.toHaveBeenCalled();
   });
 });
@@ -203,8 +252,6 @@ describe("CredentialService.preparePermit — V2 (unified)", () => {
     credentialService,
     relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     const prepared = await credentialService.preparePermit({ signer: USER, contracts: [A] });
 
     expect(prepared.version).toBe(2);
@@ -217,8 +264,6 @@ describe("CredentialService.preparePermit — V2 (unified)", () => {
     credentialService,
     relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     const prepared = await credentialService.preparePermit({
       signer: USER,
       contracts: WILDCARD_PERMIT,
@@ -231,10 +276,7 @@ describe("CredentialService.preparePermit — V2 (unified)", () => {
 
   test("carries delegatorAddress at the top level, not inside eip712.message", async ({
     credentialService,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     const prepared = await credentialService.preparePermit({
       signer: USER,
       contracts: [A],
@@ -255,23 +297,25 @@ describe("CredentialService.preparePermit — V2 (unified)", () => {
     ).rejects.toBeInstanceOf(ConfigurationError);
   });
 
-  test("throws UnifiedPermitNotSupportedError, without ever building the typed data, when the relayer does not support unified decryption", async ({
-    credentialService,
-    relayer,
-  }) => {
-    const error = await credentialService
-      .preparePermit({ signer: USER, contracts: WILDCARD_PERMIT })
-      .catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(UnifiedPermitNotSupportedError);
-    expect(relayer.canUseUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.createUnsignedUnifiedDecryptionPermitEip712).not.toHaveBeenCalled();
+  describe("on a chain without a ProtocolConfig", () => {
+    test.override({ chain: chainWithoutProtocolConfig });
+
+    test("throws UnifiedPermitNotSupportedError, without ever building the typed data", async ({
+      credentialService,
+      relayer,
+    }) => {
+      const error = await credentialService
+        .preparePermit({ signer: USER, contracts: WILDCARD_PERMIT })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(UnifiedPermitNotSupportedError);
+      expect(relayer.createUnsignedUnifiedDecryptionPermitEip712).not.toHaveBeenCalled();
+    });
   });
 
   test("throws UnifiedPermitNotSupportedError, without generating a signature request, on a pre-v0.14 chain", async ({
     credentialService,
     relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     // Mirrors @fhevm/sdk's real behavior: the chain-version check inside the
     // V2 unsigned-payload builder rejects before any typed data is returned.
     vi.mocked(relayer.createUnsignedUnifiedDecryptionPermitEip712).mockRejectedValueOnce(
@@ -301,12 +345,12 @@ describe("CredentialService.batchPreparePermits", () => {
     });
 
     expect(signer.signTypedData).not.toHaveBeenCalled();
-    const chunks = prepared.map((p) => p.eip712.message.contractAddresses as Address[]);
+    const chunks = prepared.map((p) => p.eip712.message.allowedContracts as Address[]);
     expect(chunks.map((c) => c.length)).toEqual([10, 10, 3]);
     expect(chunks.flat()).toEqual(normalizeAddresses(ADDRS));
     for (const p of prepared) {
       expect(p.signerAddress).toBe(USER);
-      expect(p.eip712.message.delegatorAddress).toBe(DELEGATOR);
+      expect(p).toMatchObject({ version: 2, delegatorAddress: DELEGATOR });
       expect(p.eip712.message.startTimestamp).toBe(prepared[0]!.eip712.message.startTimestamp);
       expect(p.eip712.message.publicKey).toBe(prepared[0]!.eip712.message.publicKey);
     }
@@ -326,7 +370,7 @@ describe("CredentialService.batchPreparePermits", () => {
       signer: USER,
       contracts: ADDRS.slice(0, MAX_CONTRACTS_PER_PERMIT + 1),
     });
-    const chunks = prepared.map((p) => p.eip712.message.contractAddresses as Address[]);
+    const chunks = prepared.map((p) => p.eip712.message.allowedContracts as Address[]);
     expect(chunks.map((c) => c.length)).toEqual([MAX_CONTRACTS_PER_PERMIT, 1]);
   });
 
@@ -337,20 +381,8 @@ describe("CredentialService.batchPreparePermits", () => {
   });
 });
 
-describe("CredentialService.batchRegisterPermits", () => {
-  async function prepareAndSign(
-    credentialService: CredentialService,
-    signer: GenericSigner,
-    overrides: { delegator?: Address; contracts?: Address[] } = {},
-  ) {
-    const prepared = await credentialService.preparePermit({
-      signer: USER,
-      contracts: overrides.contracts ?? [A],
-      delegator: overrides.delegator,
-    });
-    const signature = (await signer.signTypedData(prepared.eip712)) as Hex;
-    return { prepared, signature };
-  }
+describe("CredentialService.batchRegisterPermits, V1 (legacy)", () => {
+  test.override({ chain: chainWithoutProtocolConfig });
 
   test("persists best-effort: a storage failure on one permit neither rejects nor undoes the others", async ({
     credentialService,
@@ -738,27 +770,8 @@ describe("CredentialService.batchRegisterPermits", () => {
 });
 
 describe("CredentialService.batchRegisterPermits — V2 (unified)", () => {
-  async function prepareAndSignV2(
-    credentialService: CredentialService,
-    signer: GenericSigner,
-    overrides: { delegator?: Address; contracts?: Address[] | typeof WILDCARD_PERMIT } = {},
-  ) {
-    const prepared = await credentialService.preparePermit({
-      signer: USER,
-      contracts: overrides.contracts ?? [A],
-      delegator: overrides.delegator,
-    });
-    const signature = (await signer.signTypedData(prepared.eip712)) as Hex;
-    return { prepared, signature };
-  }
-
-  test("verifies and persists a V2 permit end-to-end", async ({
-    credentialService,
-    signer,
-    relayer,
-  }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    const { prepared, signature } = await prepareAndSignV2(credentialService, signer);
+  test("verifies and persists a V2 permit end-to-end", async ({ credentialService, signer }) => {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer);
     expect(prepared.version).toBe(2);
 
     await credentialService.batchRegisterPermits([{ prepared, signature }]);
@@ -769,10 +782,8 @@ describe("CredentialService.batchRegisterPermits — V2 (unified)", () => {
   test("verifies and persists a wildcard V2 permit end-to-end", async ({
     credentialService,
     signer,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    const { prepared, signature } = await prepareAndSignV2(credentialService, signer, {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer, {
       contracts: WILDCARD_PERMIT,
     });
     expect(prepared.version).toBe(2);
@@ -786,10 +797,8 @@ describe("CredentialService.batchRegisterPermits — V2 (unified)", () => {
   test("registers a delegated V2 permit under the delegator scope only", async ({
     credentialService,
     signer,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    const { prepared, signature } = await prepareAndSignV2(credentialService, signer, {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer, {
       delegator: DELEGATOR,
     });
     expect(prepared.version).toBe(2);
@@ -803,10 +812,8 @@ describe("CredentialService.batchRegisterPermits — V2 (unified)", () => {
   test("registers successfully after a JSON.stringify/parse round trip", async ({
     credentialService,
     signer,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    const { prepared, signature } = await prepareAndSignV2(credentialService, signer, {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer, {
       contracts: WILDCARD_PERMIT,
     });
 
@@ -819,10 +826,8 @@ describe("CredentialService.batchRegisterPermits — V2 (unified)", () => {
   test("throws PreparedPermitExpiredError once a V2 permit's validity window has elapsed", async ({
     credentialService,
     signer,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    const { prepared, signature } = await prepareAndSignV2(credentialService, signer, {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer, {
       contracts: WILDCARD_PERMIT,
     });
     const expired = {
@@ -847,10 +852,8 @@ describe("CredentialService.batchRegisterPermits — V2 (unified)", () => {
   test("throws TransportKeyPairChangedError for a V2 permit when the stored key no longer matches", async ({
     credentialService,
     signer,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    const { prepared, signature } = await prepareAndSignV2(credentialService, signer, {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer, {
       contracts: WILDCARD_PERMIT,
     });
     const staleKeyPair = {
@@ -869,10 +872,8 @@ describe("CredentialService.batchRegisterPermits — V2 (unified)", () => {
   test("wraps a malformed V2 prepared payload in ConfigurationError, not a raw ZodError", async ({
     credentialService,
     signer,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    const { prepared, signature } = await prepareAndSignV2(credentialService, signer, {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer, {
       contracts: WILDCARD_PERMIT,
     });
     const malformed = { ...prepared, eip712: "not-an-object" };

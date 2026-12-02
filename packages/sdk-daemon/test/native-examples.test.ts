@@ -93,11 +93,11 @@ vi.mock("@zama-fhe/sdk/node", () => ({
       type: "test",
       createRelayer: () => {
         const relayer = createMockRelayer({ chain: sepolia });
-        const sign = relayer.signDecryptionPermit;
+        const sign = relayer.signUnifiedDecryptionPermit;
         return createMockRelayer({
           chain: sepolia,
           encryptValues: syntheticEncryption(""),
-          signDecryptionPermit: (params) =>
+          signUnifiedDecryptionPermit: (params) =>
             sign({
               ...params,
               signer: {
@@ -113,10 +113,11 @@ vi.mock("@zama-fhe/sdk/node", () => ({
                         { name: "verifyingContract", type: "address" },
                       ],
                       UserDecryptRequestVerification: [
+                        { name: "userAddress", type: "address" },
                         { name: "publicKey", type: "bytes" },
-                        { name: "contractAddresses", type: "address[]" },
+                        { name: "allowedContracts", type: "address[]" },
                         { name: "startTimestamp", type: "uint256" },
-                        { name: "durationDays", type: "uint256" },
+                        { name: "durationSeconds", type: "uint256" },
                         { name: "extraData", type: "bytes" },
                       ],
                     },

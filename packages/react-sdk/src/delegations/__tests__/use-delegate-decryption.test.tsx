@@ -1,9 +1,8 @@
 import { act, waitFor } from "@testing-library/react";
-import { WILDCARD_CONTRACT, type Address } from "@zama-fhe/sdk";
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
 import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { useDelegateDecryption } from "../use-delegate-decryption";
-const ACL = "0x50157CFfD6bBFA2DECe204a89ec419c23ef5755D" as Address;
 
 describe("useDelegateDecryption", () => {
   test("default", ({ renderWithProviders, tokenAddress }) => {
@@ -14,6 +13,7 @@ describe("useDelegateDecryption", () => {
   });
 
   test("behavior: calls delegateDecryption with delegate", async ({
+    chain,
     renderWithProviders,
     signer,
     recipientAddress,
@@ -32,7 +32,10 @@ describe("useDelegateDecryption", () => {
     });
 
     expect(signer.writeContract).toHaveBeenCalledWith(
-      expect.objectContaining({ address: ACL, functionName: "delegateForUserDecryption" }),
+      expect.objectContaining({
+        address: chain.aclContractAddress,
+        functionName: "delegateForUserDecryption",
+      }),
     );
   });
 
@@ -63,6 +66,7 @@ describe("useDelegateDecryption", () => {
   });
 
   test("behavior: passes the wildcard contract address unchanged", async ({
+    chain,
     renderWithProviders,
     signer,
     recipientAddress,
@@ -81,7 +85,7 @@ describe("useDelegateDecryption", () => {
 
     expect(signer.writeContract).toHaveBeenCalledWith(
       expect.objectContaining({
-        address: ACL,
+        address: chain.aclContractAddress,
         functionName: "delegateForUserDecryption",
         args: [recipientAddress, WILDCARD_CONTRACT, expect.any(BigInt)],
       }),

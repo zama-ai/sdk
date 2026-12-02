@@ -2,6 +2,7 @@
 // oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import { vi } from "vitest";
 import type { RelayerSDK } from "../relayer/types";
+import type { ChainFixtures } from "./chain";
 import type { FixturesOf } from "./types";
 import {
   TEST_PRIVATE_KEY,
@@ -199,9 +200,6 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
           };
         },
       ),
-    // Default to V1 (unsupported) so every existing test keeps exercising the
-    // legacy permit path unchanged; a test that needs V2 mocks this `true`.
-    canUseUnifiedDecryptionPermit: vi.fn().mockResolvedValue(false),
     // `types`/`primaryType`/`message.delegatorAddress` switch on `params.delegatorAddress`,
     // mirroring `@fhevm/sdk`'s self-vs-delegated V1 EIP-712 shape.
     createUnsignedLegacyDecryptionPermitEip712: vi
@@ -308,9 +306,9 @@ export interface RelayerFixtures {
   createMockRelayer: typeof createMockRelayer;
 }
 
-export const relayerFixtures: FixturesOf<RelayerFixtures> = {
-  relayer: async ({}, use) => {
-    await use(createMockRelayer());
+export const relayerFixtures: FixturesOf<RelayerFixtures, ChainFixtures> = {
+  relayer: async ({ chain }, use) => {
+    await use(createMockRelayer({ chain }));
   },
   createMockRelayer: async ({}, use) => {
     await use(createMockRelayer);

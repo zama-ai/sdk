@@ -22,7 +22,6 @@ export {
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
   UnifiedPermitNotSupportedError,
-  UnifiedDecryptionUnsupportedError,
   InvalidationTimestampTooLowError,
   InvalidationTimestampInFutureError,
   PermitCheckUnavailableError,

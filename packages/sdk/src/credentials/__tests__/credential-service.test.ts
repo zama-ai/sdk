@@ -1,7 +1,7 @@
 import { createMockRouter, describe, expect, test, vi } from "../../test-fixtures";
 import type { Address, Hex } from "viem";
 import type { SerializeTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
-import { createMockChain } from "../../test-fixtures/chain";
+import { chainWithoutProtocolConfig, createMockChain } from "../../test-fixtures/chain";
 import { createMockRelayer } from "../../test-fixtures/relayer";
 import { TEST_ERC1271_SIGNATURE, TEST_TKMS_VERSION } from "../../test-fixtures/constants";
 import { SigningRejectedError, SigningFailedError } from "../../errors/signing";
@@ -67,13 +67,15 @@ async function storeUnverifiedPermit(
   const stored = await storedPermits(permitStorage);
   const granted = stored[0]!;
   const { eip712 } = granted.serializedPermit;
+  const coverageField =
+    "allowedContracts" in eip712.message ? "allowedContracts" : "contractAddresses";
   const unverified: Permission = {
     ...granted,
     contractAddresses: contracts.map(checksum),
     serializedPermit: {
       ...granted.serializedPermit,
       signature: UNVERIFIED_SIGNATURE,
-      eip712: { ...eip712, message: { ...eip712.message, contractAddresses: contracts } },
+      eip712: { ...eip712, message: { ...eip712.message, [coverageField]: contracts } },
     },
   };
   await permitStorage.set(DIRECT_SCOPE_KEY, replace ? [unverified] : [...stored, unverified]);
@@ -87,13 +89,17 @@ async function storeUnverifiedPermit(
   });
 }
 
-/** Contracts named by each EIP-712 payload the signer was asked to sign. */
+/** Contracts named by each EIP-712 payload the signer was asked to sign, V1 or V2. */
 function signedContracts(signer: { signTypedData: unknown }): unknown[] {
   return vi
     .mocked(
-      signer.signTypedData as (typedData: { message: { contractAddresses: unknown } }) => unknown,
+      signer.signTypedData as (typedData: {
+        message: { contractAddresses?: unknown; allowedContracts?: unknown };
+      }) => unknown,
     )
-    .mock.calls.map(([typedData]) => typedData.message.contractAddresses);
+    .mock.calls.map(
+      ([typedData]) => typedData.message.allowedContracts ?? typedData.message.contractAddresses,
+    );
 }
 
 describe("CredentialService stored permit verification", () => {
@@ -132,6 +138,19 @@ describe("CredentialService stored permit verification", () => {
 
     expect(await service.hasPermit([A])).toBe(false);
     expect(await storedPermits(permitStorage)).toEqual([]);
+  });
+
+  test("hasPermit returns false without a key pair while the active chain is unconfigured", async ({
+    createCredentialService,
+  }) => {
+    const router = createMockRouter();
+    const unconfigured = (): never => {
+      throw new ConfigurationError("Chain 999 is not configured.");
+    };
+    vi.spyOn(router, "chain", "get").mockImplementation(unconfigured);
+    vi.spyOn(router, "relayer", "get").mockImplementation(unconfigured);
+
+    expect(await createCredentialService({ router }).hasPermit([A])).toBe(false);
   });
 
   test("coverage comes from the signed message, not the stored copy", async ({
@@ -381,8 +400,6 @@ describe("CredentialService.allow", () => {
 
 describe("CredentialService.grantPermit wildcard", () => {
   test("signs a V2 permit with an empty contract list", async ({ credentialService, relayer }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     const result = await credentialService.grantPermit(WILDCARD_PERMIT);
     expect(result.permissions).toHaveLength(1);
     const [permission] = result.permissions;
@@ -394,11 +411,8 @@ describe("CredentialService.grantPermit wildcard", () => {
 
   test("reuses an existing wildcard permit without re-prompting", async ({
     credentialService,
-    relayer,
     signer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     await credentialService.grantPermit(WILDCARD_PERMIT);
     vi.mocked(signer.signTypedData).mockClear();
     const second = await credentialService.grantPermit(WILDCARD_PERMIT);
@@ -408,10 +422,7 @@ describe("CredentialService.grantPermit wildcard", () => {
 
   test("hasPermit covers an arbitrary contract once a wildcard permit is granted", async ({
     credentialService,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     await credentialService.grantPermit(WILDCARD_PERMIT);
     expect(await credentialService.hasPermit([A])).toBe(true);
     expect(await credentialService.hasPermit([B, C])).toBe(true);
@@ -419,11 +430,8 @@ describe("CredentialService.grantPermit wildcard", () => {
 
   test("a plain contracts request does not re-prompt once a wildcard permit covers the scope", async ({
     credentialService,
-    relayer,
     signer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     await credentialService.grantPermit(WILDCARD_PERMIT);
     vi.mocked(signer.signTypedData).mockClear();
     const granted = await credentialService.grantPermit([A]);
@@ -434,10 +442,7 @@ describe("CredentialService.grantPermit wildcard", () => {
 
   test("a delegated wildcard grant does not satisfy direct-decrypt coverage", async ({
     credentialService,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     await credentialService.grantPermit(WILDCARD_PERMIT, DELEGATOR);
     expect(await credentialService.hasPermit([A])).toBe(false);
     expect(await credentialService.hasPermit([A], DELEGATOR)).toBe(true);
@@ -445,27 +450,11 @@ describe("CredentialService.grantPermit wildcard", () => {
 
   test("revoking a specific contract also drops a wildcard permit covering it", async ({
     credentialService,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     await credentialService.grantPermit(WILDCARD_PERMIT);
     expect(await credentialService.hasPermit([A])).toBe(true);
     await credentialService.revokePermits([A]);
     expect(await credentialService.hasPermit([A])).toBe(false);
-  });
-
-  test("throws UnifiedPermitNotSupportedError, without prompting the wallet, when the relayer does not support unified decryption", async ({
-    credentialService,
-    relayer,
-    signer,
-  }) => {
-    const error = await credentialService.grantPermit(WILDCARD_PERMIT).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(UnifiedPermitNotSupportedError);
-    expect((error as Error).message).toMatch(/explicit contract list/);
-    expect(relayer.canUseUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
-    expect(signer.signTypedData).not.toHaveBeenCalled();
   });
 
   test("throws UnifiedPermitNotSupportedError, without prompting the wallet, on a pre-v0.14 chain", async ({
@@ -473,7 +462,6 @@ describe("CredentialService.grantPermit wildcard", () => {
     relayer,
     signer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     // Mirrors @fhevm/sdk's real behavior: the chain-version check inside the V2
     // unsigned-payload builder rejects before ever calling the signer.
     vi.mocked(relayer.signUnifiedDecryptionPermit).mockRejectedValueOnce(
@@ -489,124 +477,47 @@ describe("CredentialService.grantPermit wildcard", () => {
     expect(signer.signTypedData).not.toHaveBeenCalled();
   });
 
-  test("throws UnifiedPermitNotSupportedError, without prompting the relayer or the wallet, when the chain has no ProtocolConfig", async ({
-    createCredentialService,
-  }) => {
-    const relayer = createMockRelayer();
-    const router = createMockRouter({
-      chains: [createMockChain({ id: 31337, protocolConfigContractAddress: undefined })],
+  describe("on a chain without a ProtocolConfig", () => {
+    test.override({ chain: chainWithoutProtocolConfig });
+
+    test("throws UnifiedPermitNotSupportedError, without prompting the wallet", async ({
+      credentialService,
       relayer,
+    }) => {
+      const error = await credentialService.grantPermit(WILDCARD_PERMIT).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(UnifiedPermitNotSupportedError);
+      expect((error as Error).message).toMatch(/explicit contract list/);
+      expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
     });
-    const credentialService = createCredentialService({ router });
-
-    const error = await credentialService.grantPermit(WILDCARD_PERMIT).catch((e: unknown) => e);
-
-    expect(error).toBeInstanceOf(UnifiedPermitNotSupportedError);
-    expect((error as Error).message).toMatch(/explicit contract list/);
-    expect(relayer.canUseUnifiedDecryptionPermit).not.toHaveBeenCalled();
-    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
   });
 });
 
 describe("CredentialService.grantPermit version selection", () => {
-  test("signs V1 when the relayer does not support unified decryption", async ({
-    credentialService,
-    relayer,
-  }) => {
-    const result = await credentialService.grantPermit([A]);
-    expect(relayer.canUseUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
-    expect(result.permissions[0]?.version).toBe(1);
-  });
+  describe("on a chain without a ProtocolConfig", () => {
+    test.override({ chain: chainWithoutProtocolConfig });
 
-  test("re-probes on every grant — @fhevm/sdk pins the result per client, not this layer", async ({
-    credentialService,
-    relayer,
-  }) => {
-    await credentialService.grantPermit([A]);
-    expect(relayer.canUseUnifiedDecryptionPermit).toHaveBeenCalledOnce();
+    test("signs V1", async ({ credentialService, relayer }) => {
+      const result = await credentialService.grantPermit([A]);
 
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockClear();
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValueOnce(true);
-
-    const result = await credentialService.grantPermit([B]);
-
-    expect(relayer.canUseUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(result.permissions[0]?.version).toBe(2);
-  });
-
-  test("does not cache a thrown probe, so a later grant can still upgrade to V2", async ({
-    credentialService,
-    relayer,
-  }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockRejectedValueOnce(
-      new Error("network error"),
-    );
-
-    expect((await credentialService.grantPermit([A])).permissions[0]?.version).toBe(1);
-    expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
-
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    vi.mocked(relayer.signDecryptionPermit).mockClear();
-
-    const result = await credentialService.grantPermit([B]);
-
-    expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
-    expect(result.permissions[0]?.version).toBe(2);
-  });
-
-  test("probes each chain independently after switchChain", async ({ createCredentialService }) => {
-    const relayerA = createMockRelayer();
-    const relayerB = createMockRelayer();
-    vi.mocked(relayerA.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    vi.mocked(relayerB.canUseUnifiedDecryptionPermit).mockResolvedValue(false);
-    const router = createMockRouter({
-      chains: [createMockChain({ id: 1 }), createMockChain({ id: 2 })],
-      relayers: { 1: relayerA, 2: relayerB },
-      activeChainId: 1,
+      expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
+      expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
+      expect(result.permissions[0]?.version).toBe(1);
     });
-    const credentialService = createCredentialService({ router });
 
-    expect((await credentialService.grantPermit([A])).permissions[0]?.version).toBe(2);
-    expect(relayerA.canUseUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayerB.canUseUnifiedDecryptionPermit).not.toHaveBeenCalled();
+    test("a delegated grant signs V1", async ({ credentialService, relayer }) => {
+      const result = await credentialService.grantPermit([A], DELEGATOR);
 
-    router.switchChain(2);
-    expect((await credentialService.grantPermit([B])).permissions[0]?.version).toBe(1);
-    expect(relayerB.canUseUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayerA.canUseUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-  });
-
-  test("stays V1 without probing the relayer when the chain has no ProtocolConfig, even if the relayer supports V2", async ({
-    createCredentialService,
-  }) => {
-    const relayer = createMockRelayer();
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    // Mirrors the real `hardhat`/`anvil` preset: no ProtocolConfig deployed, so
-    // V2 signing would fail regardless of what the relayer reports.
-    const router = createMockRouter({
-      chains: [createMockChain({ id: 31337, protocolConfigContractAddress: undefined })],
-      relayer,
+      expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
+      expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
+      expect(result.permissions[0]?.version).toBe(1);
     });
-    const credentialService = createCredentialService({ router });
-
-    const result = await credentialService.grantPermit([A]);
-
-    expect(relayer.canUseUnifiedDecryptionPermit).not.toHaveBeenCalled();
-    expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
-    expect(result.permissions[0]?.version).toBe(1);
   });
 
-  test("signs V2 for a plain contract list once the relayer supports unified decryption", async ({
+  test("signs V2 for a plain contract list when the chain has a ProtocolConfig", async ({
     credentialService,
     relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     const result = await credentialService.grantPermit([A]);
 
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
@@ -614,37 +525,83 @@ describe("CredentialService.grantPermit version selection", () => {
     expect(result.permissions).toHaveLength(1);
     const [permission] = result.permissions;
     expect(permission?.version).toBe(2);
-    // Scope stays exactly what was requested — upgrading to V2 must never
-    // widen an explicit contract list into a wildcard permit.
+    // An explicit contract list must never widen into a wildcard permit.
     expect(permission?.contractAddresses).toEqual([A]);
   });
 
-  test("falls back to V1 without throwing when the capability probe itself fails", async ({
-    credentialService,
-    relayer,
+  test("selects the version from the active chain after switchChain", async ({
+    createCredentialService,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockRejectedValue(new Error("network error"));
+    const chainA = createMockChain({ id: 1 });
+    const chainB = createMockChain({ id: 2, protocolConfigContractAddress: undefined });
+    const relayerA = createMockRelayer({ chain: chainA });
+    const relayerB = createMockRelayer({ chain: chainB });
+    const router = createMockRouter({
+      chains: [chainA, chainB],
+      relayers: { 1: relayerA, 2: relayerB },
+      activeChainId: 1,
+    });
+    const credentialService = createCredentialService({ router });
 
-    const result = await credentialService.grantPermit([A]);
+    expect((await credentialService.grantPermit([A])).permissions[0]?.version).toBe(2);
+    expect(relayerA.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
 
-    expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
-    expect(result.permissions[0]?.version).toBe(1);
+    router.switchChain(2);
+    expect((await credentialService.grantPermit([B])).permissions[0]?.version).toBe(1);
+    expect(relayerB.signDecryptionPermit).toHaveBeenCalledOnce();
+    expect(relayerB.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
   });
 
-  test("widening an existing V1 permit upgrades to V2 once the relayer supports V2", async ({
+  test("keeps the chain active when the call started, despite a switch mid-flight", async ({
+    createCredentialService,
+    storage,
+  }) => {
+    const chainA = createMockChain({ id: 1 });
+    const chainB = createMockChain({ id: 2, protocolConfigContractAddress: undefined });
+    const relayerA = createMockRelayer({ chain: chainA });
+    const relayerB = createMockRelayer({ chain: chainB });
+    const router = createMockRouter({
+      chains: [chainA, chainB],
+      relayers: { 1: relayerA, 2: relayerB },
+      activeChainId: 1,
+    });
+    const credentialService = createCredentialService({ router });
+    await credentialService.grantPermit([B]);
+
+    // Switch to a V1-only chain while the transport key pair is read, so before
+    // the stored permits are checked and before the widened permit is signed.
+    const get = storage.get.bind(storage);
+    vi.spyOn(storage, "get").mockImplementationOnce(async (key) => {
+      router.switchChain(2);
+      return get(key);
+    });
+
+    await credentialService.grantPermit([A]);
+
+    expect(relayerA.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
+    for (const method of [
+      "initPermitVerification",
+      "parseSignedDecryptionPermit",
+      "parseTransportKeyPair",
+      "signDecryptionPermit",
+      "signUnifiedDecryptionPermit",
+    ] as const) {
+      expect(relayerB[method]).not.toHaveBeenCalled();
+    }
+    expect(await credentialService.hasPermit([A])).toBe(false);
+    router.switchChain(1);
+    expect(await credentialService.hasPermit([A, B])).toBe(true);
+  });
+
+  test("widening an existing V1 permit upgrades to V2 once the chain has a ProtocolConfig", async ({
     createCredentialService,
     storage,
     relayer,
-    signer,
   }) => {
-    // Same store, new service — the first session probed "no V2"; a later
-    // session probes again and upgrades the widen.
-    await createCredentialService({ storage }).grantPermit([A, B]);
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    vi.mocked(signer.signTypedData).mockClear();
-    vi.mocked(relayer.signDecryptionPermit).mockClear();
-    vi.mocked(relayer.signUnifiedDecryptionPermit).mockClear();
+    const v1Relayer = createMockRelayer({ chain: chainWithoutProtocolConfig });
+    const v1Router = createMockRouter({ chains: [chainWithoutProtocolConfig], relayer: v1Relayer });
+    await createCredentialService({ storage, router: v1Router }).grantPermit([A, B]);
+    expect(v1Relayer.signDecryptionPermit).toHaveBeenCalledOnce();
 
     const result = await createCredentialService({ storage }).grantPermit([A, B, C]);
 
@@ -655,12 +612,10 @@ describe("CredentialService.grantPermit version selection", () => {
     expect(result.permissions[0]?.contractAddresses).toEqual([A, B, C]);
   });
 
-  test("a delegated grant upgrades to V2 once the relayer supports V2", async ({
+  test("a delegated grant signs V2 when the chain has a ProtocolConfig", async ({
     credentialService,
     relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     const result = await credentialService.grantPermit([A], DELEGATOR);
 
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
@@ -671,11 +626,8 @@ describe("CredentialService.grantPermit version selection", () => {
 
   test("a stored delegated V2 permit passes the permit check and is reused without a prompt", async ({
     credentialService,
-    relayer,
     signer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-
     await credentialService.grantPermit([A], DELEGATOR);
     vi.mocked(signer.signTypedData).mockClear();
     const second = await credentialService.grantPermit([A], DELEGATOR);
@@ -684,29 +636,15 @@ describe("CredentialService.grantPermit version selection", () => {
     expect(second.permissions.map((p) => p.version)).toEqual([2]);
   });
 
-  test("a delegated grant stays V1 when the relayer does not support V2", async ({
-    credentialService,
-    relayer,
-  }) => {
-    const result = await credentialService.grantPermit([A], DELEGATOR);
-
-    expect(relayer.canUseUnifiedDecryptionPermit).toHaveBeenCalled();
-    expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
-    expect(result.permissions[0]?.version).toBe(1);
-  });
-
-  test("widening a delegated V1 permit upgrades to V2 once the relayer supports V2", async ({
+  test("widening a delegated V1 permit upgrades to V2 once the chain has a ProtocolConfig", async ({
     createCredentialService,
     storage,
     relayer,
-    signer,
   }) => {
-    await createCredentialService({ storage }).grantPermit([A, B], DELEGATOR);
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
-    vi.mocked(signer.signTypedData).mockClear();
-    vi.mocked(relayer.signDecryptionPermit).mockClear();
-    vi.mocked(relayer.signUnifiedDecryptionPermit).mockClear();
+    const v1Relayer = createMockRelayer({ chain: chainWithoutProtocolConfig });
+    const v1Router = createMockRouter({ chains: [chainWithoutProtocolConfig], relayer: v1Relayer });
+    await createCredentialService({ storage, router: v1Router }).grantPermit([A, B], DELEGATOR);
+    expect(v1Relayer.signDecryptionPermit).toHaveBeenCalledOnce();
 
     const result = await createCredentialService({ storage }).grantPermit([A, B, C], DELEGATOR);
 
@@ -721,7 +659,6 @@ describe("CredentialService.grantPermit version selection", () => {
     relayer,
     signer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     await credentialService.grantPermit([A, B]);
     vi.mocked(signer.signTypedData).mockClear();
     vi.mocked(relayer.signUnifiedDecryptionPermit).mockClear();
@@ -804,10 +741,8 @@ describe("CredentialService.recoverPermits", () => {
 
   test("recovering a scope holding a wildcard permit re-grants wildcard coverage, not a downgraded address list", async ({
     credentialService,
-    relayer,
     signer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     const granted = await credentialService.grantPermit(WILDCARD_PERMIT);
     vi.mocked(signer.signTypedData).mockClear();
 
@@ -823,10 +758,8 @@ describe("CredentialService.recoverPermits", () => {
 
   test("recovering a V2 (non-wildcard) scope re-signs the union as V2", async ({
     credentialService,
-    relayer,
     signer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     const granted = await credentialService.grantPermit([A, B]);
     vi.mocked(signer.signTypedData).mockClear();
 
@@ -1093,22 +1026,24 @@ describe("CredentialService chain switching", () => {
     // credentials across them). Permits are EIP-712-signed against the *active*
     // chain's decryption domain, so post-switch grants must route through the new
     // chain's backend: not the one active at construction (SDK-458 regression).
-    const relayerA = createMockRelayer();
-    const relayerB = createMockRelayer();
+    const chainA = createMockChain({ id: 1 });
+    const chainB = createMockChain({ id: 2 });
+    const relayerA = createMockRelayer({ chain: chainA });
+    const relayerB = createMockRelayer({ chain: chainB });
     const router = createMockRouter({
-      chains: [createMockChain({ id: 1 }), createMockChain({ id: 2 })],
+      chains: [chainA, chainB],
       relayers: { 1: relayerA, 2: relayerB },
       activeChainId: 1,
     });
     const credentialService = createCredentialService({ router });
 
     await credentialService.grantPermit([A]);
-    expect(relayerA.signDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayerB.signDecryptionPermit).not.toHaveBeenCalled();
+    expect(relayerA.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
+    expect(relayerB.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
 
     router.switchChain(2);
     await credentialService.grantPermit([B]);
-    expect(relayerB.signDecryptionPermit).toHaveBeenCalledOnce();
+    expect(relayerB.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
   });
 
   test("permits are keyed by the router chain, not the wallet account", async ({
@@ -1791,9 +1726,7 @@ describe("CredentialService — ERC-1271 / variable-length V2 signatures", () =>
   test("grantPermit round-trips a variable-length signature", async ({
     createCredentialService,
     createMockSigner,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     const smartWalletSigner = createMockSigner(USER, {
       signTypedData: vi.fn().mockResolvedValue(TEST_ERC1271_SIGNATURE),
     });
@@ -1808,9 +1741,7 @@ describe("CredentialService — ERC-1271 / variable-length V2 signatures", () =>
 
   test("registerPermit round-trips a variable-length signature (offline flow)", async ({
     createCredentialService,
-    relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     const service = createCredentialService({});
 
     const prepared = await service.preparePermit({ signer: USER, contracts: [A] });
@@ -1825,7 +1756,6 @@ describe("CredentialService — ERC-1271 / variable-length V2 signatures", () =>
     createMockSigner,
     relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     const rejectionError = new Error(
       "ERC-1271 isValidSignature returned non-magic value 0xdeadbeef for userAddress " + USER,
     );
@@ -1843,7 +1773,6 @@ describe("CredentialService — ERC-1271 / variable-length V2 signatures", () =>
     createCredentialService,
     relayer,
   }) => {
-    vi.mocked(relayer.canUseUnifiedDecryptionPermit).mockResolvedValue(true);
     const service = createCredentialService({});
     const prepared = await service.preparePermit({ signer: USER, contracts: [A] });
 

@@ -139,8 +139,7 @@ export function isRelayerError(error: unknown): boolean {
  * True when the failure is an `@fhevm/sdk` relayer *timeout* (`RelayerTimeoutError`,
  * thrown when a request exceeds the relayer's global deadline without a verdict).
  * Unlike a terminal 4xx/5xx, the operation itself is safe to retry, so callers map
- * it to a {@link RelayerRequestFailedError} with `retryable: true` — mirroring the
- * former `WorkerTimeoutError`, which was likewise documented retryable.
+ * it to a {@link RelayerRequestFailedError} with `retryable: true`.
  */
 export function isRelayerTimeoutError(error: unknown): boolean {
   return findInErrorChain(error, (node) => node.name === "RelayerTimeoutError") !== undefined;
@@ -251,20 +250,6 @@ export function isInvalidTransportKeyPairMessage(message: string): boolean {
  */
 export function isUnsupportedUnifiedPermitMessage(message: string): boolean {
   return message.toLowerCase().includes("invalid extradata version");
-}
-
-/**
- * `@fhevm/sdk`'s V2 decrypt dispatch (`fetchKmsSigncryptedSharesV2`) checks the
- * connected relayer's resolved feature set and throws this before ever issuing
- * the `/v3/user-decrypt` request when the relayer instance hasn't deployed that
- * route — distinct from {@link isUnsupportedUnifiedPermitMessage}, which fires
- * at *signing* time because the *chain* itself hasn't upgraded. This fires at
- * *decrypt* time even on a fully upgraded chain, because this particular relayer
- * instance lags behind it. Matching this signal lets the decrypt path surface a
- * typed {@link UnifiedDecryptionUnsupportedError}.
- */
-export function isUnifiedDecryptionUnsupportedMessage(message: string): boolean {
-  return message.toLowerCase().includes("does not support unified (v2) decryption permits");
 }
 
 /**
