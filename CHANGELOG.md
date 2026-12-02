@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-alpha.12](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.11...v4.0.0-alpha.12) (2026-12-02)
+
+### Build System
+
+- **sdk:** raise the ws floor to 8.23.0 ([#1040](https://github.com/zama-ai/sdk/issues/1040)) ([f973a27]())
+
 ## [4.0.0-alpha.11](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.10...v4.0.0-alpha.11) (2026-12-02)
 
 ### Features
