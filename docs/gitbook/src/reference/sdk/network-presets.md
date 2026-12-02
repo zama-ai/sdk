@@ -177,6 +177,6 @@ console.log(sepolia.registryAddress);
 
 ## Related
 
-- [WrappersRegistry](./WrappersRegistry.md) — high-level registry query API
-- [Configuration guide](../../guides/configuration.md) — full chains, relayers, signer, and storage setup
-- [ZamaSDK](./ZamaSDK.md) — SDK constructor reference
+- [WrappersRegistry](./WrappersRegistry.md): high-level registry query API
+- [Configuration guide](../../guides/configuration.md): full chains, relayers, signer, and storage setup
+- [ZamaSDK](./ZamaSDK.md): SDK constructor reference

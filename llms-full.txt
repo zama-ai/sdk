@@ -5377,7 +5377,7 @@ const {
 
 // Balance caches are invalidated automatically on success.
 // The useConfidentialBalance hook picks up the updated balance
-// on its next poll cycle — no manual refresh needed.
+// on its next poll cycle. No manual refresh needed.
 ```
 
 
@@ -5404,8 +5404,8 @@ function TransferForm() {
   const errorMessage = error
     ? matchZamaError(error, {
         SIGNING_REJECTED: () => "Transaction cancelled.",
-        ENCRYPTION_FAILED: () => "Encryption failed — please retry.",
-        TRANSACTION_REVERTED: () => "Transfer reverted — check your balance.",
+        ENCRYPTION_FAILED: () => "Encryption failed. Please retry.",
+        TRANSACTION_REVERTED: () => "Transfer reverted. Check your balance.",
         _: () => "Something went wrong.",
       })
     : null;
@@ -5426,14 +5426,14 @@ The `matchZamaError` helper maps SDK error codes to user-friendly messages. See 
 
 ## Transfer into a contract (receiver hook)
 
-Sometimes the recipient is a contract that needs to _react_ to the transfer — for example a confidential vault that credits a deposit, or a payment splitter that fans the amount out. `confidentialTransferAndCall` moves the encrypted amount **and** invokes the recipient's ERC-7984 receiver hook (`onConfidentialTransferReceived`) in a single transaction. If `to` is a deployed contract that doesn't implement the hook (or the hook itself reverts), the whole transaction reverts with `TransactionRevertedError` — transfer and hook invocation are atomic there, so there's no way to land only the transfer.
+Sometimes the recipient is a contract that needs to _react_ to the transfer (for example a confidential vault that credits a deposit, or a payment splitter that fans the amount out). `confidentialTransferAndCall` moves the encrypted amount **and** invokes the recipient's ERC-7984 receiver hook (`onConfidentialTransferReceived`) in a single transaction. If `to` is a deployed contract that doesn't implement the hook (or the hook itself reverts), the whole transaction reverts with `TransactionRevertedError`. Transfer and hook invocation are atomic there, so there's no way to land only the transfer.
 
 
 > [!WARNING]
-> This guarantee only holds for deployed contracts. If `to` has no code — a plain wallet address, or a contract that hasn't been deployed yet — the hook is silently skipped and the transfer succeeds exactly like a plain `confidentialTransfer`, with no error and no way for the recipient to react. Double-check the address before relying on this for vault-style integrations.
+> This guarantee only holds for deployed contracts. If `to` has no code (a plain wallet address, or a contract that hasn't been deployed yet), the hook is silently skipped and the transfer succeeds exactly like a plain `confidentialTransfer`, with no error and no way for the recipient to react. Double-check the address before relying on this for vault-style integrations.
 
 
-Use `token.confidentialTransferAndCall()` (or the `useConfidentialTransferAndCall` hook). The third argument, `data`, is an opaque payload forwarded verbatim to the receiver's hook. The SDK never encodes, validates, or inspects it — its layout is defined by the receiving contract's ABI, not the token's. Encode it with viem's `encodeAbiParameters` to match what the contract expects.
+Use `token.confidentialTransferAndCall()` (or the `useConfidentialTransferAndCall` hook). The third argument, `data`, is an opaque payload forwarded verbatim to the receiver's hook. The SDK never encodes, validates, or inspects it. Its layout is defined by the receiving contract's ABI, not the token's. Encode it with viem's `encodeAbiParameters` to match what the contract expects.
 
 This example deposits `500` confidential tokens into a vault, passing the depositor's account so the vault credits the right balance:
 
@@ -5470,21 +5470,21 @@ await depositAndCall({ to: VAULT, amount: 500n, data });
 ```
 
 
-Like `confidentialTransfer`, this validates the confidential balance before submitting and throws `InsufficientConfidentialBalanceError` if it is too low — catching an over-deposit before you spend gas on a transfer the vault would revert. Leave the check on for ordinary wallets; only set `skipBalanceCheck: true` for smart wallets that cannot produce the EIP-712 signature the decrypt-and-compare requires. (This is the same escape hatch introduced for `confidentialTransfer` above, not a per-deposit toggle.)
+Like `confidentialTransfer`, this validates the confidential balance before submitting and throws `InsufficientConfidentialBalanceError` if it is too low. This catches an over-deposit before you spend gas on a transfer the vault would revert. Leave the check on for ordinary wallets; only set `skipBalanceCheck: true` for smart wallets that cannot produce the EIP-712 signature the decrypt-and-compare requires. (This is the same escape hatch introduced for `confidentialTransfer` above, not a per-deposit toggle.)
 
-To deposit on behalf of an owner who has approved you as an operator, use `confidentialTransferFromAndCall(owner, vault, amount, data)` — the operator-initiated counterpart, mirroring `confidentialTransferFrom`.
+To deposit on behalf of an owner who has approved you as an operator, use `confidentialTransferFromAndCall(owner, vault, amount, data)`. It is the operator-initiated counterpart of `confidentialTransferFrom`.
 
 
 > [!WARNING]
-> A confirmed transaction means the receiver hook **ran**, not that your deposit has **settled**. A vault that queues or batches deposits may accept the call and credit your balance later. Don't treat the mined receipt as proof of settlement — read the vault's own state (or listen for its settlement event) before showing the user a final balance.
+> A confirmed transaction means the receiver hook **ran**, not that your deposit has **settled**. A vault that queues or batches deposits may accept the call and credit your balance later. Don't treat the mined receipt as proof of settlement. Read the vault's own state (or listen for its settlement event) before showing the user a final balance.
 
 
 ## Next steps
 
-- [Shield Tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md) — convert public ERC-20 tokens into confidential form
-- [Token.confidentialTransfer reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md#confidentialtransfer) — full API signature
-- [useConfidentialTransfer reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransfer.md) — React hook details
-- [useConfidentialTransferFrom reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransferFrom.md) — operator transfer hook
+- [Shield Tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md): convert public ERC-20 tokens into confidential form
+- [Token.confidentialTransfer reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md#confidentialtransfer): full API signature
+- [useConfidentialTransfer reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransfer.md): React hook details
+- [useConfidentialTransferFrom reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransferFrom.md): operator transfer hook
 
 ## Unshield tokens
 
@@ -13447,7 +13447,7 @@ Cross-origin isolation headers (`Cross-Origin-Opener-Policy: same-origin`, `Cros
 
 # `node()` transport
 
-The `node()` transport factory configures a chain to run FHE operations in Node.js. It drives `@fhevm/sdk` directly on the calling thread — the server-side counterpart to [`web()`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md).
+The `node()` transport factory configures a chain to run FHE operations in Node.js. It drives `@fhevm/sdk` directly on the calling thread. It is the server-side counterpart to [`web()`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md).
 
 ## Import
 
@@ -13484,10 +13484,10 @@ This example uses the `sepolia` preset as is, so the SDK's FHE reads go to the p
 | Option             | Type                                               | Default                                    | Purpose                                                                                                                                                                                            |
 | ------------------ | -------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `batchRpcCalls`    | `boolean`                                          | `false`                                    | Batch the client's on-chain version-resolution reads into one JSON-RPC request instead of issuing them individually.                                                                               |
-| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none — fetched from the relayer's `keyurl` | A pre-fetched FHE public encryption key — the object `fetchFheEncryptionKeyBytes()` returns — to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                |
+| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none (fetched from the relayer's `keyurl`) | A pre-fetched FHE public encryption key (the object `fetchFheEncryptionKeyBytes()` returns) to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                  |
 | `moduleVersions`   | `"auto"` \| `{ tfhe?; kms?; checkCompatibility? }` | `"auto"`                                   | Pin the TFHE/KMS WASM module versions instead of auto-resolving them from the chain's on-chain protocol version.                                                                                   |
-| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** — an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call. A per-call `timeout` overrides this default. |
-| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log` — a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                          |
+| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** (an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call). A per-call `timeout` overrides this default. |
+| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log`. It is a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                     |
 
 ```ts
 node({
@@ -13502,15 +13502,15 @@ node({
 
 ## Return Type
 
-`NodeRelayerConfig` — a relayer config object you assign per chain in `createConfig({ relayers })`. You do not construct or interact with it directly.
+`NodeRelayerConfig`: a relayer config object you assign per chain in `createConfig({ relayers })`. You do not construct or interact with it directly.
 
 ## Related
 
-- [`web()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md) — the browser variant, running FHE via bundled WASM
-- [`cleartext()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerCleartext.md) — the development variant, no FHE
-- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md) — pass the config to the SDK constructor
-- [Node.js backend guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/node-js-backend.md) — server setup and per-request isolation
-- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md) — authentication and network presets
+- [`web()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md): the browser variant, running FHE via bundled WASM
+- [`cleartext()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerCleartext.md): the development variant, no FHE
+- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md): pass the config to the SDK constructor
+- [Node.js backend guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/node-js-backend.md): server setup and per-request isolation
+- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md): authentication and network presets
 
 ## `cleartext()` transport
 
@@ -16385,9 +16385,9 @@ console.log(sepolia.registryAddress);
 
 ## Related
 
-- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) — high-level registry query API
-- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md) — full chains, relayers, signer, and storage setup
-- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md) — SDK constructor reference
+- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md): high-level registry query API
+- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md): full chains, relayers, signer, and storage setup
+- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md): SDK constructor reference
 
 ## Overview
 

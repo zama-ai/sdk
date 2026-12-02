@@ -5,7 +5,7 @@ description: Node.js relayer transport that runs FHE operations through @fhevm/s
 
 # `node()` transport
 
-The `node()` transport factory configures a chain to run FHE operations in Node.js. It drives `@fhevm/sdk` directly on the calling thread — the server-side counterpart to [`web()`](./RelayerWeb.md).
+The `node()` transport factory configures a chain to run FHE operations in Node.js. It drives `@fhevm/sdk` directly on the calling thread. It is the server-side counterpart to [`web()`](./RelayerWeb.md).
 
 ## Import
 
@@ -42,10 +42,10 @@ This example uses the `sepolia` preset as is, so the SDK's FHE reads go to the p
 | Option             | Type                                               | Default                                    | Purpose                                                                                                                                                                                            |
 | ------------------ | -------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `batchRpcCalls`    | `boolean`                                          | `false`                                    | Batch the client's on-chain version-resolution reads into one JSON-RPC request instead of issuing them individually.                                                                               |
-| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none — fetched from the relayer's `keyurl` | A pre-fetched FHE public encryption key — the object `fetchFheEncryptionKeyBytes()` returns — to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                |
+| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none (fetched from the relayer's `keyurl`) | A pre-fetched FHE public encryption key (the object `fetchFheEncryptionKeyBytes()` returns) to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                  |
 | `moduleVersions`   | `"auto"` \| `{ tfhe?; kms?; checkCompatibility? }` | `"auto"`                                   | Pin the TFHE/KMS WASM module versions instead of auto-resolving them from the chain's on-chain protocol version.                                                                                   |
-| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** — an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call. A per-call `timeout` overrides this default. |
-| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log` — a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                          |
+| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** (an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call). A per-call `timeout` overrides this default. |
+| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log`. It is a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                     |
 
 ```ts
 node({
@@ -60,12 +60,12 @@ node({
 
 ## Return Type
 
-`NodeRelayerConfig` — a relayer config object you assign per chain in `createConfig({ relayers })`. You do not construct or interact with it directly.
+`NodeRelayerConfig`: a relayer config object you assign per chain in `createConfig({ relayers })`. You do not construct or interact with it directly.
 
 ## Related
 
-- [`web()` transport](./RelayerWeb.md) — the browser variant, running FHE via bundled WASM
-- [`cleartext()` transport](./RelayerCleartext.md) — the development variant, no FHE
-- [ZamaSDK](./ZamaSDK.md) — pass the config to the SDK constructor
-- [Node.js backend guide](../../guides/node-js-backend.md) — server setup and per-request isolation
-- [Configuration guide](../../guides/configuration.md) — authentication and network presets
+- [`web()` transport](./RelayerWeb.md): the browser variant, running FHE via bundled WASM
+- [`cleartext()` transport](./RelayerCleartext.md): the development variant, no FHE
+- [ZamaSDK](./ZamaSDK.md): pass the config to the SDK constructor
+- [Node.js backend guide](../../guides/node-js-backend.md): server setup and per-request isolation
+- [Configuration guide](../../guides/configuration.md): authentication and network presets

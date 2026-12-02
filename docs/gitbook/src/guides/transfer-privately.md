@@ -155,7 +155,7 @@ const {
 
 // Balance caches are invalidated automatically on success.
 // The useConfidentialBalance hook picks up the updated balance
-// on its next poll cycle — no manual refresh needed.
+// on its next poll cycle. No manual refresh needed.
 ```
 
 {% endtab %}
@@ -184,8 +184,8 @@ function TransferForm() {
   const errorMessage = error
     ? matchZamaError(error, {
         SIGNING_REJECTED: () => "Transaction cancelled.",
-        ENCRYPTION_FAILED: () => "Encryption failed — please retry.",
-        TRANSACTION_REVERTED: () => "Transfer reverted — check your balance.",
+        ENCRYPTION_FAILED: () => "Encryption failed. Please retry.",
+        TRANSACTION_REVERTED: () => "Transfer reverted. Check your balance.",
         _: () => "Something went wrong.",
       })
     : null;
@@ -206,13 +206,13 @@ The `matchZamaError` helper maps SDK error codes to user-friendly messages. See 
 
 ## Transfer into a contract (receiver hook)
 
-Sometimes the recipient is a contract that needs to _react_ to the transfer — for example a confidential vault that credits a deposit, or a payment splitter that fans the amount out. `confidentialTransferAndCall` moves the encrypted amount **and** invokes the recipient's ERC-7984 receiver hook (`onConfidentialTransferReceived`) in a single transaction. If `to` is a deployed contract that doesn't implement the hook (or the hook itself reverts), the whole transaction reverts with `TransactionRevertedError` — transfer and hook invocation are atomic there, so there's no way to land only the transfer.
+Sometimes the recipient is a contract that needs to _react_ to the transfer (for example a confidential vault that credits a deposit, or a payment splitter that fans the amount out). `confidentialTransferAndCall` moves the encrypted amount **and** invokes the recipient's ERC-7984 receiver hook (`onConfidentialTransferReceived`) in a single transaction. If `to` is a deployed contract that doesn't implement the hook (or the hook itself reverts), the whole transaction reverts with `TransactionRevertedError`. Transfer and hook invocation are atomic there, so there's no way to land only the transfer.
 
 {% hint style="warning" %}
-This guarantee only holds for deployed contracts. If `to` has no code — a plain wallet address, or a contract that hasn't been deployed yet — the hook is silently skipped and the transfer succeeds exactly like a plain `confidentialTransfer`, with no error and no way for the recipient to react. Double-check the address before relying on this for vault-style integrations.
+This guarantee only holds for deployed contracts. If `to` has no code (a plain wallet address, or a contract that hasn't been deployed yet), the hook is silently skipped and the transfer succeeds exactly like a plain `confidentialTransfer`, with no error and no way for the recipient to react. Double-check the address before relying on this for vault-style integrations.
 {% endhint %}
 
-Use `token.confidentialTransferAndCall()` (or the `useConfidentialTransferAndCall` hook). The third argument, `data`, is an opaque payload forwarded verbatim to the receiver's hook. The SDK never encodes, validates, or inspects it — its layout is defined by the receiving contract's ABI, not the token's. Encode it with viem's `encodeAbiParameters` to match what the contract expects.
+Use `token.confidentialTransferAndCall()` (or the `useConfidentialTransferAndCall` hook). The third argument, `data`, is an opaque payload forwarded verbatim to the receiver's hook. The SDK never encodes, validates, or inspects it. Its layout is defined by the receiving contract's ABI, not the token's. Encode it with viem's `encodeAbiParameters` to match what the contract expects.
 
 This example deposits `500` confidential tokens into a vault, passing the depositor's account so the vault credits the right balance:
 
@@ -252,17 +252,17 @@ await depositAndCall({ to: VAULT, amount: 500n, data });
 {% endtab %}
 {% endtabs %}
 
-Like `confidentialTransfer`, this validates the confidential balance before submitting and throws `InsufficientConfidentialBalanceError` if it is too low — catching an over-deposit before you spend gas on a transfer the vault would revert. Leave the check on for ordinary wallets; only set `skipBalanceCheck: true` for smart wallets that cannot produce the EIP-712 signature the decrypt-and-compare requires. (This is the same escape hatch introduced for `confidentialTransfer` above, not a per-deposit toggle.)
+Like `confidentialTransfer`, this validates the confidential balance before submitting and throws `InsufficientConfidentialBalanceError` if it is too low. This catches an over-deposit before you spend gas on a transfer the vault would revert. Leave the check on for ordinary wallets; only set `skipBalanceCheck: true` for smart wallets that cannot produce the EIP-712 signature the decrypt-and-compare requires. (This is the same escape hatch introduced for `confidentialTransfer` above, not a per-deposit toggle.)
 
-To deposit on behalf of an owner who has approved you as an operator, use `confidentialTransferFromAndCall(owner, vault, amount, data)` — the operator-initiated counterpart, mirroring `confidentialTransferFrom`.
+To deposit on behalf of an owner who has approved you as an operator, use `confidentialTransferFromAndCall(owner, vault, amount, data)`. It is the operator-initiated counterpart of `confidentialTransferFrom`.
 
 {% hint style="warning" %}
-A confirmed transaction means the receiver hook **ran**, not that your deposit has **settled**. A vault that queues or batches deposits may accept the call and credit your balance later. Don't treat the mined receipt as proof of settlement — read the vault's own state (or listen for its settlement event) before showing the user a final balance.
+A confirmed transaction means the receiver hook **ran**, not that your deposit has **settled**. A vault that queues or batches deposits may accept the call and credit your balance later. Don't treat the mined receipt as proof of settlement. Read the vault's own state (or listen for its settlement event) before showing the user a final balance.
 {% endhint %}
 
 ## Next steps
 
-- [Shield Tokens](./shield-tokens.md) — convert public ERC-20 tokens into confidential form
-- [Token.confidentialTransfer reference](../reference/sdk/Token.md#confidentialtransfer) — full API signature
-- [useConfidentialTransfer reference](../reference/react/useConfidentialTransfer.md) — React hook details
-- [useConfidentialTransferFrom reference](../reference/react/useConfidentialTransferFrom.md) — operator transfer hook
+- [Shield Tokens](./shield-tokens.md): convert public ERC-20 tokens into confidential form
+- [Token.confidentialTransfer reference](../reference/sdk/Token.md#confidentialtransfer): full API signature
+- [useConfidentialTransfer reference](../reference/react/useConfidentialTransfer.md): React hook details
+- [useConfidentialTransferFrom reference](../reference/react/useConfidentialTransferFrom.md): operator transfer hook
