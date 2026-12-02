@@ -81,7 +81,7 @@
       "source_type": "official-doc",
       "category": "tutorials",
       "logical_path": "tutorials/wallet-exchange-integration",
-      "description": "How wallets and exchanges support ERC-7984 confidential tokens with the Zama SDK — display balances, build transfers, manage operators, and wrap/unwrap between ERC-20 and confidential form.",
+      "description": "How wallets, exchanges, and custodians support ERC-7984 confidential tokens with the Zama SDK, and which guide covers each flow.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },

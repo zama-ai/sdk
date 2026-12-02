@@ -186,6 +186,22 @@ const { txHash } = await shield({ amount: 1000n });
 
 In React, balance caches are automatically invalidated after a successful shield. The `useConfidentialBalance` hook will pick up the new balance on its next poll cycle.
 
+## Amounts and decimals
+
+A wrapper's decimals are the underlying ERC-20's decimals, capped at 6. Its `rate()` is the number of underlying units per wrapper unit: `10^(underlying decimals - wrapper decimals)`. For an 18-decimal underlying, the wrapper has 6 decimals and a rate of `10^12`.
+
+The wrapper rounds the shielded amount down to a multiple of `rate()`. On the `approve` + `wrap` path the wrapper only pulls the rounded amount, so with an exact approval the remainder stays approved to the wrapper. On the `transferAndCall` path it refunds the remainder.
+
+Read both values from the wrapper address, not the underlying ERC-20:
+
+```ts
+import { rateContract } from "@zama-fhe/sdk";
+
+const wrappedToken = sdk.createWrappedToken("0xWrapperAddress");
+const decimals = await wrappedToken.decimals();
+const rate = await sdk.provider.readContract(rateContract(wrappedToken.address));
+```
+
 ## Manual approve + wrap (escape hatch)
 
 `shield()` bundles approval and wrapping into one call and is what almost every app should use. If you need to split the `approve` + `wrap` path across two separately-triggered signatures — for example to render distinct "approve" and "shield" steps in your own UI, or to approve well ahead of the wrap — call `approveUnderlying()` and `wrap()` directly.

@@ -173,6 +173,27 @@ Operator approval also applies to the unshield (unwrap + finalize) flow. If an o
 
 This is a distinct concern from transfer approval: approving an operator for transfers does not automatically allow them to unshield.
 
+### 7. Revoke an operator
+
+There is no dedicated revoke call. Set the operator's expiry to `0`, which is already in the past:
+
+{% tabs %}
+{% tab title="Core SDK" %}
+
+```ts
+await token.setOperator("0xOperator", 0);
+```
+
+{% endtab %}
+{% tab title="React SDK" %}
+
+```tsx
+await setOperator({ operator: "0xOperator", until: 0 });
+```
+
+{% endtab %}
+{% endtabs %}
+
 ## Next steps
 
 - [Token.setOperator](../reference/sdk/Token.md) -- full method signature and options
