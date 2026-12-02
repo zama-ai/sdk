@@ -120,10 +120,10 @@ export class PreparedPermitExpiredError extends ZamaError {
 /**
  * A V2 (unified) decryption permit can't be signed on the connected chain: it
  * isn't on protocol v0.14+, or its `protocolConfigContractAddress` isn't set.
- * A {@link WILDCARD_PERMIT} request fails before any wallet prompt; request an
- * explicit contract list instead, which signs V1 when the address is missing.
- * A contract-list request throws only on a chain not yet on v0.14+; retry once
- * it upgrades.
+ * Without `protocolConfigContractAddress`, only a {@link WILDCARD_PERMIT}
+ * request throws, before any wallet prompt: pass an explicit contract list
+ * instead to sign a V1 permit. On a chain not yet on v0.14+, every request
+ * throws; retry once it upgrades.
  */
 export class UnifiedPermitNotSupportedError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {
