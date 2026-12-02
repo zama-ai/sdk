@@ -1,12 +1,7 @@
 import type { EncryptValuesReturnType } from "@fhevm/sdk/actions/encrypt";
 import type { TypedValue } from "@fhevm/sdk/types";
 import { getAddress, type Address } from "viem";
-import {
-  DecryptionFailedError,
-  TransactionRevertedError,
-  ZamaError,
-  ZamaErrorCode,
-} from "../../errors";
+import { TransactionRevertedError, ZamaError, ZamaErrorCode } from "../../errors";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
 
@@ -636,6 +631,3 @@ describe("Token", () => {
     });
   });
 });
-
-// Suppress unused import warning when DecryptionFailedError isn't referenced above
-void DecryptionFailedError;
