@@ -44,7 +44,7 @@ await setOperator({ operator: "0xOperator" });
 
 ### 2. Approve with a custom expiry
 
-Pass a Unix timestamp (in seconds) to set a longer or shorter approval window — `until` on the core method's second argument, or the `until` field on the hook variables:
+Pass a Unix timestamp (in seconds) to set a longer or shorter approval window: `until` on the core method's second argument, or the `until` field on the hook variables:
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -96,7 +96,7 @@ const { data: approved } = useConfidentialIsOperator({
 
 ### 4. Use operator transfer
 
-Once approved, the operator can transfer tokens from the owner's confidential balance. The amount is encrypted before submission, just like a regular `confidentialTransfer` — on-chain observers see the transaction but not the value.
+Once approved, the operator can transfer tokens from the owner's confidential balance. The amount is encrypted before submission, just like a regular `confidentialTransfer`. On-chain observers see the transaction but not the value.
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -169,7 +169,7 @@ function OperatorPanel({ tokenAddress }: { tokenAddress: `0x${string}` }) {
 
 ### 6. Finalize-unwrap operator approval
 
-Operator approval also applies to the unshield (unwrap + finalize) flow. If an operator needs to unshield tokens on the owner's behalf, the owner must approve the operator separately for this action. The approval mechanism is the same -- `token.setOperator("0xOperator")` -- and the operator can then call `unshield` or `unshieldAll` on the owner's tokens.
+Operator approval also applies to the unshield (unwrap + finalize) flow. If an operator needs to unshield tokens on the owner's behalf, the owner must approve the operator separately for this action. The approval mechanism is the same (`token.setOperator("0xOperator")`), and the operator can then call `unshield` or `unshieldAll` on the owner's tokens.
 
 This is a distinct concern from transfer approval: approving an operator for transfers does not automatically allow them to unshield.
 
@@ -196,7 +196,7 @@ await setOperator({ operator: "0xOperator", until: 0 });
 
 ## Next steps
 
-- [Token.setOperator](../reference/sdk/Token.md) -- full method signature and options
-- [useConfidentialSetOperator](../reference/react/useConfidentialSetOperator.md) -- React hook reference
-- [useConfidentialIsOperator](../reference/react/useConfidentialIsOperator.md) -- query hook reference
-- [useConfidentialTransferFrom](../reference/react/useConfidentialTransferFrom.md) -- operator transfer hook reference
+- [Token.setOperator](../reference/sdk/Token.md): full method signature and options
+- [useConfidentialSetOperator](../reference/react/useConfidentialSetOperator.md): React hook reference
+- [useConfidentialIsOperator](../reference/react/useConfidentialIsOperator.md): query hook reference
+- [useConfidentialTransferFrom](../reference/react/useConfidentialTransferFrom.md): operator transfer hook reference
