@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-alpha.13](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.12...v4.0.0-alpha.13) (2026-12-02)
+
+### Bug Fixes
+
+- **sdk:** bump @fhevm/sdk to 0.14.8 ([#1039](https://github.com/zama-ai/sdk/issues/1039)) ([1330f04]()), closes [1023/#1027]()
+
 ## [4.0.0-alpha.12](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.11...v4.0.0-alpha.12) (2026-12-02)
 
 ### Build System
