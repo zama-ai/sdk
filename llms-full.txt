@@ -4571,7 +4571,7 @@ framework's CSRF middleware). The `web()` transport does not manage CSRF tokens.
 
 # Relayer API keys
 
-The Relayer API key provides secure access to Zama's hosted Relayer service on mainnet. This guide explains how to obtain and use your API key.
+The relayer API key provides secure access to Zama's hosted relayer service on mainnet. This guide explains how to obtain and use your API key.
 
 
 > [!INFO]
@@ -4580,11 +4580,11 @@ The Relayer API key provides secure access to Zama's hosted Relayer service on m
 
 ## Overview
 
-There are two options to access the FHEVM Relayer for mainnet deployment:
+There are two options to access the FHEVM relayer for mainnet deployment:
 
-**Self-hosted Relayer:** Deploy and operate your own Relayer instance, fund your own gateway wallet, and handle transactions independently. To get access to the Relayer for self-hosting, contact [support@zama.ai](mailto:support@zama.ai).
+**Self-hosted relayer:** Deploy and operate your own relayer instance, fund your own gateway wallet, and handle transactions independently. To get access to the relayer for self-hosting, contact [support@zama.ai](mailto:support@zama.ai).
 
-**Zama-hosted Relayer:** Connect to Zama's hosted Relayer using an API key for authentication. Transaction fees will be billed on a monthly basis according to the usage, with possible discounts and grants applied directly in the invoice.
+**Zama-hosted relayer:** Connect to Zama's hosted relayer using an API key for authentication. Transaction fees are billed monthly based on usage, with possible discounts and grants applied directly in the invoice.
 
 Start by submitting the form below, the Zama team will review your request and contact you with next steps.
 
@@ -4636,7 +4636,7 @@ The Authentication guide includes copy-paste examples for both, an Express proxy
 
 ## Security best practices
 
-Your API key grants access to Zama's hosted Relayer with sponsored operations. Follow these security guidelines to protect your key:
+Your API key grants access to Zama's hosted relayer with sponsored operations. Follow these security guidelines to protect your key:
 
 ### Keep your key private
 
@@ -4648,12 +4648,12 @@ Your API key grants access to Zama's hosted Relayer with sponsored operations. F
 
 The recommended approach depends on your application architecture:
 
-- **In-browser applications**: Proxy all Relayer requests through your backend server so the API key remains server-side and never reaches the client.
+- **In-browser applications**: Proxy all relayer requests through your backend server so the API key remains server-side and never reaches the client.
 - **Server-side applications**: Store the API key in environment variables and load it securely at runtime.
 
 ### Backend proxy pattern
 
-The proxy must add the `x-api-key` header to every forwarded request, so the key stays server-side and your frontend never sees it. It should also pass through the `x-zama-sdk-*` headers the SDK sets, so [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/telemetry.md) still reaches the relayer; a proxy that cannot forward custom headers can forward the request URL's query string instead, with `telemetry: "query"` in the SDK config. See the [Authentication guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/authentication.md) for a working Express proxy and the matching client-side `relayerUrl` configuration. The patterns there apply unchanged when the upstream is the Zama-hosted Relayer.
+The proxy must add the `x-api-key` header to every forwarded request, so the key stays server-side and your frontend never sees it. It should also pass through the `x-zama-sdk-*` headers the SDK sets, so [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/telemetry.md) still reaches the relayer; a proxy that cannot forward custom headers can forward the request URL's query string instead, with `telemetry: "query"` in the SDK config. See the [Authentication guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/authentication.md) for a working Express proxy and the matching client-side `relayerUrl` configuration. The patterns there apply unchanged when the upstream is the Zama-hosted relayer.
 
 ## Compromised keys
 
@@ -4806,20 +4806,9 @@ Shielding converts public ERC-20 tokens into confidential tokens. The SDK handle
 
 The SDK detects ERC-1363 support automatically via ERC-165 `supportsInterface` against the underlying token. **You don't need to choose a path or detect ERC-1363 yourself** — `wrappedToken.shield(amount)` routes correctly for any wrapper. `approvalStrategy` only applies to the `approve` + `wrap` path; on the `transferAndCall` path there is no allowance step.
 
-### Which path will my token take?
+ERC-1363 is an optimization, not a default: it needs the underlying ERC-20 to implement ERC-1363, and few do (USDC, USDT, and WETH don't), so most wrappers use `approve` + `wrap`. A new wrapper whose underlying implements ERC-1363 gets the `transferAndCall` path automatically, with no change to your code.
 
-Among the wrapped tokens registered on Ethereum mainnet today, the routing is:
-
-| Confidential wrapper | Underlying | Shield path                   |
-| -------------------- | ---------- | ----------------------------- |
-| cTGBP                | tGBP       | `transferAndCall` (single tx) |
-| cZAMA                | ZAMA       | `transferAndCall` (single tx) |
-| cUSDC                | USDC       | `approve` + `wrap` (two txs)  |
-| cUSDT                | USDT       | `approve` + `wrap` (two txs)  |
-| cWETH                | WETH       | `approve` + `wrap` (two txs)  |
-| cBRON                | BRON       | `approve` + `wrap` (two txs)  |
-
-ERC-1363 is a conditional optimization, not a recommended new default — only a small subset of tokens implement it today. Tokens that don't (USDC, USDT, DAI, and most existing ERC-20s) continue to use `approve` + `wrap`. Any newly deployed wrapper picks up the `transferAndCall` path automatically if its underlying ERC-20 implements ERC-1363 — no opt-in is required from your code. See the [`WrappersRegistry` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) for how to look up the wrapper for a given ERC-20.
+To check the path ahead of time, call `wrappedToken.isPayable()`. It runs the same check as `shield` and returns `true` for `transferAndCall`.
 
 ## Steps
 
@@ -12185,7 +12174,7 @@ const allowance = await wrappedToken.allowance(owner);
 
 `() => Promise<boolean>`
 
-Checks whether the underlying ERC-20 supports ERC-1363. `shield()` uses this internally to route between `transferAndCall` and `approve` + `wrap`. The result is cached per `WrappedToken` instance.
+Checks whether the underlying ERC-20 supports ERC-1363. `shield()` uses this internally to route between `transferAndCall` and `approve` + `wrap`. The result is cached per `WrappedToken` instance. Returns `false` when the ERC-165 read fails, and caches that result too: after one failed read, every later `shield()` on the same instance uses `approve` + `wrap`.
 
 ```ts
 const singleTxShield = await wrappedToken.isPayable();
@@ -16013,7 +16002,16 @@ Omitted fields fall back to live chain state:
 Import pre-configured chain objects from `@zama-fhe/sdk/chains`. Each chain includes contract addresses, relayer URLs, chain IDs, and an `id` alias for use in relayer config keys.
 
 ```ts
-import { sepolia, mainnet, polygon, polygonAmoy, hoodi, hardhat } from "@zama-fhe/sdk/chains";
+import {
+  sepolia,
+  mainnet,
+  polygon,
+  polygonAmoy,
+  hoodi,
+  bscTestnet,
+  hardhat,
+  anvil,
+} from "@zama-fhe/sdk/chains";
 ```
 
 ### Available chains
@@ -16027,6 +16025,7 @@ import { sepolia, mainnet, polygon, polygonAmoy, hoodi, hardhat } from "@zama-fh
 | `hoodi`       | `560048`   | Hoodi Testnet           |
 | `bscTestnet`  | `97`       | BNB Smart Chain Testnet |
 | `hardhat`     | `31337`    | Local Hardhat node      |
+| `anvil`       | `31337`    | Alias for `hardhat`     |
 
 ### What each chain includes
 

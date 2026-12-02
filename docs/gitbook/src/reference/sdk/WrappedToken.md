@@ -67,7 +67,7 @@ const allowance = await wrappedToken.allowance(owner);
 
 `() => Promise<boolean>`
 
-Checks whether the underlying ERC-20 supports ERC-1363. `shield()` uses this internally to route between `transferAndCall` and `approve` + `wrap`. The result is cached per `WrappedToken` instance.
+Checks whether the underlying ERC-20 supports ERC-1363. `shield()` uses this internally to route between `transferAndCall` and `approve` + `wrap`. The result is cached per `WrappedToken` instance. Returns `false` when the ERC-165 read fails, and caches that result too: after one failed read, every later `shield()` on the same instance uses `approve` + `wrap`.
 
 ```ts
 const singleTxShield = await wrappedToken.isPayable();

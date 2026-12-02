@@ -22,20 +22,9 @@ Shielding converts public ERC-20 tokens into confidential tokens. The SDK handle
 
 The SDK detects ERC-1363 support automatically via ERC-165 `supportsInterface` against the underlying token. **You don't need to choose a path or detect ERC-1363 yourself** — `wrappedToken.shield(amount)` routes correctly for any wrapper. `approvalStrategy` only applies to the `approve` + `wrap` path; on the `transferAndCall` path there is no allowance step.
 
-### Which path will my token take?
+ERC-1363 is an optimization, not a default: it needs the underlying ERC-20 to implement ERC-1363, and few do (USDC, USDT, and WETH don't), so most wrappers use `approve` + `wrap`. A new wrapper whose underlying implements ERC-1363 gets the `transferAndCall` path automatically, with no change to your code.
 
-Among the wrapped tokens registered on Ethereum mainnet today, the routing is:
-
-| Confidential wrapper | Underlying | Shield path                   |
-| -------------------- | ---------- | ----------------------------- |
-| cTGBP                | tGBP       | `transferAndCall` (single tx) |
-| cZAMA                | ZAMA       | `transferAndCall` (single tx) |
-| cUSDC                | USDC       | `approve` + `wrap` (two txs)  |
-| cUSDT                | USDT       | `approve` + `wrap` (two txs)  |
-| cWETH                | WETH       | `approve` + `wrap` (two txs)  |
-| cBRON                | BRON       | `approve` + `wrap` (two txs)  |
-
-ERC-1363 is a conditional optimization, not a recommended new default — only a small subset of tokens implement it today. Tokens that don't (USDC, USDT, DAI, and most existing ERC-20s) continue to use `approve` + `wrap`. Any newly deployed wrapper picks up the `transferAndCall` path automatically if its underlying ERC-20 implements ERC-1363 — no opt-in is required from your code. See the [`WrappersRegistry` reference](../reference/sdk/WrappersRegistry.md) for how to look up the wrapper for a given ERC-20.
+To check the path ahead of time, call `wrappedToken.isPayable()`. It runs the same check as `shield` and returns `true` for `transferAndCall`.
 
 ## Steps
 
