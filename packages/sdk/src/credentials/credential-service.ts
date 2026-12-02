@@ -243,6 +243,9 @@ export class CredentialService {
    *   call generates a new one. {@link InvalidTransportKeyPairError}
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
    *   unwrap: see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
+   * @throws if a V2 permit can't be built: a wildcard request on a chain with no
+   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
+   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
    */
   async grantPermit(
     contracts: readonly Address[] | WildcardPermit,
@@ -386,7 +389,7 @@ export class CredentialService {
    *
    * Unlike {@link grantPermit}, existing permits are never consulted or widened.
    *
-   * Signs V2 (unified) permits whenever the chain's `protocolConfigContractAddress`
+   * Prepares V2 (unified) permits whenever the chain's `protocolConfigContractAddress`
    * is set, mirroring {@link grantPermit}'s version selection exactly, including the
    * {@link WILDCARD_PERMIT} precheck. A wildcard request yields a
    * single V2 permit; an address list is chunked per {@link MAX_CONTRACTS_PER_PERMIT}.
@@ -950,7 +953,7 @@ export class CredentialService {
     } catch (error) {
       const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
       // Probe only unclassified errors: an already-typed ZamaError carries its
-      // own code and must not be re-read as a relayer "unsupported" message.
+      // own code and must not be re-read as a chain "unsupported" signal.
       const unsupported =
         error instanceof ZamaError ? undefined : toUnifiedPermitNotSupportedError(operation, error);
       if (unsupported) {

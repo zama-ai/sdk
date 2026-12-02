@@ -139,8 +139,7 @@ export function isRelayerError(error: unknown): boolean {
  * True when the failure is an `@fhevm/sdk` relayer *timeout* (`RelayerTimeoutError`,
  * thrown when a request exceeds the relayer's global deadline without a verdict).
  * Unlike a terminal 4xx/5xx, the operation itself is safe to retry, so callers map
- * it to a {@link RelayerRequestFailedError} with `retryable: true` — mirroring the
- * former `WorkerTimeoutError`, which was likewise documented retryable.
+ * it to a {@link RelayerRequestFailedError} with `retryable: true`.
  */
 export function isRelayerTimeoutError(error: unknown): boolean {
   return findInErrorChain(error, (node) => node.name === "RelayerTimeoutError") !== undefined;
