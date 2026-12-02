@@ -115,7 +115,7 @@
     "markdown-it": "^15.0.3",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
-    "oxlint-tsgolint": "7.0.2005",
+    "oxlint-tsgolint": "7.0.2009",
     "re2js": "^2.10.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
