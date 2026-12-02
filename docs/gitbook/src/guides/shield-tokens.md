@@ -177,7 +177,7 @@ In React, balance caches are automatically invalidated after a successful shield
 
 ## Amounts and decimals
 
-A wrapper's decimals are the underlying ERC-20's decimals, capped at 6. Its `rate()` is the number of underlying units per wrapper unit: `10^(underlying decimals - wrapper decimals)`. For an 18-decimal underlying, the wrapper has 6 decimals and a rate of `10^12`.
+A wrapper's decimals are the underlying ERC-20's decimals, capped at 6 by default. Its `rate()` is the number of underlying units per wrapper unit: `10^(underlying decimals - wrapper decimals)`. For an 18-decimal underlying, the wrapper has 6 decimals and a rate of `10^12`.
 
 The wrapper rounds the shielded amount down to a multiple of `rate()`. On the `approve` + `wrap` path the wrapper only pulls the rounded amount, so with an exact approval the remainder stays approved to the wrapper. On the `transferAndCall` path it refunds the remainder.
 

@@ -1,6 +1,6 @@
 ---
 title: Wallet & exchange integration
-description: How wallets, exchanges, and custodians support ERC-7984 confidential tokens with the Zama SDK, and which guide covers each flow.
+description: How wallets, exchanges, and custodians support ERC-7984 confidential tokens with the Zama SDK or through a custody provider, and which guide covers each flow.
 ---
 
 # Wallet & exchange integration
@@ -9,7 +9,7 @@ description: How wallets, exchanges, and custodians support ERC-7984 confidentia
 Available in the Core SDK and React SDK.
 {% endhint %}
 
-This page is for wallets, exchanges, and custodians that support [ERC-7984 confidential tokens](https://eips.ethereum.org/EIPS/eip-7984). You don't run any FHE infrastructure: the SDK talks to the relayer for you. Each section below points to the guide that covers the flow and adds what matters for custody and exchange setups.
+This page is for wallets, exchanges, and custodians that support [ERC-7984 confidential tokens](https://eips.ethereum.org/EIPS/eip-7984), whether you build on the Zama SDK or integrate through a custody provider. You don't run any FHE infrastructure: the SDK talks to the Relayer for you. Each section below points to the guide that covers the flow and adds what matters for custody and exchange setups.
 
 ## Pick your setup
 
@@ -20,16 +20,16 @@ This page is for wallets, exchanges, and custodians that support [ERC-7984 confi
 | A custody platform that signs out of process (HSM, policies) | [Offline signing](../guides/offline.md)                                                 |
 | A Go or Rust service                                         | [Go & Rust overview](../native/README.md) (the daemon and its clients are experimental) |
 
-### Integrate through a provider
+## Integrate through a provider
 
-These providers already support Zama confidential tokens, so a wallet or exchange can build on them instead of implementing every flow with the Zama SDK.
+These custody and integration providers already support Zama confidential tokens, so a wallet, exchange, or custodian can build on them instead of implementing every flow with the Zama SDK.
 
-- **Dfns** (custody and wallet infrastructure): Dfns wallets send ERC-7984 transfers, and decrypt balances and transfer amounts for each token where the wallet has [delegated user decryption](../guides/delegated-decryption.md) to Dfns. See [Dfns: Confidential tokens (ERC-7984)](https://docs.dfns.co/networks/evm#confidential-tokens-erc-7984).
-- **Yield.xyz** (Earn API and widget): handles deposits, withdrawals, and cancellations for Zama confidential vaults. Your app encrypts amounts with the Zama SDK and signs the transactions the API returns. See [Yield.xyz: Zama confidential vaults](https://docs.yield.xyz/guides/zama).
+- **Dfns** (custody and wallet infrastructure): Dfns wallets send ERC-7984 transfers, and decrypt balances and transfer amounts for each token where the wallet has [delegated decryption](../guides/delegated-decryption.md) to Dfns. See [Dfns: Confidential tokens (ERC-7984)](https://docs.dfns.co/networks/evm#confidential-tokens-erc-7984).
+- **Yield.xyz** (Earn API and widget): builds the transactions for deposits, withdrawals, and cancellations on Zama confidential vaults. Your app encrypts amounts with the Zama SDK, [shields](../guides/shield-tokens.md) plain tokens first, and signs and broadcasts the transactions the API returns. See [Yield.xyz: Zama confidential vaults](https://docs.yield.xyz/guides/zama).
 
 ## Before mainnet
 
-- **Get a relayer API key.** The Zama-hosted mainnet relayer needs one. See [Relayer API keys](../guides/relayer-api-keys.md).
+- **Get a Relayer API key.** The Zama-hosted mainnet Relayer needs one. See [Relayer API keys](../guides/relayer-api-keys.md).
 - **Test on Sepolia first.** See [Network presets](../reference/sdk/network-presets.md) for what each preset includes.
 - **Develop locally** on a cleartext chain. See [Local development](../guides/local-development.md).
 - **On a backend, pass persistent storage.** The Node default is in-memory, so a restart loses every permit (users sign again) and the saved unwrap hash of any unshield in flight (it can no longer be resumed). See [`GenericStorage`](../reference/sdk/GenericStorage.md) for a Redis-backed example.
