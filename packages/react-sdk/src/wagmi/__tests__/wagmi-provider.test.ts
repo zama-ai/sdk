@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   ConfigurationError,
+  TransactionOutcomeUnknownError,
   TransactionRevertedError,
   type Address,
   type Hex,
@@ -53,7 +54,6 @@ vi.mock(import("wagmi/actions"), () => ({
   getPublicClient: mockGetPublicClient,
   multicall: vi.fn(),
   readContract: vi.fn(),
-  waitForTransactionReceipt: mockWaitForReceipt,
   getTransactionReceipt: mockGetReceipt,
   getConnectorClient: mockGetConnectorClient,
 }));
@@ -163,6 +163,7 @@ describe("WagmiProvider.waitForTransactionReceipt", () => {
 
   beforeEach(() => {
     mockWaitForReceipt.mockReset();
+    mockGetPublicClient.mockReturnValue({ waitForTransactionReceipt: mockWaitForReceipt });
     mockGetReceipt.mockReset();
     mockGetConnectorClient.mockReset();
   });
@@ -219,9 +220,17 @@ describe("WagmiProvider.waitForTransactionReceipt", () => {
     mockGetConnectorClient.mockRejectedValue(new Error("Connector not connected."));
 
     await expect(provider.waitForTransactionReceipt(HASH)).resolves.toBe(PUBLIC_RECEIPT);
-    // wagmi defaults `timeout` to 0 (unbounded); the explicit timeout is what
-    // bounds the wait on a hash the chain never sees.
-    expect(mockWaitForReceipt).toHaveBeenCalledWith(CONFIG, { hash: HASH, timeout: 180_000 });
+    // Without a timeout, the wait never ends on a hash the chain never sees.
+    expect(mockWaitForReceipt).toHaveBeenCalledWith({ hash: HASH, timeout: 180_000 });
+  });
+
+  test("rejects with TransactionRevertedError when the public transport's receipt is reverted", async () => {
+    mockWaitForReceipt.mockResolvedValue({ ...PUBLIC_RECEIPT, status: "reverted" });
+    mockGetConnectorClient.mockRejectedValue(new Error("Connector not connected."));
+
+    const err = await provider.waitForTransactionReceipt(HASH).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(TransactionRevertedError);
+    expect((err as Error).message).toContain("reverted");
   });
 
   test("falls back to the wallet's eth_getTransactionReceipt when the chain never sees the hash", async () => {
@@ -323,14 +332,15 @@ describe("WagmiProvider.waitForTransactionReceipt", () => {
     );
   });
 
-  test("maps a public-transport timeout to TransactionRevertedError saying the outcome is unknown", async () => {
+  test("maps a public-transport timeout to TransactionOutcomeUnknownError", async () => {
     mockWaitForReceipt.mockRejectedValue(new WaitForTransactionReceiptTimeoutError({ hash: HASH }));
     mockGetConnectorClient.mockResolvedValue(
       makeConnectorClient(vi.fn().mockRejectedValue(new Error("Method not supported"))),
     );
 
     const err = await provider.waitForTransactionReceipt(HASH).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(TransactionRevertedError);
+    expect(err).toBeInstanceOf(TransactionOutcomeUnknownError);
+    expect((err as TransactionOutcomeUnknownError).txHash).toBe(HASH);
     expect((err as Error).message).toContain("outcome is unknown");
     expect((err as Error).message).toContain("Safe");
     expect((err as Error).cause).toBeInstanceOf(WaitForTransactionReceiptTimeoutError);

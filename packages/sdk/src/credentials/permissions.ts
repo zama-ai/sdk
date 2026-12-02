@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import type { PermissionScope } from "./storage-keys";
 import type { Permission, PermissionBase, PermissionV1, PermissionV2 } from "./types";
 import type { ChecksummedAddress } from "../schemas/primitives";
 import { MAX_CONTRACTS_PER_PERMIT, SECONDS_PER_DAY } from "./utils";
@@ -67,6 +68,23 @@ function durationSecondsOf(permission: Permission): number {
     : permission.durationSeconds;
 }
 
+/**
+ * A permit without a delegator is a direct permit, so the signer stands in as delegator.
+ * V1 signs its delegator into the message; V2 carries it next to the signed message.
+ */
+export function matchesScope(permission: Permission, scope: PermissionScope): boolean {
+  const { signerAddress, eip712 } = permission.serializedPermit;
+  const delegatorAddress =
+    (permission.version === 2
+      ? permission.serializedPermit.delegatorAddress
+      : eip712.message.delegatorAddress) ?? signerAddress;
+  return (
+    signerAddress === scope.signerAddress &&
+    Number(eip712.domain.chainId) === scope.chainId &&
+    delegatorAddress === scope.delegatorAddress
+  );
+}
+
 /** Drop permissions that are time-expired or bound to a stale keypair. */
 export function pruneUnusable(
   permissions: readonly Permission[],
@@ -78,20 +96,6 @@ export function pruneUnusable(
       p.keypairPublicKey === keypairPublicKey &&
       nowSeconds < p.startTimestamp + durationSecondsOf(p),
   );
-}
-
-/**
- * Drop every permission whose signed payload touches any address in `contracts`.
- * A wildcard permit ({@link isWildcardPermission}) touches every contract, so it
- * is always dropped by a non-empty `contracts` list — leaving it in place would
- * silently defeat a caller's "revoke my access to this contract" request.
- */
-export function withoutPermitsTouching(
-  permissions: readonly Permission[],
-  contracts: readonly ChecksummedAddress[],
-): Permission[] {
-  const removeSet = new Set(contracts);
-  return permissions.filter((p) => !permissionCoversAny(p, removeSet));
 }
 
 /** Deduplicate and sort the union of two pre-checksummed address lists. */

@@ -46,7 +46,12 @@ export interface GenericProvider {
     readonly calls: TCalls;
     readonly chainId?: number;
   }): Promise<MulticallReturnType<TCalls>>;
-  /** Wait for a transaction to be mined and return its receipt. */
+  /**
+   * Wait for a transaction to be mined and return its receipt. For a reverted
+   * transaction, return its receipt or throw {@link TransactionRevertedError}.
+   * SDK write methods report any other non-`ZamaError` thrown here as
+   * {@link TransactionOutcomeUnknownError}.
+   */
   waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt>;
   /**
    * Return the receipt of a mined transaction, or `null` when it is not mined.

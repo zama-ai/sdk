@@ -41,7 +41,7 @@ try {
 {% endtab %}
 {% tab title="React SDK" %}
 
-Hooks surface the same error classes on `.error` — narrow them with the same `instanceof` checks, no `try/catch` needed:
+Hooks surface the same error classes on `.error`. Narrow them with the same `instanceof` checks, no `try/catch` needed:
 
 ```tsx
 import { ZamaError, SigningRejectedError, EncryptionFailedError } from "@zama-fhe/sdk";
@@ -107,7 +107,7 @@ match sdk.decryption().decrypt_values(&inputs, None).await {
 {% endtabs %}
 
 {% hint style="info" %}
-The "no `try/catch`" note applies to the declarative `.error` field shown above. If you instead `await` a mutation's `mutateAsync(...)` directly (as several guides do for shield/unshield/transfer), that promise **rejects** on failure — wrap those calls in `try/catch`, or read the hook's `.error` field rather than awaiting.
+The "no `try/catch`" note applies to the declarative `.error` field shown above. If you instead `await` a mutation's `mutateAsync(...)` directly (as several guides do for shield/unshield/transfer), that promise **rejects** on failure: wrap those calls in `try/catch`, or read the hook's `.error` field rather than awaiting.
 {% endhint %}
 
 Always check the most specific types first and fall back to `ZamaError` last.
@@ -118,7 +118,7 @@ Always check the most specific types first and fall back to `ZamaError` last.
 Available in the Core SDK and React SDK.
 {% endhint %}
 
-Instead of `instanceof` chains, use `matchZamaError` to route errors by code. This helper is framework-neutral — it works the same on a caught error in the core SDK and on a hook's `.error` in React (see the reusable React component in step 6):
+Instead of `instanceof` chains, use `matchZamaError` to route errors by code. This helper is framework-neutral: it works the same on a caught error in the core SDK and on a hook's `.error` in React (see the reusable React component in step 6):
 
 ```ts
 import { matchZamaError } from "@zama-fhe/sdk";
@@ -137,7 +137,7 @@ matchZamaError(error, {
 
 The `_` wildcard catches any `ZamaError` not explicitly handled. If the error is not a `ZamaError` at all (and no `_` is provided), `matchZamaError` returns `undefined`.
 
-Each handler receives the error class for its code, so subclass fields are available without a cast — `INSUFFICIENT_CONFIDENTIAL_BALANCE` hands you an `InsufficientConfidentialBalanceError` with `.available` / `.requested`, `RELAYER_REQUEST_FAILED` an error with `.statusCode`, and so on.
+Each handler receives the error class for its code, so subclass fields are available without a cast. `INSUFFICIENT_CONFIDENTIAL_BALANCE` hands you an `InsufficientConfidentialBalanceError` with `.available` / `.requested`, `RELAYER_REQUEST_FAILED` an error with `.statusCode`, and so on.
 
 ### 4. Handle specific errors
 
@@ -150,9 +150,11 @@ Here is a quick reference for the most common errors and how to respond:
 | `ENCRYPTION_FAILED`                 | `EncryptionFailedError`                | Check your CSP headers -- WASM execution needs `wasm-unsafe-eval`.                                                                                                                                                                                                                                                            |
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
 | `TRANSACTION_REVERTED`              | `TransactionRevertedError`             | Inspect the revert reason. Common causes: insufficient balance, expired approval.                                                                                                                                                                                                                                             |
-| `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. Clear credentials and prompt for a fresh signature.                                                                                                                                                                                                                                          |
-| `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | Same as above -- the transport key pair TTL has elapsed.                                                                                                                                                                                                                                                                      |
+| `TRANSACTION_OUTCOME_UNKNOWN`       | `TransactionOutcomeUnknownError`       | The transaction was sent, but its receipt could not be read. Don't retry yet: look up `error.txHash` first, since the transaction may have been mined.                                                                                                                                                                        |
+| `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. The SDK already evicted it: prompt for a fresh signature.                                                                                                                                                                                                                                    |
+| `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
+| `PERMIT_CHECK_UNAVAILABLE`          | `PermitCheckUnavailableError`          | The stored permits could not be checked, so nothing was signed or removed. Don't prompt for a new permit: show the error with a retry action.                                                                                                                                                                                 |
 | `NO_CIPHERTEXT`                     | `NoCiphertextError`                    | Not an error per se. The account has never shielded. Show an empty state in your UI.                                                                                                                                                                                                                                          |
 | `RELAYER_REQUEST_FAILED`            | `RelayerRequestFailedError`            | Verify `relayerUrl` in your config. If using API key auth, check the `auth` option. On a 429, see "Retry transient failures" below.                                                                                                                                                                                           |
 | `RPC_RATE_LIMITED`                  | `RpcRateLimitError`                    | See "Retry transient failures" below -- consider a higher-throughput RPC endpoint.                                                                                                                                                                                                                                            |
@@ -296,7 +298,7 @@ async function decryptWithRetry(fn: () => Promise<bigint>, maxAttempts = 3): Pro
 {% endtab %}
 {% tab title="React SDK" %}
 
-Feed the same helpers into React Query's `retry` and `retryDelay` — per hook, or globally on your `QueryClient`:
+Feed the same helpers into React Query's `retry` and `retryDelay`, per hook or globally on your `QueryClient`:
 
 ```tsx
 import { isRetryable, retryAfterSeconds } from "@zama-fhe/sdk";

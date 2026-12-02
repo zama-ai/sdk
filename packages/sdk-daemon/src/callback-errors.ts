@@ -26,7 +26,11 @@ export function decodeCallbackError(value: SdkError): DecodedCallbackError {
       error: invalidArgument("Retry delay must be positive whole seconds within uint32 range."),
     };
   }
-  const code = Object.values(ZamaErrorCode).find((candidate) => candidate === value.code);
+  // TransactionOutcomeUnknownError needs a hash a callback cannot supply, so this code stays foreign.
+  const code =
+    value.code === ZamaErrorCode.TransactionOutcomeUnknown
+      ? undefined
+      : Object.values(ZamaErrorCode).find((candidate) => candidate === value.code);
   if (code !== undefined) {
     return {
       kind: "zama",

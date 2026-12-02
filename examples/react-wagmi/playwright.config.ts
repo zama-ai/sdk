@@ -50,7 +50,6 @@ export default defineConfig({
         NEXT_PUBLIC_SEPOLIA_VAULTS: "",
         NEXT_PUBLIC_BNB_TESTNET_VAULTS: "",
         NEXT_PUBLIC_HOODI_VAULTS: "",
-        NEXT_PUBLIC_ZENITH_VAULTS: "",
         NEXT_PUBLIC_MAINNET_VAULTS: "",
         NEXT_PUBLIC_POLYGON_VAULTS: "",
         // Pin a commit so the footer test can check the commit link.

@@ -1,7 +1,11 @@
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { Topics } from "../../events";
 
-import { DecryptionFailedError, TransactionRevertedError } from "../../errors";
+import {
+  DecryptionFailedError,
+  TransactionOutcomeUnknownError,
+  TransactionRevertedError,
+} from "../../errors";
 import type { GenericProvider } from "../../types";
 import type { Address } from "viem";
 
@@ -137,14 +141,14 @@ describe("Unshield callbacks (P4)", () => {
     expect(order).toEqual(["unwrapSubmitted", "finalizing", "finalizeSubmitted"]);
   });
 
-  test("throws TransactionRevertedError when receipt fetch fails", async ({
+  test("throws TransactionOutcomeUnknownError when receipt fetch fails", async ({
     wrappedToken: token,
     provider,
   }) => {
     vi.mocked(provider.waitForTransactionReceipt).mockRejectedValue(new Error("network error"));
 
     await expect(token.unshield(50n, { skipBalanceCheck: true })).rejects.toThrow(
-      TransactionRevertedError,
+      TransactionOutcomeUnknownError,
     );
   });
 

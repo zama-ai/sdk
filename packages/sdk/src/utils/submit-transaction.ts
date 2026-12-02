@@ -1,5 +1,5 @@
 import type { Hex } from "viem";
-import { TransactionRevertedError, ZamaError } from "../errors";
+import { TransactionOutcomeUnknownError, TransactionRevertedError, ZamaError } from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
 import type { TransactionOperation, ZamaSDKEventInput } from "../events/sdk-events";
 import { transactionOperationMetadata, ZamaSDKEvents } from "../events/sdk-events";
@@ -22,9 +22,11 @@ import { swallow } from "./swallow";
  * On failure, including a mined receipt that reports a revert: emits a
  * {@link ZamaSDKEvents.TransactionError} event with the transaction-level error
  * it will throw, then throws it. Existing `ZamaError` instances are rethrown
- * as-is, a revert from the protocol's HCU limits becomes its typed error, and
- * all other failures are wrapped in `TransactionRevertedError` with the
- * original error as `cause`.
+ * as-is. Any other failure after the signer returned a hash becomes
+ * `TransactionOutcomeUnknownError`, since the transaction may still be mined.
+ * A failure before the signer returns a hash becomes the matching HCU-limit
+ * error, or `TransactionRevertedError` otherwise. The original error is the
+ * `cause`.
  */
 export async function submitTransaction(params: {
   operation: TransactionOperation;
@@ -41,8 +43,10 @@ export async function submitTransaction(params: {
   const { operation, signer, provider, config, emit, onSubmitted, beforeReceipt, logger } = params;
   const metadata = transactionOperationMetadata[operation];
 
+  let sentHash: Hex | undefined;
   try {
     const txHash = await signer.writeContract(config);
+    sentHash = txHash;
     emit(metadata.submittedEvent(txHash));
     void swallow(`${operation}: onSubmitted`, () => onSubmitted?.(txHash), logger);
     await swallow(`${operation}: beforeReceipt`, () => beforeReceipt?.(txHash), logger);
@@ -52,13 +56,30 @@ export async function submitTransaction(params: {
     }
     return { txHash, receipt };
   } catch (error) {
-    const failure =
-      error instanceof ZamaError
-        ? error
-        : (matchHcuRevert(error, operation) ??
-          new TransactionRevertedError(`Transaction failed during ${operation}`, { cause: error }));
+    const failure = toTransactionFailure(error, operation, sentHash);
 
     emit({ type: ZamaSDKEvents.TransactionError, operation, error: failure });
     throw failure;
   }
+}
+
+function toTransactionFailure(
+  error: unknown,
+  operation: TransactionOperation,
+  sentHash: Hex | undefined,
+): ZamaError {
+  if (error instanceof ZamaError) {
+    return error;
+  }
+  if (sentHash !== undefined) {
+    return new TransactionOutcomeUnknownError(
+      `Transaction ${sentHash} was sent during ${operation}, but its outcome is unknown`,
+      sentHash,
+      { cause: error },
+    );
+  }
+  return (
+    matchHcuRevert(error, operation) ??
+    new TransactionRevertedError(`Transaction failed during ${operation}`, { cause: error })
+  );
 }

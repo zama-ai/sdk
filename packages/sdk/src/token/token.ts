@@ -76,11 +76,11 @@ export interface BatchBalancesResult {
  * Hides FHE complexity (encryption, decryption, EIP-712 signing) behind
  * familiar ERC-20-like methods.
  *
- * For ERC-7984 wrappers (shield/unshield), use {@link WrappedToken} instead —
+ * For ERC-7984 wrappers (shield/unshield), use {@link WrappedToken} instead:
  * it extends `Token` with wrapper-specific operations.
  *
  * Decryption, credentials, caching, and event emission are handled by the
- * owning {@link ZamaSDK} — this class only exposes token-scoped helpers
+ * owning {@link ZamaSDK}: this class only exposes token-scoped helpers
  * that delegate to `sdk.decryption.decryptValues` and `sdk.permits.grantPermit`.
  */
 export class Token {
@@ -200,10 +200,10 @@ export class Token {
    * The connected signer acts as the delegatee who has been granted permission
    * by the delegator to decrypt their balance.
    *
-   * Clear values are cached in storage keyed by `(account, token, encryptedValue)`.
+   * Clear values are cached in storage keyed by `(signer, delegator, token, encryptedValue)`.
    * Because every on-chain balance change produces a new encrypted value,
    * stale cache entries are never served. Cache write failures are silently
-   * ignored — they do not affect the returned value.
+   * ignored: they do not affect the returned value.
    *
    * @param delegatorAddress - The address of the account that delegated decryption rights.
    * @param accountAddress - The account whose on-chain balance to read. Defaults
@@ -239,7 +239,6 @@ export class Token {
     const result = await this.sdk.decryption.delegatedDecryptValues(
       [{ encryptedValue, contractAddress: this.address }],
       normalizedDelegator,
-      normalizedAccount,
       { operation: "decrypt-balance-as" },
     );
 
@@ -268,7 +267,8 @@ export class Token {
    * @returns `{ results, errors }` partitioning the per-token outcomes.
    * @throws A failure that affects the whole session (rejected signature,
    * misconfiguration, RPC rate limit, key unwrapping failure, revoked KMS
-   * context) rejects the call instead of landing in `errors`.
+   * context, stored permits that cannot be checked) rejects the call instead
+   * of landing in `errors`.
    *
    * @example
    * ```ts
@@ -369,8 +369,8 @@ export class Token {
    * @throws if the delegation has expired. {@link DelegationExpiredError}
    * @throws if any decryption fails and no `onError` is provided. {@link DecryptionFailedError}
    * @throws A failure that affects the whole session (rejected signature, RPC
-   * rate limit, revoked KMS context) rejects the call even when `onError` is
-   * provided.
+   * rate limit, revoked KMS context, stored permits that cannot be checked)
+   * rejects the call even when `onError` is provided.
    *
    * @example
    * ```ts
@@ -425,7 +425,6 @@ export class Token {
           contractAddress: token.address,
         })),
         delegatorAddress: options.delegatorAddress,
-        accountAddress: options.accountAddress,
         maxConcurrency,
         operation: "batch-decrypt-balances-as",
       });
@@ -679,7 +678,7 @@ export class Token {
   /**
    * ERC-7984 `confidentialTransferAndCall`: encrypted transfer that also invokes
    * the recipient's receiver hook (`onConfidentialTransferReceived`) in a single
-   * transaction. The caller crafts the opaque `data` payload — the SDK does not
+   * transaction. The caller crafts the opaque `data` payload: the SDK does not
    * encode, validate, or interpret it.
    *
    * Balance validation follows the same rules as {@link Token.confidentialTransfer}.
@@ -760,7 +759,7 @@ export class Token {
    * ERC-7984 `confidentialTransferFromAndCall`: operator-initiated encrypted
    * transfer that also invokes the recipient's receiver hook in a single
    * transaction. The caller must be an approved operator for `from` and crafts
-   * the opaque `data` payload — the SDK does not encode or interpret it.
+   * the opaque `data` payload: the SDK does not encode or interpret it.
    *
    * @param from - The address to transfer from (caller must be an approved operator).
    * @param to - Recipient address. Must implement the ERC-7984 receiver hook.

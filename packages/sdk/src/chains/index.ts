@@ -15,7 +15,6 @@ export {
   sepolia,
   polygonAmoy,
   hoodi,
-  zenithTrexTestnet,
   bscTestnet,
   hardhat,
   anvil,

@@ -1828,38 +1828,38 @@ migration.
 
 ### `@zama-fhe/sdk` (core)
 
-| 2.x                                                                                       | 3.x                                                                                                                                  | Step                      |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| `ZamaSDKConfig`                                                                           | `ZamaConfig` (+ `ZamaConfigViem`/`ZamaConfigEthers`/`ZamaConfigWagmi`)                                                               | [1 · Config][s1]          |
-| `new ZamaSDK({ relayer, signer, storage })`                                               | `new ZamaSDK(createConfig({ chains, …client, relayers, storage }))`                                                                  | [1 · Config][s1]          |
-| `SepoliaConfig` / `MainnetConfig` / `HardhatConfig` (from `@zama-fhe/sdk`)                | `sepolia` / `mainnet` / `hardhat` (+ `polygonAmoy`, `hoodi`, `anvil`, `zenithTrexTestnet`, `bscTestnet`) from `@zama-fhe/sdk/chains` | [1 · Config][s1]          |
-| `<chainConfig>.chainId`                                                                   | `<chain>.id`                                                                                                                         | [1 · Config][s1]          |
-| `ViemSigner` / `EthersSigner` (constructed)                                               | pass `publicClient`/`walletClient` (or ethers `provider`/`signer`) to `createConfig`                                                 | [1 · Config][s1]          |
-| `keypairTTL` (config option)                                                              | `transportKeyPairTTL`                                                                                                                | [1 · Config][s1]          |
-| `new RelayerWeb(...)`                                                                     | `web()` from `@zama-fhe/sdk/web`                                                                                                     | [2 · Relayer][s2]         |
-| `new RelayerNode(...)`                                                                    | `node()` from `@zama-fhe/sdk/node`                                                                                                   | [2 · Relayer][s2]         |
-| `CredentialsManager` / `DelegatedCredentialsManager`                                      | `Permits` / `Delegations` / `Decryption`                                                                                             | [3 · Permits][s3]         |
-| `CredentialsManagerConfig`, `Credentials*Event`, `StoredCredentials`, `StoredKeypair`     | `Permission`, `StoredTransportKeyPair` (+ permit events)                                                                             | [3 · Permits][s3]         |
-| `token.approve(spender[, expiry])`                                                        | `token.setOperator(operator[, expiry])`                                                                                              | [4 · Operators][s4]       |
-| `token.isApproved(spender[, owner])`                                                      | `token.isOperator(holder, spender)`                                                                                                  | [4 · Operators][s4]       |
-| `token.balanceOf()` (self default)                                                        | `token.balanceOf(owner)` — owner address now required                                                                                | [4 · Operators][s4]       |
-| `EncryptResult.handles` (bytes)                                                           | `EncryptResult.encryptedValues` (hex; `inputProof` is now hex too)                                                                   | [5 · Encrypt/decrypt][s5] |
-| `extractEncryptedHandles(...)`                                                            | **removed** — read `result.encryptedValues`                                                                                          | [5 · Encrypt/decrypt][s5] |
-| `Handle` (type), `ClearValueType`                                                         | `EncryptedValue` (term), `ClearValue`                                                                                                | [5 · Encrypt/decrypt][s5] |
-| `ZERO_HANDLE` / `isZeroHandle()`                                                          | `ZERO_ENCRYPTED_VALUE` / `isEncryptedValueZero()`                                                                                    | [5 · Encrypt/decrypt][s5] |
-| `UserDecryptParams`, `PublicDecryptResult`, `DelegatedUserDecryptParams`, `DecryptHandle` | `DecryptValuesParams`, `DecryptPublicValuesResult`, `DelegatedDecryptValuesParams`, `DecryptInput`                                   | [5 · Encrypt/decrypt][s5] |
-| `/query`: `userDecryptQueryOptions`, `publicDecryptMutationOptions`                       | `decryptValuesQueryOptions`, `decryptPublicValuesMutationOptions`                                                                    | [5 · Encrypt/decrypt][s5] |
-| `/query`: `delegatedDecryptMutationOptions`                                               | `delegatedDecryptValuesMutationOptions`                                                                                              | [5 · Encrypt/decrypt][s5] |
-| `applyDecryptedValues`, `DecryptCache`                                                    | **removed** — handled by the SDK's internal cache                                                                                    | [5 · Encrypt/decrypt][s5] |
-| `KeypairType` / `Keypair`; `generateKeypair()` / `warmKeypair()`                          | `TransportKeyPair`; `generateTransportKeyPair()` / `warmTransportKeyPair()`                                                          | [5 · Encrypt/decrypt][s5] |
-| relayer `getPublicKey()`; `PublicKeyData`                                                 | `fetchFheEncryptionKeyBytes()`; `FheEncryptionKey`                                                                                   | [5 · Encrypt/decrypt][s5] |
-| `KeypairExpiredError` / `InvalidKeypairError`                                             | `TransportKeyPairExpiredError` / `InvalidTransportKeyPairError`                                                                      | [5 · Encrypt/decrypt][s5] |
-| `sdk.createReadonlyToken(addr)`; `sdk.createToken(addr, wrapper?)`                        | `sdk.createToken(addr)` (read/transfer); `sdk.createWrappedToken(addr)` (wrap/shield/unshield)                                       | [6 · Tokens][s6]          |
-| `ReadonlyToken`                                                                           | `Token` (read/transfer) / `WrappedToken` (wrap)                                                                                      | [6 · Tokens][s6]          |
-| `decodeUnwrappedFinalized`, `UnwrappedFinalizedEvent`                                     | `decodeUnwrapFinalized`, `UnwrapFinalizedEvent`                                                                                      | [6 · Tokens][s6]          |
-| `decodeUnwrappedStarted`, `UnwrappedStartedEvent`                                         | **removed**                                                                                                                          | [6 · Tokens][s6]          |
-| `parseActivityFeed`, `ActivityItem`, `ActivityAmount`, `ActivityType`                     | **removed** (activity feed dropped)                                                                                                  | [7 · Removed][s7]         |
-| `totalSupplyContract`, `matchAclRevert`, `sortByBlockNumber`                              | **removed**                                                                                                                          | [7 · Removed][s7]         |
+| 2.x                                                                                       | 3.x                                                                                                             | Step                      |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `ZamaSDKConfig`                                                                           | `ZamaConfig` (+ `ZamaConfigViem`/`ZamaConfigEthers`/`ZamaConfigWagmi`)                                          | [1 · Config][s1]          |
+| `new ZamaSDK({ relayer, signer, storage })`                                               | `new ZamaSDK(createConfig({ chains, …client, relayers, storage }))`                                             | [1 · Config][s1]          |
+| `SepoliaConfig` / `MainnetConfig` / `HardhatConfig` (from `@zama-fhe/sdk`)                | `sepolia` / `mainnet` / `hardhat` (+ `polygonAmoy`, `hoodi`, `anvil`, `bscTestnet`) from `@zama-fhe/sdk/chains` | [1 · Config][s1]          |
+| `<chainConfig>.chainId`                                                                   | `<chain>.id`                                                                                                    | [1 · Config][s1]          |
+| `ViemSigner` / `EthersSigner` (constructed)                                               | pass `publicClient`/`walletClient` (or ethers `provider`/`signer`) to `createConfig`                            | [1 · Config][s1]          |
+| `keypairTTL` (config option)                                                              | `transportKeyPairTTL`                                                                                           | [1 · Config][s1]          |
+| `new RelayerWeb(...)`                                                                     | `web()` from `@zama-fhe/sdk/web`                                                                                | [2 · Relayer][s2]         |
+| `new RelayerNode(...)`                                                                    | `node()` from `@zama-fhe/sdk/node`                                                                              | [2 · Relayer][s2]         |
+| `CredentialsManager` / `DelegatedCredentialsManager`                                      | `Permits` / `Delegations` / `Decryption`                                                                        | [3 · Permits][s3]         |
+| `CredentialsManagerConfig`, `Credentials*Event`, `StoredCredentials`, `StoredKeypair`     | `Permission`, `StoredTransportKeyPair` (+ permit events)                                                        | [3 · Permits][s3]         |
+| `token.approve(spender[, expiry])`                                                        | `token.setOperator(operator[, expiry])`                                                                         | [4 · Operators][s4]       |
+| `token.isApproved(spender[, owner])`                                                      | `token.isOperator(holder, spender)`                                                                             | [4 · Operators][s4]       |
+| `token.balanceOf()` (self default)                                                        | `token.balanceOf(owner)`: owner address now required                                                            | [4 · Operators][s4]       |
+| `EncryptResult.handles` (bytes)                                                           | `EncryptResult.encryptedValues` (hex; `inputProof` is now hex too)                                              | [5 · Encrypt/decrypt][s5] |
+| `extractEncryptedHandles(...)`                                                            | **removed**: read `result.encryptedValues`                                                                      | [5 · Encrypt/decrypt][s5] |
+| `Handle` (type), `ClearValueType`                                                         | `EncryptedValue` (term), `ClearValue`                                                                           | [5 · Encrypt/decrypt][s5] |
+| `ZERO_HANDLE` / `isZeroHandle()`                                                          | `ZERO_ENCRYPTED_VALUE` / `isEncryptedValueZero()`                                                               | [5 · Encrypt/decrypt][s5] |
+| `UserDecryptParams`, `PublicDecryptResult`, `DelegatedUserDecryptParams`, `DecryptHandle` | `DecryptValuesParams`, `DecryptPublicValuesResult`, `DelegatedDecryptValuesParams`, `DecryptInput`              | [5 · Encrypt/decrypt][s5] |
+| `/query`: `userDecryptQueryOptions`, `publicDecryptMutationOptions`                       | `decryptValuesQueryOptions`, `decryptPublicValuesMutationOptions`                                               | [5 · Encrypt/decrypt][s5] |
+| `/query`: `delegatedDecryptMutationOptions`                                               | `delegatedDecryptValuesMutationOptions`                                                                         | [5 · Encrypt/decrypt][s5] |
+| `applyDecryptedValues`, `DecryptCache`                                                    | **removed**: handled by the SDK's internal cache                                                                | [5 · Encrypt/decrypt][s5] |
+| `KeypairType` / `Keypair`; `generateKeypair()` / `warmKeypair()`                          | `TransportKeyPair`; `generateTransportKeyPair()` / `warmTransportKeyPair()`                                     | [5 · Encrypt/decrypt][s5] |
+| relayer `getPublicKey()`; `PublicKeyData`                                                 | `fetchFheEncryptionKeyBytes()`; `FheEncryptionKey`                                                              | [5 · Encrypt/decrypt][s5] |
+| `KeypairExpiredError` / `InvalidKeypairError`                                             | `TransportKeyPairExpiredError` / `InvalidTransportKeyPairError`                                                 | [5 · Encrypt/decrypt][s5] |
+| `sdk.createReadonlyToken(addr)`; `sdk.createToken(addr, wrapper?)`                        | `sdk.createToken(addr)` (read/transfer); `sdk.createWrappedToken(addr)` (wrap/shield/unshield)                  | [6 · Tokens][s6]          |
+| `ReadonlyToken`                                                                           | `Token` (read/transfer) / `WrappedToken` (wrap)                                                                 | [6 · Tokens][s6]          |
+| `decodeUnwrappedFinalized`, `UnwrappedFinalizedEvent`                                     | `decodeUnwrapFinalized`, `UnwrapFinalizedEvent`                                                                 | [6 · Tokens][s6]          |
+| `decodeUnwrappedStarted`, `UnwrappedStartedEvent`                                         | **removed**                                                                                                     | [6 · Tokens][s6]          |
+| `parseActivityFeed`, `ActivityItem`, `ActivityAmount`, `ActivityType`                     | **removed** (activity feed dropped)                                                                             | [7 · Removed][s7]         |
+| `totalSupplyContract`, `matchAclRevert`, `sortByBlockNumber`                              | **removed**                                                                                                     | [7 · Removed][s7]         |
 
 ### `@zama-fhe/react-sdk` (hooks)
 
@@ -2077,8 +2077,7 @@ Relayers are no longer classes you instantiate; they are factories placed in a
 | _(new in v3)_            | `cleartext()` | `@zama-fhe/sdk`      |
 
 `cleartext()` is **new in v3** — the relayer for cleartext-mode chains (no FHE,
-KMS, or gateway): local dev (`hardhat`) and the cleartext testnets (`hoodi`,
-`zenithTrexTestnet`).
+KMS, or gateway): local dev (`hardhat`) and the cleartext testnet (`hoodi`).
 
 ```ts
 // Before
@@ -2537,10 +2536,34 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 
 > [!WARNING]
-> **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview — details may still change before release.
+> **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
 
-_Nothing is staged for the next release yet._
+## Daemon
+
+**The Go and Rust clients connect only to a daemon that runs as their own UID.** An application that runs as another user, such as root, now fails to connect with `daemon socket peer runs as UID …, expected UID …`. Run it as the daemon's UID. The Go client refuses to connect on platforms other than Linux and macOS. The container healthcheck now also fails when the socket file does not belong to the user it runs as. See [Client cannot connect to the daemon](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/operations/monitor-and-troubleshoot.md#client-cannot-connect-to-the-daemon).
+
+### Errors
+
+**A transaction whose receipt could not be read now throws `TransactionOutcomeUnknownError`.** When the SDK sent a transaction but could not read its receipt (an RPC error, a rate limit or a timeout), it used to throw `TransactionRevertedError`. The transaction may still have been mined, so it now throws [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror) with code `TRANSACTION_OUTCOME_UNKNOWN`. The error carries `txHash` and is not retryable: look up `txHash` before you send the operation again. `resumeUnshield` throws it too when it cannot read the unwrap receipt, and keeps the saved entry.
+
+**Behavior change:** code that catches `TransactionRevertedError` or `TRANSACTION_REVERTED` for a receipt timeout now gets the new error. The Go and Rust clients now see `TRANSACTION_OUTCOME_UNKNOWN` in that case, as the native docs already describe. A transaction that was mined and reverted still throws `TransactionRevertedError`.
+
+## T-Rex Zenith testnet removed
+
+The SDK no longer supports the T-Rex Zenith testnet (chain ID `936486`), which has been shut down. The `zenithTrexTestnet` preset is removed from `@zama-fhe/sdk/chains`, from the built-in `chains` map and from the deprecated `DefaultRegistryAddresses`. Use `hoodi` for a cleartext testnet.
+
+## Stored permits are checked before reuse
+
+The SDK now checks the signature of each stored permit locally before reusing it, and removes permits that fail the check. `sdk.permits.hasPermit`, `hasDelegationPermit`, `grantPermit`, `grantDelegationPermit` and decrypts that need the relayer (values that are not cached and not zero) run this check. The first check initializes the FHE backend.
+
+When the check cannot run (for example the backend failed to initialize), nothing is signed or removed, and these methods throw the new `PermitCheckUnavailableError` (`PERMIT_CHECK_UNAVAILABLE`). This changes `hasPermit` and `hasDelegationPermit`, which returned `false` in this case and now reject with `PermitCheckUnavailableError`, so the `useHasPermit` query errors. When the transport key pair is invalid, they evict it and return `false`. Handle the error of a permit check with a retry rather than a grant button: see [PermitCheckUnavailableError](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror).
+
+## Delegated decrypt cache keyed by signer and delegator
+
+Cached clear values of delegated decrypts are now keyed by the connected signer and the delegator. Entries cached by earlier versions are not read, so each value decrypts once more and is then cached again.
+
+The `accountAddress` argument of `sdk.decryption.delegatedDecryptValues` and the `accountAddress` option of `delegatedBatchDecryptValues` are deprecated and ignored. Remove them: `delegatedDecryptValues` now takes `options` as its third argument, as in `delegatedDecryptValues(encryptedInputs, delegatorAddress, { waitForPropagation: false })`. The four-argument form still works and is marked deprecated. The same field is deprecated in the native clients: `AccountAddress` in the Go client and `account_address` in the Rust client, which warns at compile time when a caller sets it. `Token.decryptBalanceAs` and `batchDecryptBalancesAs` still use `accountAddress` to pick whose balance to read.
 
 ## 3.x
 
@@ -3751,16 +3774,15 @@ let config = SdkConfig::new(11_155_111, rpc_url); // Sepolia preset
 ```
 
 
-| Chain               | Chain ID   | Description             |
-| ------------------- | ---------- | ----------------------- |
-| `mainnet`           | `1`        | Ethereum Mainnet        |
-| `polygon`           | `137`      | Polygon Mainnet         |
-| `sepolia`           | `11155111` | Sepolia Testnet         |
-| `polygonAmoy`       | `80002`    | Polygon Amoy Testnet    |
-| `hoodi`             | `560048`   | Hoodi Testnet           |
-| `zenithTrexTestnet` | `936486`   | T-Rex Zenith Testnet    |
-| `bscTestnet`        | `97`       | BNB Smart Chain Testnet |
-| `hardhat`           | `31337`    | Local Hardhat node      |
+| Chain         | Chain ID   | Description             |
+| ------------- | ---------- | ----------------------- |
+| `mainnet`     | `1`        | Ethereum Mainnet        |
+| `polygon`     | `137`      | Polygon Mainnet         |
+| `sepolia`     | `11155111` | Sepolia Testnet         |
+| `polygonAmoy` | `80002`    | Polygon Amoy Testnet    |
+| `hoodi`       | `560048`   | Hoodi Testnet           |
+| `bscTestnet`  | `97`       | BNB Smart Chain Testnet |
+| `hardhat`     | `31337`    | Local Hardhat node      |
 
 `anvil` is also exported as an alias for `hardhat` (both target chain ID `31337`), for Foundry users.
 
@@ -5748,7 +5770,7 @@ The first `balanceOf(address)` call for a token prompts the user's wallet for an
 
 If the user rejects the signature, the SDK throws a `SigningRejectedError`. See [Handle Errors](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/handle-errors.md) for recovery patterns.
 
-You can pre-authorize multiple tokens up front with `grantPermit`. It signs in batches of up to 10 contracts — so a set of ≤10 is a single signature (larger sets prompt once per batch) — after which `balanceOf()` calls for those tokens are silent:
+You can pre-authorize multiple tokens up front with `grantPermit`. It signs in batches of up to 10 contracts, so a set of ≤10 is a single signature (larger sets prompt once per batch). After that, `balanceOf()` calls for those tokens are silent:
 
 
 ### Tab: Core SDK
@@ -5783,13 +5805,13 @@ Decrypted balances are automatically cached in your storage backend (IndexedDB, 
 
 The cache is keyed by `token address + owner address + encrypted value`.
 
-A single `balanceOf()` call reads the on-chain encrypted value and decrypts it in one pass — the relayer is only hit when the encrypted value has changed since the last decryption:
+A single `balanceOf()` call reads the on-chain encrypted value and decrypts it in one pass. The relayer is only hit when the encrypted value has changed since the last decryption:
 
 ![Reading a confidential balance](../images/balance-read.svg)
 
 ### 4. Work with raw encrypted values
 
-Sometimes you need the encrypted value itself, for example to check whether a balance exists before attempting decryption. This is a core-SDK concern — reach for `confidentialBalanceOf` and `decryptValues` directly:
+Sometimes you need the encrypted value itself, for example to check whether a balance exists before attempting decryption. This is a core-SDK concern: reach for `confidentialBalanceOf` and `decryptValues` directly:
 
 
 ### Tab: Core SDK
@@ -5852,7 +5874,7 @@ const { address } = useAccount();
 const { data: balance, error } = useConfidentialBalance({ address: "0xToken", account: address });
 
 if (error instanceof NoCiphertextError) return <EmptyState label="Shield tokens to get started" />;
-// balance can still be 0n — render "Balance: 0" in that case
+// balance can still be 0n: render "Balance: 0" in that case
 ```
 
 
@@ -5877,7 +5899,8 @@ const { results, errors } = await Token.batchBalancesOf(tokens, userAddress);
 // `results` is Map<Address, bigint> for tokens that decrypted successfully,
 // `errors` is Map<Address, ZamaError> for tokens that failed. A failure that
 // affects the whole session (rejected signature, RPC rate limit, revoked KMS
-// context) rejects the call instead of filling `errors`.
+// context, stored permits that cannot be checked) rejects the call instead of
+// filling `errors`.
 for (const [address, balance] of results) {
   console.log(address, balance);
 }
@@ -5939,7 +5962,7 @@ const { data: balance } = useConfidentialBalance(
 );
 ```
 
-Under the hood, `useConfidentialBalance` calls `token.balanceOf(owner)` — reading the on-chain encrypted value and decrypting via the SDK. Cached clear values are served instantly; the relayer is only hit when the encrypted value changes, and clear values are persisted in storage so page reloads show the balance without a spinner.
+Under the hood, `useConfidentialBalance` calls `token.balanceOf(owner)`, which reads the on-chain encrypted value and decrypts it via the SDK. Cached clear values are served instantly; the relayer is only hit when the encrypted value changes, and clear values are persisted in storage so page reloads show the balance without a spinner.
 
 ### 9. (React) Force a manual refresh
 
@@ -5956,7 +5979,7 @@ import { invalidateBalanceQueries } from "@zama-fhe/sdk/query";
 const queryClient = useQueryClient();
 
 // Refresh a token's balance. `invalidateBalanceQueries` is the same helper the SDK's
-// own mutations use — it invalidates both the single-token (`confidentialBalance`) and
+// own mutations use. It invalidates both the single-token (`confidentialBalance`) and
 // batched (`confidentialBalances`) caches, which are disjoint namespaces. Hand-composing
 // `zamaQueryKeys.confidentialBalance.*` keys only hits one and silently leaves the other stale.
 invalidateBalanceQueries(queryClient, "0xToken");
@@ -6380,7 +6403,7 @@ try {
 
 ### Tab: React SDK
 
-Hooks surface the same error classes on `.error` — narrow them with the same `instanceof` checks, no `try/catch` needed:
+Hooks surface the same error classes on `.error`. Narrow them with the same `instanceof` checks, no `try/catch` needed:
 
 ```tsx
 import { ZamaError, SigningRejectedError, EncryptionFailedError } from "@zama-fhe/sdk";
@@ -6443,7 +6466,7 @@ match sdk.decryption().decrypt_values(&inputs, None).await {
 
 
 > [!INFO]
-> The "no `try/catch`" note applies to the declarative `.error` field shown above. If you instead `await` a mutation's `mutateAsync(...)` directly (as several guides do for shield/unshield/transfer), that promise **rejects** on failure — wrap those calls in `try/catch`, or read the hook's `.error` field rather than awaiting.
+> The "no `try/catch`" note applies to the declarative `.error` field shown above. If you instead `await` a mutation's `mutateAsync(...)` directly (as several guides do for shield/unshield/transfer), that promise **rejects** on failure: wrap those calls in `try/catch`, or read the hook's `.error` field rather than awaiting.
 
 
 Always check the most specific types first and fall back to `ZamaError` last.
@@ -6455,7 +6478,7 @@ Always check the most specific types first and fall back to `ZamaError` last.
 > Available in the Core SDK and React SDK.
 
 
-Instead of `instanceof` chains, use `matchZamaError` to route errors by code. This helper is framework-neutral — it works the same on a caught error in the core SDK and on a hook's `.error` in React (see the reusable React component in step 6):
+Instead of `instanceof` chains, use `matchZamaError` to route errors by code. This helper is framework-neutral: it works the same on a caught error in the core SDK and on a hook's `.error` in React (see the reusable React component in step 6):
 
 ```ts
 import { matchZamaError } from "@zama-fhe/sdk";
@@ -6474,7 +6497,7 @@ matchZamaError(error, {
 
 The `_` wildcard catches any `ZamaError` not explicitly handled. If the error is not a `ZamaError` at all (and no `_` is provided), `matchZamaError` returns `undefined`.
 
-Each handler receives the error class for its code, so subclass fields are available without a cast — `INSUFFICIENT_CONFIDENTIAL_BALANCE` hands you an `InsufficientConfidentialBalanceError` with `.available` / `.requested`, `RELAYER_REQUEST_FAILED` an error with `.statusCode`, and so on.
+Each handler receives the error class for its code, so subclass fields are available without a cast. `INSUFFICIENT_CONFIDENTIAL_BALANCE` hands you an `InsufficientConfidentialBalanceError` with `.available` / `.requested`, `RELAYER_REQUEST_FAILED` an error with `.statusCode`, and so on.
 
 ### 4. Handle specific errors
 
@@ -6487,9 +6510,11 @@ Here is a quick reference for the most common errors and how to respond:
 | `ENCRYPTION_FAILED`                 | `EncryptionFailedError`                | Check your CSP headers -- WASM execution needs `wasm-unsafe-eval`.                                                                                                                                                                                                                                                            |
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
 | `TRANSACTION_REVERTED`              | `TransactionRevertedError`             | Inspect the revert reason. Common causes: insufficient balance, expired approval.                                                                                                                                                                                                                                             |
-| `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. Clear credentials and prompt for a fresh signature.                                                                                                                                                                                                                                          |
-| `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | Same as above -- the transport key pair TTL has elapsed.                                                                                                                                                                                                                                                                      |
+| `TRANSACTION_OUTCOME_UNKNOWN`       | `TransactionOutcomeUnknownError`       | The transaction was sent, but its receipt could not be read. Don't retry yet: look up `error.txHash` first, since the transaction may have been mined.                                                                                                                                                                        |
+| `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. The SDK already evicted it: prompt for a fresh signature.                                                                                                                                                                                                                                    |
+| `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
+| `PERMIT_CHECK_UNAVAILABLE`          | `PermitCheckUnavailableError`          | The stored permits could not be checked, so nothing was signed or removed. Don't prompt for a new permit: show the error with a retry action.                                                                                                                                                                                 |
 | `NO_CIPHERTEXT`                     | `NoCiphertextError`                    | Not an error per se. The account has never shielded. Show an empty state in your UI.                                                                                                                                                                                                                                          |
 | `RELAYER_REQUEST_FAILED`            | `RelayerRequestFailedError`            | Verify `relayerUrl` in your config. If using API key auth, check the `auth` option. On a 429, see "Retry transient failures" below.                                                                                                                                                                                           |
 | `RPC_RATE_LIMITED`                  | `RpcRateLimitError`                    | See "Retry transient failures" below -- consider a higher-throughput RPC endpoint.                                                                                                                                                                                                                                            |
@@ -6630,7 +6655,7 @@ async function decryptWithRetry(fn: () => Promise<bigint>, maxAttempts = 3): Pro
 
 ### Tab: React SDK
 
-Feed the same helpers into React Query's `retry` and `retryDelay` — per hook, or globally on your `QueryClient`:
+Feed the same helpers into React Query's `retry` and `retryDelay`, per hook or globally on your `QueryClient`:
 
 ```tsx
 import { isRetryable, retryAfterSeconds } from "@zama-fhe/sdk";
@@ -8223,12 +8248,12 @@ This is a distinct concern from transfer approval: approving an operator for tra
 
 # Delegated decryption
 
-Delegation lets one address grant another address the right to decrypt its confidential balances. The delegate never receives the delegator's private keys — they use their own transport key pair and a delegated EIP-712 flow to prove they have permission.
+Delegation lets one address grant another address the right to decrypt its confidential balances. The delegate never receives the delegator's private keys: they use their own transport key pair and a delegated EIP-712 flow to prove they have permission.
 
 Common use cases:
 
-- **Portfolio dashboards** — a read-only service decrypts balances across wallets without holding keys.
-- **Auditors** — a third party verifies holdings without the token owner being online.
+- **Portfolio dashboards**: a read-only service decrypts balances across wallets without holding keys.
+- **Auditors**: a third party verifies holdings without the token owner being online.
 
 This guide uses `sdk.delegations` and `token.decryptBalanceAs` in the core SDK, or the `useDelegateDecryption` and `useDecryptBalanceAs` hooks in React. Before starting, make sure your project is set up following the [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md) guide.
 
@@ -8239,7 +8264,7 @@ This guide uses `sdk.delegations` and `token.decryptBalanceAs` in the core SDK, 
 > Available in the Core SDK and React SDK.
 
 
-A complete delegation flow — grant, then decrypt as delegate (the SDK rides out ACL propagation for you):
+A complete delegation flow: grant, then decrypt as delegate (the SDK rides out ACL propagation for you):
 
 
 ### Tab: Core SDK
@@ -8257,7 +8282,7 @@ const { txHash } = await sdk.delegations.delegateDecryption({
   delegateAddress: "0xDelegate",
 });
 
-// 2. Delegate reads the delegator's balance — no wait needed. Propagation
+// 2. Delegate reads the delegator's balance: no wait needed. Propagation
 //    usually completes within ~10 blocks (a few seconds), and the SDK retries
 //    across that window internally.
 const balance = await token.decryptBalanceAs({ delegatorAddress: "0xDelegator" });
@@ -8274,7 +8299,7 @@ const TOKEN = "0xConfidentialToken";
 const { mutateAsync: delegate } = useDelegateDecryption(TOKEN);
 await delegate({ delegateAddress: "0xDelegate" });
 
-// 2. Delegate reads the delegator's balance — the SDK rides out ACL propagation
+// 2. Delegate reads the delegator's balance: the SDK rides out ACL propagation
 const { mutateAsync: decryptAs } = useDecryptBalanceAs(TOKEN);
 const balance = await decryptAs({ delegatorAddress: "0xDelegator" });
 ```
@@ -8371,11 +8396,11 @@ sdk.delegations().delegate_decryption(params).await?;
 
 ### 2. ACL propagation (handled for you)
 
-After the delegation transaction is mined, the Zama Gateway (on Arbitrum) syncs the ACL state via cross-chain event propagation — usually within ~10 blocks (a few seconds). You don't need to wait or poll: the delegated-decrypt path rides out that window with a bounded internal retry (~30s), so a decrypt issued right after granting simply waits for sync.
+After the delegation transaction is mined, the Zama Gateway (on Arbitrum) syncs the ACL state via cross-chain event propagation: usually within ~10 blocks (a few seconds). You don't need to wait or poll: the delegated-decrypt path rides out that window with a bounded internal retry (~30s), so a decrypt issued right after granting simply waits for sync.
 
 
 > [!INFO]
-> `DelegationNotPropagatedError` (`DELEGATION_NOT_PROPAGATED`) only surfaces if propagation outlasts the retry budget (rare) — or if you opt out of the wait with `waitForPropagation: false` on `sdk.decryption.delegatedDecryptValues` to fail fast instead.
+> `DelegationNotPropagatedError` (`DELEGATION_NOT_PROPAGATED`) only surfaces if propagation outlasts the retry budget (rare), or if you opt out of the wait with `waitForPropagation: false` on `sdk.decryption.delegatedDecryptValues` to fail fast instead.
 
 
 ### 3. Decrypt as delegate
@@ -8419,14 +8444,6 @@ if err != nil {
 	return err
 }
 balance := balances[encryptedBalance].Integer
-
-// When the balance holder differs from the delegator, pass AccountAddress explicitly:
-other, err := sdk.DelegatedDecryptValues(ctx, inputs, delegator, zama.DelegatedDecryptOptions{
-	AccountAddress: &balanceHolder,
-})
-if err != nil {
-	return err
-}
 ```
 
 ### Tab: Rust
@@ -8445,23 +8462,10 @@ let balances = sdk
     .delegated_decrypt_values(&inputs, delegator, DelegatedOptions::default())
     .await?;
 let balance = balances.get(&encrypted_balance);
-
-// When the balance holder differs from the delegator, pass account_address explicitly:
-let other = sdk
-    .decryption()
-    .delegated_decrypt_values(
-        &inputs,
-        delegator,
-        DelegatedOptions {
-            account_address: Some(balance_holder),
-            ..Default::default()
-        },
-    )
-    .await?;
 ```
 
 
-Clear values are cached in storage, keyed by `(accountAddress, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
+Clear values are cached in storage, keyed by `(signer, delegator, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
 
 ### 4. Check delegation status (optional)
 
@@ -8560,7 +8564,7 @@ for (const [address, balance] of balances) {
 import { useMemo } from "react";
 import { useBatchDecryptBalancesAs, useZamaSDK } from "@zama-fhe/react-sdk";
 
-// Build Token instances with the SDK factory, not `useToken` — hooks can't be called in a loop.
+// Build Token instances with the SDK factory, not `useToken`: hooks can't be called in a loop.
 const sdk = useZamaSDK();
 const tokens = useMemo(() => addresses.map((a) => sdk.createToken(a)), [sdk, addresses]);
 
@@ -8680,7 +8684,7 @@ sdk.delegations()
 
 
 > [!INFO]
-> Wildcard and per-contract delegations to the same delegate can coexist — `ACL.sol` honors both. If a per-contract grant would be redundant because the delegate already holds an active wildcard grant, `delegateDecryption` logs a warning; it still submits the transaction.
+> Wildcard and per-contract delegations to the same delegate can coexist: `ACL.sol` honors both. If a per-contract grant would be redundant because the delegate already holds an active wildcard grant, `delegateDecryption` logs a warning; it still submits the transaction.
 
 
 
@@ -8769,9 +8773,9 @@ try {
   const balance = await token.decryptBalanceAs({ delegatorAddress: "0xDelegator" });
 } catch (error) {
   if (error instanceof SigningRejectedError) {
-    // user cancelled the wallet prompt — do not retry automatically
+    // user cancelled the wallet prompt: do not retry automatically
   } else if (error instanceof DelegationNotPropagatedError) {
-    // delegation still hadn't synced after the SDK's internal retry — rare; retry shortly
+    // delegation still hadn't synced after the SDK's internal retry: rare; retry shortly
   } else if (error instanceof DecryptionFailedError) {
     // delegated decryption failed
   }
@@ -8786,11 +8790,11 @@ import { useDecryptBalanceAs } from "@zama-fhe/react-sdk";
 
 const { mutateAsync: decryptAs, error } = useDecryptBalanceAs("0xConfidentialToken");
 
-// The mutation's `error` is a ZamaError subclass — narrow it with `instanceof`:
+// The mutation's `error` is a ZamaError subclass: narrow it with `instanceof`:
 if (error instanceof SigningRejectedError) {
-  // user cancelled the wallet prompt — do not retry automatically
+  // user cancelled the wallet prompt: do not retry automatically
 } else if (error instanceof DelegationNotPropagatedError) {
-  // delegation still hadn't synced after the SDK's internal retry — rare; retry shortly
+  // delegation still hadn't synced after the SDK's internal retry: rare; retry shortly
 }
 ```
 
@@ -8875,10 +8879,10 @@ See [Handle errors](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/git
 
 ## Next steps
 
-- [Delegations reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/delegation.md) — full `Delegations` namespace API
-- [useDelegateDecryption](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDelegateDecryption.md) — React hook to grant delegation
-- [useDecryptBalanceAs](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptBalanceAs.md) — React hook to decrypt as a delegate
-- [useDelegationStatus](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDelegationStatus.md) — React hook to query delegation status
+- [Delegations reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/delegation.md): full `Delegations` namespace API
+- [useDelegateDecryption](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDelegateDecryption.md): React hook to grant delegation
+- [useDecryptBalanceAs](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptBalanceAs.md): React hook to decrypt as a delegate
+- [useDelegationStatus](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDelegationStatus.md): React hook to query delegation status
 - [Go client API](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/reference/go-client.md) and [Rust client API](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/reference/rust-client.md)
 
 ## Encrypt & decrypt
@@ -11180,7 +11184,7 @@ Record every transaction hash in your wallet's write path, together with the acc
 | Transport failure or cancellation after the wallet received the write                  | Treat the outcome as uncertain, whatever the error code                      |
 | Cancellation, deadline, account change, or context close before the wallet received it | The operation fails with `CANCELLED`; nothing was sent                       |
 
-`TRANSACTION_OUTCOME_UNKNOWN` also covers a closed signer channel, an invalid wallet reply, or a cancellation after the wallet received the write, even when no hash reached the daemon.
+`TRANSACTION_OUTCOME_UNKNOWN` also covers a transaction whose receipt the SDK could not read. Even when no hash reached the daemon, it covers a closed signer channel, an invalid wallet reply, and a cancellation after the wallet received the write.
 
 The SDK operation returns only an error code and message, not the hash. In Go, the built-in adapter exposes the hash as `BroadcastUncertainError.Hash` inside your wallet callback, so record it there.
 
@@ -11234,7 +11238,7 @@ There is no network listener. Keep the application and its daemon on the same ho
 
 ## Prepare the socket and storage
 
-1. Give the daemon a socket directory owned by its UID with mode `0700`, and run the application as the same UID. The daemon refuses to start when the directory is shared with its group or other users. When the socket sits on a shared volume whose root isn't private, such as a Kubernetes `emptyDir`, put it in a private subdirectory. The Compose file below sets this up.
+1. Give the daemon a socket directory owned by its UID with mode `0700`, and run the application as the same UID. The daemon refuses to start when the directory is shared with its group or other users, and the clients refuse a daemon that runs as another UID. On a shared volume whose root isn't private, such as a Kubernetes `emptyDir`, put the socket in a private subdirectory, and mount the volume writable only in containers that run as this UID. The Compose file below sets this up.
 2. For daemon SQLite storage, provision a private writable volume for this daemon and set `ZAMA_SDK_DAEMON_STORAGE_DIR` to its mount path. The daemon creates one `0700` subdirectory per named store.
 3. For application-owned storage, configure the backend in your application. The daemon needs no credential volume.
 
@@ -11380,15 +11384,15 @@ Monitor daemon-backed operations from your Go or Rust application. Record elapse
 
 ## Available signals
 
-| Signal                                           | Meaning                                                                                                               |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Container healthcheck                            | The daemon answers `GetInfo` on its socket. It does not check RPC or relayer reachability.                            |
-| `Daemon ready.` on stdout                        | The daemon has started its socket server.                                                                             |
-| Startup failure line on stderr and exit code `1` | Configuration or startup failed.                                                                                      |
-| SDK warning and error messages on stderr         | Plain-text SDK diagnostics, without attached data objects.                                                            |
-| Client errors                                    | SDK or daemon code, message, retryability, and a retry delay when available. Transport failures may lack an SDK code. |
+| Signal                                           | Meaning                                                                                                                             |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Container healthcheck                            | The socket file belongs to the daemon's user and the daemon answers `GetInfo` on it. It does not check RPC or relayer reachability. |
+| `Daemon ready.` on stdout                        | The daemon has started its socket server.                                                                                           |
+| Startup failure line on stderr and exit code `1` | Configuration or startup failed.                                                                                                    |
+| SDK warning and error messages on stderr         | Plain-text SDK diagnostics, without attached data objects.                                                                          |
+| Client errors                                    | SDK or daemon code, message, retryability, and a retry delay when available. Transport failures may lack an SDK code.               |
 
-The daemon does not expose a metrics endpoint or structured request logs. Use application-observed operation latencies and errors as the service-level signals. Use the socket healthcheck as a liveness probe: run `node dist/healthcheck.js` in the daemon container, with `ZAMA_SDK_DAEMON_SOCKET_PATH` set.
+The daemon does not expose a metrics endpoint or structured request logs. Use application-observed operation latencies and errors as the service-level signals. Use the socket healthcheck as a liveness probe: run `node dist/healthcheck.js` in the daemon container as the daemon's user, with `ZAMA_SDK_DAEMON_SOCKET_PATH` set.
 
 In Go, inspect `SDKError` and `RPCError`. In Rust, inspect `ClientError::kind()` and `ClientError::sdk_error()`. [Daemon error codes](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/reference/error-codes.md) lists the codes the daemon adds to the SDK codes. Include operation names and error codes in your metrics without including plaintext values, credentials, or signing payloads.
 
@@ -11401,6 +11405,14 @@ In Go, inspect `SDKError` and `RPCError`. In Rust, inspect `ClientError::kind()`
 5. Check configured values against the [configuration reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/reference/daemon-configuration.md), then restart.
 
 The daemon reclaims an owned stale socket only after confirming no listener is active. Do not delete a live socket to start a second daemon.
+
+## Client cannot connect to the daemon
+
+1. Confirm the daemon is running and its healthcheck passes.
+2. Confirm the application's socket path points to the daemon's socket and, in containers, that the socket volume is mounted where the application connects.
+3. Run the application as the daemon's UID. When the UIDs differ, the client closes the connection and reports `daemon socket peer runs as UID <daemon>, expected UID <application>`.
+
+Go reports a connection failure from the first operation, as an `RPCError` with gRPC status `Unavailable` and no SDK code. Rust reports it from `Client::connect` as `ErrorKind::Transport`, with the detail in the error's source chain. On platforms other than Linux and macOS, the Go client fails every operation with `daemon socket peer check is not supported on this platform`.
 
 ## Healthcheck passes but SDK operations fail
 
@@ -11541,7 +11553,7 @@ Ask technical questions, discuss with the community, or report a bug.
 
 # ZamaSDK
 
-Entry point for all confidential contract operations — creates tokens, manages permits, and coordinates the relayer and signer.
+Entry point for all confidential contract operations: creates tokens, manages permits, and coordinates the relayer and signer.
 
 ## Import
 
@@ -11591,7 +11603,7 @@ const sdk = new ZamaSDK(config);
 
 
 > [!WARNING]
-> `ZamaConfig` is a branded type — always obtain it via `createConfig()` (or an adapter-specific factory like `createConfig` from `@zama-fhe/sdk/viem`). Do not construct the config object by hand.
+> `ZamaConfig` is a branded type: always obtain it via `createConfig()` (or an adapter-specific factory like `createConfig` from `@zama-fhe/sdk/viem`). Do not construct the config object by hand.
 
 
 ## createConfig options
@@ -11676,7 +11688,7 @@ const config = createConfig({
 
 `string | undefined`
 
-Opt-in shared-tenant scope for Wallet-as-a-Service / B2B2C operators managing many end-user wallets from one operator-controlled key store. An opaque identifier (typically a tenant ID) — every signer configured with the same scope shares one transport key pair instead of one per signer. Permits stay per-signer regardless of scope. Default: `undefined` (one transport key pair per signer).
+Opt-in shared-tenant scope for Wallet-as-a-Service / B2B2C operators managing many end-user wallets from one operator-controlled key store. An opaque identifier (typically a tenant ID): every signer configured with the same scope shares one transport key pair instead of one per signer. Permits stay per-signer regardless of scope. Default: `undefined` (one transport key pair per signer).
 
 ```ts
 const config = createConfig({
@@ -11701,7 +11713,7 @@ How long cached registry results remain valid, in seconds. Default: `86400` (24 
 
 `ZamaSDKEventListener | undefined`
 
-Lifecycle event callback for debugging and telemetry. Events never carry private keys, permit signatures, or ZK proofs — but `DecryptEnd`/`DecryptError` do carry decrypted cleartext values (see below), so avoid logging full event payloads for those two if your logging pipeline isn't already trusted with plaintext.
+Lifecycle event callback for debugging and telemetry. Events never carry private keys, permit signatures, or ZK proofs, but `DecryptEnd`/`DecryptError` do carry decrypted cleartext values (see below), so avoid logging full event payloads for those two if your logging pipeline isn't already trusted with plaintext.
 
 ```ts
 const config = createConfig({
@@ -11719,18 +11731,18 @@ const config = createConfig({
 
 Every event extends a common shape (an optional `tokenAddress`, a `timestamp`, and, for multi-phase operations like unshield, a shared `operationId`), plus fields specific to its `type`:
 
-| Event                                                                                                                                                                                | Fires when                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EncryptStart` / `EncryptEnd` / `EncryptError`                                                                                                                                       | An FHE encryption begins, succeeds, or fails.                                                                                                                                                                                                                                                                                                                                                   |
-| `DecryptStart` / `DecryptEnd` / `DecryptError`                                                                                                                                       | A decryption begins, succeeds, or fails — `DecryptEnd`/`DecryptError` carry decrypted cleartext values; see [`decryption.decryptValues`](#decryption-decryptvalues) for the full walkthrough and code samples.                                                                                                                                                                                  |
-| `PermitError`                                                                                                                                                                        | `grantPermit`, `grantDelegationPermit`, or `registerPermit` fails — but not every failure of these methods: transport-key-pair issues (`TransportKeyPairChangedError`, `KeyWrappingError`) are deliberately excluded from this event.                                                                                                                                                           |
-| `TransactionError`                                                                                                                                                                   | `submitTransaction` itself rejects — before broadcast (estimation/validation), while waiting for the receipt, or when the mined receipt reports a revert (`receipt.status === "reverted"`).                                                                                                                                                                                                     |
-| `ShieldSubmitted`, `TransferSubmitted`, `TransferFromSubmitted`, `SetOperatorSubmitted`, `ApproveUnderlyingSubmitted`, `WrapSubmitted`, `UnwrapSubmitted`, `FinalizeUnwrapSubmitted` | The corresponding write transaction is submitted — each carries the transaction's `txHash`.                                                                                                                                                                                                                                                                                                     |
-| `VaultSubmitted`                                                                                                                                                                     | A vault write is submitted — carries the `txHash`, the address of the contract the transaction calls as `tokenAddress` (the batcher, the router, or the token for a join sent as a token transfer), and `vaultOperation` (`join`, `quit`, `claim`, `dispatchBatch`, `finalize`, or `routerJoin` for a multi-vault join). See [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/vaults/deposits.md). |
-| `DelegationSubmitted` / `RevokeDelegationSubmitted`                                                                                                                                  | A delegation grant or revoke transaction is submitted — see [Delegation events](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/delegation.md#events).                                                                                                                                                                                                                                                                                        |
-| `UnshieldPhase1Submitted` / `UnshieldPhase2Started` / `UnshieldPhase2Submitted`                                                                                                      | The two-phase unshield flow's request and finalize steps progress.                                                                                                                                                                                                                                                                                                                              |
+| Event                                                                                                                                                                                | Fires when                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EncryptStart` / `EncryptEnd` / `EncryptError`                                                                                                                                       | An FHE encryption begins, succeeds, or fails.                                                                                                                                                                                                                                                                                                                                                  |
+| `DecryptStart` / `DecryptEnd` / `DecryptError`                                                                                                                                       | A decryption begins, succeeds, or fails: `DecryptEnd`/`DecryptError` carry decrypted cleartext values; see [`decryption.decryptValues`](#decryption-decryptvalues) for the full walkthrough and code samples.                                                                                                                                                                                  |
+| `PermitError`                                                                                                                                                                        | `grantPermit`, `grantDelegationPermit`, or `registerPermit` fails, but not every failure of these methods: transport-key-pair issues (`TransportKeyPairChangedError`, `KeyWrappingError`) are deliberately excluded from this event.                                                                                                                                                           |
+| `TransactionError`                                                                                                                                                                   | `submitTransaction` itself rejects: before broadcast (estimation/validation), while waiting for the receipt, or when the mined receipt reports a revert (`receipt.status === "reverted"`).                                                                                                                                                                                                     |
+| `ShieldSubmitted`, `TransferSubmitted`, `TransferFromSubmitted`, `SetOperatorSubmitted`, `ApproveUnderlyingSubmitted`, `WrapSubmitted`, `UnwrapSubmitted`, `FinalizeUnwrapSubmitted` | The corresponding write transaction is submitted: each carries the transaction's `txHash`.                                                                                                                                                                                                                                                                                                     |
+| `VaultSubmitted`                                                                                                                                                                     | A vault write is submitted: carries the `txHash`, the address of the contract the transaction calls as `tokenAddress` (the batcher, the router, or the token for a join sent as a token transfer), and `vaultOperation` (`join`, `quit`, `claim`, `dispatchBatch`, `finalize`, or `routerJoin` for a multi-vault join). See [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/vaults/deposits.md). |
+| `DelegationSubmitted` / `RevokeDelegationSubmitted`                                                                                                                                  | A delegation grant or revoke transaction is submitted: see [Delegation events](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/delegation.md#events).                                                                                                                                                                                                                                                                                        |
+| `UnshieldPhase1Submitted` / `UnshieldPhase2Started` / `UnshieldPhase2Submitted`                                                                                                      | The two-phase unshield flow's request and finalize steps progress.                                                                                                                                                                                                                                                                                                                             |
 
-`TransactionError` and `PermitError` usually carry the same classified error your `await` also throws or rejects with, so you can wire similar handling into telemetry, but don't assume they always match exactly. One documented exception: the unwrap request was already finalized, for example by another tab or account. The SDK then emits `TransactionError` with the raw `TransactionRevertedError` from the failed finalize. `unshield()`, `unshieldAll()` and `resumeUnshield()` translate it into the more specific [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror) before it reaches your `await`.
+`TransactionError` and `PermitError` usually carry the same classified error your `await` also throws or rejects with, so you can wire similar handling into telemetry, but don't assume they always match exactly. One documented exception: the unwrap request was already finalized, for example by another tab or account. The SDK then emits `TransactionError` with the raw `TransactionRevertedError` or `TransactionOutcomeUnknownError` from the failed finalize. `unshield()`, `unshieldAll()` and `resumeUnshield()` translate it into the more specific [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror) before it reaches your `await`.
 
 ```ts
 import { ZamaSDKEvents, type TransactionErrorEvent, type PermitErrorEvent } from "@zama-fhe/sdk";
@@ -11775,20 +11787,20 @@ const config = createConfig({
 
 `FhevmRuntimeConfig | undefined`
 
-Global `@fhevm/sdk` runtime config — WASM asset loading, threading, module versions, and a process-wide fallback relayer `auth`. See [Configuration: tune FHE runtime performance and behavior](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#8-optional-tune-fhe-runtime-performance-and-behavior) for the full field-by-field walkthrough and defaults.
+Global `@fhevm/sdk` runtime config: WASM asset loading, threading, module versions, and a process-wide fallback relayer `auth`. See [Configuration: tune FHE runtime performance and behavior](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#8-optional-tune-fhe-runtime-performance-and-behavior) for the full field-by-field walkthrough and defaults.
 
 
 > [!WARNING]
-> **Applied once per process.** The underlying `@fhevm/sdk` runtime is a process-wide singleton, set by the first `createConfig` call. A later `createConfig` in the same process cannot reconfigure it — the original configuration stays in effect and a warning is logged instead.
+> **Applied once per process.** The underlying `@fhevm/sdk` runtime is a process-wide singleton, set by the first `createConfig` call. A later `createConfig` in the same process cannot reconfigure it: the original configuration stays in effect and a warning is logged instead.
 
 
-`runtime.logger` is not forwarded — pass your logger via `createConfig`'s top-level [`logger`](#logger) instead. `runtime.auth` is a process-wide fallback relayer authentication, forwarded to `@fhevm/sdk` as-is; see [Authentication](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/authentication.md) for the auth methods.
+`runtime.logger` is not forwarded: pass your logger via `createConfig`'s top-level [`logger`](#logger) instead. `runtime.auth` is a process-wide fallback relayer authentication, forwarded to `@fhevm/sdk` as-is; see [Authentication](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/authentication.md) for the auth methods.
 
 ### logger
 
 `GenericLogger | undefined`
 
-Optional logger for SDK diagnostics — a minimal four-level interface (`error`/`warn`/`info`/`debug`) that `console` and common logging libraries (pino, winston, an OpenTelemetry `DiagLogger`) satisfy directly. The SDK is silent by default and never bundles a logging library. See [Configuration: supply a logger](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#7-optional-supply-a-logger) for level conventions.
+Optional logger for SDK diagnostics: a minimal four-level interface (`error`/`warn`/`info`/`debug`) that `console` and common logging libraries (pino, winston, an OpenTelemetry `DiagLogger`) satisfy directly. The SDK is silent by default and never bundles a logging library. See [Configuration: supply a logger](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#7-optional-supply-a-logger) for level conventions.
 
 ```ts
 const config = createConfig({
@@ -11814,7 +11826,7 @@ const sdk = new ZamaSDK(config, {
 
 `string | Uint8Array | undefined`
 
-Encrypts the transport private key before every write, for headless environments with no secure storage backend to delegate to (a CLI tool, an agent, a bare-metal box). Default: `undefined` — the transport key pair is stored in plaintext, and at-rest security is delegated to the `storage` backend. Rejected outside a headless environment (a browser or React Native constructor throws `ConfigurationError`), since those already have a secure default (IndexedDB, a platform keychain) that this option would only weaken.
+Encrypts the transport private key before every write, for headless environments with no secure storage backend to delegate to (a CLI tool, an agent, a bare-metal box). Default: `undefined`: the transport key pair is stored in plaintext, and at-rest security is delegated to the `storage` backend. Rejected outside a headless environment (a browser or React Native constructor throws `ConfigurationError`), since those already have a secure default (IndexedDB, a platform keychain) that this option would only weaken.
 
 See [Configuration: wrap the transport key pair at rest](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#10-optional-wrap-the-transport-key-pair-at-rest-headless-environments) for environment-by-environment guidance and [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md#wrapped-at-rest-transportkeypairderivationsecret) for the mechanism and entropy requirements.
 
@@ -11847,7 +11859,7 @@ const token = sdk.createToken("0xConfidentialToken");
 
 `(address: Address) => WrappedToken`
 
-Creates a [`WrappedToken`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md) instance for an ERC-7984 ERC-20 wrapper. Adds wrapper-specific operations (shield, unshield, allowance) on top of the base `Token` API. The address is the wrapper contract itself — the wrapper IS the confidential token.
+Creates a [`WrappedToken`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md) instance for an ERC-7984 ERC-20 wrapper. Adds wrapper-specific operations (shield, unshield, allowance) on top of the base `Token` API. The address is the wrapper contract itself: the wrapper IS the confidential token.
 
 ```ts
 const wrappedToken = sdk.createWrappedToken("0xWrapper");
@@ -11860,10 +11872,10 @@ const wrappedToken = sdk.createWrappedToken("0xWrapper");
 Creates a wrappers registry instance for querying on-chain token wrapper pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method.
 
 ```ts
-// Mainnet / Sepolia — resolved automatically
+// Mainnet / Sepolia: resolved automatically
 const registry = sdk.createWrappersRegistry();
 
-// Hardhat or custom chain — override per chain for this registry instance
+// Hardhat or custom chain: override per chain for this registry instance
 const registry = sdk.createWrappersRegistry({ [31337]: "0xYourRegistry" });
 
 const pairs = await registry.getTokenPairs();
@@ -11873,7 +11885,7 @@ const pairs = await registry.getTokenPairs();
 
 `(contractAddresses: Address[]) => Promise<void>`
 
-Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt.
+Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror); the next call generates a new key pair.
 
 ```ts
 // Sign once for three tokens, then decrypt individually
@@ -11886,7 +11898,7 @@ const b = await sdk.decryption.decryptValues([{ encryptedValue: h2, contractAddr
 
 `(contractAddresses: Address[]) => Promise<boolean>`
 
-Checks whether the current signer already has stored permits covering every requested contract address. This is a pure storage lookup: it does not prompt the wallet and returns `false` when the SDK has no signer.
+Checks whether the current signer already has stored permits covering every requested contract address. The SDK checks each stored permit's signature locally and removes the ones that are expired or fail the check. The first check initializes the FHE backend. It does not prompt the wallet. It returns `false` when the SDK has no signer, no usable permit covers the addresses, or the transport key pair is invalid. The SDK evicts an invalid key pair, so the next grant generates a new one. It rejects with a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run, and then removes nothing.
 
 ```ts
 const hasPermit = await sdk.permits.hasPermit([cUSDT, cDAI]);
@@ -11901,7 +11913,7 @@ Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and ski
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<void>`
 
-Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds.
+Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), and an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted).
 
 ```ts
 await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
@@ -11911,7 +11923,7 @@ await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<boolean>`
 
-Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract.
+Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract. It runs the same check as `permits.hasPermit`: it returns `false` for an invalid transport key pair, which it evicts, and rejects with the same errors.
 
 ```ts
 const ready = await sdk.permits.hasDelegationPermit(delegator, [cUSDT]);
@@ -11921,7 +11933,7 @@ const ready = await sdk.permits.hasDelegationPermit(delegator, [cUSDT]);
 
 `(prepared: PreparedPermit, signature: Hex) => Promise<void>`
 
-Verify and persist the signature an out-of-process signer produced for an [`offline.preparePermit`](#offline-preparepermit) payload — the second phase of the offline permit flow. No wallet account required: the permit is scoped by `prepared.signerAddress` and, for a delegated permit, the delegator address embedded in the signature-verified `eip712` — not a connected signer. Idempotent: registering the same `(prepared, signature)` pair more than once (e.g. a retried webhook delivery) replaces the stored entry instead of duplicating it.
+Verify and persist the signature an out-of-process signer produced for an [`offline.preparePermit`](#offline-preparepermit) payload, the second phase of the offline permit flow. No wallet account required: the permit is scoped by `prepared.signerAddress` and, for a delegated permit, the delegator address embedded in the signature-verified `eip712`, not a connected signer. Idempotent: registering the same `(prepared, signature)` pair more than once (e.g. a retried webhook delivery) replaces the stored entry instead of duplicating it.
 
 ```ts
 const prepared = await sdk.offline.preparePermit({ signer: custodyAddress, contracts: [cUSDT] });
@@ -11967,7 +11979,7 @@ await sdk.permits.batchRegisterPermits(signed);
 
 Decrypt one or more FHE encrypted values. Returns cached values when available, only calling the relayer for uncached inputs. Results are written through the SDK's internal CachingService so subsequent calls for the same inputs return instantly.
 
-Inputs from different contracts can be mixed — they are grouped by `contractAddress`, and each group is sent to the relayer as one or more requests (up to 5 concurrently): a group is automatically split into multiple chunked requests when its cumulative cleartext-bit cost would exceed the KMS gateway's per-request budget, so an oversized batch for one contract still succeeds instead of being rejected. Zero encrypted values (32 zero bytes) resolve to `0n` without hitting the relayer.
+Inputs from different contracts can be mixed: they are grouped by `contractAddress`, and each group is sent to the relayer as one or more requests (up to 5 concurrently): a group is automatically split into multiple chunked requests when its cumulative cleartext-bit cost would exceed the KMS gateway's per-request budget, so an oversized batch for one contract still succeeds instead of being rejected. Zero encrypted values (32 zero bytes) resolve to `0n` without hitting the relayer.
 
 When the relayer is actually called, permits are resolved from the contract addresses of the full input set (including cached and zero entries), ensuring a stable permit scope regardless of which entries happen to be cached. If every entry is zero or already cached, no permits are needed and no wallet prompt is shown.
 
@@ -11979,7 +11991,7 @@ const values = await sdk.decryption.decryptValues([
 console.log(values[balance]); // 1000n
 ```
 
-To observe decryption lifecycle, subscribe to SDK events (`DecryptStart`, `DecryptEnd`, `DecryptError`) via the `onEvent` config. Events fire only when the relayer is actually called — the all-zero and fully-cached paths return silently.
+To observe decryption lifecycle, subscribe to SDK events (`DecryptStart`, `DecryptEnd`, `DecryptError`) via the `onEvent` config. Events fire only when the relayer is actually called: the all-zero and fully-cached paths return silently.
 
 The `onEvent` callback is a single function, so for multi-listener observability you can bridge it into a standard event bus. Pick whichever matches your runtime:
 
@@ -12008,7 +12020,7 @@ const sdk = new ZamaSDK(config);
 window.addEventListener(ZamaSDKEvents.DecryptEnd, (e: CustomEvent<DecryptEndEvent>) => {
   const { durationMs, encryptedValues, result } = e.detail;
   console.log(`Decrypted ${encryptedValues.length} value(s) in ${durationMs}ms`);
-  // result is Record<EncryptedValue, ClearValue> — look up a specific value
+  // result is Record<EncryptedValue, ClearValue>: look up a specific value
   for (const v of encryptedValues) {
     console.log(`${v} → ${result[v]}`);
   }
@@ -12047,7 +12059,7 @@ const sdk = new ZamaSDK(config);
 
 emitter.on(ZamaSDKEvents.DecryptEnd, ({ durationMs, encryptedValues, result }: DecryptEndEvent) => {
   console.log(`Decrypted ${encryptedValues.length} value(s) in ${durationMs}ms`);
-  // result is Record<EncryptedValue, ClearValue> — look up a specific value
+  // result is Record<EncryptedValue, ClearValue>: look up a specific value
   for (const v of encryptedValues) {
     console.log(`${v} → ${result[v]}`);
   }
@@ -12067,7 +12079,7 @@ emitter.on(
 
 
 > [!INFO]
-> This is the SDK-level entry point for user decryption — a single method that takes a list of value/contract **pairs** and decrypts them with the connected wallet's credentials (the Zama glossary splits this into `decryptValue`/`decryptValues`/`decryptValuesFromPairs`; the SDK intentionally exposes just one). It is distinct from `decryptPublicValues` (gateway-level decryption that happens on-chain without user authentication). In React, use [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptValues.md) which wraps `sdk.decryption.decryptValues` with TanStack Query semantics.
+> This is the SDK-level entry point for user decryption: a single method that takes a list of value/contract **pairs** and decrypts them with the connected wallet's credentials (the Zama glossary splits this into `decryptValue`/`decryptValues`/`decryptValuesFromPairs`; the SDK intentionally exposes just one). It is distinct from `decryptPublicValues` (gateway-level decryption that happens on-chain without user authentication). In React, use [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptValues.md) which wraps `sdk.decryption.decryptValues` with TanStack Query semantics.
 
 
 ### onWalletAccountChange
@@ -12108,19 +12120,19 @@ await sdk.permits.clear();
 
 `() => Promise<void>`
 
-Best-effort transport key pair prefetch for the connected signer — an optional latency optimization. Decrypt and permit flows remain correct without it, since they lazily create the transport key pair when needed. Silently no-ops when no signer is configured or no wallet account is connected yet.
+Best-effort transport key pair prefetch for the connected signer: an optional latency optimization. Decrypt and permit flows remain correct without it, since they lazily create the transport key pair when needed. Silently no-ops when no signer is configured or no wallet account is connected yet.
 
 ```ts
 await sdk.permits.warmTransportKeyPair();
 ```
 
-Not for pre-warming a shared `transportKeyPairScope` — this method's wallet-account precondition doesn't apply to a scope-wide key, and would silently no-op exactly when an operator is most likely calling it (no end-user connected yet). Use [`permits.warmTransportKeyPairScope`](#permits-warmtransportkeypairscope) instead.
+Not for pre-warming a shared `transportKeyPairScope`: this method's wallet-account precondition doesn't apply to a scope-wide key, and would silently no-op exactly when an operator is most likely calling it (no end-user connected yet). Use [`permits.warmTransportKeyPairScope`](#permits-warmtransportkeypairscope) instead.
 
 ### permits.warmTransportKeyPairScope
 
 `(scopeId: string) => Promise<void>`
 
-Pre-warm the shared transport key pair for a [`transportKeyPairScope`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md#shared-tenant-scope-b2b2c-waas-operators). Storage-only, operator-level action — no wallet account or signer needs to be connected, unlike `permits.warmTransportKeyPair()`.
+Pre-warm the shared transport key pair for a [`transportKeyPairScope`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md#shared-tenant-scope-b2b2c-waas-operators). Storage-only, operator-level action: no wallet account or signer needs to be connected, unlike `permits.warmTransportKeyPair()`.
 
 ```ts
 await sdk.permits.warmTransportKeyPairScope("tenant-123");
@@ -12132,13 +12144,13 @@ await sdk.permits.warmTransportKeyPairScope("tenant-123");
 
 `(scopeId: string) => Promise<void>`
 
-Revoke the shared transport key pair for a `transportKeyPairScope` — the operator-level counterpart to [`permits.warmTransportKeyPairScope`](#permits-warmtransportkeypairscope), for use on suspected key compromise. Deletes the shared key pair; every permit in the scope embeds its public key, so they're all treated as stale on next access.
+Revoke the shared transport key pair for a `transportKeyPairScope`: the operator-level counterpart to [`permits.warmTransportKeyPairScope`](#permits-warmtransportkeypairscope), for use on suspected key compromise. Deletes the shared key pair; every permit in the scope embeds its public key, so they're all treated as stale on next access.
 
 ```ts
 await sdk.permits.revokeTransportKeyPair("tenant-123");
 ```
 
-This does not revoke any permit already issued under the key — a permit is a self-contained, bearer-style EIP-712 signature the relayer accepts independently of this call, and one exfiltrated alongside the key remains usable until its own `permitTTL` expiry regardless of this call. `scopeId` must match the configured scope; throws `ConfigurationError` otherwise. Signer-level [`permits.clear`](#permits-clear) never touches the shared key pair — it only ever wipes the calling signer's own permits.
+This does not revoke any permit already issued under the key: a permit is a self-contained, bearer-style EIP-712 signature the relayer accepts independently of this call, and one exfiltrated alongside the key remains usable until its own `permitTTL` expiry regardless of this call. `scopeId` must match the configured scope; throws `ConfigurationError` otherwise. Signer-level [`permits.clear`](#permits-clear) never touches the shared key pair: it only ever wipes the calling signer's own permits.
 
 ### permits.invalidateDecryptionSignatures
 
@@ -12178,7 +12190,7 @@ See the [Offline reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/
 
 `sdk.offline.preparePermit(request)`
 
-Builds the unsigned EIP-712 typed data for a decryption permit, without signing it — the offline counterpart to [`permits.grantPermit`](#permits-grantpermit). Hand the result to an out-of-process signer, then pass the returned signature to [`permits.registerPermit`](#permits-registerpermit). Works without a configured signer.
+Builds the unsigned EIP-712 typed data for a decryption permit, without signing it: the offline counterpart to [`permits.grantPermit`](#permits-grantpermit). Hand the result to an out-of-process signer, then pass the returned signature to [`permits.registerPermit`](#permits-registerpermit). Works without a configured signer.
 
 See the [Offline reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/Offline.md#preparepermit) for the request/response shape and typed errors, and the [Offline signing guide](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-permits) for the workflow.
 
@@ -12210,10 +12222,10 @@ sdk.terminate();
 
 ## Related
 
-- [Token](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/Token.md) — read/write token operations
-- [WrappedToken](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md) — ERC-7984 ERC-20 wrapper operations (shield, unshield, allowance)
-- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md) — on-chain token wrappers registry
-- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md) — relayer, signer, and storage setup
+- [Token](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/Token.md): read/write token operations
+- [WrappedToken](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md): ERC-7984 ERC-20 wrapper operations (shield, unshield, allowance)
+- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md): on-chain token wrappers registry
+- [Configuration guide](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md): relayer, signer, and storage setup
 
 ## Token
 
@@ -12226,7 +12238,7 @@ sdk.terminate();
 
 `Token` is the high-level ERC-20-style interface for an ERC-7984 confidential token. It hides FHE complexity (encryption, decryption, EIP-712 signing) behind familiar methods.
 
-For ERC-7984 ERC-20 wrappers (shield / unshield / allowance), use [`WrappedToken`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md) instead — it extends `Token` with wrapper-specific operations.
+For ERC-7984 ERC-20 wrappers (shield / unshield / allowance), use [`WrappedToken`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md) instead. It extends `Token` with wrapper-specific operations.
 
 ## Import
 
@@ -12242,7 +12254,7 @@ const balance = await token.balanceOf(ownerAddress);
 await token.confidentialTransfer("0xRecipient", 500n);
 ```
 
-For shield / unshield, create a `WrappedToken` via `sdk.createWrappedToken("0xWrapper")` — see [`WrappedToken`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md).
+For shield / unshield, create a `WrappedToken` via `sdk.createWrappedToken("0xWrapper")`. See [`WrappedToken`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md).
 
 ## Methods
 
@@ -12287,8 +12299,8 @@ By default, the SDK validates the confidential balance before submitting. If cre
 | Option                | Type               | Default | Description                          |
 | --------------------- | ------------------ | ------- | ------------------------------------ |
 | `skipBalanceCheck`    | `boolean`          | `false` | Skip balance validation              |
-| `onEncryptComplete`   | `() => void`       | —       | Fired after FHE encryption completes |
-| `onTransferSubmitted` | `(txHash) => void` | —       | Fired after transfer tx submitted    |
+| `onEncryptComplete`   | `() => void`       | None    | Fired after FHE encryption completes |
+| `onTransferSubmitted` | `(txHash) => void` | None    | Fired after transfer tx submitted    |
 
 ```ts
 await token.confidentialTransfer("0xRecipient", 500n);
@@ -12359,7 +12371,7 @@ const isWrapper = await token.isWrapper();
 
 `(tokens: Token[], owner: Address) => Promise<BatchBalancesResult>`
 
-Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context) rejects the call instead.
+Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked) rejects the call instead.
 
 ### Token.batchDecryptBalancesAs _(static)_
 
@@ -12369,8 +12381,8 @@ Batch delegated decryption.
 
 ## Related
 
-- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md) — creates `Token` via `createToken()`
-- [WrappedToken](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md) — extends `Token` with shield / unshield / allowance / wrapper operations
+- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md): creates `Token` via `createToken()`
+- [WrappedToken](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappedToken.md): extends `Token` with shield / unshield / allowance / wrapper operations
 
 ## WrappedToken
 
@@ -12565,6 +12577,8 @@ If the unwrap request was already finalized on-chain, it clears the persisted pe
 If the unwrap reverted, or was mined without opening an unwrap request from this wrapper, it clears that entry and throws [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror). `getPendingUnshield()` then returns the next pending unshield, if any.
 
 If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), it throws [`UnwrapNotMinedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#unwrapnotminederror) at once and keeps the entry. Retry later.
+
+If the unwrap receipt could not be read (for example an RPC error), it throws [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror) and keeps the entry. Retry later.
 
 ```ts
 const pending = await wrappedToken.getPendingUnshield();
@@ -12893,7 +12907,7 @@ if (await registry.isConfidentialTokenValid("0xcUSDC")) {
 > **Deprecated.** Read `registryAddress` from the chain presets instead (e.g. `sepolia.registryAddress` from `@zama-fhe/sdk/chains`). This export will be removed in the next major version.
 
 
-Exported map of built-in registry addresses for every built-in chain with a deployed registry. Includes Mainnet (`1`), Polygon (`137`), Sepolia (`11155111`), Hoodi (`560048`), T-Rex Zenith Testnet (`936486`), and BNB Smart Chain Testnet (`97`). Addresses are EIP-55 checksummed.
+Exported map of built-in registry addresses for every built-in chain with a deployed registry. Includes Mainnet (`1`), Polygon (`137`), Sepolia (`11155111`), Hoodi (`560048`), and BNB Smart Chain Testnet (`97`). Addresses are EIP-55 checksummed.
 
 ```ts
 import { sepolia } from "@zama-fhe/sdk/chains";
@@ -13117,6 +13131,7 @@ Each send method prepares the same calls as its `prepare*` counterpart, signs th
 - [`SignerNotConfiguredError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#signernotconfigurederror) when the SDK has no signer.
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror) when the wallet is not on the target's or batch's chain.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror) when a transaction reverts or fails to send.
+- [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror) when a transaction was sent but its receipt could not be read.
 
 ### deposit
 
@@ -13743,7 +13758,7 @@ Optional. Run many reads in one Multicall3 call, on `chainId` when given, and re
 waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt>
 ```
 
-Poll for a transaction receipt by hash.
+Poll for a transaction receipt by hash. For a reverted transaction, return its receipt or throw [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror); SDK write methods treat both as a revert. They report any other failure here that is not a `ZamaError`, such as a timeout, as [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror). A direct call gets the provider's own error.
 
 ### getTransactionReceipt
 
@@ -14455,6 +14470,7 @@ import {
   EncryptOffloadUnavailableError,
   DecryptionFailedError,
   TransactionRevertedError,
+  TransactionOutcomeUnknownError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -14473,6 +14489,7 @@ import {
   PreparedPermitExpiredError,
   UnifiedPermitNotSupportedError,
   UnifiedDecryptionUnsupportedError,
+  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   NotEntitledError,
   RpcRateLimitError,
@@ -14510,9 +14527,9 @@ import { matchZamaError } from "@zama-fhe/sdk";
 
 const message = matchZamaError(error, {
   SIGNING_REJECTED: () => "Please approve the transaction in your wallet",
-  ENCRYPTION_FAILED: () => "Encryption failed, try again",
+  ENCRYPTION_FAILED: () => "Encryption failed. Try again.",
   TRANSACTION_REVERTED: (e) => `Transaction failed: ${e.message}`,
-  NO_CIPHERTEXT: () => "No confidential balance, shield tokens first",
+  NO_CIPHERTEXT: () => "No confidential balance. Shield tokens first.",
   INSUFFICIENT_CONFIDENTIAL_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   INSUFFICIENT_ERC20_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   BALANCE_CHECK_UNAVAILABLE: () => "Sign to verify your balance first",
@@ -14549,7 +14566,7 @@ try {
 | Function            | Signature                                                      | Description                                                                                                                                                                                                                                         |
 | ------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isRetryable`       | `(error: unknown) => error is ZamaError & { retryable: true }` | `true` only for a `ZamaError` instance whose `.retryable` is `true`; `false` for anything else, including non-SDK errors.                                                                                                                           |
-| `retryAfterSeconds` | `(error: unknown) => number \| undefined`                      | Reads the error's own `retryAfter` field when the error is retryable and carries one. Only `RelayerRequestFailedError` and `RpcRateLimitError` currently carry `retryAfter`; treat `undefined` as "retry with your own backoff," not "don't retry." |
+| `retryAfterSeconds` | `(error: unknown) => number \| undefined`                      | Reads the error's own `retryAfter` field when the error is retryable and carries one. Only `RelayerRequestFailedError` and `RpcRateLimitError` currently carry `retryAfter`. Treat `undefined` as "retry with your own backoff," not "don't retry." |
 
 Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRequestFailedError` (only on an HTTP 429 or an `@fhevm/sdk` relayer timeout), `DelegationNotPropagatedError`, `DelegationCooldownError`, `WalletAccountNotReadyError`, `HcuBlockLimitExceededError`, and `UnwrapNotMinedError`. `VaultBatcherReadFailedError` is retryable for some instances: see [VaultBatcherReadFailedError](#vaultbatcherreadfailederror). See [Retry transient failures](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/handle-errors.md#8-retry-transient-failures) for the full guide, including React Query integration.
 
@@ -14563,6 +14580,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                  |
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                     |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                            |
+| `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
@@ -14583,6 +14601,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `PreparedPermitExpiredError`              | `PREPARED_PERMIT_EXPIRED`                | A prepared permit's validity window elapsed before its signature was registered                                                           |
 | `UnifiedPermitNotSupportedError`          | `UNIFIED_PERMIT_NOT_SUPPORTED`           | A wildcard permit, or the V2 permit the SDK picked, can't be signed (no v0.14+, `protocolConfigContractAddress` or relayer V2 support)    |
 | `UnifiedDecryptionUnsupportedError`       | `UNIFIED_DECRYPTION_UNSUPPORTED`         | A decrypt needs a stored V2 (unified) permit, but the connected relayer doesn't support unified decryption yet                            |
+| `PermitCheckUnavailableError`             | `PERMIT_CHECK_UNAVAILABLE`               | The FHE backend could not check the stored permits; nothing was signed or removed                                                         |
 | `RelayerRequestFailedError`               | `RELAYER_REQUEST_FAILED`                 | Relayer HTTP request failed                                                                                                               |
 | `NotEntitledError`                        | `NOT_ENTITLED`                           | Direct signer lacks ACL permission to decrypt this encrypted value (don't retry; delegated path → `DelegationNotPropagatedError`)         |
 | `RpcRateLimitError`                       | `RPC_RATE_LIMITED`                       | Consumer's RPC provider rate-limited an on-chain read (HTTP 429 / -32005; retry)                                                          |
@@ -14654,7 +14673,7 @@ Thrown when the signer and provider resolve to different chains during an operat
 
 ```ts
 matchZamaError(error, {
-  CHAIN_MISMATCH: () => showError("Wallet is on the wrong network, switch and retry"),
+  CHAIN_MISMATCH: () => showError("Wallet is on the wrong network. Switch and retry."),
 });
 ```
 
@@ -14682,7 +14701,7 @@ try {
 
 **Code:** `SIGNING_FAILED`
 
-The wallet attempted to sign but failed for a reason other than user rejection: network issues, hardware wallet firmware problems, or RPC timeouts. Like `SigningRejectedError`, it carries `operation`, and, when recoverable from the wallet/provider's raw error, `rpcCode` (its JSON-RPC / EIP-1193 numeric error code) and `walletErrorName` (the error class name the wallet/provider library threw, e.g. viem's `InvalidParamsRpcError`), useful for grouping and alerting on structured fields instead of parsing `message`. `grantPermit`, `grantDelegationPermit`, and `registerPermit` failures also emit a `ZamaSDKEvents.PermitError` event carrying the same error before throwing; see [`onEvent`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#onevent).
+The wallet attempted to sign but failed for a reason other than user rejection, such as network issues, hardware wallet firmware problems, or RPC timeouts. Like `SigningRejectedError`, it carries `operation`, and, when recoverable from the wallet/provider's raw error, `rpcCode` (its JSON-RPC / EIP-1193 numeric error code) and `walletErrorName` (the error class name the wallet/provider library threw, e.g. viem's `InvalidParamsRpcError`). Use them for grouping and alerting on structured fields instead of parsing `message`. `grantPermit`, `grantDelegationPermit`, and `registerPermit` failures also emit a `ZamaSDKEvents.PermitError` event carrying the same error before throwing; see [`onEvent`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#onevent).
 
 ```ts
 matchZamaError(error, { SIGNING_FAILED: (e) => console.error("Wallet signing error:", e.message) });
@@ -14698,7 +14717,7 @@ FHE encryption failed inside the WASM runtime. Usually caused by missing WASM su
 
 ```ts
 matchZamaError(error, {
-  ENCRYPTION_FAILED: () => showError("Encryption failed, check browser compatibility"),
+  ENCRYPTION_FAILED: () => showError("Encryption failed. Check browser compatibility."),
 });
 ```
 
@@ -14725,7 +14744,7 @@ matchZamaError(error, {
 FHE decryption failed. Can occur after an interrupted unshield or when the transport key pair state is corrupted.
 
 ```ts
-matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed, try refreshing") });
+matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed. Try refreshing.") });
 ```
 
 **How to handle:** If this happens after a page reload during unshield, use `getPendingUnshield()` and `resumeUnshield()` to recover. Otherwise, calling `sdk.permits.clear()` and retrying forces a fresh transport key pair.
@@ -14742,7 +14761,9 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()` or `resumeUnshield()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`. `sdk.permits.invalidateDecryptionSignatures()` throws the more specific `InvalidationTimestampTooLowError` / `InvalidationTimestampInFutureError` for a rejected cutoff.
+A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
+
+**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()` or `resumeUnshield()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
 ### InvalidationTimestampTooLowError
 
@@ -14772,6 +14793,18 @@ matchZamaError(error, {
 ```
 
 **How to handle:** Pass a timestamp no later than now, or omit it to let the chain resolve the cutoff from the current block timestamp, which also sidesteps client clock skew.
+
+### TransactionOutcomeUnknownError
+
+**Code:** `TRANSACTION_OUTCOME_UNKNOWN`
+
+The transaction was sent, but the SDK could not read its receipt: for example, the RPC rate-limited or dropped the request, or the wait timed out. The transaction may still be pending, or it may have been mined and succeeded. The error carries `txHash`, and `cause` holds the underlying error.
+
+```ts
+matchZamaError(error, { TRANSACTION_OUTCOME_UNKNOWN: (e) => markPending(e.txHash) });
+```
+
+**How to handle:** Do not send the operation again until you know the outcome: a retry can move funds twice. Look up `txHash` on the chain or a block explorer. If it was mined, read its `status`. If it was never mined, check the account's pending nonce before you send again. In a flow with two transactions, such as `shield()` through `approve` and `wrap`, `txHash` is the transaction that failed.
 
 ### HcuBlockLimitExceededError
 
@@ -14872,18 +14905,15 @@ matchZamaError(error, {
 
 **Code:** `INVALID_KEYPAIR`
 
-The relayer rejected the transport key pair. This happens when the key pair is malformed or was generated for a different chain.
+The transport key pair was rejected. This happens when the key pair is malformed, was generated for a different chain, or can no longer be used after a KMS key rotation. When `grantPermit`, `grantDelegationPermit` or a decrypt throws it, the SDK has already evicted the key pair. `hasPermit` and `hasDelegationPermit` don't throw it: they evict the key pair and return `false`.
 
 ```ts
 matchZamaError(error, {
-  INVALID_KEYPAIR: () => {
-    sdk.permits.clear();
-    showPrompt("Transport key pair rejected, sign again to continue");
-  },
+  INVALID_KEYPAIR: () => showPrompt("Transport key pair rejected: sign again to continue"),
 });
 ```
 
-**How to handle:** Clear credentials and prompt the user to re-sign. The SDK generates a fresh transport key pair on the next operation.
+**How to handle:** Prompt the user to sign again. The next operation generates a fresh transport key pair, and `hasPermit` returns `false` until a new permit is signed for it.
 
 ### RevokedKmsContextError
 
@@ -14908,7 +14938,7 @@ The transport key pair exceeded its TTL (default: 30 days). The user needs to si
 
 ```ts
 matchZamaError(error, {
-  KEYPAIR_EXPIRED: () => showPrompt("Transport key pair expired, sign to refresh"),
+  KEYPAIR_EXPIRED: () => showPrompt("Transport key pair expired. Sign to refresh."),
 });
 ```
 
@@ -14960,11 +14990,11 @@ With a `transportKeyPairScope`, no mismatch self-heals: regenerating would clobb
 
 **Code:** `TRANSPORT_KEY_PAIR_CHANGED`
 
-Thrown by [`registerPermit`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#permits-registerpermit) when the transport key pair changed between `preparePermit` and `registerPermit` (a TTL expiry or eviction happened in between). The prepared EIP-712 payload is signed against the old key pair's public key; registering it under a different one would bind the permit to the wrong key.
+Thrown by [`registerPermit`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#permits-registerpermit) when the transport key pair changed between `preparePermit` and `registerPermit`, because a TTL expiry or eviction happened in between. The prepared EIP-712 payload is signed against the old key pair's public key; registering it under a different one would bind the permit to the wrong key.
 
 ```ts
 matchZamaError(error, {
-  TRANSPORT_KEY_PAIR_CHANGED: () => showError("Offline permit expired, restart the request"),
+  TRANSPORT_KEY_PAIR_CHANGED: () => showError("Offline permit expired. Restart the request."),
 });
 ```
 
@@ -15032,6 +15062,22 @@ matchZamaError(error, {
 
 For a delegated decrypt, retry once the relayer upgrades: `revokePermits` with a contract list leaves delegated permits alone. As a last resort, `revokePermits()` with no argument drops the delegated permit so `grantDelegationPermit` can sign a V1 one, but it also removes every other permit for this signer on every chain, so the user has to sign again everywhere.
 
+### PermitCheckUnavailableError
+
+**Code:** `PERMIT_CHECK_UNAVAILABLE`
+
+The FHE backend could not check the signatures of the stored permits, so the SDK cannot tell whether one already covers the request. Common causes: the backend failed to initialize (it reads the chain's protocol context and loads the decryption WASM module), or it runs on a different chain than the stored permits. Nothing was signed or removed, and `cause` holds the backend error, when there is one.
+
+It is thrown by `grantPermit`, `grantDelegationPermit`, `hasPermit`, `hasDelegationPermit`, and by decrypts that need the relayer (values that are not cached and not zero), when stored permits exist for the scope. The grant methods also emit a `ZamaSDKEvents.PermitError` event carrying it.
+
+```ts
+matchZamaError(error, {
+  PERMIT_CHECK_UNAVAILABLE: () => showError("Could not check your permits. Try again."),
+});
+```
+
+**How to handle:** Don't prompt for a new permit: granting fails the same way while the check cannot run. Show the error with a retry action. The check may succeed on a later attempt, for example once the backend is reachable again, but the error is not marked retryable because the backend may also be unable to start in this environment. Retry on a user action, not in an automatic loop.
+
 ### RelayerRequestFailedError
 
 **Code:** `RELAYER_REQUEST_FAILED`
@@ -15048,7 +15094,7 @@ matchZamaError(error, {
       await sleep((e.retryAfter ?? 1) * 1000);
       retry();
     } else {
-      showError("Relayer unavailable, try again later");
+      showError("Relayer unavailable. Try again later.");
     }
   },
 });
@@ -15056,7 +15102,7 @@ matchZamaError(error, {
 
 **How to handle:** For a 429, wait `.retryAfter` seconds (when present) before retrying instead of inventing a backoff. Otherwise, check `relayerUrl` in your transport config, verify the `auth` option if using API key authentication, and check relayer service health.
 
-> **Browser note:** back-pressure is reliable server-side. In the browser, the relayer's 429 is served cross-origin without CORS headers, so `.retryAfter` (and sometimes `.statusCode`) may be unavailable, so fall back to your own backoff.
+> **Browser note:** back-pressure is reliable server-side. In the browser, the relayer's 429 is served cross-origin without CORS headers, so `.retryAfter` (and sometimes `.statusCode`) may be unavailable. Fall back to your own backoff.
 
 ### NotEntitledError
 
@@ -15064,7 +15110,7 @@ matchZamaError(error, {
 
 The configured signer is not entitled to decrypt the encrypted value: the relayer's ACL check (`persistAllowed`) denied it. This is a **terminal, non-retryable** condition: the account needs an on-chain ACL grant (`FHE.allow`) before it can decrypt. It is distinct from a transient infrastructure failure, so entitlement-aware consumers (e.g. server-side indexers) can branch deterministically instead of pre-checking on-chain out of band or string-matching messages.
 
-The SDK derives this typed error from the relayer's own authoritative ACL check; it adds no extra on-chain reads.
+The SDK derives this typed error from the relayer's own authoritative ACL check. It adds no extra on-chain reads.
 
 > **Scope:** `NotEntitledError` covers the **direct signer** (user-decrypt path) not being entitled. The rarer "the dapp contract itself is not authorized for this encrypted value" case is a dapp misconfiguration and currently surfaces as `DecryptionFailedError`, so retry-aware consumers should not treat every `DecryptionFailedError` as transient.
 
@@ -15193,7 +15239,7 @@ try {
 
 **Code:** `INSUFFICIENT_ALLOWANCE`
 
-The ERC-20 allowance granted to the wrapper is less than the requested `wrap` amount. Thrown by `wrap()` before submitting the transaction, when you drive the manual `approve` + `wrap` flow yourself. `shield()` never throws this; it manages approval internally.
+The ERC-20 allowance granted to the wrapper is less than the requested `wrap` amount. Thrown by `wrap()` before submitting the transaction, when you drive the manual `approve` + `wrap` flow yourself. `shield()` never throws this: it manages approval internally.
 
 | Property    | Type      | Description                                     |
 | ----------- | --------- | ----------------------------------------------- |
@@ -15294,7 +15340,7 @@ The delegation has expired and can no longer be used for decryption.
 
 ```ts
 matchZamaError(error, {
-  DELEGATION_EXPIRED: () => showPrompt("Delegation expired, create a new one"),
+  DELEGATION_EXPIRED: () => showPrompt("Delegation expired. Create a new one."),
 });
 ```
 
@@ -15378,11 +15424,11 @@ matchZamaError(error, {
 
 Thrown on a delegated decrypt when either (a) the relayer returns an HTTP 500, or (b) the delegator fails the on-chain ACL check (`persistAllowed` returns `false`). The most likely cause in both cases is that the delegation was recently granted on L1 but hasn't propagated to the gateway (on Arbitrum) yet (cross-chain sync usually completes within ~10 blocks, a few seconds), or the consumer's RPC is serving a stale block. Because it is a timing window rather than a permanent denial, it is **retryable** (unlike the terminal [`NotEntitledError`](#notentitlederror) on the direct user-decrypt path).
 
-The delegated-decrypt path rides out this window with a bounded internal retry (~30s), so you rarely see this error: it surfaces only when propagation outlasts the retry budget, or when you opt out with `waitForPropagation: false`.
+The delegated-decrypt path rides out this window with a bounded internal retry (~30s), so you rarely see this error. It surfaces only when propagation outlasts the retry budget, or when you opt out with `waitForPropagation: false`.
 
 ```ts
 matchZamaError(error, {
-  DELEGATION_NOT_PROPAGATED: () => showInfo("Delegation is still syncing, retry shortly"),
+  DELEGATION_NOT_PROPAGATED: () => showInfo("Delegation is still syncing. Retry shortly."),
 });
 ```
 
@@ -16194,7 +16240,7 @@ Returns a `PreparedTransaction`. All three fields are JSON-safe, so the object c
 
 **Throws:**
 
-- [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#configurationerror) - invalid request, or the provider's chain differs from the configured chain
+- [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#configurationerror) - invalid request, the provider's chain differs from the configured chain, or the provider's prepared transaction does not match the requested call (chain ID, target, calldata or value)
 - [`EncryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptionfailederror) - encryption produced no result (encrypting kinds)
 - [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) - fallback for an unclassified public-decryption failure (`FinalizeUnwrap`); classified failures preserve their specific [SDK error](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md)
 - [`DelegationExpirationTooSoonError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#delegationexpirationtoosoonerror) / [`DelegationSelfNotAllowedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#delegationselfnotallowederror) / [`DelegationDelegateEqualsContractError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#delegationdelegateequalscontracterror) - delegation guards (`DelegateDecryption`)
@@ -16346,16 +16392,15 @@ import { sepolia, mainnet, polygon, polygonAmoy, hoodi, hardhat } from "@zama-fh
 
 ### Available chains
 
-| Chain               | Chain ID   | Network                 |
-| ------------------- | ---------- | ----------------------- |
-| `mainnet`           | `1`        | Ethereum Mainnet        |
-| `polygon`           | `137`      | Polygon Mainnet         |
-| `sepolia`           | `11155111` | Sepolia Testnet         |
-| `polygonAmoy`       | `80002`    | Polygon Amoy Testnet    |
-| `hoodi`             | `560048`   | Hoodi Testnet           |
-| `zenithTrexTestnet` | `936486`   | T-Rex Zenith Testnet    |
-| `bscTestnet`        | `97`       | BNB Smart Chain Testnet |
-| `hardhat`           | `31337`    | Local Hardhat node      |
+| Chain         | Chain ID   | Network                 |
+| ------------- | ---------- | ----------------------- |
+| `mainnet`     | `1`        | Ethereum Mainnet        |
+| `polygon`     | `137`      | Polygon Mainnet         |
+| `sepolia`     | `11155111` | Sepolia Testnet         |
+| `polygonAmoy` | `80002`    | Polygon Amoy Testnet    |
+| `hoodi`       | `560048`   | Hoodi Testnet           |
+| `bscTestnet`  | `97`       | BNB Smart Chain Testnet |
+| `hardhat`     | `31337`    | Local Hardhat node      |
 
 ### What each chain includes
 
@@ -16484,7 +16529,7 @@ import { sepolia, mainnet } from "@zama-fhe/sdk/chains";
 > **Deprecated.** Read `registryAddress` from the chain presets instead (e.g. `sepolia.registryAddress`). This export will be removed in the next major version.
 
 
-A convenience export of built-in registry addresses for every built-in chain with a deployed registry (Mainnet, Polygon, Sepolia, Hoodi, T-Rex Zenith Testnet, BNB Smart Chain Testnet) as a `Record<number, Address>` map. Used internally by the [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md) class.
+A convenience export of built-in registry addresses for every built-in chain with a deployed registry (Mainnet, Polygon, Sepolia, Hoodi, BNB Smart Chain Testnet) as a `Record<number, Address>` map. Used internally by the [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md) class.
 
 ```ts
 // Deprecated
@@ -19032,6 +19077,8 @@ Run this check on mount to handle any session that was interrupted. Resuming is 
 > If the unwrap reverted, or was mined without opening an unwrap request from this wrapper, the mutation fails with [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror). The SDK clears that entry and the hook invalidates the pending-unshield query, so the prompt moves on to the next pending unshield, if any.
 >
 > If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), the mutation fails at once with [`UnwrapNotMinedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#unwrapnotminederror). The SDK keeps the entry. Retry later.
+>
+> If the unwrap receipt could not be read (for example an RPC error), the mutation fails with [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror). The SDK keeps the entry. Retry later.
 
 
 
@@ -20321,7 +20368,7 @@ Reset the mutation state back to its initial values. Clears `data`, `error`, and
 
 Query hook that checks whether stored permits cover the requested contract addresses.
 
-Returns `true` if decrypt operations can proceed without a wallet prompt. Returns `false` when no permits exist or the `permitTTL` has expired.
+Returns `true` if decrypt operations can proceed without a wallet prompt, and `false` when no usable permit covers the addresses. The query errors when the stored permits could not be checked.
 
 ## Import
 
@@ -20349,7 +20396,7 @@ function AuthGuard() {
     return <button onClick={() => grantPermit([...CONTRACTS])}>Authorize wallet</button>;
   }
 
-  return <span>Permits active — decrypts will not prompt the wallet</span>;
+  return <span>Permits active: decrypts will not prompt the wallet</span>;
 }
 ```
 
@@ -20386,7 +20433,7 @@ function GatedDecrypt({
 
 ### contractAddresses
 
-`Address[]` — **required**
+`Address[]`: **required**
 
 Contract addresses to check credentials against. Returns `true` only when stored permits cover **all** specified addresses.
 
@@ -20398,13 +20445,13 @@ An empty list is a no-op: the query is disabled and `data` stays `undefined`, so
 
 ## options
 
-`Omit<UseQueryOptions<boolean>, "queryKey" | "queryFn">` — **optional**
+`Omit<UseQueryOptions<boolean>, "queryKey" | "queryFn">`: **optional**
 
 Standard React Query options forwarded to the underlying query. Pass `{ enabled: false }` to mount the hook in an idle state (no work, no signature while disabled).
 
 
 > [!WARNING]
-> **You must gate decrypt queries yourself.** `useDecryptValues` does not automatically wait for permits — if you call it before `useGrantPermit`, the user sees an unexpected wallet popup. Use `useHasPermit` to conditionally enable the decrypt query via `{ enabled: !!hasPermit }` as the second argument, or conditionally render the decrypt component only when `hasPermit` is `true`.
+> **You must gate decrypt queries yourself.** `useDecryptValues` does not automatically wait for permits: if you call it before `useGrantPermit`, the user sees an unexpected wallet popup. Use `useHasPermit` to conditionally enable the decrypt query via `{ enabled: !!hasPermit }` as the second argument, or conditionally render the decrypt component only when `hasPermit` is `true`.
 
 
 ## Return Type
@@ -20416,7 +20463,9 @@ Standard React Query options forwarded to the underlying query. Pass `{ enabled:
 `data` is a `boolean`:
 
 - `true` -- stored permits cover all specified addresses; decrypts will not prompt the wallet.
-- `false` -- no stored permits, or the `permitTTL` has expired. Call [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useGrantPermit.md) to authorize.
+- `false` -- no usable stored permit covers the addresses: none was signed, it expired (`permitTTL`), it failed the signature check, or the transport key pair is invalid. The SDK evicts an invalid key pair. Call [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useGrantPermit.md) to authorize, which signs a permit for a new key pair when the old one was evicted.
+
+The query errors with [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) instead of returning `false` when the FHE backend could not check the stored permits. Nothing was removed, and granting would fail the same way: show the error and `refetch()` later instead of offering to grant.
 
 ### `data`
 
@@ -26533,7 +26582,7 @@ The daemon sets `Retryable: false` on these codes. The **Retry** column says whe
 | `OPERATION_LIMIT`             | The SDK context already runs `ZAMA_SDK_DAEMON_MAX_OPERATIONS_PER_CONTEXT` operations.                                                                                  | After an operation finishes  | Limit concurrent calls per context, or raise the limit.                                                                                                                                                         |
 | `OPERATION_EXISTS`            | An operation with the same ID is already running in this context. The clients generate operation IDs, so this points to a client defect.                               | No                           | Report it with your client version.                                                                                                                                                                             |
 | `ACCOUNT_CHANGING`            | An account update is in progress on this SDK context.                                                                                                                  | After the update completes   | Wait for `UpdateAccount` / `update_account` to return, then send the operation again.                                                                                                                           |
-| `TRANSACTION_OUTCOME_UNKNOWN` | A contract write reached your wallet, and the daemon cannot tell whether it was broadcast.                                                                             | Not until reconciled         | Check your transaction records and the chain first. See [Resolve uncertain transaction outcomes](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/guides/uncertain-transaction-outcomes.md). Go `IsOutcomeUnknown` and Rust `is_outcome_unknown()` detect it. |
+| `TRANSACTION_OUTCOME_UNKNOWN` | A contract write reached your wallet, and the daemon cannot tell whether it was broadcast or mined: for example, the receipt could not be read.                        | Not until reconciled         | Check your transaction records and the chain first. See [Resolve uncertain transaction outcomes](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/guides/uncertain-transaction-outcomes.md). Go `IsOutcomeUnknown` and Rust `is_outcome_unknown()` detect it. |
 | `INTERNAL`                    | The daemon hit an unclassified failure. The message is generic; the daemon writes `[zama-daemon] INTERNAL <error type>` to stderr.                                     | No                           | Check the daemon logs. See [Monitor and troubleshoot](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/operations/monitor-and-troubleshoot.md).                                                                                                               |
 
 ## Credential storage
@@ -26666,7 +26715,7 @@ Each package exposes multiple entry points for tree-shaking:
 
 # Permit model
 
-Decrypting an on-chain FHE ciphertext requires two things: a transport key pair (generated once, stored persistently — see [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md#credential-storage)) and a **signed permit** that authorizes decryption for specific contract addresses. This page explains how permits work.
+Decrypting an on-chain FHE ciphertext requires two things: a transport key pair (generated once, stored persistently: see [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md#credential-storage)) and a **signed permit** that authorizes decryption for specific contract addresses. This page explains how permits work.
 
 ## What is a permit
 
@@ -26682,11 +26731,11 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 
 ## Key properties
 
-- **Immutable** — the signed contract addresses are part of the EIP-712 payload and cannot be edited after signing.
-- **Chunked** — each permit covers at most 10 contracts. When more are needed, the SDK chunks the addresses and requests one wallet signature per chunk.
-- **Chain-scoped** — stored under `(signerAddress, chainId, delegatorAddress)`, so permits on Sepolia never collide with permits on Mainnet, and direct permits never collide with delegated ones.
-- **Additive** — calling `permits.grantPermit()` with new contracts signs additional permits for the uncovered subset only. Existing permits remain valid and are not re-signed.
-- **Time-bounded** — each permit records its creation timestamp and duration. Expired permits are pruned on next access.
+- **Immutable**: the signed contract addresses are part of the EIP-712 payload and cannot be edited after signing.
+- **Chunked**: each permit covers at most 10 contracts. When more are needed, the SDK chunks the addresses and requests one wallet signature per chunk.
+- **Chain-scoped**: stored under `(signerAddress, chainId, delegatorAddress)`, so permits on Sepolia never collide with permits on Mainnet, and direct permits never collide with delegated ones.
+- **Additive**: calling `permits.grantPermit()` with new contracts signs additional permits for the uncovered subset only. Existing permits remain valid and are not re-signed.
+- **Time-bounded**: each permit records its creation timestamp and duration. Expired permits are pruned on next access.
 
 ## Lifecycle
 
@@ -26694,22 +26743,22 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 
 1. User connects wallet.
 2. App calls `permits.grantPermit([contractA, contractB])`.
-3. SDK checks storage — no permits cover these contracts yet.
+3. SDK checks storage: no permits cover these contracts yet.
 4. SDK builds EIP-712 typed data (contract addresses, timestamp, duration) and requests a wallet signature.
 5. Wallet signs → permit is stored (keyed by signer address, chain ID, and delegator).
-6. Ready — subsequent decrypts reuse the stored permit silently.
+6. Ready: subsequent decrypts reuse the stored permit silently.
 
 ### Returning visit
 
 1. Page loads → SDK reads permits from storage.
-2. Permits cover the requested contracts and haven't expired.
-3. Ready — no wallet popup.
+2. The SDK checks each stored permit's signature locally (the first check of a session initializes the FHE backend) and removes permits that fail the check or have expired. If the check cannot run, for example because the FHE backend fails to initialize, the SDK keeps the stored permits, signs nothing and throws a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror).
+3. If the remaining permits cover the requested contracts: ready, no wallet popup. Otherwise the SDK signs a permit for the uncovered contracts, as in [New contract coverage](#new-contract-coverage).
 
 ### New contract coverage
 
 1. Decrypt request arrives for a contract not covered by existing permits.
 2. SDK signs a new permit for the uncovered contracts only.
-3. New permit is appended alongside existing ones — nothing is invalidated.
+3. New permit is appended alongside existing ones: nothing is invalidated.
 
 ### Expiration
 
@@ -26720,7 +26769,7 @@ The relayer verifies this signature before re-encrypting any ciphertext. Without
 
 
 > [!INFO]
-> Each permit records its start timestamp and duration at creation time. Changing `permitTTL` between sessions does not retroactively alter existing permits — they use their original duration.
+> Each permit records its start timestamp and duration at creation time. Changing `permitTTL` between sessions does not retroactively alter existing permits: they use their original duration.
 
 
 ## How additive permits work
@@ -26731,7 +26780,7 @@ Unlike a session model where re-authorizing replaces the previous authorization,
 // Signs permits for all three contracts
 await sdk.permits.grantPermit(["0xContractA", "0xContractB", "0xContractC"]);
 
-// ContractA is already covered — only ContractD triggers a new signature
+// ContractA is already covered: only ContractD triggers a new signature
 await sdk.permits.grantPermit(["0xContractA", "0xContractD"]);
 ```
 
@@ -26770,8 +26819,8 @@ A V2 permit's signature accepts a variable-length blob, not just a fixed-length 
 
 Permits can be removed in two ways:
 
-- **Selective** — `sdk.permits.revokePermits(["0xTokenA"])` removes permits touching those contracts on the current chain. Other permits are untouched — except a wildcard permit, which is always removed by a selective revoke, since it covers every contract by definition.
-- **Full wipe** — `sdk.permits.revokePermits()` removes all permits for the current signer across all chains and delegators. The transport key pair is not affected.
+- **Selective**: `sdk.permits.revokePermits(["0xTokenA"])` removes permits touching those contracts on the current chain. Other permits are untouched, except a wildcard permit: a selective revoke always removes it, since it covers every contract.
+- **Full wipe**: `sdk.permits.revokePermits()` removes all permits for the current signer across all chains and delegators. The transport key pair is not affected.
 
 For a complete "log out" that also removes the transport key pair, use `sdk.permits.clear()`. See the [ZamaSDK reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#permits-revokepermits) for the full API.
 
@@ -26779,9 +26828,9 @@ Both of the above are **local-only**: they remove this SDK's own cached copy of 
 
 ### Two revocation tiers with a shared scope
 
-Both `revokePermits()` and `clear()` are **signer-level**: they only ever act on the calling signer's own permits (and, for `clear()`, that signer's own key-pair slot). This holds even when `transportKeyPairScope` is configured — an end-user disconnecting never invalidates other signers sharing the scope's key pair, because the shared key pair was never stored under any individual signer's slot to begin with.
+Both `revokePermits()` and `clear()` are **signer-level**: they only ever act on the calling signer's own permits (and, for `clear()`, that signer's own key-pair slot). This holds even when `transportKeyPairScope` is configured: an end-user disconnecting never invalidates other signers sharing the scope's key pair, because the shared key pair was never stored under any individual signer's slot to begin with.
 
-Invalidating the _shared_ key pair is a separate, operator-level operation: `sdk.permits.revokeTransportKeyPair(scopeId)`. It deletes the scope's key pair — no permit needs to be touched directly, and no wallet needs to be connected. `hasPermit`/`grantPermit` then treat every permit in the scope as stale on next access, though not via one single mechanism: immediately after the revoke, `hasPermit()` returns `false` because there's no stored key pair left to compare against; once some later caller regenerates a key for the scope, it's the newly-mismatched embedded public key that `pruneUnusable` then filters existing permits on. Same end-user-visible outcome either way. Unlike other credential-store writes, this call is not best-effort: a storage failure rejects rather than being logged and swallowed, since a resolved promise here is expected to mean the key pair is actually gone — the primitive an operator reaches for on suspected compromise. This only stops the SDK from reissuing or reusing the key going forward; it does not revoke any permit already issued under it, which stays independently valid until its own `permitTTL` expiry — see [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md#shared-tenant-scope-b2b2c-waas-operators) for the full explanation and when a shared scope makes sense.
+Invalidating the _shared_ key pair is a separate, operator-level operation: `sdk.permits.revokeTransportKeyPair(scopeId)`. It deletes the scope's key pair: no permit needs to be touched directly, and no wallet needs to be connected. `hasPermit`/`grantPermit` then treat every permit in the scope as stale on next access, though not via one single mechanism: immediately after the revoke, `hasPermit()` returns `false` because there's no stored key pair left to compare against; once some later caller regenerates a key for the scope, the old permits no longer match the new key, fail the signature check and are removed. Same end-user-visible outcome either way. Unlike other credential-store writes, this call is not best-effort: a storage failure rejects rather than being logged and swallowed, since a resolved promise here is expected to mean the key pair is actually gone. This is the primitive an operator reaches for on suspected compromise. This only stops the SDK from reissuing or reusing the key going forward; it does not revoke any permit already issued under it, which stays independently valid until its own `permitTTL` expiry. See [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md#shared-tenant-scope-b2b2c-waas-operators) for the full explanation and when a shared scope makes sense.
 
 Each client exposes the same four calls:
 
@@ -26833,15 +26882,15 @@ See [ZamaSDK.onWalletAccountChange](https://raw.githubusercontent.com/zama-ai/sd
 
 ## Offline permits
 
-The lifecycle above assumes a connected wallet signs `grantPermit`'s EIP-712 message in-process. Custody partners — HSMs, policy engines, out-of-process signers — cannot do that: `sdk.offline.preparePermit` builds the same EIP-712 typed data without signing it, and `sdk.permits.registerPermit` verifies and persists the signature once the custodian returns it. See the [Offline signing guide](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-permits) for the workflow.
+The lifecycle above assumes a connected wallet signs `grantPermit`'s EIP-712 message in-process. Custody partners (HSMs, policy engines, out-of-process signers) cannot do that: `sdk.offline.preparePermit` builds the same EIP-712 typed data without signing it, and `sdk.permits.registerPermit` verifies and persists the signature once the custodian returns it. See the [Offline signing guide](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-permits) for the workflow.
 
 `preparePermit` follows the same [version-selection policy](#wildcard-v2-permits) as `grantPermit` — it prefers V2 whenever the connected chain supports it, and `WILDCARD_PERMIT` requests a wildcard-scoped permit either way. See [Offline wildcard (V2) permits](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-wildcard-v2-permits) for the offline-specific detail: V2 delegation isn't part of the signed message, so a delegated request carries it on the prepared payload instead.
 
 ## Related
 
-- [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md) — transport key pair storage, threat model, and trust assumptions
-- [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#5-optional-configure-ttls-credential-cleanup-and-event-listener) — `transportKeyPairTTL` and `permitTTL` settings
-- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md) — `permits.grantPermit()`, `permits.revokePermits()`, `permits.clear()` API
+- [Security Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md): transport key pair storage, threat model, and trust assumptions
+- [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#5-optional-configure-ttls-credential-cleanup-and-event-listener): `transportKeyPairTTL` and `permitTTL` settings
+- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md): `permits.grantPermit()`, `permits.revokePermits()`, `permits.clear()` API
 
 ## Security model
 
@@ -26858,7 +26907,7 @@ This page describes what the SDK protects, what it exposes, and the trust assump
 
 Confidential tokens encrypt **balances** and **confidential transfer amounts**. When a user transfers 500 tokens privately, the plaintext amount is FHE-encrypted client-side before the transaction reaches the blockchain, and the on-chain contract only ever sees the ciphertext.
 
-Shielding and unshielding are the public boundary: they convert tokens between a public ERC-20 and its confidential form, so the **shield/unshield amount is visible on-chain** — it is an ordinary public ERC-20 movement. Privacy begins once tokens are in confidential form: the resulting balance is encrypted, and later confidential transfers hide their amounts.
+Shielding and unshielding are the public boundary: they convert tokens between a public ERC-20 and its confidential form, so the **shield/unshield amount is visible on-chain**, because it is an ordinary public ERC-20 movement. Privacy begins once tokens are in confidential form: the resulting balance is encrypted, and later confidential transfers hide their amounts.
 
 The on-chain contract stores FHE ciphertexts instead of `uint256` values. Only the balance owner (via their FHE private key and the relayer KMS) can decrypt their own balance.
 
@@ -26866,13 +26915,13 @@ The on-chain contract stores FHE ciphertexts instead of `uint256` values. Only t
 
 FHE protects values, not metadata. The following remain publicly observable on-chain:
 
-- **Transaction existence** — that a transaction occurred is visible in the block.
-- **Participant addresses** — sender and receiver addresses are part of the transaction.
-- **Token contract address** — which confidential token is involved.
-- **Transaction type** — whether the call is a shield, transfer, unshield, or approval.
-- **Shield and unshield amounts** — converting between public ERC-20 and confidential form is a public ERC-20 transfer, so the converted amount is visible. Only confidential transfers hide their amounts.
-- **Gas costs** — standard Ethereum gas accounting.
-- **Timing** — when transactions occur.
+- **Transaction existence**: that a transaction occurred is visible in the block.
+- **Participant addresses**: sender and receiver addresses are part of the transaction.
+- **Token contract address**: which confidential token is involved.
+- **Transaction type**: whether the call is a shield, transfer, unshield, or approval.
+- **Shield and unshield amounts**: converting between public ERC-20 and confidential form is a public ERC-20 transfer, so the converted amount is visible. Only confidential transfers hide their amounts.
+- **Gas costs**: standard Ethereum gas accounting.
+- **Timing**: when transactions occur.
 
 An observer can see that address A sent a confidential transfer to address B on token contract C. They cannot see how much was sent.
 
@@ -26887,22 +26936,22 @@ An observer can see that address A sent a confidential transfer to address B on 
 
 The relayer provides the FHE infrastructure: encryption, decryption coordination, and transport key pair generation. The Key Management Service (KMS) holds the network's FHE master key and performs re-encryption.
 
-The critical trust property: **the KMS re-encrypts ciphertexts without learning plaintext values.** When a user requests their balance, the KMS transforms the on-chain ciphertext from the network key to the user's public key. The KMS sees ciphertexts in and ciphertexts out — never plaintext.
+The critical trust property: **the KMS re-encrypts ciphertexts without learning plaintext values.** When a user requests their balance, the KMS transforms the on-chain ciphertext from the network key to the user's public key. The KMS sees ciphertexts in and ciphertexts out, never plaintext.
 
 This is a cryptographic property of the re-encryption scheme, not a policy promise. The KMS cannot extract plaintext from the ciphertexts it processes, assuming the underlying TFHE scheme is secure.
 
 
 > [!WARNING]
-> The KMS must be available for decryption to work. If the relayer is down, users cannot read their balances or finalize unshield operations. The on-chain encrypted data remains safe — it is inaccessible without the FHE infrastructure, but also unreadable until the relayer returns.
+> The KMS must be available for decryption to work. If the relayer is down, users cannot read their balances or finalize unshield operations. The on-chain encrypted data remains safe. It is inaccessible without the FHE infrastructure, but also unreadable until the relayer returns.
 
 
 ### The blockchain
 
-The on-chain FHE coprocessor (FHEVM) executes homomorphic operations. It must correctly perform encrypted arithmetic for transfers and balance updates. This is part of the blockchain's consensus — nodes verify FHE operations as part of block validation.
+The on-chain FHE coprocessor (FHEVM) executes homomorphic operations. It must correctly perform encrypted arithmetic for transfers and balance updates. This is part of the blockchain's consensus: nodes verify FHE operations as part of block validation.
 
 ### The user's wallet
 
-The wallet signs EIP-712 typed data to authorize FHE operations. The SDK trusts that the wallet correctly implements `eth_signTypedData_v4` and that the signing key is under the user's control. A compromised wallet compromises the FHE session — the attacker could sign authorization requests and decrypt the user's balances.
+The wallet signs EIP-712 typed data to authorize FHE operations. The SDK trusts that the wallet correctly implements `eth_signTypedData_v4` and that the signing key is under the user's control. A compromised wallet compromises the FHE session: the attacker could sign authorization requests and decrypt the user's balances.
 
 ## Credential storage
 
@@ -26924,16 +26973,18 @@ The security model relies on same-origin isolation: only JavaScript running on t
 
 "Wrapping" here means encrypting the transport private key before it is written to storage. It is unrelated to wrapping ERC-20 tokens into confidential tokens (`shield`/`unshield`).
 
-**The threat.** An attacker obtains a copy of your storage backend: a stolen disk, a leaked database dump, an exposed backup. The attacker does not control your running process. By default the transport private key sits in that copy as plaintext, so the attacker reads it directly. With `transportKeyPairDerivationSecret`, the attacker gets ciphertext instead. This holds only if the secret lives outside the stolen storage.
+**The threat.** An attacker obtains a copy of your storage backend: a stolen disk, a leaked database dump, an exposed backup. The attacker does not control your running process. By default the transport private key sits in that copy as plaintext, so the attacker reads it directly. With `transportKeyPairDerivationSecret`, the attacker gets ciphertext instead. An attacker who can also write to storage cannot plant decrypted values for the SDK to act on. Both protections hold only if the secret lives outside the storage.
 
 **How it works.** Pass the secret at construction: `new ZamaSDK(config, { transportKeyPairDerivationSecret })`. It is a constructor option, not part of the shareable config object, so the secret can never travel with the config. The SDK encrypts the private key before every write and decrypts it after every read. No other API changes. The SDK never persists the secret and never exposes it on any object. The constructor rejects the option in browser contexts, and rejects an `undefined` value (the unset-env-var case); see [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#10-optional-wrap-the-transport-key-pair-at-rest-headless-environments) for the guards and setup.
 
 ```
 wrappingKey = HKDF-SHA256(ikm: transportKeyPairDerivationSecret, salt: "scope:<transportKeyPairScope>" or "signer:<address>", info: "zama-sdk-keypair-wrapping-v1")
 ciphertext  = AES-256-GCM(wrappingKey, random 96-bit IV, privateKey, aad: publicKey + createdAt + expiresAt + tkmsVersion)
+cacheTagKey = HKDF-SHA256(ikm: transportKeyPairDerivationSecret, salt: empty, info: "zama-sdk-decrypt-cache-tag-v1")
+tag         = HMAC-SHA256(cacheTagKey, storageKey + valueType + value)
 ```
 
-The salt is the storage identity: `transportKeyPairScope` if set, else the signer address, prefixed by kind so the two namespaces never collide. Signers in one scope share one wrapping key. Only the private key is encrypted. The public key, timestamps, and TKMS version stay readable, but are bound to the ciphertext as AES-GCM additional authenticated data: tampering with any of them fails decryption. Permits stay in plaintext because they are already public data. Each wrapped entry records `wrappingVersion: 1`, so a future scheme's entries are recognizable rather than treated as corruption.
+The salt is the storage identity: `transportKeyPairScope` if set, else the signer address, prefixed by kind so the two namespaces never collide. Signers in one scope share one wrapping key. Only the private key is encrypted. The public key, timestamps, and TKMS version stay readable, but are bound to the ciphertext as AES-GCM additional authenticated data: tampering with any of them fails decryption. Permits stay in plaintext because they are already public data. Cached decrypted values stay in plaintext too, but each is stored with a tag over its storage key and value. The SDK discards a cached value whose tag is missing or does not verify, and decrypts it again. Each wrapped entry records `wrappingVersion: 1`, so a future scheme's entries are recognizable rather than treated as corruption.
 
 Prefer a `Uint8Array` secret. The SDK copies it, imports the copy into a non-extractable WebCrypto key on first use, and zeroizes that copy. The SDK never touches your original buffer: zeroize it after construction. A `string` cannot be scrubbed: JavaScript strings are immutable, so copies may remain in the heap.
 
@@ -26949,7 +27000,7 @@ Prefer a `Uint8Array` secret. The SDK copies it, imports the copy into a non-ext
 
 
 > [!INFO]
-> This doesn't eliminate storage: the (now wrapped) key pair is still persisted. It eliminates the requirement for storage to be _secure_.
+> This doesn't eliminate storage: the (now wrapped) key pair is still persisted. It eliminates the requirement for storage to be _secure_ for the key pair. Cached decrypted values stay readable: if they are sensitive in your context, keep the storage confidential.
 
 
 #### What not to do
@@ -26966,7 +27017,7 @@ The protection fails if a storage-level attacker can also reach the secret. Sour
 
 #### Rotation
 
-The secret is set once, at construction. To rotate it, restart with the new value. Without a scope, the old wrapped entry fails to decrypt, the SDK treats that as a cache miss and deletes it, and the next `grantPermit()` generates a fresh key pair wrapped with the new secret. With a scope, rotation does not self-heal: follow the migration steps in the warning below. Replacing a lost secret with a new one has the same cost as rotating it.
+The secret is set once, at construction. To rotate it, restart with the new value. Without a scope, the old wrapped entry fails to decrypt, the SDK treats that as a cache miss and deletes it, and the next `grantPermit()` generates a fresh key pair wrapped with the new secret. With a scope, rotation does not self-heal: follow the migration steps in the warning below. Replacing a lost secret with a new one has the same cost as rotating it. Cached decrypted values tagged with the old secret are ignored and decrypted again, with or without a scope.
 
 A fresh key pair invalidates every permit granted for the old one, so the signer must re-sign. The number of wallet prompts depends on how your app grants permits: one prompt if you re-grant the full contract set in one call, several spread over time if you grant lazily per contract. To avoid extra prompts, rotate the secret when the key pair expires anyway; `transportKeyPairTTL` sets that cadence.
 
@@ -26981,22 +27032,22 @@ A fresh key pair invalidates every permit granted for the old one, so the signer
 
 `transportKeyPairScope` is an opt-in escape hatch from the per-signer default. When configured, every signer that shares the same scope identifier reads and writes the _same_ transport key pair instead of generating one per signer address.
 
-**When it's the right tradeoff.** A separately-tenanted deployment (browser or mobile dApp, treasury wallet) gets real defense-in-depth from per-signer keys: compromising one signer's storage never exposes another user's key. A shared-tenant Wallet-as-a-Service operator holding thousands of client wallets behind one operator-controlled key store gets none of that benefit — if the store is breached, every wallet behind it is compromised together regardless of how many key pairs exist. In that case, per-signer keys are pure overhead (generation, storage rows, management) with no corresponding security gain, and `transportKeyPairScope` lets the operator collapse them into one.
+**When it's the right tradeoff.** A separately-tenanted deployment (browser or mobile dApp, treasury wallet) gets real defense-in-depth from per-signer keys: compromising one signer's storage never exposes another user's key. A shared-tenant Wallet-as-a-Service operator holding thousands of client wallets behind one operator-controlled key store gets none of that benefit: if the store is breached, every wallet behind it is compromised together regardless of how many key pairs exist. In that case, per-signer keys are pure overhead (generation, storage rows, management) with no corresponding security gain, and `transportKeyPairScope` lets the operator collapse them into one.
 
-**When it isn't.** If signers are genuinely isolated — separate end-user devices, separate trust boundaries, separate storage backends — per-signer keys (the default) give you isolation that a shared scope would throw away. Don't configure a scope just to save storage rows if your signers don't already share one key store.
+**When it isn't.** If signers are genuinely isolated (separate end-user devices, separate trust boundaries, separate storage backends), per-signer keys (the default) give you isolation that a shared scope would throw away. Don't configure a scope just to save storage rows if your signers don't already share one key store.
 
 **What stays isolated regardless of scope.** Permits are always per-signer: the EIP-712 signature is inherently tied to the signing wallet, so two signers in the same scope never see each other's permits, only the underlying key pair. See [Permit Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#revocation) for how revocation is split into two tiers to preserve this isolation.
 
 
 > [!WARNING]
-> Sharing only works if every signer in the scope reads and writes the **same** storage instance. `asyncLocalStorage` — the storage recommended for [Node.js servers](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#6-optional-choose-a-storage-backend) — isolates a fresh, empty store per request by design, which defeats sharing entirely: each request would regenerate the "shared" key pair and lose it immediately after. WaaS operators need one persistent `GenericStorage` (e.g. a database- or Redis-backed adapter) wired into every `ZamaSDK` instance that shares a scope.
+> Sharing only works if every signer in the scope reads and writes the **same** storage instance. `asyncLocalStorage` (the storage recommended for [Node.js servers](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md#6-optional-choose-a-storage-backend)) isolates a fresh, empty store per request by design, which defeats sharing entirely: each request would regenerate the "shared" key pair and lose it immediately after. WaaS operators need one persistent `GenericStorage` (e.g. a database- or Redis-backed adapter) wired into every `ZamaSDK` instance that shares a scope.
 
 
-**Onboarding race.** `GenericStorage` has no compare-and-swap, so the very first time a scope's key pair is created, concurrent signers can race the underlying storage. This isn't just a more-likely version of the ordinary per-signer race (two tabs for the same end-user, where the loser just re-signs) — under a shared scope the racers are typically _different_ end-users behind the same operator, so the losing side can have an already-granted permit silently pruned as stale through no action of its own, and because one slot serves the whole cohort, every TTL expiry or `revokeTransportKeyPair()` call is a correlated event that can push many signers into the window at once. Pre-warm a scope's key pair once with `sdk.permits.warmTransportKeyPairScope(scopeId)` before opening concurrent traffic to it, rather than letting the first wave of real users race each other.
+**Onboarding race.** `GenericStorage` has no compare-and-swap, so the very first time a scope's key pair is created, concurrent signers can race the underlying storage. This isn't just a more-likely version of the ordinary per-signer race (two tabs for the same end-user, where the loser just re-signs). Under a shared scope the racers are typically _different_ end-users behind the same operator, so the losing side can have an already-granted permit silently pruned as stale through no action of its own, and because one slot serves the whole cohort, every TTL expiry or `revokeTransportKeyPair()` call is a correlated event that can push many signers into the window at once. Pre-warm a scope's key pair once with `sdk.permits.warmTransportKeyPairScope(scopeId)` before opening concurrent traffic to it, rather than letting the first wave of real users race each other.
 
 
 > [!INFO]
-> Use `sdk.permits.warmTransportKeyPairScope(scopeId)`, not `sdk.permits.warmTransportKeyPair()`, to pre-warm a scope. The latter is gated on a connected wallet-account snapshot — a precondition inherited from its per-signer use case that doesn't apply to a scope-wide key, and it would silently no-op precisely when an operator is most likely to call it: before any end-user is connected. `warmTransportKeyPairScope()` needs no wallet account _connected_ — though, like the rest of the `credentials/` facade, it still requires a `signer` to be configured on the `ZamaSDK` instance at construction time — matching `revokeTransportKeyPair()`'s operator-level design.
+> Use `sdk.permits.warmTransportKeyPairScope(scopeId)`, not `sdk.permits.warmTransportKeyPair()`, to pre-warm a scope. The latter is gated on a connected wallet-account snapshot, a precondition inherited from its per-signer use case that doesn't apply to a scope-wide key. It would silently no-op precisely when an operator is most likely to call it: before any end-user is connected. `warmTransportKeyPairScope()` needs no wallet account _connected_ (though, like the rest of the `credentials/` facade, it still requires a `signer` to be configured on the `ZamaSDK` instance at construction time), matching `revokeTransportKeyPair()`'s operator-level design.
 
 
 ### Limitations
@@ -27004,15 +27055,15 @@ A fresh key pair invalidates every permit granted for the old one, so the signer
 <details>
 <summary>What same-origin isolation does NOT protect against</summary>
 
-- **Same-origin scripts** — any JavaScript running on the same origin can read IndexedDB. A cross-site scripting (XSS) vulnerability could access the transport private key directly. Reducing XSS surface is essential.
-- **Physical device access** — someone with access to the device's file system can read the IndexedDB contents.
-- **Malicious browser extensions** — extensions with broad permissions can access IndexedDB. Users should audit their installed extensions.
+- **Same-origin scripts**: any JavaScript running on the same origin can read IndexedDB. A cross-site scripting (XSS) vulnerability could access the transport private key directly. Reducing XSS surface is essential.
+- **Physical device access**: someone with access to the device's file system can read the IndexedDB contents.
+- **Malicious browser extensions**: extensions with broad permissions can access IndexedDB. Users should audit their installed extensions.
 
 </details>
 
 ## WASM bundle integrity
 
-The TFHE WASM binaries ship **inside the `@fhevm/sdk` npm package** and load from your own bundle — there is no runtime CDN fetch. Integrity is guaranteed the same way as any other dependency: by your package manager's lockfile hashes and your build pipeline.
+The TFHE WASM binaries ship **inside the `@fhevm/sdk` npm package** and load from your own bundle, with no runtime CDN fetch. Integrity is guaranteed the same way as any other dependency: by your package manager's lockfile hashes and your build pipeline.
 
 For advanced deployments that host the WASM assets on a URL instead (via the `runtime` option's `wasmAssetLoadMode` / `locateFile`), the integrity guarantee depends on the mode: `verified-blob` SHA-verifies the fetched bytes against hashes pinned in the library and fails initialization on mismatch, `precheck-direct-url` runs a precheck request before loading directly from the URL, and `trusted-direct-url` loads directly with no verification (fastest, least defensive). The `embedded-base64` mode inlines the WASM as base64 with no network fetch at all. See the [`wasmAssetLoadMode` mode table](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/changelog/beta.md) for the full list.
 
@@ -27029,7 +27080,7 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-Without them, `SharedArrayBuffer` is unavailable and the SDK falls back to single-threaded WASM execution — slower, but fully functional. When this happens, `@fhevm/sdk` logs a console warning naming the two headers.
+Without them, `SharedArrayBuffer` is unavailable and the SDK falls back to single-threaded WASM execution, which is slower but fully functional. When this happens, `@fhevm/sdk` logs a console warning naming the two headers.
 
 
 > [!INFO]
@@ -27038,7 +27089,7 @@ Without them, `SharedArrayBuffer` is unavailable and the SDK falls back to singl
 
 ### Content Security Policy (CSP)
 
-The SDK compiles and executes the bundled WASM in the page, and — in multi-threaded mode — spawns its worker pool from embedded source. Your CSP must allow:
+The SDK compiles and executes the bundled WASM in the page and, in multi-threaded mode, spawns its worker pool from embedded source. Your CSP must allow:
 
 | Directive     | Value                | Reason                                                     |
 | ------------- | -------------------- | ---------------------------------------------------------- |
@@ -27055,7 +27106,7 @@ Content-Security-Policy: worker-src blob:; script-src 'self' 'wasm-unsafe-eval';
 <details>
 <summary>Why wasm-unsafe-eval?</summary>
 
-The `wasm-unsafe-eval` directive allows WASM compilation and execution without requiring `unsafe-eval`. It is narrower than `unsafe-eval` — it permits only WebAssembly instantiation, not arbitrary JavaScript `eval()`. All major browsers support it as of 2024.
+The `wasm-unsafe-eval` directive allows WASM compilation and execution without requiring `unsafe-eval`. It is narrower than `unsafe-eval`: it permits only WebAssembly instantiation, not arbitrary JavaScript `eval()`. All major browsers support it as of 2024.
 
 </details>
 
@@ -27063,12 +27114,12 @@ The `wasm-unsafe-eval` directive allows WASM compilation and execution without r
 
 ### Time-bounded signatures
 
-EIP-712 permit signatures include a start timestamp and duration (in days). The relayer rejects permits outside their validity window. This limits the damage from a leaked permit — it becomes useless after expiry.
+EIP-712 permit signatures include a start timestamp and duration (in days). The relayer rejects permits outside their validity window. This limits the damage from a leaked permit: it becomes useless after expiry.
 
 Two TTL controls are available:
 
-- `transportKeyPairTTL` — how long the transport key pair remains valid (default: 30 days).
-- `permitTTL` — how long signed permits remain valid, in days (default: 30).
+- `transportKeyPairTTL`: how long the transport key pair remains valid (default: 30 days).
+- `permitTTL`: how long signed permits remain valid, in days (default: 30).
 
 ### Address-scoped authorization
 
@@ -27080,11 +27131,11 @@ Permits can be revoked programmatically via `sdk.permits.revokePermits()` or aut
 
 After revoking permits, the transport key pair remains in storage. Use `sdk.permits.clear()` to also wipe the key pair.
 
-**With a shared `transportKeyPairScope` configured, these signer-level operations never touch the shared key pair** — `sdk.permits.clear()` for one signer only ever removes that signer's own permits, exactly like `revokePermits()`. This is deliberate: one end-user disconnecting must never invalidate every other signer sharing the scope's operator-controlled key store.
+**With a shared `transportKeyPairScope` configured, these signer-level operations never touch the shared key pair**. `sdk.permits.clear()` for one signer only ever removes that signer's own permits, exactly like `revokePermits()`. This is deliberate: one end-user disconnecting must never invalidate every other signer sharing the scope's operator-controlled key store.
 
-Invalidating the shared key pair itself is a distinct, operator-level operation: `sdk.permits.revokeTransportKeyPair(scopeId)`. It deletes the scope's key pair; every permit in the scope embeds that key pair's public key, so they're all treated as stale on next access — no permit needs to be touched directly, and no wallet needs to be connected. Use it for suspected compromise, periodic rotation, or scope decommissioning — never as a side effect of a single signer's revoke.
+Invalidating the shared key pair itself is a distinct, operator-level operation: `sdk.permits.revokeTransportKeyPair(scopeId)`. It deletes the scope's key pair; every permit in the scope embeds that key pair's public key, so they're all treated as stale on next access. No permit needs to be touched directly, and no wallet needs to be connected. Use it for suspected compromise, periodic rotation, or scope decommissioning, but never as a side effect of a single signer's revoke.
 
-`revokeTransportKeyPair()` only stops the SDK from reissuing or reusing the deleted key going forward — it does not revoke permits already issued under it. A permit is a self-contained, bearer-style EIP-712 signature the relayer accepts on its own terms; nothing in this SDK (or, from the client's perspective, on the relayer/KMS side) can push-revoke one server-side. If a compromise already exfiltrated both the shared private key and a still-valid permit — realistic, since permits and the key pair share the same `storage` by default unless `permitStorage` is configured separately — that permit remains usable against the relayer directly, bypassing this SDK entirely, until its own `permitTTL` expiry. `revokeTransportKeyPair()` closes the SDK-local half of the exposure; it is not a substitute for treating any already-issued permit from a compromised store as live until it naturally expires.
+`revokeTransportKeyPair()` only stops the SDK from reissuing or reusing the deleted key going forward. It does not revoke permits already issued under it. A permit is a self-contained, bearer-style EIP-712 signature the relayer accepts on its own terms; nothing in this SDK (or, from the client's perspective, on the relayer/KMS side) can push-revoke one server-side. If a compromise already exfiltrated both the shared private key and a still-valid permit (realistic, since permits and the key pair share the same `storage` by default unless `permitStorage` is configured separately), that permit remains usable against the relayer directly, bypassing this SDK entirely, until its own `permitTTL` expiry. `revokeTransportKeyPair()` closes the SDK-local half of the exposure; it is not a substitute for treating any already-issued permit from a compromised store as live until it naturally expires.
 
 **On-chain signature invalidation** (`sdk.permits.invalidateDecryptionSignatures(timestamp?)`) is the mechanism that closes the other half of that exposure — the part `revokeTransportKeyPair()` and `revokePermits()` cannot reach, because both only ever touch this SDK's local storage. It calls `ACL.invalidateDecryptionSignaturesBefore` on-chain, so the KMS Connector itself starts rejecting any decryption request signed before the new cutoff — including a permit already exfiltrated, still within its `permitTTL`, and used directly against the relayer without going through this SDK at all. Use it for the same triggers as a suspected compromise, and always on a multisig (ERC-1271/Safe) owner rotation, so a pre-signed request from a removed owner cannot remain valid. See [`ZamaSDK` reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#permits-invalidatedecryptionsignatures) for the full API.
 
@@ -27208,7 +27259,7 @@ Delegation grant and revoke operations can broadcast transactions through your a
 > Serve one trust domain per daemon. Every process with socket access can create SDK contexts and call credential-management operations. SDK contexts are not an authorization boundary.
 
 
-The socket directory must belong to the daemon's UID and exclude group and other access. The application runs as that same UID. There is no TCP listener, application authentication, or per-context access control.
+The socket directory must belong to the daemon's UID and exclude group and other access. The application runs as that same UID, and the Go and Rust clients only keep a connection to a process that runs as their own UID. There is no TCP listener, application authentication, or per-context access control.
 
 Processes with the same UID, host administrators, and operators with container control are outside this isolation boundary.
 
@@ -29027,14 +29078,13 @@ This app replaces the former `example-bnb`, `example-hoodi`, `example-polygon-am
 
 ## Networks
 
-| Network                  | Chain ID   | Transport         | Gas token                                                          | Listed when                  |
-| ------------------------ | ---------- | ----------------- | ------------------------------------------------------------------ | ---------------------------- |
-| Sepolia (default)        | `11155111` | `web()` via proxy | Sepolia ETH, any public faucet                                     | always                       |
-| BNB Testnet              | `97`       | `web()` via proxy | tBNB, [faucet](https://www.bnbchain.org/en/testnet-faucet)         | always                       |
-| Hoodi · Cleartext        | `560048`   | `cleartext()`     | Hoodi ETH, [faucet](https://hoodi-faucet.pk910.de)                 | always                       |
-| T-Rex Zenith · Cleartext | `936486`   | `cleartext()`     | CC, [faucet](https://explorer.testnet.t-rex.zenith.network/faucet) | always                       |
-| Ethereum                 | `1`        | `web()` via proxy | ETH                                                                | `MAINNET_RELAYER_URL` is set |
-| Polygon                  | `137`      | `web()` via proxy | POL                                                                | `POLYGON_RELAYER_URL` is set |
+| Network           | Chain ID   | Transport         | Gas token                                                  | Listed when                  |
+| ----------------- | ---------- | ----------------- | ---------------------------------------------------------- | ---------------------------- |
+| Sepolia (default) | `11155111` | `web()` via proxy | Sepolia ETH, any public faucet                             | always                       |
+| BNB Testnet       | `97`       | `web()` via proxy | tBNB, [faucet](https://www.bnbchain.org/en/testnet-faucet) | always                       |
+| Hoodi · Cleartext | `560048`   | `cleartext()`     | Hoodi ETH, [faucet](https://hoodi-faucet.pk910.de)         | always                       |
+| Ethereum          | `1`        | `web()` via proxy | ETH                                                        | `MAINNET_RELAYER_URL` is set |
+| Polygon           | `137`      | `web()` via proxy | POL                                                        | `POLYGON_RELAYER_URL` is set |
 
 The table lives in [`src/lib/networks.ts`](src/lib/networks.ts). Each row pairs a viem chain with the matching preset from `@zama-fhe/sdk/chains` (protocol addresses, registry, public RPC) and a few flags: the transport, the explorer, whether the test tokens can be minted from the app, and the Vaults tab's batchers.
 
@@ -29079,7 +29129,7 @@ Open [http://localhost:3004](http://localhost:3004) and connect a wallet.
 - Without it, the app connects MetaMask (or any EIP-1193 browser wallet) through wagmi's
   injected connector.
 
-If the wallet is on a chain the app does not support, the app shows a **Choose a Network** screen. A chain that is in the table but that the deployment has no relayer for (mainnet, until you configure one) gets the same screen with a note on how to run the app with a relayer. Picking a network asks the wallet to switch, and to add the chain first if the wallet does not know it (Hoodi and Zenith, typically). Once connected, the same picker sits above the tabs.
+If the wallet is on a chain the app does not support, the app shows a **Choose a Network** screen. A chain that is in the table but that the deployment has no relayer for (mainnet, until you configure one) gets the same screen with a note on how to run the app with a relayer. Picking a network asks the wallet to switch, and to add the chain first if the wallet does not know it (Hoodi, typically). Once connected, the same picker sits above the tabs.
 
 ## Mainnet access
 
@@ -29115,7 +29165,7 @@ All server-side variables are read by the proxy only and never reach the browser
 | `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` | No                 | Environment ID from the Dynamic dashboard. Enables the Dynamic connect dialog; unset = injected connector only.                                                       |
 | `NEXT_PUBLIC_COMMIT_SHA`             | No                 | Commit shown in the footer. Vercel's `VERCEL_GIT_COMMIT_SHA` is used when this is unset.                                                                              |
 | `NEXT_PUBLIC_SOURCE_REPO_URL`        | No                 | Repository the footer links to. Defaults to `https://github.com/zama-ai/sdk`; a fork must set its own.                                                                |
-| `NEXT_PUBLIC_<NETWORK>_RPC_URL`      | No                 | RPC override per network: `SEPOLIA`, `BNB_TESTNET`, `HOODI`, `ZENITH`, `MAINNET`, `POLYGON`.                                                                          |
+| `NEXT_PUBLIC_<NETWORK>_RPC_URL`      | No                 | RPC override per network: `SEPOLIA`, `BNB_TESTNET`, `HOODI`, `MAINNET`, `POLYGON`.                                                                                    |
 | `NEXT_PUBLIC_<NETWORK>_VAULTS`       | For the Vaults tab | Vaults per network, same keys as the RPC overrides: `0xDeposit:0xRedeem` per vault, comma-separated. Several vaults add a vault picker; none shows a setup hint.      |
 
 Earlier versions of this app, and the per-chain apps it replaces, read `RELAYER_URL`, `RELAYER_API_KEY`, `NEXT_PUBLIC_AMOY_RPC_URL` and `NEXT_PUBLIC_BSC_TESTNET_RPC_URL`. Those names are no longer read: a stale `.env.local` silently falls back to the public testnet relayer, so rename them to the per-network names above. `CSP_CONNECT_SRC` and `RELAYER_PROXY_ALLOWED_ORIGINS` are no longer read either: the server reads each relayer's key storage from its `keyurl`, and the proxy compares the request's `Origin` with the host the browser asked for.
@@ -29420,7 +29470,7 @@ back.
 
 `wagmi` handles `wallet_switchEthereumChain` internally, and falls back to
 `wallet_addEthereumChain` with the viem chain definition when the wallet does not know the
-chain (error 4902). That covers Hoodi and Zenith, which most wallets don't ship. The RPC
+chain (error 4902). That covers Hoodi, which most wallets don't ship. The RPC
 override from `NEXT_PUBLIC_<NETWORK>_RPC_URL` is applied to the viem chain too, so the
 "add network" prompt shows the same RPC the app uses.
 

@@ -20,13 +20,13 @@ import { requireAlignedWalletAccount, requireChainAlignment } from "../utils/ali
  * internal {@link CredentialService}.
  *
  * The namespace is named `permits` because the user-facing concept is the signed-permit
- * store. The transport key pair is invisible plumbing — there is no `getTransportKeyPair()`
+ * store. The transport key pair is invisible plumbing: there is no `getTransportKeyPair()`
  * surfaced; the key pair exists to sign permits and is created automatically when needed.
  * {@link clear} wipes both the permit store and the transport key pair (permits
  * cascade-delete with the key pair).
  *
  * When `transportKeyPairScope` is configured (opt-in shared-tenant scope for B2B2C/WaaS
- * operators), {@link clear} and {@link revokePermits} stay signer-level only — they never
+ * operators), {@link clear} and {@link revokePermits} stay signer-level only: they never
  * touch the shared key pair. {@link revokeTransportKeyPair} is the distinct,
  * operator-level operation for that.
  */
@@ -74,7 +74,7 @@ export class Permits {
    * point) is ever reached, so without this they'd be invisible to `onEvent`
    * regardless of what CredentialService itself emits.
    *
-   * Only for the pre-flight guards below — never wrap a delegated
+   * Only for the pre-flight guards below: never wrap a delegated
    * `CredentialService` call in this, since that call already emits
    * internally on failure; doing it here too would double-emit.
    */
@@ -98,15 +98,22 @@ export class Permits {
    * next prompt).
    *
    * Pass {@link WILDCARD_PERMIT} instead of an address list to request a V2
-   * permissive permit covering every contract, present and future — an
+   * permissive permit covering every contract, present and future. It is an
    * explicit opt-in, not something a large address list implies. A stolen
    * wildcard permit decrypts anything the signer owns until it expires, so
    * prefer a specific contract list unless the caller genuinely needs
    * unbounded coverage.
    *
+   * Stored permits are checked like in {@link hasPermit}. When that check cannot run,
+   * the call throws instead of prompting for a new signature.
+   *
    * @param contracts - Contract addresses to authorize, or {@link WILDCARD_PERMIT}.
    * @throws if `transportKeyPairDerivationSecret` is configured and the keypair fails to wrap or
    *   unwrap. {@link KeyWrappingError}
+   * @throws if the stored permits cannot be checked, for example when the FHE backend fails to
+   *   initialize. Nothing is signed. {@link PermitCheckUnavailableError}
+   * @throws if the FHE backend rejects the transport key pair. The key pair is evicted, so the
+   *   next call generates a new one. {@link InvalidTransportKeyPairError}
    */
   async grantPermit(contracts: Address[] | WildcardPermit): Promise<void> {
     if (Array.isArray(contracts) && contracts.length === 0) {
@@ -131,6 +138,10 @@ export class Permits {
    * @param contracts - Contract addresses to authorize, or {@link WILDCARD_PERMIT}.
    * @throws if `transportKeyPairDerivationSecret` is configured and the keypair fails to wrap or
    *   unwrap. {@link KeyWrappingError}
+   * @throws if the stored permits cannot be checked, for example when the FHE backend fails to
+   *   initialize. Nothing is signed. {@link PermitCheckUnavailableError}
+   * @throws if the FHE backend rejects the transport key pair. The key pair is evicted, so the
+   *   next call generates a new one. {@link InvalidTransportKeyPairError}
    */
   async grantDelegationPermit(
     delegator: Address,
@@ -150,11 +161,23 @@ export class Permits {
   }
 
   /**
-   * Pure store lookup: is there a permit covering `contracts`?
-   * No wallet prompt, no transport key pair generation. Returns `false` when no signer
-   * is configured, or when `transportKeyPairDerivationSecret` is configured and the stored keypair
-   * fails to unwrap. Does not swallow other errors (e.g. a failing storage backend), which
-   * propagate normally.
+   * Is there a stored permit covering `contracts`? No wallet prompt, no transport key pair
+   * generation.
+   *
+   * @remarks
+   * The FHE backend checks each stored permit's signature. The first check initializes the
+   * backend, which reads the chain's protocol context and loads the decryption WASM module;
+   * later checks run locally. Stored permits that are expired, bound to another key pair, or
+   * fail the check are removed.
+   *
+   * Returns `false` when no signer is configured, when `transportKeyPairDerivationSecret`
+   * is configured and the stored keypair fails to unwrap, or when the FHE backend rejects the
+   * stored transport key pair. A rejected key pair is evicted, so the next grant generates a
+   * new one.
+   *
+   * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
+   *   {@link PermitCheckUnavailableError}
+   * @throws if the backing storage fails.
    */
   async hasPermit(contracts: Address[]): Promise<boolean> {
     if (!this.#credentialService) {
@@ -164,12 +187,15 @@ export class Permits {
   }
 
   /**
-   * Pure store lookup for a delegation permit. Never throws when the stored keypair
-   * fails to unwrap, reporting no permit instead; other errors still propagate.
+   * Same check as {@link hasPermit}, for a delegation permit. Reports no permit when the stored
+   * keypair fails to unwrap or the FHE backend rejects it, in which case it is evicted.
    *
    * @param delegator - The address that delegated decryption rights to the connected signer.
    * @param contracts - Contract addresses to check.
-   * @returns `true` if cached delegation permits cover all requested contracts.
+   * @returns `true` if stored delegation permits for `delegator` cover all requested contracts.
+   * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
+   *   {@link PermitCheckUnavailableError}
+   * @throws if the backing storage fails.
    */
   async hasDelegationPermit(delegator: Address, contracts: Address[]): Promise<boolean> {
     if (!this.#credentialService) {
@@ -186,7 +212,7 @@ export class Permits {
    *
    * Silent no-op when no signer is configured or no wallet account is
    * available. The transport key pair is generated through the relayer dispatcher's
-   * currently active chain — see {@link LifecycleService}, which calls
+   * currently active chain: see {@link LifecycleService}, which calls
    * `switchChain` before fanning the wallet-account change out to listeners,
    * so any downstream caller (including React adapters) observes the
    * dispatcher on the wallet chain by the time it invokes warmup.
@@ -266,7 +292,7 @@ export class Permits {
    * Wipe FHE permits for the current signer.
    *
    * - With no argument: every permit referencing this signer is removed across
-   *   all chains and delegators. The transport key pair survives — use {@link clear} to
+   *   all chains and delegators. The transport key pair survives: use {@link clear} to
    *   also wipe the transport key pair.
    * - With a contract list: every signed permit in the direct-decrypt scope
    *   (current chain) whose immutable payload touches any listed address is
@@ -320,14 +346,14 @@ export class Permits {
    *
    * Deletes the shared key pair; every permit in the scope embeds its public key, so
    * they're all treated as stale on next access. Signer-level {@link clear} never does
-   * this — it only ever wipes the calling signer's own permits.
+   * this: it only ever wipes the calling signer's own permits.
    *
    * Not best-effort, unlike most credential-store writes: a storage failure rejects
    * instead of being logged and swallowed. This is the primitive an operator reaches
-   * for on suspected key compromise — a resolved promise must mean the key pair is
+   * for on suspected key compromise: a resolved promise must mean the key pair is
    * actually gone.
    *
-   * Stops the SDK from reissuing or reusing the deleted key — does not revoke any
+   * Stops the SDK from reissuing or reusing the deleted key, but does not revoke any
    * permit already issued under it. A permit is a self-contained, bearer-style EIP-712
    * signature the relayer accepts independently of this SDK; one exfiltrated alongside
    * the key remains usable until its own `permitTTL` expiry regardless of this call.
@@ -343,7 +369,7 @@ export class Permits {
   }
 
   /**
-   * Warm the shared transport key pair for `transportKeyPairScope` — the pre-warm
+   * Warm the shared transport key pair for `transportKeyPairScope`: the pre-warm
    * counterpart to {@link revokeTransportKeyPair}. Storage-only, operator-level action:
    * no wallet account or signer needs to be connected. Prefer this over
    * {@link warmTransportKeyPair} for a scoped key pair: unlike that method, this never

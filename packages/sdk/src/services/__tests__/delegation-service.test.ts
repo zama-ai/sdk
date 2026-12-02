@@ -279,7 +279,7 @@ describe("DelegationService", () => {
         delegatorAddress: userAddress,
         delegateAddress,
       }),
-    ).rejects.toMatchObject({ code: "TRANSACTION_REVERTED" });
+    ).rejects.toMatchObject({ code: "TRANSACTION_OUTCOME_UNKNOWN", txHash: "0xtxhash" });
 
     expect(emitEvent).toHaveBeenCalledWith(
       { type: events.DelegationSubmitted, txHash: "0xtxhash" },
@@ -380,7 +380,7 @@ describe("DelegationService", () => {
         delegatorAddress: userAddress,
         delegateAddress,
       }),
-    ).rejects.toMatchObject({ code: "TRANSACTION_REVERTED" });
+    ).rejects.toMatchObject({ code: "TRANSACTION_OUTCOME_UNKNOWN", txHash: "0xtxhash" });
 
     expect(emitEvent).toHaveBeenCalledWith(
       { type: events.RevokeDelegationSubmitted, txHash: "0xtxhash" },

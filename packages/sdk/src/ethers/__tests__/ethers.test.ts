@@ -596,8 +596,12 @@ describe("EthersProvider", () => {
       const mockProvider = { waitForTransaction: vi.fn().mockResolvedValue(null) };
       const ethersProvider = new EthersProvider({ provider: mockProvider as never });
 
-      await expect(ethersProvider.waitForTransactionReceipt("0xhash" as Hex)).rejects.toThrow(
-        "no receipt found for tx",
+      await expect(ethersProvider.waitForTransactionReceipt("0xhash" as Hex)).rejects.toMatchObject(
+        {
+          code: "TRANSACTION_OUTCOME_UNKNOWN",
+          txHash: "0xhash",
+          message: expect.stringContaining("no receipt found for tx"),
+        },
       );
     });
 

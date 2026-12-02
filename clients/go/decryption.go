@@ -34,10 +34,12 @@ type ClearValue struct {
 }
 type DecryptOptions struct{ TimeoutMS *uint32 }
 type DelegatedDecryptOptions struct {
+	// Deprecated: ignored; leave unset.
 	AccountAddress     *common.Address
 	WaitForPropagation *bool
 }
 type DelegatedBatchOptions struct {
+	// Deprecated: ignored; leave unset.
 	AccountAddress     *common.Address
 	WaitForPropagation *bool
 	// MaxConcurrency uses the SDK default when nil; zero means unlimited.
@@ -123,7 +125,7 @@ func (s *SDKContext) DecryptValues(ctx context.Context, inputs []EncryptedInput,
 }
 func (s *SDKContext) DelegatedDecryptValues(ctx context.Context, inputs []EncryptedInput, delegator common.Address, options DelegatedDecryptOptions) (map[common.Hash]ClearValue, error) {
 	response, err := call(ctx, s, func(ctx context.Context, op *pb.Operation, trailer grpc.CallOption) (*pb.DelegatedDecryptValuesResponse, error) {
-		return s.client.rpc.DelegatedDecryptValues(ctx, &pb.DelegatedDecryptValuesRequest{Operation: op, Inputs: inputsWire(inputs), DelegatorAddress: delegator.Bytes(), AccountAddress: optionalAddress(options.AccountAddress), WaitForPropagation: options.WaitForPropagation}, trailer)
+		return s.client.rpc.DelegatedDecryptValues(ctx, &pb.DelegatedDecryptValuesRequest{Operation: op, Inputs: inputsWire(inputs), DelegatorAddress: delegator.Bytes(), WaitForPropagation: options.WaitForPropagation}, trailer)
 	})
 	if err != nil {
 		return nil, err
@@ -149,7 +151,7 @@ func (s *SDKContext) DecryptPublicValues(ctx context.Context, handles []common.H
 }
 func (s *SDKContext) DelegatedBatchDecryptValues(ctx context.Context, inputs []EncryptedInput, delegator common.Address, options DelegatedBatchOptions) ([]BatchItem, error) {
 	response, err := call(ctx, s, func(ctx context.Context, op *pb.Operation, trailer grpc.CallOption) (*pb.DelegatedBatchDecryptValuesResponse, error) {
-		return s.client.rpc.DelegatedBatchDecryptValues(ctx, &pb.DelegatedBatchDecryptValuesRequest{Operation: op, Inputs: inputsWire(inputs), DelegatorAddress: delegator.Bytes(), AccountAddress: optionalAddress(options.AccountAddress), WaitForPropagation: options.WaitForPropagation, MaxConcurrency: options.MaxConcurrency}, trailer)
+		return s.client.rpc.DelegatedBatchDecryptValues(ctx, &pb.DelegatedBatchDecryptValuesRequest{Operation: op, Inputs: inputsWire(inputs), DelegatorAddress: delegator.Bytes(), WaitForPropagation: options.WaitForPropagation, MaxConcurrency: options.MaxConcurrency}, trailer)
 	})
 	if err != nil {
 		return nil, err

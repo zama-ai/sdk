@@ -145,6 +145,8 @@ pub struct DelegatedDecryptValuesRequest {
     pub inputs: ::prost::alloc::vec::Vec<EncryptedInput>,
     #[prost(bytes = "vec", tag = "3")]
     pub delegator_address: ::prost::alloc::vec::Vec<u8>,
+    /// Deprecated and ignored; leave unset. Kept for wire compatibility.
+    #[deprecated]
     #[prost(bytes = "vec", optional, tag = "4")]
     pub account_address: ::core::option::Option<::prost::alloc::vec::Vec<u8>>,
     #[prost(bool, optional, tag = "5")]
@@ -177,6 +179,8 @@ pub struct DelegatedBatchDecryptValuesRequest {
     pub inputs: ::prost::alloc::vec::Vec<EncryptedInput>,
     #[prost(bytes = "vec", tag = "3")]
     pub delegator_address: ::prost::alloc::vec::Vec<u8>,
+    /// Deprecated and ignored; leave unset. Kept for wire compatibility.
+    #[deprecated]
     #[prost(bytes = "vec", optional, tag = "4")]
     pub account_address: ::core::option::Option<::prost::alloc::vec::Vec<u8>>,
     /// Omission uses the SDK default; zero explicitly selects unlimited concurrency.
@@ -2080,7 +2084,7 @@ pub mod daemon_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Calls decryption.delegatedDecryptValues; an omitted account uses the delegator address.
+        /// Calls decryption.delegatedDecryptValues.
         pub async fn delegated_decrypt_values(
             &mut self,
             request: impl tonic::IntoRequest<super::DelegatedDecryptValuesRequest>,

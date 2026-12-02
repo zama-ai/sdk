@@ -7706,7 +7706,9 @@ export class Decryption {
         accountAddress?: Address;
         maxConcurrency?: number;
     } & DelegatedDecryptOptions): Promise<BatchDecryptResult>;
-    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress?: Address, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    // @deprecated
+    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress: Address | undefined, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
 }
 
 // @public
@@ -8175,6 +8177,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.TransportKeyPairExpired]: TransportKeyPairExpiredError;
     [ZamaErrorCode.NoCiphertext]: NoCiphertextError;
     [ZamaErrorCode.NotEntitled]: NotEntitledError;
+    [ZamaErrorCode.PermitCheckUnavailable]: PermitCheckUnavailableError;
     [ZamaErrorCode.PreparedPermitChainMismatch]: PreparedPermitChainMismatchError;
     [ZamaErrorCode.PreparedPermitExpired]: PreparedPermitExpiredError;
     [ZamaErrorCode.RelayerRequestFailed]: RelayerRequestFailedError;
@@ -8183,6 +8186,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.SignerNotConfigured]: SignerNotConfiguredError;
     [ZamaErrorCode.SigningFailed]: SigningFailedError;
     [ZamaErrorCode.SigningRejected]: SigningRejectedError;
+    [ZamaErrorCode.TransactionOutcomeUnknown]: TransactionOutcomeUnknownError;
     [ZamaErrorCode.TransactionReverted]: TransactionRevertedError;
     [ZamaErrorCode.TransportKeyPairChanged]: TransportKeyPairChangedError;
     [ZamaErrorCode.UnifiedDecryptionUnsupported]: UnifiedDecryptionUnsupportedError;
@@ -14099,6 +14103,11 @@ export interface PermissionV2 extends PermissionBase {
 }
 
 // @public
+export class PermitCheckUnavailableError extends ZamaError {
+    constructor(message: string, options?: ErrorOptions);
+}
+
+// @public
 export interface PermitErrorEvent extends BaseEvent {
     error: Error;
     operation: PermitOperation;
@@ -17212,6 +17221,12 @@ export type TransactionKind = PrepareTransactionRequest["kind"];
 
 // @public
 export type TransactionOperation = "approveUnderlying" | "approveUnderlying:reset" | "delegateDecryption" | "finalizeUnwrap" | "invalidateDecryptionSignatures" | "revokeDelegation" | "setOperator" | "shield:transferAndCall" | "shield:approveAndWrap" | "wrap" | "transfer" | "transferAndCall" | "transferFrom" | "transferFromAndCall" | "unwrap" | "unwrapAll" | "vault:join" | "vault:quit" | "vault:claim" | "vault:recover" | "vault:dispatchBatch" | "vault:finalize" | "vault:routerJoin";
+
+// @public
+export class TransactionOutcomeUnknownError extends ZamaError {
+    constructor(message: string, txHash: Hex, options?: ErrorOptions);
+    readonly txHash: Hex;
+}
 
 // @public
 export interface TransactionReceipt {
@@ -24772,6 +24787,7 @@ export const ZamaErrorCode: {
     readonly DecryptionFailed: "DECRYPTION_FAILED";
     readonly EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE";
     readonly TransactionReverted: "TRANSACTION_REVERTED";
+    readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
     readonly HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED";
     readonly HcuTransactionLimitExceeded: "HCU_TRANSACTION_LIMIT_EXCEEDED";
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";
@@ -24810,6 +24826,7 @@ export const ZamaErrorCode: {
     readonly UnifiedDecryptionUnsupported: "UNIFIED_DECRYPTION_UNSUPPORTED";
     readonly InvalidationTimestampTooLow: "INVALIDATION_TIMESTAMP_TOO_LOW";
     readonly InvalidationTimestampInFuture: "INVALIDATION_TIMESTAMP_IN_FUTURE";
+    readonly PermitCheckUnavailable: "PERMIT_CHECK_UNAVAILABLE";
     readonly UnshieldAlreadyFinalized: "UNSHIELD_ALREADY_FINALIZED";
     readonly UnwrapNotMined: "UNWRAP_NOT_MINED";
     readonly VaultBatcherPaused: "VAULT_BATCHER_PAUSED";
@@ -24882,21 +24899,6 @@ export type ZamaSDKEventType = (typeof ZamaSDKEvents)[keyof typeof ZamaSDKEvents
 export interface ZamaSDKOptions {
     transportKeyPairDerivationSecret?: string | Uint8Array;
 }
-
-// @public
-export const zenithTrexTestnet: Readonly<{
-    readonly id: 936486;
-    readonly gatewayChainId: 10901;
-    readonly relayerUrl: "";
-    readonly network: "https://rpc.testnet.t-rex.zenith.network";
-    readonly aclContractAddress: "0x061AAc7aAACc98d8e30459d4D858DaB9b6F3bd23";
-    readonly kmsContractAddress: "0x85fBA21840059cB7E2E5BB7Fa2c5b2A324Ea7a7D";
-    readonly inputVerifierContractAddress: "0xE90965601D10D42D3d88486b47b0Caf12C5C9fDe";
-    readonly verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64";
-    readonly verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810";
-    readonly registryAddress: "0xde2e3948d35ef9C406A7317eAF332F3c2786a566";
-    readonly executorAddress: "0x6C5036A4ad55DBA8007ae82c4e9C123F143e53ab";
-}>;
 
 // @public
 export const ZERO_ENCRYPTED_VALUE: "0x0000000000000000000000000000000000000000000000000000000000000000";

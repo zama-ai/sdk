@@ -6,6 +6,7 @@ import {
   InvalidTransportKeyPairError,
   NoCiphertextError,
   NotEntitledError,
+  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   RevokedKmsContextError,
   RpcRateLimitError,
@@ -182,7 +183,7 @@ describe("wrapDecryptError", () => {
     test("on the delegated path a not-entitled message maps to transient DelegationNotPropagatedError, not terminal NotEntitled", () => {
       // The delegated "not entitled" verdict comes from the delegator's
       // `persistAllowed` L1 read, which returns false *transiently* under RPC lag
-      // / a just-landed delegation — so it must be retryable, mirroring the
+      // / a just-landed delegation, so it must be retryable, mirroring the
       // delegated-500 handling, rather than terminal NotEntitledError.
       const relayerError = new Error(
         `User 0xDelegator is not authorized to decrypt handle 0x${"12".repeat(32)}!`,
@@ -211,7 +212,7 @@ describe("wrapDecryptError", () => {
     test("classifies a real viem HttpRequestError 429 as RpcRateLimitError WITHOUT reading its Retry-After header", () => {
       // A Cloudflare/edge 429 reaches us as a viem HttpRequestError (`status: 429`
       // + a `Retry-After` header). It is still classified as a retryable
-      // RpcRateLimitError — but the chain-side header is deliberately NOT read:
+      // RpcRateLimitError, but the chain-side header is deliberately NOT read:
       // the consumer's viem/ethers transport already owns that backoff (and
       // retries on it) before the error surfaces, so retryAfter stays undefined.
       const httpError = new HttpRequestError({
@@ -390,6 +391,7 @@ describe("wrapDecryptError", () => {
         UnifiedDecryptionUnsupportedError,
         () => new UnifiedDecryptionUnsupportedError("relayer does not support unified decryption"),
       ],
+      [PermitCheckUnavailableError, () => new PermitCheckUnavailableError("backend offline")],
     ];
 
     test("every entry in DECRYPT_PASSTHROUGH_ERROR_TYPES has a passthrough example", () => {

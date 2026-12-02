@@ -28,6 +28,7 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
         tkmsVersion: TEST_TKMS_VERSION,
       }),
     parseTransportKeyPair: vi.fn().mockImplementation((kp: unknown) => kp),
+    initPermitVerification: vi.fn().mockResolvedValue(undefined),
     serializeTransportKeyPair: vi
       .fn()
       .mockResolvedValue({
@@ -45,6 +46,8 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
           signerAddress: string;
           delegatorAddress?: string;
           contractAddresses: readonly string[];
+          startTimestamp: number;
+          durationSeconds: number;
         }) => {
           const eip712 = {
             domain: {
@@ -58,12 +61,12 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
             message: {
               publicKey: TEST_PUBLIC_KEY,
               contractAddresses: params.contractAddresses,
-              startTimestamp: "1000",
-              durationDays: "1",
+              startTimestamp: String(params.startTimestamp),
+              durationDays: String(params.durationSeconds / 86400),
               extraData: "0x",
               // V1 bakes delegation into the signed message itself, so it's the
               // one piece of "post-sign" info that DOES round-trip through
-              // serialize/parse — mirrors real @fhevm/sdk (a V1 signed permit's
+              // serialize/parse. Mirrors real @fhevm/sdk (a V1 signed permit's
               // `encryptedDataOwnerAddress` getter reads `eip712.message.delegatorAddress`).
               ...(params.delegatorAddress && { delegatorAddress: params.delegatorAddress }),
             },
@@ -97,6 +100,8 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
           signerAddress: string;
           delegatorAddress?: string;
           contractAddresses: readonly string[];
+          startTimestamp: number;
+          durationSeconds: number;
         }) => {
           const eip712 = {
             domain: {
@@ -111,8 +116,8 @@ export function createMockRelayer(overrides: Partial<RelayerSDK> = {}): RelayerS
               userAddress: params.signerAddress,
               publicKey: TEST_PUBLIC_KEY,
               allowedContracts: params.contractAddresses,
-              startTimestamp: "1000",
-              durationSeconds: "86400",
+              startTimestamp: String(params.startTimestamp),
+              durationSeconds: String(params.durationSeconds),
               extraData: "0x",
             },
           };

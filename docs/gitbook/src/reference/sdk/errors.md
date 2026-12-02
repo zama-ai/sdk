@@ -19,6 +19,7 @@ import {
   EncryptOffloadUnavailableError,
   DecryptionFailedError,
   TransactionRevertedError,
+  TransactionOutcomeUnknownError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -37,6 +38,7 @@ import {
   PreparedPermitExpiredError,
   UnifiedPermitNotSupportedError,
   UnifiedDecryptionUnsupportedError,
+  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   NotEntitledError,
   RpcRateLimitError,
@@ -74,9 +76,9 @@ import { matchZamaError } from "@zama-fhe/sdk";
 
 const message = matchZamaError(error, {
   SIGNING_REJECTED: () => "Please approve the transaction in your wallet",
-  ENCRYPTION_FAILED: () => "Encryption failed, try again",
+  ENCRYPTION_FAILED: () => "Encryption failed. Try again.",
   TRANSACTION_REVERTED: (e) => `Transaction failed: ${e.message}`,
-  NO_CIPHERTEXT: () => "No confidential balance, shield tokens first",
+  NO_CIPHERTEXT: () => "No confidential balance. Shield tokens first.",
   INSUFFICIENT_CONFIDENTIAL_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   INSUFFICIENT_ERC20_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   BALANCE_CHECK_UNAVAILABLE: () => "Sign to verify your balance first",
@@ -113,7 +115,7 @@ try {
 | Function            | Signature                                                      | Description                                                                                                                                                                                                                                         |
 | ------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isRetryable`       | `(error: unknown) => error is ZamaError & { retryable: true }` | `true` only for a `ZamaError` instance whose `.retryable` is `true`; `false` for anything else, including non-SDK errors.                                                                                                                           |
-| `retryAfterSeconds` | `(error: unknown) => number \| undefined`                      | Reads the error's own `retryAfter` field when the error is retryable and carries one. Only `RelayerRequestFailedError` and `RpcRateLimitError` currently carry `retryAfter`; treat `undefined` as "retry with your own backoff," not "don't retry." |
+| `retryAfterSeconds` | `(error: unknown) => number \| undefined`                      | Reads the error's own `retryAfter` field when the error is retryable and carries one. Only `RelayerRequestFailedError` and `RpcRateLimitError` currently carry `retryAfter`. Treat `undefined` as "retry with your own backoff," not "don't retry." |
 
 Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRequestFailedError` (only on an HTTP 429 or an `@fhevm/sdk` relayer timeout), `DelegationNotPropagatedError`, `DelegationCooldownError`, `WalletAccountNotReadyError`, `HcuBlockLimitExceededError`, and `UnwrapNotMinedError`. `VaultBatcherReadFailedError` is retryable for some instances: see [VaultBatcherReadFailedError](#vaultbatcherreadfailederror). See [Retry transient failures](../../guides/handle-errors.md#8-retry-transient-failures) for the full guide, including React Query integration.
 
@@ -127,6 +129,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                  |
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                     |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                            |
+| `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
@@ -147,6 +150,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `PreparedPermitExpiredError`              | `PREPARED_PERMIT_EXPIRED`                | A prepared permit's validity window elapsed before its signature was registered                                                           |
 | `UnifiedPermitNotSupportedError`          | `UNIFIED_PERMIT_NOT_SUPPORTED`           | A wildcard permit, or the V2 permit the SDK picked, can't be signed (no v0.14+, `protocolConfigContractAddress` or relayer V2 support)    |
 | `UnifiedDecryptionUnsupportedError`       | `UNIFIED_DECRYPTION_UNSUPPORTED`         | A decrypt needs a stored V2 (unified) permit, but the connected relayer doesn't support unified decryption yet                            |
+| `PermitCheckUnavailableError`             | `PERMIT_CHECK_UNAVAILABLE`               | The FHE backend could not check the stored permits; nothing was signed or removed                                                         |
 | `RelayerRequestFailedError`               | `RELAYER_REQUEST_FAILED`                 | Relayer HTTP request failed                                                                                                               |
 | `NotEntitledError`                        | `NOT_ENTITLED`                           | Direct signer lacks ACL permission to decrypt this encrypted value (don't retry; delegated path → `DelegationNotPropagatedError`)         |
 | `RpcRateLimitError`                       | `RPC_RATE_LIMITED`                       | Consumer's RPC provider rate-limited an on-chain read (HTTP 429 / -32005; retry)                                                          |
@@ -218,7 +222,7 @@ Thrown when the signer and provider resolve to different chains during an operat
 
 ```ts
 matchZamaError(error, {
-  CHAIN_MISMATCH: () => showError("Wallet is on the wrong network, switch and retry"),
+  CHAIN_MISMATCH: () => showError("Wallet is on the wrong network. Switch and retry."),
 });
 ```
 
@@ -246,7 +250,7 @@ try {
 
 **Code:** `SIGNING_FAILED`
 
-The wallet attempted to sign but failed for a reason other than user rejection: network issues, hardware wallet firmware problems, or RPC timeouts. Like `SigningRejectedError`, it carries `operation`, and, when recoverable from the wallet/provider's raw error, `rpcCode` (its JSON-RPC / EIP-1193 numeric error code) and `walletErrorName` (the error class name the wallet/provider library threw, e.g. viem's `InvalidParamsRpcError`), useful for grouping and alerting on structured fields instead of parsing `message`. `grantPermit`, `grantDelegationPermit`, and `registerPermit` failures also emit a `ZamaSDKEvents.PermitError` event carrying the same error before throwing; see [`onEvent`](ZamaSDK.md#onevent).
+The wallet attempted to sign but failed for a reason other than user rejection, such as network issues, hardware wallet firmware problems, or RPC timeouts. Like `SigningRejectedError`, it carries `operation`, and, when recoverable from the wallet/provider's raw error, `rpcCode` (its JSON-RPC / EIP-1193 numeric error code) and `walletErrorName` (the error class name the wallet/provider library threw, e.g. viem's `InvalidParamsRpcError`). Use them for grouping and alerting on structured fields instead of parsing `message`. `grantPermit`, `grantDelegationPermit`, and `registerPermit` failures also emit a `ZamaSDKEvents.PermitError` event carrying the same error before throwing; see [`onEvent`](ZamaSDK.md#onevent).
 
 ```ts
 matchZamaError(error, { SIGNING_FAILED: (e) => console.error("Wallet signing error:", e.message) });
@@ -262,7 +266,7 @@ FHE encryption failed inside the WASM runtime. Usually caused by missing WASM su
 
 ```ts
 matchZamaError(error, {
-  ENCRYPTION_FAILED: () => showError("Encryption failed, check browser compatibility"),
+  ENCRYPTION_FAILED: () => showError("Encryption failed. Check browser compatibility."),
 });
 ```
 
@@ -289,7 +293,7 @@ matchZamaError(error, {
 FHE decryption failed. Can occur after an interrupted unshield or when the transport key pair state is corrupted.
 
 ```ts
-matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed, try refreshing") });
+matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed. Try refreshing.") });
 ```
 
 **How to handle:** If this happens after a page reload during unshield, use `getPendingUnshield()` and `resumeUnshield()` to recover. Otherwise, calling `sdk.permits.clear()` and retrying forces a fresh transport key pair.
@@ -306,7 +310,9 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()` or `resumeUnshield()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`. `sdk.permits.invalidateDecryptionSignatures()` throws the more specific `InvalidationTimestampTooLowError` / `InvalidationTimestampInFutureError` for a rejected cutoff.
+A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
+
+**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()` or `resumeUnshield()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
 ### InvalidationTimestampTooLowError
 
@@ -336,6 +342,18 @@ matchZamaError(error, {
 ```
 
 **How to handle:** Pass a timestamp no later than now, or omit it to let the chain resolve the cutoff from the current block timestamp, which also sidesteps client clock skew.
+
+### TransactionOutcomeUnknownError
+
+**Code:** `TRANSACTION_OUTCOME_UNKNOWN`
+
+The transaction was sent, but the SDK could not read its receipt: for example, the RPC rate-limited or dropped the request, or the wait timed out. The transaction may still be pending, or it may have been mined and succeeded. The error carries `txHash`, and `cause` holds the underlying error.
+
+```ts
+matchZamaError(error, { TRANSACTION_OUTCOME_UNKNOWN: (e) => markPending(e.txHash) });
+```
+
+**How to handle:** Do not send the operation again until you know the outcome: a retry can move funds twice. Look up `txHash` on the chain or a block explorer. If it was mined, read its `status`. If it was never mined, check the account's pending nonce before you send again. In a flow with two transactions, such as `shield()` through `approve` and `wrap`, `txHash` is the transaction that failed.
 
 ### HcuBlockLimitExceededError
 
@@ -436,18 +454,15 @@ matchZamaError(error, {
 
 **Code:** `INVALID_KEYPAIR`
 
-The relayer rejected the transport key pair. This happens when the key pair is malformed or was generated for a different chain.
+The transport key pair was rejected. This happens when the key pair is malformed, was generated for a different chain, or can no longer be used after a KMS key rotation. When `grantPermit`, `grantDelegationPermit` or a decrypt throws it, the SDK has already evicted the key pair. `hasPermit` and `hasDelegationPermit` don't throw it: they evict the key pair and return `false`.
 
 ```ts
 matchZamaError(error, {
-  INVALID_KEYPAIR: () => {
-    sdk.permits.clear();
-    showPrompt("Transport key pair rejected, sign again to continue");
-  },
+  INVALID_KEYPAIR: () => showPrompt("Transport key pair rejected: sign again to continue"),
 });
 ```
 
-**How to handle:** Clear credentials and prompt the user to re-sign. The SDK generates a fresh transport key pair on the next operation.
+**How to handle:** Prompt the user to sign again. The next operation generates a fresh transport key pair, and `hasPermit` returns `false` until a new permit is signed for it.
 
 ### RevokedKmsContextError
 
@@ -472,7 +487,7 @@ The transport key pair exceeded its TTL (default: 30 days). The user needs to si
 
 ```ts
 matchZamaError(error, {
-  KEYPAIR_EXPIRED: () => showPrompt("Transport key pair expired, sign to refresh"),
+  KEYPAIR_EXPIRED: () => showPrompt("Transport key pair expired. Sign to refresh."),
 });
 ```
 
@@ -524,11 +539,11 @@ With a `transportKeyPairScope`, no mismatch self-heals: regenerating would clobb
 
 **Code:** `TRANSPORT_KEY_PAIR_CHANGED`
 
-Thrown by [`registerPermit`](./ZamaSDK.md#permits-registerpermit) when the transport key pair changed between `preparePermit` and `registerPermit` (a TTL expiry or eviction happened in between). The prepared EIP-712 payload is signed against the old key pair's public key; registering it under a different one would bind the permit to the wrong key.
+Thrown by [`registerPermit`](./ZamaSDK.md#permits-registerpermit) when the transport key pair changed between `preparePermit` and `registerPermit`, because a TTL expiry or eviction happened in between. The prepared EIP-712 payload is signed against the old key pair's public key; registering it under a different one would bind the permit to the wrong key.
 
 ```ts
 matchZamaError(error, {
-  TRANSPORT_KEY_PAIR_CHANGED: () => showError("Offline permit expired, restart the request"),
+  TRANSPORT_KEY_PAIR_CHANGED: () => showError("Offline permit expired. Restart the request."),
 });
 ```
 
@@ -596,6 +611,22 @@ matchZamaError(error, {
 
 For a delegated decrypt, retry once the relayer upgrades: `revokePermits` with a contract list leaves delegated permits alone. As a last resort, `revokePermits()` with no argument drops the delegated permit so `grantDelegationPermit` can sign a V1 one, but it also removes every other permit for this signer on every chain, so the user has to sign again everywhere.
 
+### PermitCheckUnavailableError
+
+**Code:** `PERMIT_CHECK_UNAVAILABLE`
+
+The FHE backend could not check the signatures of the stored permits, so the SDK cannot tell whether one already covers the request. Common causes: the backend failed to initialize (it reads the chain's protocol context and loads the decryption WASM module), or it runs on a different chain than the stored permits. Nothing was signed or removed, and `cause` holds the backend error, when there is one.
+
+It is thrown by `grantPermit`, `grantDelegationPermit`, `hasPermit`, `hasDelegationPermit`, and by decrypts that need the relayer (values that are not cached and not zero), when stored permits exist for the scope. The grant methods also emit a `ZamaSDKEvents.PermitError` event carrying it.
+
+```ts
+matchZamaError(error, {
+  PERMIT_CHECK_UNAVAILABLE: () => showError("Could not check your permits. Try again."),
+});
+```
+
+**How to handle:** Don't prompt for a new permit: granting fails the same way while the check cannot run. Show the error with a retry action. The check may succeed on a later attempt, for example once the backend is reachable again, but the error is not marked retryable because the backend may also be unable to start in this environment. Retry on a user action, not in an automatic loop.
+
 ### RelayerRequestFailedError
 
 **Code:** `RELAYER_REQUEST_FAILED`
@@ -612,7 +643,7 @@ matchZamaError(error, {
       await sleep((e.retryAfter ?? 1) * 1000);
       retry();
     } else {
-      showError("Relayer unavailable, try again later");
+      showError("Relayer unavailable. Try again later.");
     }
   },
 });
@@ -620,7 +651,7 @@ matchZamaError(error, {
 
 **How to handle:** For a 429, wait `.retryAfter` seconds (when present) before retrying instead of inventing a backoff. Otherwise, check `relayerUrl` in your transport config, verify the `auth` option if using API key authentication, and check relayer service health.
 
-> **Browser note:** back-pressure is reliable server-side. In the browser, the relayer's 429 is served cross-origin without CORS headers, so `.retryAfter` (and sometimes `.statusCode`) may be unavailable, so fall back to your own backoff.
+> **Browser note:** back-pressure is reliable server-side. In the browser, the relayer's 429 is served cross-origin without CORS headers, so `.retryAfter` (and sometimes `.statusCode`) may be unavailable. Fall back to your own backoff.
 
 ### NotEntitledError
 
@@ -628,7 +659,7 @@ matchZamaError(error, {
 
 The configured signer is not entitled to decrypt the encrypted value: the relayer's ACL check (`persistAllowed`) denied it. This is a **terminal, non-retryable** condition: the account needs an on-chain ACL grant (`FHE.allow`) before it can decrypt. It is distinct from a transient infrastructure failure, so entitlement-aware consumers (e.g. server-side indexers) can branch deterministically instead of pre-checking on-chain out of band or string-matching messages.
 
-The SDK derives this typed error from the relayer's own authoritative ACL check; it adds no extra on-chain reads.
+The SDK derives this typed error from the relayer's own authoritative ACL check. It adds no extra on-chain reads.
 
 > **Scope:** `NotEntitledError` covers the **direct signer** (user-decrypt path) not being entitled. The rarer "the dapp contract itself is not authorized for this encrypted value" case is a dapp misconfiguration and currently surfaces as `DecryptionFailedError`, so retry-aware consumers should not treat every `DecryptionFailedError` as transient.
 
@@ -757,7 +788,7 @@ try {
 
 **Code:** `INSUFFICIENT_ALLOWANCE`
 
-The ERC-20 allowance granted to the wrapper is less than the requested `wrap` amount. Thrown by `wrap()` before submitting the transaction, when you drive the manual `approve` + `wrap` flow yourself. `shield()` never throws this; it manages approval internally.
+The ERC-20 allowance granted to the wrapper is less than the requested `wrap` amount. Thrown by `wrap()` before submitting the transaction, when you drive the manual `approve` + `wrap` flow yourself. `shield()` never throws this: it manages approval internally.
 
 | Property    | Type      | Description                                     |
 | ----------- | --------- | ----------------------------------------------- |
@@ -858,7 +889,7 @@ The delegation has expired and can no longer be used for decryption.
 
 ```ts
 matchZamaError(error, {
-  DELEGATION_EXPIRED: () => showPrompt("Delegation expired, create a new one"),
+  DELEGATION_EXPIRED: () => showPrompt("Delegation expired. Create a new one."),
 });
 ```
 
@@ -942,11 +973,11 @@ matchZamaError(error, {
 
 Thrown on a delegated decrypt when either (a) the relayer returns an HTTP 500, or (b) the delegator fails the on-chain ACL check (`persistAllowed` returns `false`). The most likely cause in both cases is that the delegation was recently granted on L1 but hasn't propagated to the gateway (on Arbitrum) yet (cross-chain sync usually completes within ~10 blocks, a few seconds), or the consumer's RPC is serving a stale block. Because it is a timing window rather than a permanent denial, it is **retryable** (unlike the terminal [`NotEntitledError`](#notentitlederror) on the direct user-decrypt path).
 
-The delegated-decrypt path rides out this window with a bounded internal retry (~30s), so you rarely see this error: it surfaces only when propagation outlasts the retry budget, or when you opt out with `waitForPropagation: false`.
+The delegated-decrypt path rides out this window with a bounded internal retry (~30s), so you rarely see this error. It surfaces only when propagation outlasts the retry budget, or when you opt out with `waitForPropagation: false`.
 
 ```ts
 matchZamaError(error, {
-  DELEGATION_NOT_PROPAGATED: () => showInfo("Delegation is still syncing, retry shortly"),
+  DELEGATION_NOT_PROPAGATED: () => showInfo("Delegation is still syncing. Retry shortly."),
 });
 ```
 

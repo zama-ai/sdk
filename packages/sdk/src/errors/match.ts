@@ -4,6 +4,7 @@ import type { ChainMismatchError } from "./chain";
 import type {
   KeyWrappingError,
   NoCiphertextError,
+  PermitCheckUnavailableError,
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
   TransportKeyPairChangedError,
@@ -52,6 +53,7 @@ import type { SigningFailedError, SigningRejectedError } from "./signing";
 import type {
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
+  TransactionOutcomeUnknownError,
   TransactionRevertedError,
 } from "./transaction";
 import type { UnshieldAlreadyFinalizedError, UnwrapNotMinedError } from "./unshield";
@@ -80,6 +82,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.EncryptOffloadUnavailable]: EncryptOffloadUnavailableError;
   /** Thrown for {@link ZamaErrorCode.TransactionReverted}. */
   [ZamaErrorCode.TransactionReverted]: TransactionRevertedError;
+  /** Thrown for {@link ZamaErrorCode.TransactionOutcomeUnknown}. */
+  [ZamaErrorCode.TransactionOutcomeUnknown]: TransactionOutcomeUnknownError;
   /** Thrown for {@link ZamaErrorCode.HcuBlockLimitExceeded}. */
   [ZamaErrorCode.HcuBlockLimitExceeded]: HcuBlockLimitExceededError;
   /** Thrown for {@link ZamaErrorCode.HcuTransactionLimitExceeded}. */
@@ -156,6 +160,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.InvalidationTimestampTooLow]: InvalidationTimestampTooLowError;
   /** Thrown for {@link ZamaErrorCode.InvalidationTimestampInFuture}. */
   [ZamaErrorCode.InvalidationTimestampInFuture]: InvalidationTimestampInFutureError;
+  /** Thrown for {@link ZamaErrorCode.PermitCheckUnavailable}. */
+  [ZamaErrorCode.PermitCheckUnavailable]: PermitCheckUnavailableError;
   /** Thrown for {@link ZamaErrorCode.UnshieldAlreadyFinalized}. */
   [ZamaErrorCode.UnshieldAlreadyFinalized]: UnshieldAlreadyFinalizedError;
   /** Thrown for {@link ZamaErrorCode.UnwrapNotMined}. */

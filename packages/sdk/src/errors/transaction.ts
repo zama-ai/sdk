@@ -1,3 +1,4 @@
+import type { Hex } from "viem";
 import { ZamaError, ZamaErrorCode } from "./base";
 
 /** On-chain transaction reverted. */
@@ -5,6 +6,22 @@ export class TransactionRevertedError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {
     super(ZamaErrorCode.TransactionReverted, message, options);
     this.name = "TransactionRevertedError";
+  }
+}
+
+/**
+ * The transaction was sent, but its receipt could not be read (for example an
+ * RPC error or a timeout during the wait). It may have been mined and
+ * succeeded. Look up `txHash` before you send the operation again.
+ */
+export class TransactionOutcomeUnknownError extends ZamaError {
+  /** Hash of the transaction whose outcome is unknown. */
+  readonly txHash: Hex;
+
+  constructor(message: string, txHash: Hex, options?: ErrorOptions) {
+    super(ZamaErrorCode.TransactionOutcomeUnknown, message, options);
+    this.name = "TransactionOutcomeUnknownError";
+    this.txHash = txHash;
   }
 }
 

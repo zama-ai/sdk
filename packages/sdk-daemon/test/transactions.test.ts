@@ -1,5 +1,12 @@
-import { BaseSigner, SigningRejectedError, Token, type WriteContractConfig } from "@zama-fhe/sdk";
-import { encodeErrorResult, encodeFunctionData, getAddress, parseAbi } from "viem";
+import {
+  BaseSigner,
+  SigningRejectedError,
+  Token,
+  Topics,
+  WrappedToken,
+  type WriteContractConfig,
+} from "@zama-fhe/sdk";
+import { encodeErrorResult, encodeFunctionData, getAddress, parseAbi, zeroAddress } from "viem";
 import { expect, test, vi } from "vitest";
 import { bytes, json } from "../src/encoding.js";
 import { errorDetails, TransactionCallbackError } from "../src/errors.js";
@@ -442,6 +449,77 @@ test.each(["malformed", "native uncertainty", "channel loss"] as const)(
     }
   },
 );
+
+test("a wallet-reported uncertain finalize of an already-settled request reports UNSHIELD_ALREADY_FINALIZED", async () => {
+  const unwrapTx = `0x${"cd".repeat(32)}` as const;
+  const requestId = `0x${"ff".repeat(32)}` as const;
+  let sdk: ReturnType<typeof fixture>["sdk"];
+  let provider: ReturnType<typeof fixture>["provider"];
+  let relayer: ReturnType<typeof fixture>["relayer"];
+  const runtime = new DaemonRuntime(async (_, signer) => {
+    ({ sdk, provider, relayer } = fixture(signer));
+    return { sdk, storageIdentities: [] };
+  }, createCoordinator());
+  const contextId = await runtime.createContext(contextRequest);
+  const stream = new FakeStream<SignerServerMessage>();
+  const signer = runtime.attachSigner(contextId, stream as unknown as SignerStream);
+  try {
+    const pending = runtime.execute(
+      { contextId, operationId: "finalize-uncertain" },
+      new AbortController().signal,
+      () => {
+        vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+          logs: [
+            {
+              address: target,
+              topics: [
+                Topics.UnwrapRequested,
+                `0x000000000000000000000000${account.address.slice(2)}`,
+                requestId,
+              ],
+              data: requestId,
+            },
+          ],
+        });
+        vi.mocked(provider.readContract)
+          .mockResolvedValueOnce(account.address) // before the finalize: still open
+          .mockResolvedValueOnce(zeroAddress); // after the finalize: settled
+        vi.mocked(relayer.decryptPublicValuesWithSignatures).mockResolvedValueOnce({
+          clearValues: [{ type: "uint64", value: 500n }],
+          checkSignaturesArgs: {
+            handlesList: [requestId],
+            abiEncodedCleartexts: "0x01f4",
+            decryptionProof: "0x1234",
+          },
+        } as never);
+        return new WrappedToken(sdk, target).resumeUnshield(unwrapTx);
+      },
+    );
+    const outcome = pending.then(
+      () => {
+        throw new Error("expected rejection");
+      },
+      (error: unknown) => errorDetails(error),
+    );
+    await vi.waitFor(() => expect(frames(stream.messages, "action")).toHaveLength(1));
+    const action = frames(stream.messages, "action")[0]!.action;
+    signer.reply({
+      operationId: action.operationId,
+      actionId: action.actionId,
+      result: {
+        $case: "error",
+        error: {
+          code: "TRANSACTION_OUTCOME_UNKNOWN",
+          message: "RPC lost reply after broadcast",
+          retryable: false,
+        },
+      },
+    });
+    expect(await outcome).toMatchObject({ code: "UNSHIELD_ALREADY_FINALIZED" });
+  } finally {
+    await runtime.close();
+  }
+});
 
 test.each([
   ["typed data", "CANCELLED"],

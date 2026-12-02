@@ -2,6 +2,7 @@ import type { Hex } from "viem";
 import { test as baseTest, describe, expect, vi } from "../../test-fixtures";
 import { MemoryStorage } from "../../storage/memory-storage";
 import { PermissionStore } from "../permission-store";
+import type { ChecksummedAddress } from "../../schemas/primitives";
 import { permissionScopeKey } from "../storage-keys";
 import type { Permission } from "../types";
 import { checksum } from "../utils";
@@ -11,8 +12,8 @@ const DELEGATOR = checksum("0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC");
 const TOKEN_A = checksum("0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a");
 const TOKEN_B = checksum("0x3c3C3c3C3c3C3c3c3C3c3C3C3c3c3C3c3c3C3C3c");
 const PUBLIC_KEY = `0x${"11".repeat(32)}` as const;
-const OTHER_PUBLIC_KEY = `0x${"22".repeat(32)}` as const;
 const SIGNATURE = `0x${"33".repeat(65)}` as const;
+const OTHER_SIGNATURE = `0x${"44".repeat(65)}` as const;
 
 const directScope = { signerAddress: USER, chainId: 31337, delegatorAddress: USER };
 
@@ -22,27 +23,61 @@ function makePermission(overrides: {
   contractAddresses: Permission["contractAddresses"];
   signature?: Hex;
   keypairPublicKey?: Hex;
-  startTimestamp?: number;
-  durationDays?: number;
+  signerAddress?: ChecksummedAddress;
+  chainId?: number;
+  delegatorAddress?: ChecksummedAddress;
 }): Permission {
   const {
     signature = SIGNATURE,
     keypairPublicKey = PUBLIC_KEY,
-    startTimestamp = Math.floor(Date.now() / 1000),
-    durationDays = 30,
+    signerAddress = USER,
+    chainId = 31337,
+    delegatorAddress,
     contractAddresses,
   } = overrides;
   return {
     version: 1,
     keypairPublicKey,
     contractAddresses,
-    startTimestamp,
-    durationDays,
+    startTimestamp: Math.floor(Date.now() / 1000),
+    durationDays: 30,
     serializedPermit: {
       version: 1,
-      eip712: { primaryType: "UserDecryptRequestVerification", domain: {}, types: {}, message: {} },
+      eip712: {
+        primaryType: "UserDecryptRequestVerification",
+        domain: { chainId: String(chainId) },
+        types: {},
+        message: delegatorAddress ? { delegatorAddress } : {},
+      },
       signature,
+      signerAddress,
+    },
+  };
+}
+
+/** A V2 permit carries its delegator next to the signed message; `[]` contracts is a wildcard. */
+function makeV2Permission(overrides: {
+  contractAddresses: Permission["contractAddresses"];
+  delegatorAddress?: ChecksummedAddress;
+}): Permission {
+  const { contractAddresses, delegatorAddress } = overrides;
+  return {
+    version: 2,
+    keypairPublicKey: PUBLIC_KEY,
+    contractAddresses,
+    startTimestamp: Math.floor(Date.now() / 1000),
+    durationSeconds: 30 * 86400,
+    serializedPermit: {
+      version: 2,
+      eip712: {
+        primaryType: "UserDecryptRequestVerification",
+        domain: { chainId: "31337" },
+        types: {},
+        message: { userAddress: USER, allowedContracts: contractAddresses },
+      },
+      signature: SIGNATURE,
       signerAddress: USER,
+      ...(delegatorAddress && { delegatorAddress }),
     },
   };
 }
@@ -83,7 +118,9 @@ describe("PermissionStore", () => {
     store,
   }) => {
     await store.append(directScope, [makePermission({ contractAddresses: [TOKEN_A] })]);
-    await store.append(delegatedScope, [makePermission({ contractAddresses: [TOKEN_B] })]);
+    await store.append(delegatedScope, [
+      makePermission({ contractAddresses: [TOKEN_B], delegatorAddress: DELEGATOR }),
+    ]);
 
     expect(await store.list(directScope)).toHaveLength(1);
     expect(await store.list(delegatedScope)).toHaveLength(1);
@@ -98,8 +135,12 @@ describe("PermissionStore", () => {
   }) => {
     const otherChainDirect = { ...directScope, chainId: 11155111 };
     await store.append(directScope, [makePermission({ contractAddresses: [TOKEN_A] })]);
-    await store.append(delegatedScope, [makePermission({ contractAddresses: [TOKEN_B] })]);
-    await store.append(otherChainDirect, [makePermission({ contractAddresses: [TOKEN_A] })]);
+    await store.append(delegatedScope, [
+      makePermission({ contractAddresses: [TOKEN_B], delegatorAddress: DELEGATOR }),
+    ]);
+    await store.append(otherChainDirect, [
+      makePermission({ contractAddresses: [TOKEN_A], chainId: 11155111 }),
+    ]);
 
     await store.clearAllForSignerOnChain(USER, 31337);
 
@@ -108,39 +149,74 @@ describe("PermissionStore", () => {
     expect(await store.list(otherChainDirect)).toHaveLength(1);
   });
 
-  test("listUsableAndPrune drops time-expired permits", async ({ store }) => {
-    vi.useFakeTimers();
-    try {
-      vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-      const startSeconds = Math.floor(Date.now() / 1000);
-      await store.append(directScope, [
-        makePermission({
-          contractAddresses: [TOKEN_A],
-          startTimestamp: startSeconds,
-          durationDays: 30,
-        }),
-      ]);
-
-      // Advance just past the 30-day permit lifetime.
-      vi.advanceTimersByTime((30 * 86400 + 1) * 1000);
-
-      expect(await store.listUsableAndPrune(directScope, PUBLIC_KEY)).toEqual([]);
-    } finally {
-      vi.useRealTimers();
-    }
+  test("deletePermitsTouching drops a wildcard permit for any listed address", async ({
+    store,
+  }) => {
+    await store.append(directScope, [makeV2Permission({ contractAddresses: [] })]);
+    await store.deletePermitsTouching(directScope, [TOKEN_B]);
+    expect(await store.list(directScope)).toEqual([]);
   });
 
-  test("listUsableAndPrune filters out permissions bound to other keypairs", async ({ store }) => {
-    await store.append(directScope, [
-      makePermission({ contractAddresses: [TOKEN_A], keypairPublicKey: OTHER_PUBLIC_KEY }),
+  test("list reads a V2 permit's delegator from next to the signed message", async ({ store }) => {
+    await store.append(delegatedScope, [
+      makeV2Permission({ contractAddresses: [TOKEN_A], delegatorAddress: DELEGATOR }),
     ]);
     await store.append(directScope, [
-      makePermission({ contractAddresses: [TOKEN_B], keypairPublicKey: PUBLIC_KEY }),
+      makeV2Permission({ contractAddresses: [TOKEN_B], delegatorAddress: DELEGATOR }),
     ]);
 
-    const surviving = await store.listUsableAndPrune(directScope, PUBLIC_KEY);
-    expect(surviving).toHaveLength(1);
-    expect(surviving[0]!.contractAddresses).toEqual([TOKEN_B]);
+    expect((await store.list(delegatedScope)).map((p) => p.contractAddresses)).toEqual([[TOKEN_A]]);
+    expect(await store.list(directScope)).toEqual([]);
+  });
+
+  test("deleteBySignature removes only the listed permits", async ({ store }) => {
+    await store.append(directScope, [
+      makePermission({ contractAddresses: [TOKEN_A], signature: SIGNATURE }),
+      makePermission({ contractAddresses: [TOKEN_B], signature: OTHER_SIGNATURE }),
+    ]);
+
+    await store.deleteBySignature(directScope, [SIGNATURE]);
+
+    const left = await store.list(directScope);
+    expect(left.map((p) => p.serializedPermit.signature)).toEqual([OTHER_SIGNATURE]);
+  });
+
+  test("deleteBySignature keeps permits stored after the caller read the scope", async ({
+    store,
+  }) => {
+    await store.append(directScope, [makePermission({ contractAddresses: [TOKEN_A] })]);
+    const read = await store.list(directScope);
+    await store.append(directScope, [
+      makePermission({ contractAddresses: [TOKEN_B], signature: OTHER_SIGNATURE }),
+    ]);
+
+    await store.deleteBySignature(
+      directScope,
+      read.map((p) => p.serializedPermit.signature),
+    );
+
+    const left = await store.list(directScope);
+    expect(left.map((p) => p.serializedPermit.signature)).toEqual([OTHER_SIGNATURE]);
+  });
+
+  test.for([
+    ["signer", { signerAddress: DELEGATOR }],
+    ["chain", { chainId: 1 }],
+    ["delegator", { delegatorAddress: DELEGATOR }],
+  ] as const)("list leaves out a permit signed for another %s", async ([, other], { store }) => {
+    await store.append(directScope, [
+      makePermission({ contractAddresses: [TOKEN_A], ...other }),
+      makePermission({ contractAddresses: [TOKEN_B] }),
+    ]);
+
+    const list = await store.list(directScope);
+    expect(list.map((p) => p.contractAddresses)).toEqual([[TOKEN_B]]);
+  });
+
+  test("list leaves out a direct permit stored under a delegated scope", async ({ store }) => {
+    await store.append(delegatedScope, [makePermission({ contractAddresses: [TOKEN_A] })]);
+
+    expect(await store.list(delegatedScope)).toEqual([]);
   });
 
   test("replace swaps the entry identified by signature", async ({ store }) => {
@@ -193,7 +269,7 @@ describe("PermissionStore", () => {
 
   test("a permit stored by a pre-V2 SDK (no top-level `version` field) still loads as V1, not wiped", async () => {
     // Exactly the on-disk shape every permit had before the V1/V2 discriminant
-    // existed — no top-level `version`, only the nested `serializedPermit.version`.
+    // existed: no top-level `version`, only the nested `serializedPermit.version`.
     const legacyStoredPermit = {
       keypairPublicKey: PUBLIC_KEY,
       contractAddresses: [TOKEN_A],
@@ -203,7 +279,7 @@ describe("PermissionStore", () => {
         version: 1,
         eip712: {
           primaryType: "UserDecryptRequestVerification",
-          domain: {},
+          domain: { chainId: "31337" },
           types: {},
           message: {},
         },

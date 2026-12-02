@@ -25,7 +25,8 @@ export function BalancesCard({
   disabled,
   onSuccess,
 }: BalancesCardProps) {
-  const { data: isAllowed } = useHasPermit({ contractAddresses: [token.confidentialTokenAddress] });
+  const permitCheck = useHasPermit({ contractAddresses: [token.confidentialTokenAddress] });
+  const isAllowed = permitCheck.data;
 
   const { data: erc20Balance } = useUnderlyingBalance(token, account, { enabled: !disabled });
 
@@ -48,9 +49,11 @@ export function BalancesCard({
   const isLoadingConfidential = balance.isLoading || balance.isFetching;
 
   const mintError = mint.isError ? (mint.error?.message ?? null) : null;
-  const decryptError = grantPermit.isError
-    ? (grantPermit.error?.message ?? "Signing failed")
-    : null;
+  const decryptError = permitCheck.isError
+    ? permitCheck.error.message
+    : grantPermit.isError
+      ? (grantPermit.error?.message ?? "Signing failed")
+      : null;
 
   return (
     <section className="card" aria-labelledby="balances-title">
@@ -74,7 +77,14 @@ export function BalancesCard({
       </div>
       <div className="balance-row">
         <span className="balance-label">Confidential (private)</span>
-        {!isAllowed ? (
+        {permitCheck.isError ? (
+          // Retry the check before offering a grant: the stored permits could not be checked.
+          <form action={() => void permitCheck.refetch()}>
+            <button type="submit" className="btn btn-sm btn-secondary">
+              Retry
+            </button>
+          </form>
+        ) : !isAllowed ? (
           <form
             action={() =>
               grantPermit.mutate(validPairs.map((pair) => pair.confidentialTokenAddress))

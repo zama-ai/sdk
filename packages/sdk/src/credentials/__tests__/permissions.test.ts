@@ -7,7 +7,6 @@ import {
   pruneUnusable,
   sortedUnion,
   uncoveredContracts,
-  withoutPermitsTouching,
 } from "../permissions";
 import type { Permission } from "../types";
 import type { ChecksummedAddress } from "../../schemas/primitives";
@@ -191,6 +190,13 @@ describe("uncoveredContracts", () => {
 describe("pruneUnusable", () => {
   const NOW = 1_700_100_000;
 
+  test("drops a permit bound to another key pair", () => {
+    const current = makePermission([A]);
+    const stale = makePermission([B], { keypairPublicKey: `0x${"22".repeat(32)}` });
+
+    expect(pruneUnusable([stale, current], PUBLIC_KEY, NOW)).toEqual([current]);
+  });
+
   test("keeps a V1 permit within its durationDays window and drops one past it", () => {
     const fresh = makePermission([T1], { startTimestamp: NOW - 10 * 86400, durationDays: 30 });
     const expired = makePermission([T2], {
@@ -219,19 +225,5 @@ describe("pruneUnusable", () => {
       durationSeconds: 200,
     });
     expect(pruneUnusable([expiredWildcard], PUBLIC_KEY, NOW)).toEqual([]);
-  });
-});
-
-describe("withoutPermitsTouching", () => {
-  test("drops permits whose contract list includes a removed address", () => {
-    const p1 = makePermission([T1, T2]);
-    const p2 = makePermission([T3], { signature: SIG_2 });
-    expect(withoutPermitsTouching([p1, p2], [T1])).toEqual([p2]);
-  });
-
-  test("a wildcard permit is always dropped by a non-empty removal list — it covers every contract", () => {
-    const wildcard = makeV2Permission([]);
-    const specific = makePermission([T1], { signature: SIG_2 });
-    expect(withoutPermitsTouching([wildcard, specific], [T2])).toEqual([specific]);
   });
 });

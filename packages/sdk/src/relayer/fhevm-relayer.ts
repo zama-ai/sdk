@@ -50,7 +50,7 @@ export interface FhevmRelayerConfig {
   /** FHE chain configuration. */
   chain: FheChain;
   /**
-   * Cleartext mode for local dev/test chains without FHE infrastructure — reads
+   * Cleartext mode for local dev/test chains without FHE infrastructure: reads
    * mock cleartexts from the on-chain executor (discovered automatically)
    * instead of calling the relayer.
    */
@@ -272,8 +272,8 @@ export class FhevmRelayer implements RelayerSDK {
   };
 
   /**
-   * Decrypts a single publicly-decryptable value — one whose contract granted
-   * public access, so no permit or key pair is needed — into its typed clear
+   * Decrypts a single publicly-decryptable value (one whose contract granted
+   * public access, so no permit or key pair is needed) into its typed clear
    * value.
    *
    * @example
@@ -312,9 +312,9 @@ export class FhevmRelayer implements RelayerSDK {
   };
 
   /**
-   * Like {@link decryptPublicValues}, but also returns the KMS signature bundle —
-   * the handles list, ABI-encoded cleartexts, and decryption proof — needed to
-   * verify or replay the result on-chain.
+   * Like {@link decryptPublicValues}, but also returns the KMS signature bundle
+   * (handles list, ABI-encoded cleartexts and decryption proof) that verifies or
+   * replays the result on-chain.
    *
    * @example
    * ```ts
@@ -455,7 +455,7 @@ export class FhevmRelayer implements RelayerSDK {
   };
 
   /**
-   * Fetches the chain's raw FHE public-key bytes — the key encryption uses —
+   * Fetches the chain's raw FHE public-key bytes that encryption uses,
    * served from cache unless `ignoreCache` forces a refetch. Rarely called
    * directly: {@link encryptValue}/{@link encryptValues} fetch the key for you.
    *
@@ -480,8 +480,8 @@ export class FhevmRelayer implements RelayerSDK {
    * Builds the EIP-712 user-decrypt permit and signs it with the given signer,
    * authorizing the transport key pair to decrypt the listed contracts' values
    * for `durationSeconds` starting at `startTimestamp`. Pass `delegatorAddress`
-   * to sign a delegated permit — decrypting values owned by that account instead
-   * of the signer's own. Persist the result via
+   * to sign a delegated permit, for decrypting values owned by that account
+   * instead of the signer's own. Persist the result via
    * {@link serializeSignedDecryptionPermit}.
    *
    * @example
@@ -528,7 +528,7 @@ export class FhevmRelayer implements RelayerSDK {
 
   /**
    * Builds the unsigned EIP-712 typed data for a V1 decryption permit, without
-   * signing it — the signer-less counterpart to {@link signDecryptionPermit}.
+   * signing it: the signer-less counterpart to {@link signDecryptionPermit}.
    * Hand the result to an out-of-process signer for `eth_signTypedData_v4`,
    * then verify the returned signature via {@link parseSignedDecryptionPermit}.
    *
@@ -639,11 +639,13 @@ export class FhevmRelayer implements RelayerSDK {
 
   /**
    * Rebuilds a signed permit from its serialized form and validates it: checks
-   * the EIP-712 structure, verifies the signature against the on-chain verifier,
-   * and confirms the permit's public key matches `transportKeyPair`. Reverse of
+   * the EIP-712 structure, recovers the signer locally against the chain's
+   * EIP-712 domain, and confirms the permit's public key matches
+   * `transportKeyPair`. Does not check the validity window. Reverse of
    * {@link serializeSignedDecryptionPermit}.
    *
-   * @throws if the permit is malformed, expired, or its signature is invalid.
+   * @throws if the permit is malformed, its signature does not recover to the
+   *   signer, or its public key does not match `transportKeyPair`.
    *
    * @example
    * ```ts
@@ -664,6 +666,8 @@ export class FhevmRelayer implements RelayerSDK {
       },
     });
   };
+
+  initPermitVerification = (): Promise<void> => this.#base.init();
 
   /**
    * Generates a fresh ephemeral transport key pair for a user-decrypt session.

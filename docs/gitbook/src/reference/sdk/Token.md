@@ -1,13 +1,13 @@
 ---
 title: Token
-description: Read/write interface for an ERC-7984 confidential token — balances, transfers, operator approvals.
+description: Read/write interface for an ERC-7984 confidential token, covering balances, transfers and operator approvals.
 ---
 
 # Token
 
 `Token` is the high-level ERC-20-style interface for an ERC-7984 confidential token. It hides FHE complexity (encryption, decryption, EIP-712 signing) behind familiar methods.
 
-For ERC-7984 ERC-20 wrappers (shield / unshield / allowance), use [`WrappedToken`](WrappedToken.md) instead — it extends `Token` with wrapper-specific operations.
+For ERC-7984 ERC-20 wrappers (shield / unshield / allowance), use [`WrappedToken`](WrappedToken.md) instead. It extends `Token` with wrapper-specific operations.
 
 ## Import
 
@@ -23,7 +23,7 @@ const balance = await token.balanceOf(ownerAddress);
 await token.confidentialTransfer("0xRecipient", 500n);
 ```
 
-For shield / unshield, create a `WrappedToken` via `sdk.createWrappedToken("0xWrapper")` — see [`WrappedToken`](WrappedToken.md).
+For shield / unshield, create a `WrappedToken` via `sdk.createWrappedToken("0xWrapper")`. See [`WrappedToken`](WrappedToken.md).
 
 ## Methods
 
@@ -68,8 +68,8 @@ By default, the SDK validates the confidential balance before submitting. If cre
 | Option                | Type               | Default | Description                          |
 | --------------------- | ------------------ | ------- | ------------------------------------ |
 | `skipBalanceCheck`    | `boolean`          | `false` | Skip balance validation              |
-| `onEncryptComplete`   | `() => void`       | —       | Fired after FHE encryption completes |
-| `onTransferSubmitted` | `(txHash) => void` | —       | Fired after transfer tx submitted    |
+| `onEncryptComplete`   | `() => void`       | None    | Fired after FHE encryption completes |
+| `onTransferSubmitted` | `(txHash) => void` | None    | Fired after transfer tx submitted    |
 
 ```ts
 await token.confidentialTransfer("0xRecipient", 500n);
@@ -140,7 +140,7 @@ const isWrapper = await token.isWrapper();
 
 `(tokens: Token[], owner: Address) => Promise<BatchBalancesResult>`
 
-Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context) rejects the call instead.
+Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked) rejects the call instead.
 
 ### Token.batchDecryptBalancesAs _(static)_
 
@@ -150,5 +150,5 @@ Batch delegated decryption.
 
 ## Related
 
-- [ZamaSDK](./ZamaSDK.md) — creates `Token` via `createToken()`
-- [WrappedToken](./WrappedToken.md) — extends `Token` with shield / unshield / allowance / wrapper operations
+- [ZamaSDK](./ZamaSDK.md): creates `Token` via `createToken()`
+- [WrappedToken](./WrappedToken.md): extends `Token` with shield / unshield / allowance / wrapper operations

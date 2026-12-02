@@ -356,6 +356,41 @@ describe("Permits", () => {
     });
   });
 
+  describe("invalid transport key pair", () => {
+    test.for([
+      ["hasPermit", undefined],
+      ["hasDelegationPermit", DELEGATOR],
+    ] as const)(
+      "%s reports no permit and evicts a key pair the FHE backend rejects",
+      async ([, delegator], { sdk, relayer, signer }) => {
+        const has = () =>
+          delegator === undefined
+            ? sdk.permits.hasPermit([CONTRACT_A])
+            : sdk.permits.hasDelegationPermit(delegator, [CONTRACT_A]);
+        const grant = () =>
+          delegator === undefined
+            ? sdk.permits.grantPermit([CONTRACT_A])
+            : sdk.permits.grantDelegationPermit(delegator, [CONTRACT_A]);
+        await grant();
+        vi.mocked(signer.signTypedData).mockClear();
+        vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(
+          new Error("invalid TransportKeyPairKeyPair"),
+        );
+
+        await expect(has()).resolves.toBe(false);
+        expect(signer.signTypedData).not.toHaveBeenCalled();
+
+        // Evicted: no stored key pair left to check.
+        vi.mocked(relayer.parseTransportKeyPair).mockClear();
+        await expect(has()).resolves.toBe(false);
+        expect(relayer.parseTransportKeyPair).not.toHaveBeenCalled();
+
+        await grant();
+        expect(relayer.generateTransportKeyPair).toHaveBeenCalledTimes(2);
+      },
+    );
+  });
+
   describe("scope (opt-in shared-tenant)", () => {
     test("revokeTransportKeyPair works with no signer configured (storage-only, operator-level)", async ({
       createSDK,

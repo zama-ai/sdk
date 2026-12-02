@@ -112,7 +112,7 @@ describe("CredentialService.preparePermit", () => {
     ).rejects.toBeInstanceOf(ConfigurationError);
   });
 
-  test("returns a JSON-safe payload — round-trips through JSON.stringify/parse", async ({
+  test("returns a JSON-safe payload that round-trips through JSON.stringify/parse", async ({
     credentialService,
   }) => {
     const prepared = await credentialService.preparePermit({ signer: USER, contracts: [A] });
@@ -138,13 +138,13 @@ describe("CredentialService.preparePermit", () => {
     createCredentialService,
     relayer,
   }) => {
-    // A scoped key pair is required to reach clearScope()'s epoch bump — the
+    // A scoped key pair is required to reach clearScope()'s epoch bump: the
     // per-signer path has no equivalent rotation primitive.
     const credentialService = createCredentialService({ scope: "tenant-1" });
 
     // Simulate revokeTransportKeyPair() landing while preparePermit's own
     // getOrCreate() is still generating a fresh key pair for the same scope.
-    // Delegates to the default mock implementation for the branded return value —
+    // Delegates to the default mock implementation for the branded return value;
     // only the timing (the revoke landing mid-generation) is under test here.
     const originalGenerate = vi.mocked(relayer.generateTransportKeyPair).getMockImplementation();
     assertNonNullable(originalGenerate, "relayer.generateTransportKeyPair mock implementation");
@@ -172,7 +172,7 @@ describe("CredentialService.preparePermit", () => {
 
     // Switch chains between preparePermit's snapshot of the relayer and its
     // relayer call, simulating a race with a concurrent switchChain(). Delegates
-    // to the default mock implementation — only the timing is under test here.
+    // to the default mock implementation; only the timing is under test here.
     const originalCreate = vi
       .mocked(relayerA.createUnsignedLegacyDecryptionPermitEip712)
       .getMockImplementation();
@@ -476,7 +476,7 @@ describe("CredentialService.batchRegisterPermits", () => {
     expect(await credentialService.hasPermit([A], DELEGATOR)).toBe(true);
   });
 
-  test("registers successfully after a JSON.stringify/parse round trip — the exact custody handoff", async ({
+  test("registers successfully after a JSON.stringify/parse round trip (the exact custody handoff)", async ({
     credentialService,
     signer,
   }) => {
@@ -488,7 +488,7 @@ describe("CredentialService.batchRegisterPermits", () => {
     expect(await credentialService.hasPermit([A])).toBe(true);
   });
 
-  test("is idempotent — re-registering the same (prepared, signature) pair does not duplicate the stored permit", async ({
+  test("is idempotent: re-registering the same (prepared, signature) pair does not duplicate the stored permit", async ({
     credentialService,
     signer,
   }) => {
@@ -686,7 +686,7 @@ describe("CredentialService.batchRegisterPermits", () => {
         message: { ...prepared.eip712.message, publicKey: "0xdead" as Hex },
       },
     };
-    // preparePermit above already generated the real stored key pair — only
+    // preparePermit above already generated the real stored key pair; only
     // calls made during registerPermit itself are under test here.
     vi.mocked(relayer.generateTransportKeyPair).mockClear();
 

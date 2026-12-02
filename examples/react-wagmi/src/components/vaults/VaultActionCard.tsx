@@ -60,7 +60,8 @@ export function VaultActionCard({
   const { data: openBatches, error: pausedError } = useOpenBatches(vault, copy.direction);
   const paused = openBatches?.some((batch) => batch.paused);
   // The first decryption asks the wallet for a signature, so it starts from a click.
-  const { data: hasPermit } = useHasPermit({ contractAddresses: permitContracts });
+  const permitCheck = useHasPermit({ contractAddresses: permitContracts });
+  const hasPermit = permitCheck.data;
   const grantPermit = useGrantPermit();
   const balance = useConfidentialBalance(
     { address: token, account },
@@ -104,9 +105,13 @@ export function VaultActionCard({
   };
   const reason = blockedReason();
 
-  const errors = [send.error, grantPermit.error, balance.error, pausedError].filter(
-    (error) => error !== null,
-  );
+  const errors = [
+    send.error,
+    permitCheck.error,
+    grantPermit.error,
+    balance.error,
+    pausedError,
+  ].filter((error) => error !== null);
 
   return (
     <section className="card" aria-labelledby={`vault-${kind}-title`}>
@@ -120,7 +125,16 @@ export function VaultActionCard({
             <MintAndShieldButton account={account} token={token} symbol={metadata.symbol} />
           )}
         </div>
-        {!hasPermit ? (
+        {permitCheck.isError ? (
+          // Retry the check before offering a grant: the stored permits could not be checked.
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => void permitCheck.refetch()}
+          >
+            Retry
+          </button>
+        ) : !hasPermit ? (
           <button
             type="button"
             className="btn btn-sm btn-secondary"

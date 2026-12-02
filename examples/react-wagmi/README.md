@@ -16,14 +16,13 @@ This app replaces the former `example-bnb`, `example-hoodi`, `example-polygon-am
 
 ## Networks
 
-| Network                  | Chain ID   | Transport         | Gas token                                                          | Listed when                  |
-| ------------------------ | ---------- | ----------------- | ------------------------------------------------------------------ | ---------------------------- |
-| Sepolia (default)        | `11155111` | `web()` via proxy | Sepolia ETH, any public faucet                                     | always                       |
-| BNB Testnet              | `97`       | `web()` via proxy | tBNB, [faucet](https://www.bnbchain.org/en/testnet-faucet)         | always                       |
-| Hoodi · Cleartext        | `560048`   | `cleartext()`     | Hoodi ETH, [faucet](https://hoodi-faucet.pk910.de)                 | always                       |
-| T-Rex Zenith · Cleartext | `936486`   | `cleartext()`     | CC, [faucet](https://explorer.testnet.t-rex.zenith.network/faucet) | always                       |
-| Ethereum                 | `1`        | `web()` via proxy | ETH                                                                | `MAINNET_RELAYER_URL` is set |
-| Polygon                  | `137`      | `web()` via proxy | POL                                                                | `POLYGON_RELAYER_URL` is set |
+| Network           | Chain ID   | Transport         | Gas token                                                  | Listed when                  |
+| ----------------- | ---------- | ----------------- | ---------------------------------------------------------- | ---------------------------- |
+| Sepolia (default) | `11155111` | `web()` via proxy | Sepolia ETH, any public faucet                             | always                       |
+| BNB Testnet       | `97`       | `web()` via proxy | tBNB, [faucet](https://www.bnbchain.org/en/testnet-faucet) | always                       |
+| Hoodi · Cleartext | `560048`   | `cleartext()`     | Hoodi ETH, [faucet](https://hoodi-faucet.pk910.de)         | always                       |
+| Ethereum          | `1`        | `web()` via proxy | ETH                                                        | `MAINNET_RELAYER_URL` is set |
+| Polygon           | `137`      | `web()` via proxy | POL                                                        | `POLYGON_RELAYER_URL` is set |
 
 The table lives in [`src/lib/networks.ts`](src/lib/networks.ts). Each row pairs a viem chain with the matching preset from `@zama-fhe/sdk/chains` (protocol addresses, registry, public RPC) and a few flags: the transport, the explorer, whether the test tokens can be minted from the app, and the Vaults tab's batchers.
 
@@ -68,7 +67,7 @@ Open [http://localhost:3004](http://localhost:3004) and connect a wallet.
 - Without it, the app connects MetaMask (or any EIP-1193 browser wallet) through wagmi's
   injected connector.
 
-If the wallet is on a chain the app does not support, the app shows a **Choose a Network** screen. A chain that is in the table but that the deployment has no relayer for (mainnet, until you configure one) gets the same screen with a note on how to run the app with a relayer. Picking a network asks the wallet to switch, and to add the chain first if the wallet does not know it (Hoodi and Zenith, typically). Once connected, the same picker sits above the tabs.
+If the wallet is on a chain the app does not support, the app shows a **Choose a Network** screen. A chain that is in the table but that the deployment has no relayer for (mainnet, until you configure one) gets the same screen with a note on how to run the app with a relayer. Picking a network asks the wallet to switch, and to add the chain first if the wallet does not know it (Hoodi, typically). Once connected, the same picker sits above the tabs.
 
 ## Mainnet access
 
@@ -104,7 +103,7 @@ All server-side variables are read by the proxy only and never reach the browser
 | `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` | No                 | Environment ID from the Dynamic dashboard. Enables the Dynamic connect dialog; unset = injected connector only.                                                       |
 | `NEXT_PUBLIC_COMMIT_SHA`             | No                 | Commit shown in the footer. Vercel's `VERCEL_GIT_COMMIT_SHA` is used when this is unset.                                                                              |
 | `NEXT_PUBLIC_SOURCE_REPO_URL`        | No                 | Repository the footer links to. Defaults to `https://github.com/zama-ai/sdk`; a fork must set its own.                                                                |
-| `NEXT_PUBLIC_<NETWORK>_RPC_URL`      | No                 | RPC override per network: `SEPOLIA`, `BNB_TESTNET`, `HOODI`, `ZENITH`, `MAINNET`, `POLYGON`.                                                                          |
+| `NEXT_PUBLIC_<NETWORK>_RPC_URL`      | No                 | RPC override per network: `SEPOLIA`, `BNB_TESTNET`, `HOODI`, `MAINNET`, `POLYGON`.                                                                                    |
 | `NEXT_PUBLIC_<NETWORK>_VAULTS`       | For the Vaults tab | Vaults per network, same keys as the RPC overrides: `0xDeposit:0xRedeem` per vault, comma-separated. Several vaults add a vault picker; none shows a setup hint.      |
 
 Earlier versions of this app, and the per-chain apps it replaces, read `RELAYER_URL`, `RELAYER_API_KEY`, `NEXT_PUBLIC_AMOY_RPC_URL` and `NEXT_PUBLIC_BSC_TESTNET_RPC_URL`. Those names are no longer read: a stale `.env.local` silently falls back to the public testnet relayer, so rename them to the per-network names above. `CSP_CONNECT_SRC` and `RELAYER_PROXY_ALLOWED_ORIGINS` are no longer read either: the server reads each relayer's key storage from its `keyurl`, and the proxy compares the request's `Origin` with the host the browser asked for.
