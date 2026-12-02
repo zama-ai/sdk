@@ -39,6 +39,8 @@ overrides:
   source-map-js: ">=1.2.2"
   # Security floor for the daemon image scan; zod comes in via viem → ox → abitype.
   "zod@^4.0.0": ">=4.6.6 <5"
+  # Floor for the daemon image scan; ws comes in via viem.
+  "ws@^8.0.0": ">=8.23.0 <9"
   # undici-types@6.19.3+ dropped provenance attestation (likely a switch away
   # from CI publish), triggering trustPolicy:no-downgrade on every install.
   # 6.19.2 is the last version with a sigstore attestation. Pin here until
