@@ -1,5 +1,32 @@
 # Changelog
 
+## [4.0.0-alpha.11](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.10...v4.0.0-alpha.11) (2026-12-02)
+
+### Features
+
+- **examples:** split react-wagmi into Tokens, Delegation and Vaults tabs ([#914](https://github.com/zama-ai/sdk/issues/914)) ([811b3bd]())
+- **sdk:** update bsc testnet addresses ([#944](https://github.com/zama-ai/sdk/issues/944)) ([4272f44]()), closes [zama-ai/fhevm#4723]()
+
+### Bug Fixes
+
+- **react-sdk:** refresh balances when someone else finalizes the unshield ([#984](https://github.com/zama-ai/sdk/issues/984)) ([2af12db]()), closes [#967]()
+- **react-sdk:** stop leaking a non-exported sdk path into published types ([#1006](https://github.com/zama-ai/sdk/issues/1006)) ([fd0687d]())
+- route daemon ownership to security team ([#981](https://github.com/zama-ai/sdk/issues/981)) ([d7590db]())
+- **sdk:** check the socket peer's UID in the Go and Rust clients ([#1025](https://github.com/zama-ai/sdk/issues/1025)) ([1bbb2ad]())
+- **sdk:** key delegated decrypt cache by signer and verify stored permits ([#1027](https://github.com/zama-ai/sdk/issues/1027)) ([e6531dd]())
+- **sdk:** only load stored permits signed for their scope ([#1023](https://github.com/zama-ai/sdk/issues/1023)) ([1d71627]())
+- **sdk:** remove the T-Rex Zenith testnet preset ([#1028](https://github.com/zama-ai/sdk/issues/1028)) ([5765656]()), closes [#854]() [#854]() [#1025]()
+- **sdk:** report a failed receipt wait after broadcast as TransactionOutcomeUnknownError ([#1034](https://github.com/zama-ai/sdk/issues/1034)) ([b093bce]())
+- **sdk:** tag cached decrypted values when a derivation secret is set ([#1024](https://github.com/zama-ai/sdk/issues/1024)) ([00e4626]())
+- **sdk:** verify prepared offline transaction matches the checked chain and calldata ([#1021](https://github.com/zama-ai/sdk/issues/1021)) ([6e0ad6a]())
+- **vaults:** leave a paused member out of a group join instead of refusing the group ([#978](https://github.com/zama-ai/sdk/issues/978)) ([0c34f7b]())
+- **vaults:** lower MAX_GROUP_VAULTS from 8 to 4 ([#1001](https://github.com/zama-ai/sdk/issues/1001)) ([d9bf684]())
+- **vaults:** read the batch before a batcher's first one as the contract does ([#998](https://github.com/zama-ai/sdk/issues/998)) ([13b0283]()), closes [zama-ai/super-app#874]()
+
+### Code Refactoring
+
+- **sdk:** decrypt one public uint through one internal helper ([#1004](https://github.com/zama-ai/sdk/issues/1004)) ([f35e3ed]()), closes [#961]()
+
 ## [3.9.1-beta.6](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.5...v3.9.1-beta.6) (2026-12-01)
 
 ### Bug Fixes
