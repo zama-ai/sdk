@@ -31,7 +31,7 @@
     "typescript": "6.0.3"
   },
   "overrides": {
-    "minimatch@^10.0.0": ">=11.0.1 <12",
+    "minimatch@^10.0.0": ">=11.0.7 <12",
     "postcss": "^8.5.23"
   }
 }
