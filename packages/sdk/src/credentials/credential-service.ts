@@ -1,6 +1,7 @@
 import type { Address, Hex } from "viem";
 import type { ParseTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
 import type { ChainRouter } from "../chains/router";
+import type { FheChain } from "../chains/types";
 import type { RelayerSDK } from "../relayer/types";
 import { ZamaError } from "../errors/base";
 import {
@@ -133,6 +134,11 @@ export interface CredentialServiceConfig {
   derivationSecret?: DerivationSecretHolder;
 }
 
+/** V2 (unified) permits need the chain's `ProtocolConfig` contract; V1 otherwise. */
+function permitVersion(chain: FheChain): 1 | 2 {
+  return chain.protocolConfigContractAddress === undefined ? 1 : 2;
+}
+
 /**
  * Single facade coordinating the keypair vault and the permission store.
  *
@@ -217,10 +223,6 @@ export class CredentialService {
     return failure;
   }
 
-  #permitVersion(): 1 | 2 {
-    return this.#router.chain.protocolConfigContractAddress === undefined ? 1 : 2;
-  }
-
   /**
    * Resolve a keypair and permissions covering `contracts`, minimizing wallet
    * prompts by reusing or widening existing permits where possible. Empty
@@ -250,6 +252,8 @@ export class CredentialService {
     const isWildcard = contracts === WILDCARD_PERMIT;
     let signerAddress: ChecksummedAddress;
     let requested: ChecksummedAddress[];
+    let version: 1 | 2;
+    let relayer: RelayerSDK;
     let scope: PermissionScope;
     try {
       const signer = this.#requireSigner("grantPermit");
@@ -260,6 +264,10 @@ export class CredentialService {
       // Normalizing here also validates the address list before ever touching the vault.
       requested = isWildcard ? [] : normalizeAddresses(contracts);
       scope = this.#permissionScope(signerAddress, delegator);
+      // Snapshot before the first await: a mid-flight chain switch must not mix
+      // one chain's permit version and scope with another chain's relayer.
+      version = permitVersion(this.#router.chain);
+      relayer = this.#router.relayer;
     } catch (error) {
       throw this.#failPermit(operation, error);
     }
@@ -271,7 +279,7 @@ export class CredentialService {
     if (isWildcard) {
       let wildcardPermissions: Permission[];
       try {
-        wildcardPermissions = await this.#usablePermits(scope, keypair);
+        wildcardPermissions = await this.#usablePermits(relayer, scope, keypair);
       } catch (error) {
         throw this.#failPermit(operation, error);
       }
@@ -279,10 +287,10 @@ export class CredentialService {
       if (existing) {
         return { keypair, permissions: [existing] };
       }
-      if (this.#permitVersion() === 1) {
+      if (version === 1) {
         throw this.#failPermit(operation, wildcardPermitNotSupportedError(operation));
       }
-      const permission = await this.#signPermit({ version: 2, chunk: [], keypair, scope });
+      const permission = await this.#signPermit({ relayer, version, chunk: [], keypair, scope });
       await swallow("persist permit", () => this.#store.append(scope, [permission]), this.#logger);
       return { keypair, permissions: [permission] };
     }
@@ -293,7 +301,7 @@ export class CredentialService {
 
     let permissions: Permission[];
     try {
-      permissions = await this.#usablePermits(scope, keypair);
+      permissions = await this.#usablePermits(relayer, scope, keypair);
     } catch (error) {
       // Never sign past a failed check: a stored permit may already cover `requested`.
       throw this.#failPermit(operation, error);
@@ -301,11 +309,16 @@ export class CredentialService {
 
     const uncovered = uncoveredContracts(permissions, requested);
     if (uncovered.length > 0) {
-      const version = this.#permitVersion();
       const candidate = findPermitToWiden(permissions, uncovered, requested);
       if (candidate !== null) {
         const widenedSet = sortedUnion(candidate.contractAddresses, uncovered);
-        const widened = await this.#signPermit({ version, chunk: widenedSet, keypair, scope });
+        const widened = await this.#signPermit({
+          relayer,
+          version,
+          chunk: widenedSet,
+          keypair,
+          scope,
+        });
         await swallow(
           "replace permit",
           () => this.#store.replace(scope, candidate.serializedPermit.signature, widened),
@@ -314,7 +327,7 @@ export class CredentialService {
         permissions[permissions.indexOf(candidate)] = widened;
       } else {
         for (const chunk of chunkContracts(uncovered)) {
-          const permission = await this.#signPermit({ version, chunk, keypair, scope });
+          const permission = await this.#signPermit({ relayer, version, chunk, keypair, scope });
           permissions.push(permission);
           await swallow(
             "persist permit",
@@ -412,10 +425,14 @@ export class CredentialService {
         : this.#permitTTL;
     const durationSeconds = durationDays * SECONDS_PER_DAY;
 
-    // Snapshot the relayer before the first await: a chain switch mid-flight
-    // must not let the EIP-712 domain get built against a relayer bound to a
-    // different chain than the one active when this call started.
+    // Snapshot the relayer and permit version before the first await: a chain
+    // switch mid-flight must not let either come from a different chain than
+    // the one active when this call started.
     const relayer = this.#router.relayer;
+    const version = permitVersion(this.#router.chain);
+    if (isWildcard && version === 1) {
+      throw wildcardPermitNotSupportedError("preparePermit");
+    }
 
     // Strict persistence: an out-of-process signing ceremony can take hours or
     // days, so a key pair that fails to persist here must fail immediately
@@ -426,11 +443,6 @@ export class CredentialService {
     const transportKeyPair = await relayer.parseTransportKeyPair(keypair);
     const startTimestamp = nowSeconds();
 
-    const chainVersion = this.#permitVersion();
-    if (isWildcard && chainVersion === 1) {
-      throw wildcardPermitNotSupportedError("preparePermit");
-    }
-    const version = isWildcard ? 2 : chainVersion;
     // A wildcard is one V2 permit with an empty allowedContracts; an address
     // list is split to the per-permit cap, every chunk sharing the key pair,
     // start timestamp, and version resolved above.
@@ -659,10 +671,11 @@ export class CredentialService {
     if (keypair === null) {
       return false;
     }
+    const relayer = this.#router.relayer;
     const scope = this.#permissionScope(signerAddress, delegator);
     let usable: Permission[];
     try {
-      usable = await this.#usablePermits(scope, keypair);
+      usable = await this.#usablePermits(relayer, scope, keypair);
     } catch (error) {
       if (error instanceof InvalidTransportKeyPairError) {
         // Already evicted: no stored permit can be used with a rejected key pair.
@@ -681,14 +694,12 @@ export class CredentialService {
    * @throws if reading the stored permits fails.
    */
   async #checkScope(
+    relayer: RelayerSDK,
     scope: PermissionScope,
     keypair: StoredTransportKeyPair,
   ): Promise<{ stored: Permission[]; valid: Permission[] }> {
     const stored = await this.#store.list(scope);
-    return {
-      stored,
-      valid: await checkStoredPermits(this.#router.relayer, scope, keypair, stored),
-    };
+    return { stored, valid: await checkStoredPermits(relayer, scope, keypair, stored) };
   }
 
   /**
@@ -701,10 +712,11 @@ export class CredentialService {
    * @throws if reading the stored permits fails.
    */
   async #usablePermits(
+    relayer: RelayerSDK,
     scope: PermissionScope,
     keypair: StoredTransportKeyPair,
   ): Promise<Permission[]> {
-    const { stored, valid } = await this.#checkScope(scope, keypair).catch(
+    const { stored, valid } = await this.#checkScope(relayer, scope, keypair).catch(
       async (error: unknown) => {
         await this.#evictIfInvalidKeyPair(error, scope.signerAddress);
         throw error;
@@ -893,15 +905,15 @@ export class CredentialService {
   }
 
   async #signPermit(input: {
+    relayer: RelayerSDK;
     version: 1 | 2;
     chunk: ChecksummedAddress[];
     keypair: StoredTransportKeyPair;
     scope: PermissionScope;
   }): Promise<Permission> {
-    const { version, chunk, keypair, scope } = input;
+    const { relayer, version, chunk, keypair, scope } = input;
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
-    const relayer = this.#router.relayer;
     try {
       const transportKeyPair = await relayer.parseTransportKeyPair(keypair);
       const durationSeconds = this.#permitTTL * SECONDS_PER_DAY;
@@ -1007,6 +1019,7 @@ export class CredentialService {
     const signer = this.#requireSigner("recoverPermits");
     const account = signer.requireWalletAccount("recoverPermits");
     const scope = this.#permissionScope(checksum(account.address), delegator);
+    const relayer = this.#router.relayer;
     const key = permissionScopeKey(scope);
 
     // A recovery for this scope is already running: wait for it instead of
@@ -1018,7 +1031,7 @@ export class CredentialService {
     }
 
     const keypair = await this.#vault.getOrCreate(scope.signerAddress);
-    const stored = await this.#readScopePermits(scope, keypair);
+    const stored = await this.#readScopePermits(relayer, scope, keypair);
 
     // A sibling recovery may have started while the read above was awaiting.
     // Check again: a sibling registers itself in the map before it clears the
@@ -1069,11 +1082,12 @@ export class CredentialService {
 
   /** Stored permits that pass {@link checkStoredPermits}; `null` when they cannot be read or checked. */
   async #readScopePermits(
+    relayer: RelayerSDK,
     scope: PermissionScope,
     keypair: StoredTransportKeyPair,
   ): Promise<Permission[] | null> {
     try {
-      return (await this.#checkScope(scope, keypair)).valid;
+      return (await this.#checkScope(relayer, scope, keypair)).valid;
     } catch (error) {
       this.#logger.warn("read permits for recovery failed", { error });
       return null;

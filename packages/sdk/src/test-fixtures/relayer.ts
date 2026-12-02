@@ -2,6 +2,7 @@
 // oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import { vi } from "vitest";
 import type { RelayerSDK } from "../relayer/types";
+import type { ChainFixtures } from "./chain";
 import type { FixturesOf } from "./types";
 import {
   TEST_PRIVATE_KEY,
@@ -305,9 +306,9 @@ export interface RelayerFixtures {
   createMockRelayer: typeof createMockRelayer;
 }
 
-export const relayerFixtures: FixturesOf<RelayerFixtures> = {
-  relayer: async ({}, use) => {
-    await use(createMockRelayer());
+export const relayerFixtures: FixturesOf<RelayerFixtures, ChainFixtures> = {
+  relayer: async ({ chain }, use) => {
+    await use(createMockRelayer({ chain }));
   },
   createMockRelayer: async ({}, use) => {
     await use(createMockRelayer);

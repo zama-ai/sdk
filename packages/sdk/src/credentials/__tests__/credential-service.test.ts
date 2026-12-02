@@ -140,6 +140,19 @@ describe("CredentialService stored permit verification", () => {
     expect(await storedPermits(permitStorage)).toEqual([]);
   });
 
+  test("hasPermit returns false without a key pair while the active chain is unconfigured", async ({
+    createCredentialService,
+  }) => {
+    const router = createMockRouter();
+    const unconfigured = (): never => {
+      throw new ConfigurationError("Chain 999 is not configured.");
+    };
+    vi.spyOn(router, "chain", "get").mockImplementation(unconfigured);
+    vi.spyOn(router, "relayer", "get").mockImplementation(unconfigured);
+
+    expect(await createCredentialService({ router }).hasPermit([A])).toBe(false);
+  });
+
   test("coverage comes from the signed message, not the stored copy", async ({
     createCredentialService,
     createMockStorage,
@@ -519,13 +532,12 @@ describe("CredentialService.grantPermit version selection", () => {
   test("selects the version from the active chain after switchChain", async ({
     createCredentialService,
   }) => {
-    const relayerA = createMockRelayer();
-    const relayerB = createMockRelayer();
+    const chainA = createMockChain({ id: 1 });
+    const chainB = createMockChain({ id: 2, protocolConfigContractAddress: undefined });
+    const relayerA = createMockRelayer({ chain: chainA });
+    const relayerB = createMockRelayer({ chain: chainB });
     const router = createMockRouter({
-      chains: [
-        createMockChain({ id: 1 }),
-        createMockChain({ id: 2, protocolConfigContractAddress: undefined }),
-      ],
+      chains: [chainA, chainB],
       relayers: { 1: relayerA, 2: relayerB },
       activeChainId: 1,
     });
@@ -540,17 +552,56 @@ describe("CredentialService.grantPermit version selection", () => {
     expect(relayerB.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
   });
 
+  test("keeps the chain active when the call started, despite a switch mid-flight", async ({
+    createCredentialService,
+    storage,
+  }) => {
+    const chainA = createMockChain({ id: 1 });
+    const chainB = createMockChain({ id: 2, protocolConfigContractAddress: undefined });
+    const relayerA = createMockRelayer({ chain: chainA });
+    const relayerB = createMockRelayer({ chain: chainB });
+    const router = createMockRouter({
+      chains: [chainA, chainB],
+      relayers: { 1: relayerA, 2: relayerB },
+      activeChainId: 1,
+    });
+    const credentialService = createCredentialService({ router });
+    await credentialService.grantPermit([B]);
+
+    // Switch to a V1-only chain while the transport key pair is read, so before
+    // the stored permits are checked and before the widened permit is signed.
+    const get = storage.get.bind(storage);
+    vi.spyOn(storage, "get").mockImplementationOnce(async (key) => {
+      router.switchChain(2);
+      return get(key);
+    });
+
+    await credentialService.grantPermit([A]);
+
+    expect(relayerA.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
+    for (const method of [
+      "initPermitVerification",
+      "parseSignedDecryptionPermit",
+      "parseTransportKeyPair",
+      "signDecryptionPermit",
+      "signUnifiedDecryptionPermit",
+    ] as const) {
+      expect(relayerB[method]).not.toHaveBeenCalled();
+    }
+    expect(await credentialService.hasPermit([A])).toBe(false);
+    router.switchChain(1);
+    expect(await credentialService.hasPermit([A, B])).toBe(true);
+  });
+
   test("widening an existing V1 permit upgrades to V2 once the chain has a ProtocolConfig", async ({
     createCredentialService,
     storage,
     relayer,
-    signer,
   }) => {
-    const v1Router = createMockRouter({ chains: [chainWithoutProtocolConfig], relayer });
+    const v1Relayer = createMockRelayer({ chain: chainWithoutProtocolConfig });
+    const v1Router = createMockRouter({ chains: [chainWithoutProtocolConfig], relayer: v1Relayer });
     await createCredentialService({ storage, router: v1Router }).grantPermit([A, B]);
-    vi.mocked(signer.signTypedData).mockClear();
-    vi.mocked(relayer.signDecryptionPermit).mockClear();
-    vi.mocked(relayer.signUnifiedDecryptionPermit).mockClear();
+    expect(v1Relayer.signDecryptionPermit).toHaveBeenCalledOnce();
 
     const result = await createCredentialService({ storage }).grantPermit([A, B, C]);
 
@@ -589,13 +640,11 @@ describe("CredentialService.grantPermit version selection", () => {
     createCredentialService,
     storage,
     relayer,
-    signer,
   }) => {
-    const v1Router = createMockRouter({ chains: [chainWithoutProtocolConfig], relayer });
+    const v1Relayer = createMockRelayer({ chain: chainWithoutProtocolConfig });
+    const v1Router = createMockRouter({ chains: [chainWithoutProtocolConfig], relayer: v1Relayer });
     await createCredentialService({ storage, router: v1Router }).grantPermit([A, B], DELEGATOR);
-    vi.mocked(signer.signTypedData).mockClear();
-    vi.mocked(relayer.signDecryptionPermit).mockClear();
-    vi.mocked(relayer.signUnifiedDecryptionPermit).mockClear();
+    expect(v1Relayer.signDecryptionPermit).toHaveBeenCalledOnce();
 
     const result = await createCredentialService({ storage }).grantPermit([A, B, C], DELEGATOR);
 
@@ -977,10 +1026,12 @@ describe("CredentialService chain switching", () => {
     // credentials across them). Permits are EIP-712-signed against the *active*
     // chain's decryption domain, so post-switch grants must route through the new
     // chain's backend: not the one active at construction (SDK-458 regression).
-    const relayerA = createMockRelayer();
-    const relayerB = createMockRelayer();
+    const chainA = createMockChain({ id: 1 });
+    const chainB = createMockChain({ id: 2 });
+    const relayerA = createMockRelayer({ chain: chainA });
+    const relayerB = createMockRelayer({ chain: chainB });
     const router = createMockRouter({
-      chains: [createMockChain({ id: 1 }), createMockChain({ id: 2 })],
+      chains: [chainA, chainB],
       relayers: { 1: relayerA, 2: relayerB },
       activeChainId: 1,
     });

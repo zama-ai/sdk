@@ -214,6 +214,37 @@ describe("CredentialService.preparePermit", () => {
     expect(relayerA.createUnsignedUnifiedDecryptionPermitEip712).toHaveBeenCalledOnce();
     expect(relayerB.createUnsignedUnifiedDecryptionPermitEip712).not.toHaveBeenCalled();
   });
+
+  test("keeps the permit version of the chain active when the call started, despite a switch mid-flight", async ({
+    createCredentialService,
+  }) => {
+    const chainA = createMockChain({ id: 1 });
+    const chainB = createMockChain({ id: 2, protocolConfigContractAddress: undefined });
+    const relayerA = createMockRelayer({ chain: chainA });
+    const relayerB = createMockRelayer({ chain: chainB });
+    const router = createMockRouter({
+      chains: [chainA, chainB],
+      relayers: { 1: relayerA, 2: relayerB },
+      activeChainId: 1,
+    });
+    const credentialService = createCredentialService({ router });
+
+    // Switch to a V1-only chain while the transport key pair is being parsed,
+    // before any EIP-712 typed data is built.
+    const originalParse = vi.mocked(relayerA.parseTransportKeyPair).getMockImplementation();
+    assertNonNullable(originalParse, "relayerA.parseTransportKeyPair mock implementation");
+    vi.mocked(relayerA.parseTransportKeyPair).mockImplementationOnce(async (keypair) => {
+      router.switchChain(2);
+      return originalParse(keypair);
+    });
+
+    const prepared = await credentialService.preparePermit({ signer: USER, contracts: [A] });
+
+    expect(prepared.version).toBe(2);
+    expect(relayerA.createUnsignedUnifiedDecryptionPermitEip712).toHaveBeenCalledOnce();
+    expect(relayerA.createUnsignedLegacyDecryptionPermitEip712).not.toHaveBeenCalled();
+    expect(relayerB.createUnsignedLegacyDecryptionPermitEip712).not.toHaveBeenCalled();
+  });
 });
 
 describe("CredentialService.preparePermit — V2 (unified)", () => {
