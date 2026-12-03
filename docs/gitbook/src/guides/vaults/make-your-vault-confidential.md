@@ -65,7 +65,7 @@ If the registry lists no wrapper for your asset, contact Zama before you go furt
 
 ### 2. Wrap your share token
 
-Deploy an ERC-7984 wrapper over your vault's share token. This is the confidential share: the deposit batcher pays it out, and users redeem with it. Use OpenZeppelin's `ERC7984ERC20Wrapper` from [OpenZeppelin Confidential Contracts](https://docs.openzeppelin.com/confidential-contracts) v0.5.3, or a wrapper that keeps its behavior:
+Deploy an ERC-7984 wrapper over your vault's share token. This is the confidential share: the deposit batcher pays it out, and users redeem with it. Start from the [ERC-20 to wrapped ERC-7984 example](https://docs.zama.org/protocol/examples/openzeppelin-confidential-contracts/erc7984/erc7984erc20wrappermock): it inherits OpenZeppelin's [`ERC7984ERC20Wrapper`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol), which is abstract, together with `ZamaEthereumConfig`, and takes the share token, a name, a symbol and a URI. Pin OpenZeppelin Confidential Contracts v0.5.3, like the batchers. A different wrapper must keep this behavior:
 
 - It reports `IERC7984ERC20Wrapper` through ERC-165. `BatcherConfidential` reverts at deployment when either of its tokens does not.
 - It exposes `unwrapRequester(bytes32)`, so a batcher can check that a batch's unwrap was delivered before it settles the batch.
