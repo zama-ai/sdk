@@ -1284,345 +1284,101 @@ Open the app in your browser, connect your wallet, and try the full flow: shield
 > Available in the Core SDK and React SDK.
 
 
-This guide is for wallet developers, dApp developers, and exchanges who want to support confidential tokens on the Zama Protocol. It covers ERC-7984 wallet flows (showing decrypted balances, sending transfers with encrypted inputs), the Confidential Token Wrappers Registry, and wrapping/unwrapping between ERC-20 and ERC-7984.
+This page is for wallets, exchanges, and custodians that support [ERC-7984 confidential tokens](https://eips.ethereum.org/EIPS/eip-7984), whether you build on the Zama SDK or integrate through a custody provider. You don't run any FHE infrastructure: the SDK talks to the Relayer for you. Each section below points to the guide that covers the flow and adds what matters for custody and exchange setups.
 
-By the end of this guide, you will be able to:
+## Pick your setup
 
-- Initialize the Zama SDK in a wallet, browser app, or backend.
-- Display ERC-7984 confidential balances by user-decrypting on the user's behalf.
-- Build ERC-7984 transfers using encrypted inputs.
-- Discover wrapped token pairs via the Wrappers Registry.
-- Implement wrap and unwrap flows between ERC-20 and ERC-7984.
+| You're building                                              | Start with                                                                              |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| A browser or extension wallet                                | [Quick start](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/tutorials/quick-start.md), then [Web extensions](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/web-extensions.md)       |
+| An exchange or server backend                                | [Node.js backend](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/node-js-backend.md)                                         |
+| A custody platform that signs out of process (HSM, policies) | [Offline signing](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/offline.md)                                                 |
+| A Go or Rust service                                         | [Go & Rust overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/README.md) (the daemon and its clients are experimental) |
 
-## Core concepts
+## Integrate through a provider
 
-While building support for [ERC-7984 confidential tokens](https://eips.ethereum.org/EIPS/eip-7984) you will encounter the following terminology. For a deeper architectural overview, see [Architecture](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/architecture.md).
+These custody and integration providers already support Zama confidential tokens, so a wallet, exchange, or custodian can build on them instead of implementing every flow with the Zama SDK.
 
-- **FHEVM** — Zama's library for computations on encrypted values. Each **encrypted value** is represented on-chain as a `bytes32` reference (also called a "handle" in Solidity / FHE.sol).
-- **Host chain** — the EVM network your users connect to (e.g. Ethereum mainnet, Sepolia).
-- **Gateway chain** — Zama's L3 chain that coordinates encryptions and decryptions.
-- **Relayer** — off-chain service that registers encrypted inputs, coordinates decryptions, and returns results. Wallets and dApps talk to the Relayer via the Zama SDK.
-- **ACL** — access control for encrypted values. Contracts grant per-address permissions so a user can read data they should have access to.
-- **Native confidential token** — an ERC-7984 token where balances and transfer amounts are encrypted by default. Not derived from an underlying ERC-20.
-- **Wrapped confidential token** — a standard ERC-20 wrapped into ERC-7984 form via a wrapper contract. The underlying ERC-20 is unchanged.
-- **Confidential Token Wrappers Registry** — on-chain registry mapping ERC-20s to their ERC-7984 wrappers.
+- **Dfns** (custody and wallet infrastructure): Dfns wallets send ERC-7984 transfers, and decrypt balances and transfer amounts for each token where the wallet has [delegated decryption](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/delegated-decryption.md) to Dfns. See [Dfns: Confidential tokens (ERC-7984)](https://docs.dfns.co/networks/evm#confidential-tokens-erc-7984).
+- **Yield.xyz** (Earn API and widget): builds the transactions for deposits, withdrawals, and cancellations on Zama confidential vaults. Your app encrypts amounts with the Zama SDK, [shields](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md) plain tokens first, and signs and broadcasts the transactions the API returns. See [Yield.xyz: Zama confidential vaults](https://docs.yield.xyz/guides/zama).
 
-## Integration at a glance
+## Before mainnet
 
-You do **not** need to run FHE infrastructure. Wallets and exchanges can [integrate through a provider](#integrate-through-a-provider) that already supports Zama, or use the Zama SDK directly:
+- **Get a Relayer API key.** The Zama-hosted mainnet Relayer needs one. See [Relayer API keys](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/relayer-api-keys.md).
+- **Test on Sepolia first.** See [Network presets](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/network-presets.md) for what each preset includes.
+- **Develop locally** on a cleartext chain. See [Local development](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/local-development.md).
+- **On a backend, pass persistent storage.** The Node default is in-memory, so a restart loses every permit (users sign again) and the saved unwrap hash of any unshield in flight (it can no longer be resumed). See [`GenericStorage`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/GenericStorage.md) for a Redis-backed example.
 
-1. Install and configure `@zama-fhe/sdk` (or `@zama-fhe/react-sdk` for React apps). See [Quick start](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/tutorials/quick-start.md) for stack-by-stack setup.
-2. Initialize a `ZamaSDK` instance with a relayer, signer, and storage. See the [`ZamaSDK` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md).
-3. For each confidential token contract, create a `Token` instance via `sdk.createToken(address)`.
-4. Read encrypted balances, build transfers, and manage operators using the `Token` API or React hooks.
+## Wrapped tokens
 
-### Integrate through a provider
+A native confidential token is ERC-7984 from the start. A wrapped confidential token holds a standard ERC-20 in a wrapper contract, and the underlying ERC-20 comes back on unshield.
 
-These providers already support Zama confidential tokens, so a wallet or exchange can build on them instead of implementing every flow with the Zama SDK.
+Treat a wrapped token as fungible with its underlying ERC-20: a USDT deposit and a cUSDT deposit credit the same balance. Each deposit and withdrawal maps to one flow:
 
-- **Dfns** (custody and wallet infrastructure): Dfns wallets send ERC-7984 transfers, and decrypt balances and transfer amounts for each token where the wallet has [delegated user decryption](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/delegated-decryption.md) to Dfns. See [Dfns: Confidential tokens (ERC-7984)](https://docs.dfns.co/networks/evm#confidential-tokens-erc-7984).
-- **Yield.xyz** (Earn API and widget): handles deposits, withdrawals, and cancellations for Zama confidential vaults. Your app encrypts amounts with the Zama SDK and signs the transactions the API returns. See [Yield.xyz: Zama confidential vaults](https://docs.yield.xyz/guides/zama).
+- **ERC-20 deposit**: credit the balance, and shield if you need the funds in confidential form.
+- **Confidential deposit**: credit the balance, no conversion.
+- **ERC-20 withdrawal**: unshield, then send the ERC-20.
+- **Confidential withdrawal**: send the confidential token.
 
-## What wallets and exchanges should support
-
-- **Transfers**: Support the ERC-7984 transfer variants documented by OpenZeppelin, including forms that use an input proof and optional receiver callbacks. The SDK's [`Token.confidentialTransfer`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md) and [`useConfidentialTransfer`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransfer.md) handle the encrypted input pipeline for you. See [Transfer privately](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/transfer-privately.md).
-- **Operators**: Operators can move any amount during an active window. UX must capture an expiry, show risk clearly, and make revoke easy. See [Operator approvals](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/operator-approvals.md).
-- **Events and metadata**: Names and symbols behave like conventional ERC-20s, but on-chain amounts remain encrypted. Render user-specific amounts only after user-decrypting them.
-
-## Display confidential balances
-
-Balances are stored on-chain as encrypted values. To display one, the user authorizes the wallet's session via an EIP-712 signature, after which the SDK performs **user decryption** to obtain the cleartext value. The session signature is cached, so subsequent decryptions for authorized contracts complete without prompting.
+To find the wrapper for an ERC-20, use the on-chain wrappers registry instead of a hardcoded list: `sdk.registry.getConfidentialToken` or `useConfidentialTokenAddress`, and `listPairs` or `useListPairs` for every registered pair. See [Shield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md#1-create-a-wrapped-token-instance) and the [`WrappersRegistry` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md).
 
 
 > [!WARNING]
-> **Don't trigger the first signature automatically.** Gate the initial EIP-712 prompt behind an explicit user action — a "View balance" or "Authorize" button — so users opt into the wallet popup instead of being surprised by it. Once the session is cached, balance reads in other components decrypt silently.
+> A wrapper can be revoked. Treat `isValid: false` as no wrapper for that token.
 
 
+A wrapper usually has fewer decimals than its underlying ERC-20, and its `rate()` converts between the two. See [Amounts and decimals](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md#amounts-and-decimals) for the rule, rounding, and how to read both values.
 
-### Tab: Core SDK
+## Display balances
 
-```ts
-import { ZamaSDK } from "@zama-fhe/sdk";
-
-const sdk = new ZamaSDK(config); // config from createConfig()
-const token = sdk.createToken("0xConfidentialToken");
-
-// First call prompts the wallet for an EIP-712 session signature;
-// invoke it from a user action, not on app start.
-const [owner] = await walletClient.getAddresses();
-const balance = await token.balanceOf(owner); // connected wallet
-const peer = await token.balanceOf("0xUserAddr"); // explicit holder
-```
-
-### Tab: React SDK
-
-```tsx
-import { useGrantPermit, useHasPermit, useConfidentialBalance } from "@zama-fhe/react-sdk";
-import { useAccount } from "wagmi";
-
-const TOKEN = "0xConfidentialToken" as const;
-
-function Balance() {
-  const { address } = useAccount();
-  const { mutate: grantPermit, isPending: isGranting } = useGrantPermit();
-  const { data: hasPermit } = useHasPermit({ contractAddresses: [TOKEN] });
-
-  const { data, isPending, error } = useConfidentialBalance(
-    { address: TOKEN, account: address },
-    { enabled: !!hasPermit },
-  );
-
-  if (!hasPermit) {
-    return (
-      <button onClick={() => grantPermit([TOKEN])} disabled={isGranting}>
-        {isGranting ? "Signing…" : "View balance"}
-      </button>
-    );
-  }
-  if (isPending) return <span>Decrypting…</span>;
-  if (error) return <span>{error.message}</span>;
-  return <span>{data?.toString()}</span>;
-}
-```
-
-
-A common pattern is to call `useGrantPermit` once when the user first connects (covering every confidential contract you'll touch), then read balances anywhere in the app without further prompts. Credentials persist in IndexedDB and survive page reloads. See [Encrypt & decrypt](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md) for the full pre-authorization pattern, and [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md) for batch decryption across multiple tokens.
-
-## Send a confidential transfer
-
-Amounts are encrypted client-side before submission. The SDK builds the input proof, registers it with the relayer, and submits the transaction.
-
-
-### Tab: Core SDK
-
-```ts
-const { txHash, receipt } = await token.confidentialTransfer("0xRecipient", 500n);
-```
-
-### Tab: React SDK
-
-```tsx
-import { useConfidentialTransfer } from "@zama-fhe/react-sdk";
-
-const { mutate, isPending } = useConfidentialTransfer({ address: tokenAddress });
-mutate({ to: "0xRecipient", amount: 500n });
-```
-
-
-For operator transfers (`transferFrom`-style with delegated authority), see [`useConfidentialTransferFrom`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransferFrom.md) and [Operator approvals](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/operator-approvals.md).
-
-## Wrapping and unwrapping
-
-Wrapped confidential tokens let users convert standard ERC-20s into ERC-7984 form. Once wrapped, balances and transfer amounts are encrypted on-chain. The underlying ERC-20 is unchanged and recoverable by unwrapping.
-
-### Fungibility framing for exchanges
-
-A wrapped confidential token should be treated as **fungible with its underlying ERC-20** from the user's perspective. A user who deposits USDT and a user who deposits cUSDT are depositing the same underlying asset; the exchange handles wrap/unwrap internally.
-
-Common flows:
-
-- **User deposits ERC-20** (e.g. USDT): exchange wraps to confidential form (cUSDT) if needed for on-chain operations.
-- **User deposits confidential token** (e.g. cUSDT): no wrapping needed; credit the same underlying balance.
-- **User withdraws as ERC-20**: exchange unwraps and sends standard ERC-20.
-- **User withdraws as confidential token**: exchange sends the confidential token directly.
-
-In all cases, the user sees a single unified balance for the underlying asset.
-
-### Shield (wrap)
-
-`WrappedToken.shield` wraps a standard ERC-20 into its ERC-7984 form. The SDK handles the wrapping flow internally — using `transferAndCall` for ERC-1363 underlyings (one transaction) or `approve` + `wrap` for everything else (two transactions). The encrypted balance lands in the recipient's address (defaulting to the connected wallet). See [Shielding paths](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md#shielding-paths) for which currently-wrapped tokens use which path.
-
-
-### Tab: Core SDK
-
-```ts
-const wrappedToken = sdk.createWrappedToken(confidentialTokenAddress);
-
-// Exact-amount approval (default)
-await wrappedToken.shield(1000n);
-
-// Custom recipient (e.g. exchange's hot wallet)
-await wrappedToken.shield(1000n, { to: "0xExchangeWallet" });
-
-// Skip approval if you've already approved the wrapper
-await wrappedToken.shield(1000n, { approvalStrategy: "skip" });
-```
-
-### Tab: React SDK
-
-```tsx
-import { useShield } from "@zama-fhe/react-sdk";
-
-const { mutate, isPending } = useShield({ address: confidentialTokenAddress });
-mutate({ amount: 1000n });
-```
-
-
-See [Shield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md) for the full options surface, including custom approval strategies and progress callbacks.
-
-### Unshield (unwrap)
-
-Unwrapping is a **two-step asynchronous process** at the contract level: an unwrap request burns the encrypted amount, then a finalize call sends the cleartext amount of underlying ERC-20 once the gateway has publicly decrypted it. `WrappedToken.unshield` does both steps in one SDK call, including waiting for the decryption proof.
-
-
-### Tab: Core SDK
-
-```ts
-const wrappedToken = sdk.createWrappedToken(confidentialTokenAddress);
-
-const { txHash, receipt } = await wrappedToken.unshield(500n);
-
-// Track each phase for UI updates
-await wrappedToken.unshield(500n, {
-  onUnwrapSubmitted: (h) => updateUI("Unwrap submitted…"),
-  onFinalizing: () => updateUI("Waiting for decryption proof…"),
-  onFinalizeSubmitted: (h) => updateUI("Unshield complete!"),
-});
-
-// Drain the entire balance
-await wrappedToken.unshieldAll();
-```
-
-### Tab: React SDK
-
-```tsx
-import { useUnshield, useUnshieldAll } from "@zama-fhe/react-sdk";
-
-const { mutate } = useUnshield(confidentialTokenAddress);
-mutate({ amount: 500n });
-```
-
-
-If the user closes the page between unwrap and finalize, resume with `WrappedToken.resumeUnshield` / [`useResumeUnshield`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useResumeUnshield.md). See [Unshield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/unshield-tokens.md) for the full flow.
-
-### Decimal conversion in your UI
-
-Wrappers enforce a maximum of **6 decimals** on the confidential side. When wrapping a higher-precision underlying (e.g. 18-decimal tokens), amounts are rounded down and excess underlying is refunded to the caller.
-
-| Underlying decimals | Wrapper decimals | Conversion rate | Effect                                  |
-| ------------------- | ---------------- | --------------- | --------------------------------------- |
-| 18                  | 6                | 10^12           | 1 wrapper unit = 10^12 underlying units |
-| 6                   | 6                | 1               | 1:1                                     |
-| 2                   | 2                | 1               | 1:1                                     |
-
-Display balances in the underlying asset's decimals when possible — your users think in USDT, not cUSDT-with-6-decimals. The wrapper contract itself exposes `decimals()` and `rate()` views (read them from the confidential token address, not the underlying ERC-20) for these UI conversions.
-
-## Discover wrapped tokens via the Registry
-
-The Confidential Token Wrappers Registry is an on-chain contract that maps ERC-20s to their ERC-7984 wrappers. It's the canonical directory for wallets and exchanges to discover which underlying tokens have official confidential wrappers.
-
-The SDK exposes it via `sdk.registry`. See the [`WrappersRegistry` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) for the full surface.
+A balance is an encrypted value. To read it, the user signs an EIP-712 permit once, and the SDK reuses it until it expires (see [Permit model](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/permit-model.md)).
 
 
 > [!WARNING]
-> **Always check validity.** A non-zero wrapper address may have been revoked. Treat `isValid: false` as no wrapper for that token.
+> Trigger the first permit signature from a user action, such as a "View balance" button, not on page load.
 
 
-### Look up a wrapper for an ERC-20
+See [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md) for single and batch reads, and for pre-authorizing several contracts at once. A custodian reading balances on a customer's behalf uses [Delegated decryption](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/delegated-decryption.md).
+
+## Detect deposits
+
+Index `ConfidentialTransfer` events on the token, then decrypt each amount as the recipient. See [Decrypt values from event logs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/decrypt-from-event-logs.md).
+
+## Send and withdraw
+
+- **Transfer**: `Token.confidentialTransfer` or `useConfidentialTransfer`. See [Transfer privately](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/transfer-privately.md).
+- **Transfer to a contract that reacts to it**: `confidentialTransferAndCall` or `useConfidentialTransferAndCall`. See [Transfer into a contract](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/transfer-privately.md#transfer-into-a-contract-receiver-hook).
+- **Shield (ERC-20 to confidential)**: `WrappedToken.shield`. It picks ERC-1363 `transferAndCall` or `approve` + `wrap` on its own ([shielding paths](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md#shielding-paths)). Pass the `to` option to credit another address. See [Shield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md).
+- **Unshield (confidential to ERC-20)**: `WrappedToken.unshield`. The request burns the encrypted amount, and the finalize step pays out the ERC-20 once the amount is publicly decrypted. One SDK call runs both. In a withdrawal pipeline, resume an interrupted unshield with `resumeUnshield` or [`useResumeUnshield`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useResumeUnshield.md). See [Unshield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/unshield-tokens.md).
+- **Operators**: an operator can move any amount of the holder's tokens until its approval expires, with `confidentialTransferFrom` or [`useConfidentialTransferFrom`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransferFrom.md). Ask the user for an expiry, show the risk, and make revoking one tap. Check an approval with `token.isOperator` or [`useConfidentialIsOperator`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialIsOperator.md). See [Operator approvals](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/operator-approvals.md), including [Revoke an operator](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/operator-approvals.md#7-revoke-an-operator).
 
 
-### Tab: Core SDK
+> [!WARNING]
+> **Avoid double sends.** When a transaction was broadcast but its receipt can't be read, the SDK throws `TransactionOutcomeUnknownError`. The transaction may have been mined. Look up `error.txHash` before you retry, or a withdrawal can go out twice. See [Handle errors](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/handle-errors.md), and [Resolve uncertain transaction outcomes](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/guides/uncertain-transaction-outcomes.md) for Go and Rust.
 
-```ts
-const result = await sdk.registry.getConfidentialToken("0xUSDC");
-if (result?.isValid) {
-  const cUsdc = sdk.createWrappedToken(result.confidentialTokenAddress);
-}
-```
-
-### Tab: React SDK
-
-```tsx
-import { useConfidentialTokenAddress } from "@zama-fhe/react-sdk";
-
-const { data } = useConfidentialTokenAddress({ tokenAddress: "0xUSDC" });
-// data: readonly [isValid: boolean, confidentialTokenAddress: Address]
-```
-
-
-### Reverse lookup (confidential → underlying)
-
-
-### Tab: Core SDK
-
-```ts
-const result = await sdk.registry.getUnderlyingToken("0xConfidentialToken");
-```
-
-### Tab: React SDK
-
-```tsx
-import { useTokenAddress } from "@zama-fhe/react-sdk";
-
-const { data } = useTokenAddress({ confidentialTokenAddress });
-```
-
-
-### List all registered pairs (paginated)
-
-
-### Tab: Core SDK
-
-```ts
-const page = await sdk.registry.listPairs({
-  page: 1,
-  pageSize: 20,
-  metadata: true, // include name/symbol/decimals/totalSupply
-});
-for (const pair of page.items) {
-  console.log(pair.underlying.symbol, "→", pair.confidential.symbol);
-}
-```
-
-### Tab: React SDK
-
-```tsx
-import { useListPairs } from "@zama-fhe/react-sdk";
-
-const { data } = useListPairs({ page: 1, pageSize: 20, metadata: true });
-```
-
-
-### Currently registered tokens
-
-The following wrapped confidential tokens are registered on Ethereum mainnet:
-
-| Confidential token | Address                                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| cUSDC              | [`0xe978F22157048E5DB8E5d07971376e86671672B2`](https://etherscan.io/address/0xe978F22157048E5DB8E5d07971376e86671672B2) |
-| cUSDT              | [`0xAe0207C757Aa2B4019Ad96edD0092ddc63EF0c50`](https://etherscan.io/address/0xAe0207C757Aa2B4019Ad96edD0092ddc63EF0c50) |
-| cWETH              | [`0xda9396b82634Ea99243cE51258B6A5Ae512D4893`](https://etherscan.io/address/0xda9396b82634Ea99243cE51258B6A5Ae512D4893) |
-| cBRON              | [`0x85dE671c3bec1aDeD752c3Cea943521181C826bc`](https://etherscan.io/address/0x85dE671c3bec1aDeD752c3Cea943521181C826bc) |
-| cZAMA              | [`0x80CB147Fd86dC6dEe3Eee7e4Cee33d1397d98071`](https://etherscan.io/address/0x80CB147Fd86dC6dEe3Eee7e4Cee33d1397d98071) |
-| cTGBP              | [`0xa873750ccbafd5ec7dd13bfd5237d7129832edd9`](https://etherscan.io/address/0xa873750ccbafd5ec7dd13bfd5237d7129832edd9) |
-
-Look up the underlying ERC-20 for each via `sdk.registry.getUnderlyingToken(address)`.
-
-## End-to-end example
-
-For a runnable React dApp using these APIs end-to-end, follow [Build your first confidential dApp](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/tutorials/first-confidential-dapp.md).
 
 ## UI and UX recommendations
 
-- **Caching**: Decrypted values are cached client-side for the session lifetime. Offer a refresh action that repeats the decrypt flow.
-- **Permissions**: Treat user decryption as a permission grant with scope and duration. Show which contracts are included and when access expires. The SDK's permit model is described in [Permit model](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/permit-model.md).
-- **Indicators**: Use distinct icons or badges for encrypted amounts. Avoid showing zero when a value is simply undisclosed.
-- **Operator visibility**: Always show current operator approvals with expiry and a one-tap revoke (call `setOperator` with a past timestamp to revoke). See [`useConfidentialIsOperator`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialIsOperator.md) and [`useConfidentialSetOperator`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialSetOperator.md).
-- **Wrapping/unwrapping**: Clearly indicate which token a user is converting between. Show the underlying ERC-20's name and symbol alongside the confidential token.
-- **Failure modes**: Differentiate between decryption denied, missing ACL grant, and expired session. Offer guided recovery actions. See [Handle errors](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/handle-errors.md).
+- **Caching**: offer a refresh action. See [Balance caching](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/check-balances.md#3-balance-caching).
+- **Permissions**: show which contracts a permit covers and when it expires.
+- **Indicators**: mark encrypted amounts with a distinct icon. Don't show `0` for a value the user hasn't decrypted.
+- **Underlying asset**: show amounts in the underlying asset's units (users think in USDT, not in cUSDT base units), with its name and symbol next to the confidential token.
+- **Failure modes**: tell a rejected signature, a missing ACL grant, and an expired permit apart, and offer a recovery action for each. See [Handle errors](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/handle-errors.md).
 
-## Testing and environments
+## Security notes for custodians
 
-- For local development against a Hardhat chain with no relayer, use [`RelayerCleartext`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerCleartext.md). See [Local development](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/local-development.md).
-- For testnet, use the SDK's built-in Sepolia config or any other supported network — see [Network presets](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/network-presets.md).
-- Keep chain selection in a single source of truth in your app.
+- **Decrypted values are stored in cleartext** in the configured storage. Protect that store like any other balance data.
+- **Encrypt secrets at rest on a headless deployment.** The `transportKeyPairDerivationSecret` constructor option encrypts the transport key pair in storage, and tags cached decrypted values so the SDK discards entries someone tampered with. Browsers reject it.
+- **Shared-tenant setups** (wallet as a service): `transportKeyPairScope` lets every signer in a tenant share one transport key pair.
+
+See [Security model](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/security-model.md) for the trust assumptions and storage details.
 
 ## Further reading
 
-- [OpenZeppelin Confidential Contracts documentation](https://docs.openzeppelin.com/confidential-contracts) — ERC-7984 transfer variants, receiver callbacks, and operator semantics.
-- [`Token` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md) — full method surface for shield, unshield, transfer, approve, and balance operations.
-- [`WrappersRegistry` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) — registry construction, caching, and pagination.
-- [Architecture](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/architecture.md) — how the SDK, relayer, and gateway fit together.
+- [OpenZeppelin Confidential Contracts](https://docs.openzeppelin.com/confidential-contracts): ERC-7984 transfer variants, receiver callbacks, and operator semantics.
+- [`Token` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md): balances, transfers, and operators.
+- [`WrappedToken` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappedToken.md): shield and unshield.
+- [`WrappersRegistry` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md): lookups and pair listing.
 
 ## Build with an LLM
 
@@ -4825,7 +4581,7 @@ The Relayer API key provides secure access to Zama's hosted Relayer service on m
 
 
 > [!INFO]
-> Only the Zama-hosted **mainnet** relayer needs an API key. On **Sepolia testnet** the relayer is open: the `sepolia` preset works with no key, so you can build and test the full flow before requesting one.
+> Only the Zama-hosted **mainnet** Relayer needs an API key. On **Sepolia testnet** the Relayer is open: the `sepolia` preset works with no key, so you can build and test the full flow before requesting one.
 
 
 ## Overview
@@ -4834,7 +4590,7 @@ There are two options to access the FHEVM Relayer for mainnet deployment:
 
 **Self-hosted Relayer:** Deploy and operate your own Relayer instance, fund your own gateway wallet, and handle transactions independently. To get access to the Relayer for self-hosting, contact [support@zama.ai](mailto:support@zama.ai).
 
-**Zama-hosted Relayer:** Connect to Zama's hosted Relayer using an API key for authentication. Transaction fees will be billed on a monthly basis according to the usage, with possible discounts and grants applied directly in the invoice.
+**Zama-hosted Relayer:** Connect to Zama's hosted Relayer using an API key for authentication. Transaction fees will be billed on a discretionary basis, with possible discounts and grants applied.
 
 Start by submitting the form below, the Zama team will review your request and contact you with next steps.
 
@@ -4880,7 +4636,7 @@ let chain = ChainConfig::new(11_155_111, "https://sepolia.infura.io/v3/YOUR_KEY"
 ```
 
 
-For the Zama-hosted relayer, `ApiKeyHeader` is the supported `auth` method: the hosted endpoint accepts the key only in the `x-api-key` header. (`BearerToken` applies to self-hosted relayers or proxied setups.)
+For the Zama-hosted Relayer, `ApiKeyHeader` is the supported `auth` method: the hosted endpoint accepts the key only in the `x-api-key` header. (`BearerToken` applies to self-hosted Relayers or proxied setups.)
 
 The Authentication guide includes copy-paste examples for both, an Express proxy reference implementation, and the full table of supported `auth` methods.
 
@@ -4903,7 +4659,7 @@ The recommended approach depends on your application architecture:
 
 ### Backend proxy pattern
 
-The proxy must add the `x-api-key` header to every forwarded request, so the key stays server-side and your frontend never sees it. It should also pass through the `x-zama-sdk-*` headers the SDK sets, so [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/telemetry.md) still reaches the relayer; a proxy that cannot forward custom headers can forward the request URL's query string instead, with `telemetry: "query"` in the SDK config. See the [Authentication guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/authentication.md) for a working Express proxy and the matching client-side `relayerUrl` configuration. The patterns there apply unchanged when the upstream is the Zama-hosted Relayer.
+The proxy must add the `x-api-key` header to every forwarded request, so the key stays server-side and your frontend never sees it. It should also pass through the `x-zama-sdk-*` headers the SDK sets, so [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/telemetry.md) still reaches the Relayer; a proxy that cannot forward custom headers can forward the request URL's query string instead, with `telemetry: "query"` in the SDK config. See the [Authentication guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/authentication.md) for a working Express proxy and the matching client-side `relayerUrl` configuration. The patterns there apply unchanged when the upstream is the Zama-hosted Relayer.
 
 ## Compromised keys
 
@@ -5054,28 +4810,17 @@ Shielding converts public ERC-20 tokens into confidential tokens. The SDK handle
 | `transferAndCall`  | Underlying ERC-20 implements ERC-1363         | 1              | The wrapper's `onTransferReceived` mints the confidential balance in one transaction. |
 | `approve` + `wrap` | Underlying ERC-20 does not implement ERC-1363 | 2              | An ERC-20 `approve` followed by a `wrap` call on the wrapper.                         |
 
-The SDK detects ERC-1363 support automatically via ERC-165 `supportsInterface` against the underlying token. **You don't need to choose a path or detect ERC-1363 yourself** — `wrappedToken.shield(amount)` routes correctly for any wrapper. `approvalStrategy` only applies to the `approve` + `wrap` path; on the `transferAndCall` path there is no allowance step.
+The SDK detects ERC-1363 support automatically via ERC-165 `supportsInterface` against the underlying token. **You don't need to choose a path or detect ERC-1363 yourself**: `wrappedToken.shield(amount)` routes correctly for any wrapper. `approvalStrategy` only applies to the `approve` + `wrap` path; on the `transferAndCall` path there is no allowance step.
 
-### Which path will my token take?
+ERC-1363 is an optimization, not a default: it needs the underlying ERC-20 to implement ERC-1363, and few do (USDC, USDT, and WETH don't), so most wrappers use `approve` + `wrap`. A new wrapper whose underlying implements ERC-1363 gets the `transferAndCall` path automatically, with no change to your code.
 
-Among the wrapped tokens registered on Ethereum mainnet today, the routing is:
-
-| Confidential wrapper | Underlying | Shield path                   |
-| -------------------- | ---------- | ----------------------------- |
-| cTGBP                | tGBP       | `transferAndCall` (single tx) |
-| cZAMA                | ZAMA       | `transferAndCall` (single tx) |
-| cUSDC                | USDC       | `approve` + `wrap` (two txs)  |
-| cUSDT                | USDT       | `approve` + `wrap` (two txs)  |
-| cWETH                | WETH       | `approve` + `wrap` (two txs)  |
-| cBRON                | BRON       | `approve` + `wrap` (two txs)  |
-
-ERC-1363 is a conditional optimization, not a recommended new default — only a small subset of tokens implement it today. Tokens that don't (USDC, USDT, DAI, and most existing ERC-20s) continue to use `approve` + `wrap`. Any newly deployed wrapper picks up the `transferAndCall` path automatically if its underlying ERC-20 implements ERC-1363 — no opt-in is required from your code. See the [`WrappersRegistry` reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) for how to look up the wrapper for a given ERC-20.
+To check the path ahead of time, call `wrappedToken.isPayable()`. It runs the same check as `shield` and returns `true` for `transferAndCall`.
 
 ## Steps
 
 ### 1. Create a wrapped-token instance
 
-Start from a configured SDK instance (see [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md)) and create a `WrappedToken` pointing at your confidential wrapper contract. The wrapper _is_ the confidential token: `createWrappedToken(addr)` takes a single address — the wrapper's own address.
+Start from a configured SDK instance (see [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md)) and create a `WrappedToken` pointing at your confidential wrapper contract. The wrapper _is_ the confidential token: `createWrappedToken(addr)` takes a single address, the wrapper's own address.
 
 If you only have the underlying ERC-20 address, the built-in registry resolves the matching wrapper.
 
@@ -5088,11 +4833,11 @@ const wrappedToken = sdk.createWrappedToken("0xWrapperAddress");
 
 ### Tab: Resolve wrapper via registry
 
+The chain needs a registry address, or `getConfidentialToken` throws `ConfigurationError`. See [What each chain includes](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/network-presets.md#what-each-chain-includes).
+
 ```ts
-// The registry resolves the confidential wrapper for any registered ERC-20.
-// On Mainnet, Sepolia, and Hoodi the registry address is built-in.
 const result = await sdk.registry.getConfidentialToken("0xUnderlyingERC20");
-if (!result) throw new Error("No wrapper registered for this token");
+if (!result?.isValid) throw new Error("No valid wrapper registered for this token");
 
 const wrappedToken = sdk.createWrappedToken(result.confidentialTokenAddress);
 ```
@@ -5108,9 +4853,9 @@ const wrappedToken = useWrappedToken("0xWrapperAddress");
 
 ### 2. Shield with exact approval (default)
 
-The SDK always validates the ERC-20 balance before submitting. If the balance is insufficient, it throws `InsufficientERC20BalanceError` with `requested`, `available`, and `token` properties -- no transaction is sent. This is a public read with no signing requirement, so it works for all wallet types including smart wallets.
+The SDK always validates the ERC-20 balance before submitting. If the balance is insufficient, it throws `InsufficientERC20BalanceError` with `requested`, `available`, and `token` properties; no transaction is sent. This is a public read with no signing requirement, so it works for all wallet types including smart wallets.
 
-By default, `shield` approves the exact amount before wrapping. This is the safest option — it limits exposure if the contract is compromised:
+By default, `shield` approves the exact amount before wrapping. This is the safest option: it limits exposure if the contract is compromised:
 
 
 ### Tab: Core SDK
@@ -5131,7 +4876,7 @@ const { txHash } = await shield({ amount: 1000n });
 ```
 
 
-On the `approve` + `wrap` path, the SDK sends two transactions: an ERC-20 `approve` for 1000 tokens, followed by the shield (wrap) call. The user sees two wallet prompts. On the `transferAndCall` path (ERC-1363 underlyings), shielding completes in a single transaction and `approvalStrategy` doesn't apply — see [Shielding paths](#shielding-paths) for details.
+On the `approve` + `wrap` path, the SDK sends two transactions: an ERC-20 `approve` for 1000 tokens, followed by the shield (wrap) call. The user sees two wallet prompts. On the `transferAndCall` path (ERC-1363 underlyings), shielding completes in a single transaction and `approvalStrategy` doesn't apply. See [Shielding paths](#shielding-paths) for details.
 
 ### 3. Shield with max approval
 
@@ -5141,10 +4886,10 @@ On the `approve` + `wrap` path, the SDK sends two transactions: an ERC-20 `appro
 ### Tab: Core SDK
 
 ```ts
-// First call: approve(MAX_UINT256) + shield — two wallet prompts
+// First call: approve(MAX_UINT256) + shield (two wallet prompts)
 await wrappedToken.shield(1000n, { approvalStrategy: "max" });
 
-// Second call: only the shield tx — one wallet prompt
+// Second call: shield only (one wallet prompt)
 await wrappedToken.shield(500n, { approvalStrategy: "max" });
 ```
 
@@ -5204,9 +4949,25 @@ const { txHash } = await shield({ amount: 1000n });
 
 In React, balance caches are automatically invalidated after a successful shield. The `useConfidentialBalance` hook will pick up the new balance on its next poll cycle.
 
+## Amounts and decimals
+
+A wrapper's decimals are the underlying ERC-20's decimals, capped at 6 by default. Its `rate()` is the number of underlying units per wrapper unit: `10^(underlying decimals - wrapper decimals)`. For an 18-decimal underlying, the wrapper has 6 decimals and a rate of `10^12`.
+
+The wrapper rounds the shielded amount down to a multiple of `rate()`. On the `approve` + `wrap` path the wrapper only pulls the rounded amount, so with an exact approval the remainder stays approved to the wrapper. On the `transferAndCall` path it refunds the remainder.
+
+Read both values from the wrapper address, not the underlying ERC-20:
+
+```ts
+import { rateContract } from "@zama-fhe/sdk";
+
+const wrappedToken = sdk.createWrappedToken("0xWrapperAddress");
+const decimals = await wrappedToken.decimals();
+const rate = await sdk.provider.readContract(rateContract(wrappedToken.address));
+```
+
 ## Manual approve + wrap (escape hatch)
 
-`shield()` bundles approval and wrapping into one call and is what almost every app should use. If you need to split the `approve` + `wrap` path across two separately-triggered signatures — for example to render distinct "approve" and "shield" steps in your own UI, or to approve well ahead of the wrap — call `approveUnderlying()` and `wrap()` directly.
+`shield()` bundles approval and wrapping into one call and is what almost every app should use. If you need to split the `approve` + `wrap` path across two separately-triggered signatures (for example to render distinct "approve" and "shield" steps in your own UI, or to approve well ahead of the wrap), call `approveUnderlying()` and `wrap()` directly.
 
 This applies only to the `approve` + `wrap` path. Don't use it to recreate `shield()` by hand: `wrap()` never sends `transferAndCall`, so you lose automatic ERC-1363 routing along with the `approvalStrategy` handling.
 
@@ -5236,9 +4997,9 @@ await wrap.mutateAsync({ amount: 1000n });
 
 ## Next steps
 
-- [Transfer Privately](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/transfer-privately.md) — send confidential tokens to another address
-- [WrappedToken.shield reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappedToken.md#shield) — full API signature and options
-- [useShield reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useShield.md) — React hook details
+- [Transfer privately](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/transfer-privately.md): send confidential tokens to another address
+- [WrappedToken.shield reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappedToken.md#shield): full API signature and options
+- [useShield reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useShield.md): React hook details
 
 ## Transfer privately
 
@@ -8072,7 +7833,7 @@ await setOperator({ operator: "0xOperator" });
 
 ### 2. Approve with a custom expiry
 
-Pass a Unix timestamp (in seconds) to set a longer or shorter approval window — `until` on the core method's second argument, or the `until` field on the hook variables:
+Pass a Unix timestamp (in seconds) to set a longer or shorter approval window: `until` on the core method's second argument, or the `until` field on the hook variables:
 
 
 ### Tab: Core SDK
@@ -8118,7 +7879,7 @@ const { data: approved } = useConfidentialIsOperator({
 
 ### 4. Use operator transfer
 
-Once approved, the operator can transfer tokens from the owner's confidential balance. The amount is encrypted before submission, just like a regular `confidentialTransfer` — on-chain observers see the transaction but not the value.
+Once approved, the operator can transfer tokens from the owner's confidential balance. The amount is encrypted before submission, just like a regular `confidentialTransfer`. On-chain observers see the transaction but not the value.
 
 
 ### Tab: Core SDK
@@ -8186,18 +7947,36 @@ function OperatorPanel({ tokenAddress }: { tokenAddress: `0x${string}` }) {
 }
 ```
 
-### 6. Finalize-unwrap operator approval
+### 6. Operators and unshield
 
-Operator approval also applies to the unshield (unwrap + finalize) flow. If an operator needs to unshield tokens on the owner's behalf, the owner must approve the operator separately for this action. The approval mechanism is the same -- `token.setOperator("0xOperator")` -- and the operator can then call `unshield` or `unshieldAll` on the owner's tokens.
+The approval from `setOperator` also covers unwrapping: the wrapper's `unwrap(from, to, amount)` accepts a call from the holder or from any approved operator. No separate approval exists for it.
 
-This is a distinct concern from transfer approval: approving an operator for transfers does not automatically allow them to unshield.
+The SDK's `unshield`, `unshieldAll`, `unwrap`, and `unwrapAll` methods always unwrap the signer's own balance. They don't take a holder address, so an operator can't use them to unshield on the owner's behalf.
+
+### 7. Revoke an operator
+
+There is no dedicated revoke call. Set the operator's expiry to `0`, which is already in the past:
+
+
+### Tab: Core SDK
+
+```ts
+await token.setOperator("0xOperator", 0);
+```
+
+### Tab: React SDK
+
+```tsx
+await setOperator({ operator: "0xOperator", until: 0 });
+```
+
 
 ## Next steps
 
-- [Token.setOperator](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md) -- full method signature and options
-- [useConfidentialSetOperator](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialSetOperator.md) -- React hook reference
-- [useConfidentialIsOperator](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialIsOperator.md) -- query hook reference
-- [useConfidentialTransferFrom](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransferFrom.md) -- operator transfer hook reference
+- [Token.setOperator](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md): full method signature and options
+- [useConfidentialSetOperator](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialSetOperator.md): React hook reference
+- [useConfidentialIsOperator](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialIsOperator.md): query hook reference
+- [useConfidentialTransferFrom](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTransferFrom.md): operator transfer hook reference
 
 ## Delegated decryption
 
@@ -12403,7 +12182,7 @@ const allowance = await wrappedToken.allowance(owner);
 
 `() => Promise<boolean>`
 
-Checks whether the underlying ERC-20 supports ERC-1363. `shield()` uses this internally to route between `transferAndCall` and `approve` + `wrap`. The result is cached per `WrappedToken` instance.
+Checks whether the underlying ERC-20 supports ERC-1363. `shield()` uses this internally to route between `transferAndCall` and `approve` + `wrap`. The result is cached per `WrappedToken` instance. Returns `false` when the ERC-165 read fails, and caches that result too: after one failed read, every later `shield()` on the same instance uses `approve` + `wrap`.
 
 ```ts
 const singleTxShield = await wrappedToken.isPayable();
@@ -12434,8 +12213,8 @@ Options:
 | --------------------- | ---------------------------- | --------- | ------------------------------------------------ |
 | `approvalStrategy`    | `"exact" \| "max" \| "skip"` | `"exact"` | Controls approval on the `approve` + `wrap` path |
 | `to`                  | `Address`                    | signer    | Recipient of the confidential balance            |
-| `onApprovalSubmitted` | `(txHash: Hex) => void`      | —         | Called after the approval tx is submitted        |
-| `onShieldSubmitted`   | `(txHash: Hex) => void`      | —         | Called after the shield tx is submitted          |
+| `onApprovalSubmitted` | `(txHash: Hex) => void`      | None      | Called after the approval tx is submitted        |
+| `onShieldSubmitted`   | `(txHash: Hex) => void`      | None      | Called after the shield tx is submitted          |
 
 `approvalStrategy` is ignored on the ERC-1363 `transferAndCall` path because there is no allowance step.
 
@@ -12456,9 +12235,9 @@ await wrappedToken.approveUnderlying(1000n);
 
 `(amount: bigint, options?: WrapOptions) => Promise<TransactionResult>`
 
-Wraps already-approved underlying ERC-20 into confidential tokens — the second half of the manual `approve` + `wrap` flow. Validates the ERC-20 balance and the wrapper's allowance before submitting: throws `InsufficientERC20BalanceError` if the balance is too low, and `InsufficientAllowanceError` if the allowance is below `amount` (call `approveUnderlying()` first).
+Wraps already-approved underlying ERC-20 into confidential tokens: the second half of the manual `approve` + `wrap` flow. Validates the ERC-20 balance and the wrapper's allowance before submitting: throws `InsufficientERC20BalanceError` if the balance is too low, and `InsufficientAllowanceError` if the allowance is below `amount` (call `approveUnderlying()` first).
 
-Most apps should use `shield()`, which routes ERC-1363 tokens through `transferAndCall` and manages approval automatically. Reach for `wrap()` only when you need the `approve` and `wrap` signatures as separate, independently-triggered steps — see [Shield tokens → Manual approve + wrap](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md#manual-approve-wrap-escape-hatch).
+Most apps should use `shield()`, which routes ERC-1363 tokens through `transferAndCall` and manages approval automatically. Reach for `wrap()` only when you need the `approve` and `wrap` signatures as separate, independently-triggered steps. See [Shield tokens → Manual approve + wrap](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md#manual-approve-wrap-escape-hatch).
 
 ```ts
 await wrappedToken.approveUnderlying(1000n);
@@ -12470,7 +12249,7 @@ Options:
 | Option            | Type                    | Default | Description                           |
 | ----------------- | ----------------------- | ------- | ------------------------------------- |
 | `to`              | `Address`               | signer  | Recipient of the confidential balance |
-| `onWrapSubmitted` | `(txHash: Hex) => void` | —       | Called after the wrap tx is submitted |
+| `onWrapSubmitted` | `(txHash: Hex) => void` | None    | Called after the wrap tx is submitted |
 
 ## Unshield
 
@@ -12497,9 +12276,9 @@ Options:
 | Option                | Type                    | Default | Description                                    |
 | --------------------- | ----------------------- | ------- | ---------------------------------------------- |
 | `skipBalanceCheck`    | `boolean`               | `false` | Skip the confidential-balance pre-flight check |
-| `onUnwrapSubmitted`   | `(txHash: Hex) => void` | —       | Called after the unwrap tx is submitted        |
-| `onFinalizing`        | `() => void`            | —       | Called before waiting for the finalize proof   |
-| `onFinalizeSubmitted` | `(txHash: Hex) => void` | —       | Called after the finalize tx is submitted      |
+| `onUnwrapSubmitted`   | `(txHash: Hex) => void` | None    | Called after the unwrap tx is submitted        |
+| `onFinalizing`        | `() => void`            | None    | Called before waiting for the finalize proof   |
+| `onFinalizeSubmitted` | `(txHash: Hex) => void` | None    | Called after the finalize tx is submitted      |
 
 ### unshieldAll
 
@@ -12543,7 +12322,7 @@ Returns the unwrap transaction hash of an unshield that was interrupted between 
 
 The SDK verifies each saved hash on-chain before reporting it, without waiting for a receipt: an entry whose unwrap request was already finalized, or whose unwrap reverted or opened no request (replaced or cancelled in the wallet), is cleared and the next one is checked. An entry it cannot verify (a read failed, or the unwrap is not mined yet) is kept, and returned only when no other entry is verified open; a network error never deletes recovery state.
 
-Resuming stays caller-driven — surface a "resume" prompt and call `resumeUnshield()`, rather than finalizing on load and triggering a wallet transaction the user did not initiate.
+Resuming stays caller-driven: surface a "resume" prompt and call `resumeUnshield()`, rather than finalizing on load and triggering a wallet transaction the user did not initiate.
 
 ```ts
 const pending = await wrappedToken.getPendingUnshield();
@@ -12592,11 +12371,11 @@ Anyone can finalize an unwrap request, and the funds always go to the requester.
 
 ## Related
 
-- [Token](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md) — base ERC-7984 confidential-token API
-- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md) — creates `WrappedToken` via `createWrappedToken()`
-- [Shield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md) — full shield flow
-- [Unshield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/unshield-tokens.md) — full unshield flow
-- [useWrappedToken](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useWrappedToken.md) — React hook returning a `WrappedToken`
+- [Token](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/Token.md): base ERC-7984 confidential-token API
+- [ZamaSDK](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ZamaSDK.md): creates `WrappedToken` via `createWrappedToken()`
+- [Shield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md): full shield flow
+- [Unshield tokens](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/unshield-tokens.md): full unshield flow
+- [useWrappedToken](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useWrappedToken.md): React hook returning a `WrappedToken`
 
 ## WrappersRegistry
 
@@ -16240,7 +16019,16 @@ Omitted fields fall back to live chain state:
 Import pre-configured chain objects from `@zama-fhe/sdk/chains`. Each chain includes contract addresses, relayer URLs, chain IDs, and an `id` alias for use in relayer config keys.
 
 ```ts
-import { sepolia, mainnet, polygon, polygonAmoy, hoodi, hardhat } from "@zama-fhe/sdk/chains";
+import {
+  sepolia,
+  mainnet,
+  polygon,
+  polygonAmoy,
+  hoodi,
+  bscTestnet,
+  hardhat,
+  anvil,
+} from "@zama-fhe/sdk/chains";
 ```
 
 ### Available chains
@@ -16254,6 +16042,7 @@ import { sepolia, mainnet, polygon, polygonAmoy, hoodi, hardhat } from "@zama-fh
 | `hoodi`       | `560048`   | Hoodi Testnet           |
 | `bscTestnet`  | `97`       | BNB Smart Chain Testnet |
 | `hardhat`     | `31337`    | Local Hardhat node      |
+| `anvil`       | `31337`    | Alias for `hardhat`     |
 
 ### What each chain includes
 

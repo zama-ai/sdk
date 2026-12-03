@@ -10,7 +10,16 @@ description: Pre-configured chain objects and legacy network configs for support
 Import pre-configured chain objects from `@zama-fhe/sdk/chains`. Each chain includes contract addresses, relayer URLs, chain IDs, and an `id` alias for use in relayer config keys.
 
 ```ts
-import { sepolia, mainnet, polygon, polygonAmoy, hoodi, hardhat } from "@zama-fhe/sdk/chains";
+import {
+  sepolia,
+  mainnet,
+  polygon,
+  polygonAmoy,
+  hoodi,
+  bscTestnet,
+  hardhat,
+  anvil,
+} from "@zama-fhe/sdk/chains";
 ```
 
 ### Available chains
@@ -24,6 +33,7 @@ import { sepolia, mainnet, polygon, polygonAmoy, hoodi, hardhat } from "@zama-fh
 | `hoodi`       | `560048`   | Hoodi Testnet           |
 | `bscTestnet`  | `97`       | BNB Smart Chain Testnet |
 | `hardhat`     | `31337`    | Local Hardhat node      |
+| `anvil`       | `31337`    | Alias for `hardhat`     |
 
 ### What each chain includes
 

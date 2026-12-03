@@ -20,28 +20,17 @@ Shielding converts public ERC-20 tokens into confidential tokens. The SDK handle
 | `transferAndCall`  | Underlying ERC-20 implements ERC-1363         | 1              | The wrapper's `onTransferReceived` mints the confidential balance in one transaction. |
 | `approve` + `wrap` | Underlying ERC-20 does not implement ERC-1363 | 2              | An ERC-20 `approve` followed by a `wrap` call on the wrapper.                         |
 
-The SDK detects ERC-1363 support automatically via ERC-165 `supportsInterface` against the underlying token. **You don't need to choose a path or detect ERC-1363 yourself** — `wrappedToken.shield(amount)` routes correctly for any wrapper. `approvalStrategy` only applies to the `approve` + `wrap` path; on the `transferAndCall` path there is no allowance step.
+The SDK detects ERC-1363 support automatically via ERC-165 `supportsInterface` against the underlying token. **You don't need to choose a path or detect ERC-1363 yourself**: `wrappedToken.shield(amount)` routes correctly for any wrapper. `approvalStrategy` only applies to the `approve` + `wrap` path; on the `transferAndCall` path there is no allowance step.
 
-### Which path will my token take?
+ERC-1363 is an optimization, not a default: it needs the underlying ERC-20 to implement ERC-1363, and few do (USDC, USDT, and WETH don't), so most wrappers use `approve` + `wrap`. A new wrapper whose underlying implements ERC-1363 gets the `transferAndCall` path automatically, with no change to your code.
 
-Among the wrapped tokens registered on Ethereum mainnet today, the routing is:
-
-| Confidential wrapper | Underlying | Shield path                   |
-| -------------------- | ---------- | ----------------------------- |
-| cTGBP                | tGBP       | `transferAndCall` (single tx) |
-| cZAMA                | ZAMA       | `transferAndCall` (single tx) |
-| cUSDC                | USDC       | `approve` + `wrap` (two txs)  |
-| cUSDT                | USDT       | `approve` + `wrap` (two txs)  |
-| cWETH                | WETH       | `approve` + `wrap` (two txs)  |
-| cBRON                | BRON       | `approve` + `wrap` (two txs)  |
-
-ERC-1363 is a conditional optimization, not a recommended new default — only a small subset of tokens implement it today. Tokens that don't (USDC, USDT, DAI, and most existing ERC-20s) continue to use `approve` + `wrap`. Any newly deployed wrapper picks up the `transferAndCall` path automatically if its underlying ERC-20 implements ERC-1363 — no opt-in is required from your code. See the [`WrappersRegistry` reference](../reference/sdk/WrappersRegistry.md) for how to look up the wrapper for a given ERC-20.
+To check the path ahead of time, call `wrappedToken.isPayable()`. It runs the same check as `shield` and returns `true` for `transferAndCall`.
 
 ## Steps
 
 ### 1. Create a wrapped-token instance
 
-Start from a configured SDK instance (see [Configuration](./configuration.md)) and create a `WrappedToken` pointing at your confidential wrapper contract. The wrapper _is_ the confidential token: `createWrappedToken(addr)` takes a single address — the wrapper's own address.
+Start from a configured SDK instance (see [Configuration](./configuration.md)) and create a `WrappedToken` pointing at your confidential wrapper contract. The wrapper _is_ the confidential token: `createWrappedToken(addr)` takes a single address, the wrapper's own address.
 
 If you only have the underlying ERC-20 address, the built-in registry resolves the matching wrapper.
 
@@ -55,11 +44,11 @@ const wrappedToken = sdk.createWrappedToken("0xWrapperAddress");
 {% endtab %}
 {% tab title="Resolve wrapper via registry" %}
 
+The chain needs a registry address, or `getConfidentialToken` throws `ConfigurationError`. See [What each chain includes](../reference/sdk/network-presets.md#what-each-chain-includes).
+
 ```ts
-// The registry resolves the confidential wrapper for any registered ERC-20.
-// On Mainnet, Sepolia, and Hoodi the registry address is built-in.
 const result = await sdk.registry.getConfidentialToken("0xUnderlyingERC20");
-if (!result) throw new Error("No wrapper registered for this token");
+if (!result?.isValid) throw new Error("No valid wrapper registered for this token");
 
 const wrappedToken = sdk.createWrappedToken(result.confidentialTokenAddress);
 ```
@@ -78,9 +67,9 @@ const wrappedToken = useWrappedToken("0xWrapperAddress");
 
 ### 2. Shield with exact approval (default)
 
-The SDK always validates the ERC-20 balance before submitting. If the balance is insufficient, it throws `InsufficientERC20BalanceError` with `requested`, `available`, and `token` properties -- no transaction is sent. This is a public read with no signing requirement, so it works for all wallet types including smart wallets.
+The SDK always validates the ERC-20 balance before submitting. If the balance is insufficient, it throws `InsufficientERC20BalanceError` with `requested`, `available`, and `token` properties; no transaction is sent. This is a public read with no signing requirement, so it works for all wallet types including smart wallets.
 
-By default, `shield` approves the exact amount before wrapping. This is the safest option — it limits exposure if the contract is compromised:
+By default, `shield` approves the exact amount before wrapping. This is the safest option: it limits exposure if the contract is compromised:
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -104,7 +93,7 @@ const { txHash } = await shield({ amount: 1000n });
 {% endtab %}
 {% endtabs %}
 
-On the `approve` + `wrap` path, the SDK sends two transactions: an ERC-20 `approve` for 1000 tokens, followed by the shield (wrap) call. The user sees two wallet prompts. On the `transferAndCall` path (ERC-1363 underlyings), shielding completes in a single transaction and `approvalStrategy` doesn't apply — see [Shielding paths](#shielding-paths) for details.
+On the `approve` + `wrap` path, the SDK sends two transactions: an ERC-20 `approve` for 1000 tokens, followed by the shield (wrap) call. The user sees two wallet prompts. On the `transferAndCall` path (ERC-1363 underlyings), shielding completes in a single transaction and `approvalStrategy` doesn't apply. See [Shielding paths](#shielding-paths) for details.
 
 ### 3. Shield with max approval
 
@@ -114,10 +103,10 @@ On the `approve` + `wrap` path, the SDK sends two transactions: an ERC-20 `appro
 {% tab title="Core SDK" %}
 
 ```ts
-// First call: approve(MAX_UINT256) + shield — two wallet prompts
+// First call: approve(MAX_UINT256) + shield (two wallet prompts)
 await wrappedToken.shield(1000n, { approvalStrategy: "max" });
 
-// Second call: only the shield tx — one wallet prompt
+// Second call: shield only (one wallet prompt)
 await wrappedToken.shield(500n, { approvalStrategy: "max" });
 ```
 
@@ -186,9 +175,25 @@ const { txHash } = await shield({ amount: 1000n });
 
 In React, balance caches are automatically invalidated after a successful shield. The `useConfidentialBalance` hook will pick up the new balance on its next poll cycle.
 
+## Amounts and decimals
+
+A wrapper's decimals are the underlying ERC-20's decimals, capped at 6 by default. Its `rate()` is the number of underlying units per wrapper unit: `10^(underlying decimals - wrapper decimals)`. For an 18-decimal underlying, the wrapper has 6 decimals and a rate of `10^12`.
+
+The wrapper rounds the shielded amount down to a multiple of `rate()`. On the `approve` + `wrap` path the wrapper only pulls the rounded amount, so with an exact approval the remainder stays approved to the wrapper. On the `transferAndCall` path it refunds the remainder.
+
+Read both values from the wrapper address, not the underlying ERC-20:
+
+```ts
+import { rateContract } from "@zama-fhe/sdk";
+
+const wrappedToken = sdk.createWrappedToken("0xWrapperAddress");
+const decimals = await wrappedToken.decimals();
+const rate = await sdk.provider.readContract(rateContract(wrappedToken.address));
+```
+
 ## Manual approve + wrap (escape hatch)
 
-`shield()` bundles approval and wrapping into one call and is what almost every app should use. If you need to split the `approve` + `wrap` path across two separately-triggered signatures — for example to render distinct "approve" and "shield" steps in your own UI, or to approve well ahead of the wrap — call `approveUnderlying()` and `wrap()` directly.
+`shield()` bundles approval and wrapping into one call and is what almost every app should use. If you need to split the `approve` + `wrap` path across two separately-triggered signatures (for example to render distinct "approve" and "shield" steps in your own UI, or to approve well ahead of the wrap), call `approveUnderlying()` and `wrap()` directly.
 
 This applies only to the `approve` + `wrap` path. Don't use it to recreate `shield()` by hand: `wrap()` never sends `transferAndCall`, so you lose automatic ERC-1363 routing along with the `approvalStrategy` handling.
 
@@ -221,6 +226,6 @@ await wrap.mutateAsync({ amount: 1000n });
 
 ## Next steps
 
-- [Transfer Privately](./transfer-privately.md) — send confidential tokens to another address
-- [WrappedToken.shield reference](../reference/sdk/WrappedToken.md#shield) — full API signature and options
-- [useShield reference](../reference/react/useShield.md) — React hook details
+- [Transfer privately](./transfer-privately.md): send confidential tokens to another address
+- [WrappedToken.shield reference](../reference/sdk/WrappedToken.md#shield): full API signature and options
+- [useShield reference](../reference/react/useShield.md): React hook details
