@@ -3,6 +3,7 @@ import {
   slug,
   extractLinks,
   extractHeadingSlugs,
+  findFrontmatterErrors,
   findOrphans,
   findSkippedHeadings,
 } from "../check-links.mjs";
@@ -157,6 +158,12 @@ describe("findSkippedHeadings", () => {
     expect(findSkippedHeadings("# A\n## B\n### C\n# D\n## E\n")).toEqual([]);
   });
 
+  test("ignores CRLF frontmatter and keeps line numbers", () => {
+    expect(findSkippedHeadings("---\r\ntitle: X\r\n---\r\n\r\n# A\r\n\r\n### B\r\n")).toEqual([
+      { line: 7, from: 1, to: 3 },
+    ]);
+  });
+
   test("ignores frontmatter and keeps line numbers", () => {
     expect(findSkippedHeadings("---\ntitle: X\n---\n\n# A\n\n### B\n")).toEqual([
       { line: 7, from: 1, to: 3 },
@@ -166,5 +173,56 @@ describe("findSkippedHeadings", () => {
 
   test("ignores heading syntax inside code fences", () => {
     expect(findSkippedHeadings("# A\n\n```md\n### not a heading\n```\n")).toEqual([]);
+  });
+});
+
+describe("findFrontmatterErrors", () => {
+  test("valid front matter passes", () => {
+    expect(findFrontmatterErrors("---\ndescription: Short text\n---\n\n# Title\n")).toEqual([]);
+  });
+
+  test("a page without front matter passes", () => {
+    expect(findFrontmatterErrors("# Title\n\nBody\n")).toEqual([]);
+  });
+
+  test("an unquoted `: ` in a value fails with its file line", () => {
+    const markdown = [
+      "---",
+      "description: ERC-7984 ERC-20 wrapper interface: shield, unshield, allowance.",
+      "---",
+      "",
+      "# WrappedToken",
+    ].join("\n");
+    expect(findFrontmatterErrors(markdown)).toEqual([
+      { line: 2, col: 14, message: "Nested mappings are not allowed in compact mappings" },
+    ]);
+  });
+
+  test("an error on a later front-matter line reports that file line", () => {
+    const markdown = ["---", "title: ok", "layout: x", "description: a: b", "---", ""].join("\n");
+    expect(findFrontmatterErrors(markdown)).toEqual([
+      { line: 4, col: 14, message: "Nested mappings are not allowed in compact mappings" },
+    ]);
+  });
+
+  test("a value starting with `*` fails as an unresolved alias", () => {
+    expect(findFrontmatterErrors("---\ntitle: ok\ndescription: *Beta*\n---\n")).toEqual([
+      { line: 3, col: 14, message: "Unresolved alias *Beta* (quote values that start with *)" },
+    ]);
+  });
+
+  test("an alias with a matching anchor passes", () => {
+    expect(findFrontmatterErrors("---\na: &x 1\nb: *x\n---\n")).toEqual([]);
+  });
+
+  test("CRLF line endings and a leading BOM are checked", () => {
+    expect(findFrontmatterErrors("---\r\ndescription: a: b\r\n---\r\n")).toHaveLength(1);
+    expect(findFrontmatterErrors("\uFEFF---\ndescription: a: b\n---\n")).toHaveLength(1);
+  });
+
+  test("a quoted value containing `: ` passes", () => {
+    const markdown =
+      '---\ndescription: "ERC-7984 ERC-20 wrapper interface: shield, unshield, allowance."\n---\n';
+    expect(findFrontmatterErrors(markdown)).toEqual([]);
   });
 });
