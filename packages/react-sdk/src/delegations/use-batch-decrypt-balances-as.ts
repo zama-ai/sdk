@@ -6,7 +6,6 @@ import {
   batchDecryptBalancesAsMutationOptions,
   type BatchDecryptBalancesAsParams,
 } from "@zama-fhe/sdk/query";
-import { useZamaSDK } from "../provider";
 import { useResetOnWalletAccountChange } from "../utils/wallet-account";
 
 /**
@@ -28,11 +27,10 @@ export function useBatchDecryptBalancesAs(
   tokens: Token[],
   options?: UseMutationOptions<Map<Address, bigint>, Error, BatchDecryptBalancesAsParams>,
 ) {
-  const sdk = useZamaSDK();
   const mutation = useMutation<Map<Address, bigint>, Error, BatchDecryptBalancesAsParams>({
     ...batchDecryptBalancesAsMutationOptions(tokens),
     ...options,
   });
-  useResetOnWalletAccountChange(sdk, mutation.reset);
+  useResetOnWalletAccountChange(mutation.reset);
   return mutation;
 }

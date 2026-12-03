@@ -29,6 +29,6 @@ export function useDelegatedDecryptValues() {
     Error,
     DelegatedDecryptValuesMutationParams
   >(delegatedDecryptValuesMutationOptions(sdk));
-  useResetOnWalletAccountChange(sdk, mutation.reset);
+  useResetOnWalletAccountChange(mutation.reset);
   return mutation;
 }

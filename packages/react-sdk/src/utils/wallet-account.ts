@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import type { WalletAccount, ZamaSDK } from "@zama-fhe/sdk";
+import { useZamaSDK } from "../provider";
 
 export function useWalletAccount(sdk: ZamaSDK): WalletAccount | undefined {
   return useSyncExternalStore(
@@ -11,7 +12,8 @@ export function useWalletAccount(sdk: ZamaSDK): WalletAccount | undefined {
   );
 }
 
-export function useResetOnWalletAccountChange(sdk: ZamaSDK, reset: () => void): void {
+export function useResetOnWalletAccountChange(reset: () => void): void {
+  const sdk = useZamaSDK();
   useEffect(
     () =>
       sdk.onWalletAccountChange(({ previous }) => {
