@@ -795,8 +795,10 @@ export class CredentialService {
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
     const relayer = this.#router.relayer;
+    let keyPairParsed = false;
     try {
       const transportKeyPair = await relayer.parseTransportKeyPair(keypair);
+      keyPairParsed = true;
       const permitInput = {
         transportKeyPair,
         contractAddresses: chunk,
@@ -827,7 +829,10 @@ export class CredentialService {
     } catch (error) {
       const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
       const failure = wrapSigningError(error, { operation });
-      await this.#evictIfInvalidKeyPair(failure, scope.signerAddress);
+      // A wallet error message can match the rejected-key-pair text, so only a parse failure evicts.
+      if (!keyPairParsed) {
+        await this.#evictIfInvalidKeyPair(failure, scope.signerAddress);
+      }
       throw this.#failPermit(operation, failure);
     }
   }
