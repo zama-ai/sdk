@@ -1,4 +1,5 @@
 import { HttpRequestError } from "viem";
+import { assert } from "vitest";
 import { describe, expect, test } from "../../test-fixtures";
 import {
   DecryptionFailedError,
@@ -70,15 +71,15 @@ describe("wrapDecryptError", () => {
     test("maps statusCode 500 + isDelegated=false to RelayerRequestFailedError", () => {
       const error = Object.assign(new Error("server error"), { statusCode: 500 });
       const wrapped = wrapDecryptError(error, "fallback", { isDelegated: false });
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBe(500);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(500);
     });
 
     test("maps other HTTP status codes to RelayerRequestFailedError preserving the code", () => {
       const error = Object.assign(new Error("rate limited"), { statusCode: 429 });
       const wrapped = wrapDecryptError(error, "fallback");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBe(429);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(429);
     });
   });
 
@@ -118,10 +119,10 @@ describe("wrapDecryptError", () => {
         "HTTP error! status: 403 Unauthorized. Missing or invalid Zama API Key",
       );
       const wrapped = wrapDecryptError(relayerError, "Public decryption failed");
-      expect(wrapped).toBeInstanceOf(DecryptionFailedError);
-      const cause = (wrapped as DecryptionFailedError).cause as Error;
-      expect(cause.message).toMatch(/zama api key/i);
-      expect(cause.message).not.toMatch(/unexpected response status/i);
+      assert.instanceOf(wrapped, DecryptionFailedError);
+      assert.instanceOf(wrapped.cause, Error);
+      expect(wrapped.cause.message).toMatch(/zama api key/i);
+      expect(wrapped.cause.message).not.toMatch(/unexpected response status/i);
     });
 
     test("403 with a numeric statusCode preserves the code and the body message", () => {
@@ -130,8 +131,8 @@ describe("wrapDecryptError", () => {
         { statusCode: 403 },
       );
       const wrapped = wrapDecryptError(relayerError, "Public decryption failed");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBe(403);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(403);
       expect(wrapped.message).toContain("x-api-key");
     });
 
@@ -141,8 +142,8 @@ describe("wrapDecryptError", () => {
         { statusCode: 401 },
       );
       const wrapped = wrapDecryptError(relayerError, "Public decryption failed");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBe(401);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(401);
       expect(wrapped.message).toMatch(/zama api key/i);
     });
   });
@@ -173,10 +174,10 @@ describe("wrapDecryptError", () => {
         contractAddress: "0xContract",
         account: "0xActor",
       });
-      expect(wrapped).toBeInstanceOf(NotEntitledError);
-      expect((wrapped as NotEntitledError).encryptedValue).toBe(`0x${"12".repeat(32)}`);
-      expect((wrapped as NotEntitledError).contractAddress).toBe("0xContract");
-      expect((wrapped as NotEntitledError).account).toBe("0xActor");
+      assert.instanceOf(wrapped, NotEntitledError);
+      expect(wrapped.encryptedValue).toBe(`0x${"12".repeat(32)}`);
+      expect(wrapped.contractAddress).toBe("0xContract");
+      expect(wrapped.account).toBe("0xActor");
     });
 
     test("on the delegated path a not-entitled message maps to transient DelegationNotPropagatedError, not terminal NotEntitled", () => {
@@ -204,8 +205,8 @@ describe("wrapDecryptError", () => {
         retryAfter: 2,
       });
       const wrapped = wrapDecryptError(rpcError, "fallback");
-      expect(wrapped).toBeInstanceOf(RpcRateLimitError);
-      expect((wrapped as RpcRateLimitError).retryAfter).toBe(2);
+      assert.instanceOf(wrapped, RpcRateLimitError);
+      expect(wrapped.retryAfter).toBe(2);
     });
 
     test("classifies a real viem HttpRequestError 429 as RpcRateLimitError WITHOUT reading its Retry-After header", () => {
@@ -222,8 +223,8 @@ describe("wrapDecryptError", () => {
       });
       const readError = Object.assign(new Error("eth_call failed"), { cause: httpError });
       const wrapped = wrapDecryptError(readError, "fallback");
-      expect(wrapped).toBeInstanceOf(RpcRateLimitError);
-      expect((wrapped as RpcRateLimitError).retryAfter).toBeUndefined();
+      assert.instanceOf(wrapped, RpcRateLimitError);
+      expect(wrapped.retryAfter).toBeUndefined();
     });
 
     test("maps a raw JSON-RPC -32005 (no HTTP status) to RpcRateLimitError", () => {
@@ -261,8 +262,8 @@ describe("wrapDecryptError", () => {
         statusCode: 429,
       });
       const wrapped = wrapDecryptError(relayer429, "fallback");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBe(429);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(429);
     });
 
     test("keeps an @fhevm/sdk relayer 429 as RelayerRequestFailedError (not RpcRateLimit)", () => {
@@ -274,8 +275,8 @@ describe("wrapDecryptError", () => {
         { name: "RelayerResponseStatusError", status: 429 },
       );
       const wrapped = wrapDecryptError(relayerError, "fallback");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBe(429);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(429);
     });
 
     test("surfaces relayer back-pressure: a 429 with Retry-After → retryable + retryAfter (seconds)", () => {
@@ -287,9 +288,9 @@ describe("wrapDecryptError", () => {
         cause: { response: { headers: new Headers({ "Retry-After": "300" }) } },
       });
       const wrapped = wrapDecryptError(relayer429, "fallback");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).retryable).toBe(true);
-      expect((wrapped as RelayerRequestFailedError).retryAfter).toBe(300);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.retryable).toBe(true);
+      expect(wrapped.retryAfter).toBe(300);
     });
 
     test("keeps an @fhevm/sdk RelayerMaxRetryError (no status) as RelayerRequestFailedError", () => {
@@ -301,8 +302,8 @@ describe("wrapDecryptError", () => {
         { name: "RelayerMaxRetryError" },
       );
       const wrapped = wrapDecryptError(maxRetry, "fallback");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBeUndefined();
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBeUndefined();
     });
 
     test("maps an @fhevm/sdk RelayerTimeoutError (no status) to a retryable RelayerRequestFailedError", () => {
@@ -313,9 +314,9 @@ describe("wrapDecryptError", () => {
         name: "RelayerTimeoutError",
       });
       const wrapped = wrapDecryptError(timeout, "fallback");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBeUndefined();
-      expect((wrapped as RelayerRequestFailedError).retryable).toBe(true);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBeUndefined();
+      expect(wrapped.retryable).toBe(true);
     });
 
     test("maps @fhevm/sdk's stale-key-pair error to InvalidTransportKeyPairError", () => {
@@ -325,7 +326,7 @@ describe("wrapDecryptError", () => {
       const stale = new Error("invalid TransportKeyPairKeyPair");
       const wrapped = wrapDecryptError(stale, "fallback");
       expect(wrapped).toBeInstanceOf(InvalidTransportKeyPairError);
-      expect(wrapped.cause).toBe(stale);
+      expect((wrapped as { cause?: unknown }).cause).toBe(stale);
     });
 
     test("maps the InvalidKmsContext revert to a terminal RevokedKmsContextError", () => {
@@ -337,7 +338,7 @@ describe("wrapDecryptError", () => {
       });
       const wrapped = wrapDecryptError(revert, "fallback");
       expect(wrapped).toBeInstanceOf(RevokedKmsContextError);
-      expect(wrapped.cause).toBe(revert);
+      expect((wrapped as { cause?: unknown }).cause).toBe(revert);
       expect(wrapped.retryable).toBe(false);
     });
   });
