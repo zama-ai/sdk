@@ -28,6 +28,8 @@ export interface Network {
   canMint: boolean;
   /** Confidential ERC-4626 vaults for the Vaults tab, each set by its two batchers. */
   vaults: BatchVault[];
+  /** `TestAccountFactory` for the passkey account. The option is offered only where this is set. */
+  passkeyFactory?: Address;
 }
 
 export interface BatchVault {
@@ -96,6 +98,7 @@ export const networks = {
     explorerUrl: "https://eth-sepolia.blockscout.com",
     canMint: true,
     vaults: vaultsFromEnv("NEXT_PUBLIC_SEPOLIA_VAULTS", process.env.NEXT_PUBLIC_SEPOLIA_VAULTS),
+    passkeyFactory: "0x549C1a97691EBBf348D4b54F03A3b37de1223B7e",
   }),
   "bnb-testnet": defineNetwork({
     label: "BNB Testnet",

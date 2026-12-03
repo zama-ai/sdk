@@ -1,8 +1,7 @@
 "use client";
 
 import { useAccount, useConnect, useDisconnect, useConnectors } from "wagmi";
-
-const BURNER_PK_KEY = "burnerWallet.pk";
+import { BURNER_PK_KEY, PASSKEY_MODE_KEY } from "./storage-keys";
 
 /**
  * Picks the right connector based on environment:
@@ -11,7 +10,6 @@ const BURNER_PK_KEY = "burnerWallet.pk";
  */
 function pickConnector(connectors: readonly { id: string; name: string }[]) {
   const hasBurnerPk = typeof window !== "undefined" && Boolean(localStorage.getItem(BURNER_PK_KEY));
-
   if (hasBurnerPk) {
     return connectors.find((c) => c.id === "burnerWallet") ?? connectors[0];
   }
@@ -40,17 +38,37 @@ export function ConnectWallet() {
     );
   }
 
+  const connectWith = (connector: { id: string } | undefined) => {
+    if (connector) {
+      connect({ connector: connector as Parameters<typeof connect>[0]["connector"] });
+    }
+  };
+  const passkeyConnector = connectors.find((c) => c.id === "passkeyWallet");
+  const buttonClass =
+    "px-2.5 py-1 text-xs font-medium bg-zama-yellow text-zama-black rounded hover:bg-zama-yellow-hover transition-colors";
+
   return (
-    <button
-      onClick={() => {
-        const connector = pickConnector(connectors);
-        if (connector) {
-          connect({ connector: connector as Parameters<typeof connect>[0]["connector"] });
-        }
-      }}
-      className="px-2.5 py-1 text-xs font-medium bg-zama-yellow text-zama-black rounded hover:bg-zama-yellow-hover transition-colors"
-    >
-      Connect Wallet
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={() => {
+          localStorage.removeItem(PASSKEY_MODE_KEY);
+          connectWith(pickConnector(connectors));
+        }}
+        className={buttonClass}
+      >
+        Connect Wallet
+      </button>
+      {passkeyConnector && (
+        <button
+          onClick={() => {
+            localStorage.setItem(PASSKEY_MODE_KEY, "1");
+            connectWith(passkeyConnector);
+          }}
+          className={buttonClass}
+        >
+          Connect Passkey
+        </button>
+      )}
+    </div>
   );
 }

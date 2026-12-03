@@ -8,7 +8,7 @@ Thank you for your interest in contributing to the Zama SDK! This guide will hel
 
 - **Node.js** >= 22
 - **pnpm** >= 11
-- **Foundry** >= 1.0.0
+- **Foundry** >= 1.7.1
 
 ### Getting Started
 
@@ -47,7 +47,7 @@ test/
 codemods/
   sdk-migration-v3/   # Upgrade codemod for the v3.x line
 examples/         # 6 runnable example apps (react-viem/wagmi/ethers, react-turnkey-wallet, node-*)
-contracts/        # Foundry contracts + fhevm submodules (soldeer deps)
+contracts/        # Foundry contracts + forge-fhevm submodule (soldeer deps)
 docs/             # GitBook source (docs/gitbook/src), agent guides (docs/agents), diagrams
 scripts/          # Build, docs, LLM-corpus, and api-report tooling
 ```

@@ -23,6 +23,7 @@ export { DelegationStatusPanel } from "./delegation-status-panel";
 export { TokenMetadataPanel } from "./token-metadata-panel";
 export { PermitsPanel } from "./permits-panel";
 export { burner } from "./burner-connector";
+export { passkey } from "./passkey-connector";
 export {
   LIVE_CHAIN_NAMES,
   OffloadPanel,

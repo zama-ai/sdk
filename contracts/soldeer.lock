@@ -1,4 +1,24 @@
 [[dependencies]]
+name = "@openzeppelin-contracts"
+version = "5.5.0"
+url = "https://soldeer-revisions.s3.amazonaws.com/@openzeppelin-contracts/5_5_0_01-11-2025_09:56:40_contracts.zip"
+checksum = "2ee78837130cf06b456d9ef7ab70753685d9c1c9c2c5b70f24bd4c16695d0337"
+integrity = "da8336cf949f0e0667ae8360af849681e3a3e76d7e61e7a86b1a3414a158aeea"
+
+[[dependencies]]
+name = "eth-infinitism-account-abstraction"
+version = "0.8.0"
+url = "https://soldeer-revisions.s3.amazonaws.com/eth-infinitism-account-abstraction/0_8_0_24-03-2025_13:49:05_eth-infinitism-account-abstraction-0.8.zip"
+checksum = "305f34048fe928dacefb31a61baecae18eed43959f892d6a1b428eb46bb6afc9"
+integrity = "8ffcb24a9c6089aef86df243251501b42928ace5cacfa3e47bb17e521ae67a1b"
+
+[[dependencies]]
+name = "fhevm-mocks"
+version = "d3d077b1c48c"
+git = "https://github.com/zama-ai/fhevm-mocks"
+rev = "d3d077b1c48cb227cbe4255019af0355db2f54e7"
+
+[[dependencies]]
 name = "protocol-apps-registry"
 version = "0647c5fd9e41"
 git = "https://github.com/zama-ai/protocol-apps"

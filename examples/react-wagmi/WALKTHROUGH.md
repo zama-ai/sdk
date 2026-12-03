@@ -14,6 +14,8 @@ page.tsx                         # wallet connect, network picker, tabs, token s
 ├── lib/wallet.tsx               # wallet stack: Dynamic connect dialog or wagmi injected connector, built from the table
 ├── lib/dynamic.ts               # Dynamic headless client: wallet catalogue and connect step
 ├── lib/dynamicConnector.ts      # wagmi connector over a Dynamic-authorized wallet
+├── lib/passkeyConnector.ts      # wagmi connector for the passkey smart account (networks with passkeyFactory)
+├── lib/smart-account.ts         # EntryPoint v0.8 account wrapper; the browser wallet submits handleOps
 ├── lib/zodJitless.ts            # turns off zod's eval probe, which the page CSP blocks
 ├── ConnectWalletDialog.tsx      # wallet picker and WalletConnect pairing
 ├── providers.tsx                # wallet providers + one ZamaProvider config per environment
@@ -74,6 +76,7 @@ export const wagmiConfig = createConfig({
   transports,
   storage,
   // Dynamic: the saved wallet's connector, so wagmi can restore it. Injected: `injected()`.
+  // Plus `passkey()` when a network row sets `passkeyFactory`.
   connectors,
   ssr: true,
 });
@@ -142,8 +145,9 @@ reaches the other's relayer.
 ### 1a. Wallet stack (`lib/wallet.tsx`)
 
 `WalletProviders` picks one of two wallet stacks at build time and exposes both through the
-same `useWalletConnection()` hook (`connect`, `disconnect`, `isConnecting`, `isDisconnecting`,
-`connectError`). The provider tree is `WagmiProvider` > `QueryClientProvider` in both:
+same `useWalletConnection()` hook (`connect`, `connectPasskey`, `passkeyNetworkLabel`, `disconnect`,
+`isConnecting`, `isDisconnecting`, `connectError`). The passkey account is described in the README's
+[Passkey account](README.md#passkey-account) section. The provider tree is `WagmiProvider` > `QueryClientProvider` in both:
 
 | `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` | `connect()`                                                     |
 | ------------------------------------ | --------------------------------------------------------------- |

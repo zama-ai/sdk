@@ -1,19 +1,25 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.27;
 
-import {Script} from "forge-std/Script.sol";
 import {console} from "forge-std/console.sol";
 import {TestERC20} from "../src/mocks/Erc20Mintable.sol";
 import {TestERC1363} from "../src/mocks/Erc1363Mintable.sol";
-import {ConfidentialWrapper} from "protocol-apps-wrapper/contracts/confidential-wrapper/contracts/ConfidentialWrapper.sol";
-import {ConfidentialWrapperV3} from
-    "protocol-apps-wrapper/contracts/confidential-wrapper/contracts/upgrades/ConfidentialWrapperV3.sol";
+import {
+    ConfidentialWrapper
+} from "protocol-apps-wrapper/contracts/confidential-wrapper/contracts/ConfidentialWrapper.sol";
+import {
+    ConfidentialWrapperV3
+} from "protocol-apps-wrapper/contracts/confidential-wrapper/contracts/upgrades/ConfidentialWrapperV3.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
-import {ConfidentialTokenWrappersRegistry} from "protocol-apps-registry/contracts/confidential-token-wrappers-registry/contracts/ConfidentialTokenWrappersRegistry.sol";
+import {
+    ConfidentialTokenWrappersRegistry
+} from "protocol-apps-registry/contracts/confidential-token-wrappers-registry/contracts/ConfidentialTokenWrappersRegistry.sol";
 import {ERC7984ReceiverMock} from "@openzeppelin/confidential-contracts/mocks/token/ERC7984ReceiverMock.sol";
+import {TestAccountFactory} from "../src/mocks/SmartAccounts.sol";
+import {SmartAccountsDeployer} from "./DeploySmartAccounts.s.sol";
 
-contract Deploy is Script {
+contract Deploy is SmartAccountsDeployer {
     function run() external {
         vm.startBroadcast();
 
@@ -31,14 +37,12 @@ contract Deploy is Script {
         console.log("USDT:", address(usdt));
 
         // 3. Deploy wrapper proxies directly
-        ConfidentialWrapperV3 cUSDC = _deployWrapper(
-            address(wrapperImpl), "Confidential ERC20 Token", "cERC20", IERC20(address(usdc))
-        );
+        ConfidentialWrapperV3 cUSDC =
+            _deployWrapper(address(wrapperImpl), "Confidential ERC20 Token", "cERC20", IERC20(address(usdc)));
         console.log("cUSDC:", address(cUSDC));
 
-        ConfidentialWrapperV3 cUSDT = _deployWrapper(
-            address(wrapperImpl), "Confidential Tether USD", "cUSDT", IERC20(address(usdt))
-        );
+        ConfidentialWrapperV3 cUSDT =
+            _deployWrapper(address(wrapperImpl), "Confidential Tether USD", "cUSDT", IERC20(address(usdt)));
         console.log("cUSDT:", address(cUSDT));
 
         // 3b. Deploy ERC-1363 test token + wrapper (for transferAndCall e2e tests)
@@ -93,9 +97,12 @@ contract Deploy is Script {
         cUSDT.reinitializeV3(new address[](0), bytes4(0), false);
         cERC1363.reinitializeV3(new address[](0), bytes4(0), false);
 
+        // 9. EntryPoint v0.8 and the smart-account factory. Their CREATE2 addresses don't depend on the nonce.
+        TestAccountFactory smartAccountFactory = _deploySmartAccounts();
+
         vm.stopBroadcast();
 
-        // 9. Write deployments.json
+        // 10. Write deployments.json
         string memory json = "deployments";
         vm.serializeAddress(json, "erc20", address(usdc));
         vm.serializeAddress(json, "cToken", address(cUSDC));
@@ -104,6 +111,7 @@ contract Deploy is Script {
         vm.serializeAddress(json, "ERC1363", address(erc1363Token));
         vm.serializeAddress(json, "cERC1363", address(cERC1363));
         vm.serializeAddress(json, "confidentialReceiver", address(confidentialReceiver));
+        vm.serializeAddress(json, "smartAccountFactory", address(smartAccountFactory));
         string memory finalJson = vm.serializeAddress(json, "wrappersRegistry", address(registry));
 
         string memory path = string.concat(vm.projectRoot(), "/deployments.json");
@@ -111,20 +119,14 @@ contract Deploy is Script {
         console.log("Wrote deployments.json");
     }
 
-    function _deployWrapper(
-        address implementation,
-        string memory name,
-        string memory symbol,
-        IERC20 underlying
-    ) internal returns (ConfidentialWrapperV3) {
-        string memory contractURI = string.concat(
-            "data:application/json;utf8,",
-            '{"name":"', name, '","symbol":"', symbol, '"}'
-        );
-        bytes memory initData = abi.encodeCall(
-            ConfidentialWrapper.initialize,
-            (name, symbol, contractURI, underlying, msg.sender)
-        );
+    function _deployWrapper(address implementation, string memory name, string memory symbol, IERC20 underlying)
+        internal
+        returns (ConfidentialWrapperV3)
+    {
+        string memory contractURI =
+            string.concat("data:application/json;utf8,", '{"name":"', name, '","symbol":"', symbol, '"}');
+        bytes memory initData =
+            abi.encodeCall(ConfidentialWrapper.initialize, (name, symbol, contractURI, underlying, msg.sender));
         return ConfidentialWrapperV3(payable(address(new ERC1967Proxy(implementation, initData))));
     }
 }

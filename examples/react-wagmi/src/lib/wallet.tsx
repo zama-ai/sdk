@@ -12,6 +12,9 @@
 //   Dynamic account and is what the Playwright suite runs against with a mocked
 //   `window.ethereum`.
 //
+// In both modes, networks with a `passkeyFactory` also offer a passkey smart account
+// (lib/passkeyConnector.ts), whose UserOperations the browser wallet submits and pays for.
+//
 // Either way the rest of the app only talks to wagmi (`useConnection`, `useSwitchChain`, …)
 // and the Zama SDK's wagmi adapter, so the FHE flows are identical in both modes.
 import { createContext, useContext, useState, type ReactNode } from "react";
@@ -22,6 +25,8 @@ import {
   http,
   useConnect,
   useConnection,
+  useConnections,
+  useConnectors,
   useDisconnect,
   WagmiProvider,
   type CreateConnectorFn,
@@ -31,6 +36,7 @@ import { ConnectWalletDialog, type ConnectState } from "@/components/ConnectWall
 import { DYNAMIC_ENVIRONMENT_ID, dynamicWallets } from "@/lib/dynamic";
 import { dynamicConnector, readSavedWallet } from "@/lib/dynamicConnector";
 import { NETWORK_KEYS, networks } from "@/lib/networks";
+import { PASSKEY_CONNECTOR_ID, passkey } from "@/lib/passkeyConnector";
 
 // Stable module-level references — recreating on re-render would reset wagmi's state.
 // Every row of the network table is registered; the picker decides which ones are offered.
@@ -51,11 +57,20 @@ const savedWallet =
     ? readSavedWallet(window.localStorage, storage.key)
     : undefined;
 
-const connectors: CreateConnectorFn[] = DYNAMIC_ENVIRONMENT_ID
-  ? savedWallet
-    ? [dynamicConnector(dynamicWallets, savedWallet) as CreateConnectorFn]
-    : []
-  : [injected()];
+const passkeyNetwork = NETWORK_KEYS.map((key) => networks[key]).find(
+  (network) => network.passkeyFactory,
+);
+
+const connectors: CreateConnectorFn[] = [
+  ...(DYNAMIC_ENVIRONMENT_ID
+    ? savedWallet
+      ? [dynamicConnector(dynamicWallets, savedWallet) as CreateConnectorFn]
+      : []
+    : [injected()]),
+  ...(passkeyNetwork?.passkeyFactory
+    ? [passkey({ chain: passkeyNetwork.chain, factory: passkeyNetwork.passkeyFactory })]
+    : []),
+];
 
 // The page is server-rendered as disconnected. Without `ssr`, wagmi restores a stored
 // connection synchronously on the client's first render and React reports a hydration
@@ -75,6 +90,10 @@ const queryClient = new QueryClient();
 export interface WalletConnection {
   /** Opens the wallet picker (Dynamic) or prompts the injected wallet. */
   connect: () => void;
+  /** Connects the passkey account; undefined when no network has a passkey factory. */
+  connectPasskey: (() => void) | undefined;
+  /** Label of the network the passkey account runs on. */
+  passkeyNetworkLabel: string | undefined;
   disconnect: () => void;
   /** A connect attempt is open; with Dynamic, also while wagmi restores a saved session. */
   isConnecting: boolean;
@@ -90,12 +109,34 @@ export function useWalletConnection(): WalletConnection {
   return ctx;
 }
 
+function usePasskeyConnect(connect: ReturnType<typeof useConnect>["mutate"]) {
+  const connector = useConnectors().find((c) => c.id === PASSKEY_CONNECTOR_ID);
+  return {
+    connectPasskey: connector && (() => connect({ connector })),
+    passkeyNetworkLabel: passkeyNetwork?.label,
+  };
+}
+
+// The passkey account's paying wallet can reconnect as a second connection, which wagmi would
+// switch to when only the current one disconnects.
+function useDisconnectAll() {
+  const connections = useConnections();
+  const { mutateAsync, isPending } = useDisconnect();
+  return {
+    disconnect: async () => {
+      for (const { connector } of connections) await mutateAsync({ connector });
+    },
+    isDisconnecting: isPending,
+  };
+}
+
 function InjectedWalletConnection({ children }: { children: ReactNode }) {
   const { mutate: connect, isPending: isConnecting, error: connectError } = useConnect();
-  const { mutate: disconnect, isPending: isDisconnecting } = useDisconnect();
+  const { disconnect, isDisconnecting } = useDisconnectAll();
   const value: WalletConnection = {
     connect: () => connect({ connector: injected() }),
-    disconnect: () => disconnect({}),
+    ...usePasskeyConnect(connect),
+    disconnect: () => void disconnect(),
     isConnecting,
     isDisconnecting,
     connectError,
@@ -108,14 +149,16 @@ function InjectedWalletConnection({ children }: { children: ReactNode }) {
 function DynamicWalletConnection({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ConnectState>({ phase: "closed" });
   const { status } = useConnection();
-  const { mutate: disconnect, isPending: isDisconnecting } = useDisconnect();
+  const { disconnect, isDisconnecting } = useDisconnectAll();
+  const passkeyConnect = useConnect();
   const value: WalletConnection = {
     connect: () => setState({ phase: "wallets" }),
-    disconnect: () => disconnect({}),
-    isConnecting: state.phase !== "closed" || status === "reconnecting",
+    ...usePasskeyConnect(passkeyConnect.mutate),
+    disconnect: () => void disconnect(),
+    isConnecting: state.phase !== "closed" || status === "reconnecting" || passkeyConnect.isPending,
     isDisconnecting,
-    // The dialog shows connect failures itself, with Retry.
-    connectError: null,
+    // The dialog shows wallet connect failures itself, with Retry.
+    connectError: passkeyConnect.error,
   };
   return (
     <WalletConnectionContext.Provider value={value}>

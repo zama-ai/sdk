@@ -9,6 +9,8 @@ interface ActionScreenProps {
   pending: boolean;
   onAction: () => void;
   error?: ReactNode;
+  /** Rendered below the action button. */
+  children?: ReactNode;
 }
 
 export function ActionScreen({
@@ -19,6 +21,7 @@ export function ActionScreen({
   pending,
   onAction,
   error,
+  children,
 }: ActionScreenProps) {
   const titleId = `action-${title.toLowerCase().replaceAll(" ", "-")}`;
   return (
@@ -31,6 +34,7 @@ export function ActionScreen({
             {pending ? pendingLabel : actionLabel}
           </button>
         </form>
+        {children}
         {error && (
           <div className="alert alert-error card-status" role="alert">
             {error}
