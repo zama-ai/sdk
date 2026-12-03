@@ -62,6 +62,7 @@
 - [Deposits and redemptions](guides/vaults/deposits.md)
 - [Handle wallet prompts, batchers and custom sending](guides/vaults/advanced.md)
 - [Building a vault UI](guides/vaults/building-a-ui.md)
+- [Make your vault confidential](guides/vaults/make-your-vault-confidential.md)
 
 ## Go & Rust guide
 

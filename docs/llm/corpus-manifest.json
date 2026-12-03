@@ -578,6 +578,18 @@
       "include_in_llms_full": true
     },
     {
+      "id": "doc:guides/vaults/make-your-vault-confidential",
+      "title": "Make your vault confidential",
+      "source_path": "docs/gitbook/src/guides/vaults/make-your-vault-confidential.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/make-your-vault-confidential.md",
+      "source_type": "official-doc",
+      "category": "guides",
+      "logical_path": "guides/vaults/make-your-vault-confidential",
+      "description": "What a vault team deploys and runs so its users can deposit into and redeem from its ERC-4626 vault with confidential amounts. Wrappers, batchers, the router, a keeper, and the app.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
       "id": "doc:native/README",
       "title": "Go & Rust overview",
       "source_path": "docs/gitbook/src/native/README.md",

@@ -67,6 +67,8 @@ Every action exists in two forms:
 
 🟨 Go to [**Handle wallet prompts, batchers and custom sending**](advanced.md) for wallet prompts, paused batchers, several batchers per vault, bundling wallets and your own pipeline.
 
+🟨 Go to [**Make your vault confidential**](make-your-vault-confidential.md) to deploy the batchers and run the keeper for your own ERC-4626 vault.
+
 For the API, see [**VaultClient**](../../reference/sdk/VaultClient.md) and the vault hooks in the [React reference](../../reference/react/README.md).
 
 ## Help center
