@@ -61,13 +61,13 @@ if (result === null || !result.isValid) {
 const confidentialAsset = result.confidentialTokenAddress;
 ```
 
-If the registry lists no wrapper for your asset, contact Zama before you go further: a wrapper joins the registry by a Zama Protocol governance decision.
+If the registry lists no wrapper for your asset, group deposits cannot use it. A wrapper joins the registry only by a Zama Protocol governance decision, and no listing is guaranteed.
 
 ### 2. Wrap your share token
 
-Deploy an ERC-7984 wrapper over your vault's share token. This is the confidential share: the deposit batcher pays it out, and users redeem with it. Start from the [ERC-20 to wrapped ERC-7984 example](https://docs.zama.org/protocol/examples/openzeppelin-confidential-contracts/erc7984/erc7984erc20wrappermock): it inherits OpenZeppelin's [`ERC7984ERC20Wrapper`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol), which is abstract, together with `ZamaEthereumConfig`, and takes the share token, a name, a symbol and a URI. Pin OpenZeppelin Confidential Contracts v0.5.3, like the batchers. A different wrapper must keep this behavior:
+Deploy an ERC-7984 wrapper over your vault's share token. This is the confidential share: the deposit batcher pays it out, and users redeem with it. Start from the [ERC-20 to wrapped ERC-7984 example](https://docs.zama.org/protocol/examples/openzeppelin-confidential-contracts/erc7984/erc7984erc20wrappermock): it inherits OpenZeppelin's [`ERC7984ERC20Wrapper`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol), which is abstract, together with `ZamaEthereumConfig`, and takes the share token, a name, a symbol and a URI. Pin OpenZeppelin Confidential Contracts v0.5.3, the version the [build-your-own path](#build-your-own-batchers) uses. A different wrapper must keep this behavior:
 
-- It reports `IERC7984ERC20Wrapper` through ERC-165. `BatcherConfidential` reverts at deployment when either of its tokens does not.
+- It reports `IERC7984ERC20Wrapper` through ERC-165. [`BatcherConfidential`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/finance/BatcherConfidential.sol) reverts at deployment when either of its tokens does not.
 - It exposes `unwrapRequester(bytes32)`, so a batcher can check that a batch's unwrap was delivered before it settles the batch.
 - A transfer moves the whole amount or nothing. Do not add extensions that freeze balances or call hooks on transfer: the router refunds what a join does not use, and a transfer that silently moves zero leaves that refund in the router.
 
@@ -79,7 +79,57 @@ The share wrapper does not need to be in the registry. A group redemption goes t
 
 A vault has two batchers. The **deposit batcher** takes the confidential asset and pays out the confidential share. The **redeem batcher** does the reverse.
 
-Build both on OpenZeppelin's `BatcherConfidential` from OpenZeppelin Confidential Contracts v0.5.3. It holds the encrypted deposits, accepts them through `confidentialTransferAndCall`, and implements `quit`, `claim`, `dispatchBatch` and `dispatchBatchCallback`. You implement two functions:
+How you get them depends on your vault:
+
+- **Your vault settles in the same call** (ERC-4626 `deposit` and `redeem` return the shares or the assets): you can [deploy from a verified batcher](#deploy-from-a-verified-batcher): compile and deploy your own copy of a batcher Zama deployed.
+- **Your vault settles later**, or needs any other route: [build your own batchers](#build-your-own-batchers) on OpenZeppelin's [`BatcherConfidential`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/finance/BatcherConfidential.sol).
+
+{% hint style="warning" %}
+Zama does not publish a batcher package for others to deploy, and does not operate, monitor or support batchers that others deploy. The verified source of Zama's batchers is public under its license (BSD-3-Clause-Clear) and is provided as is, without warranty of any kind. Nothing about Zama's own deployments, including any review of them, applies to yours. Zama does not recommend any deployed version. A batcher cannot be upgraded, so a fix in a later version never reaches a batcher already deployed. You are responsible for reviewing, testing and auditing every contract you deploy, and for operating it.
+{% endhint %}
+
+You own the batchers you deploy. Keep the owner's powers small: changing the timing for batches opened later, and pausing.
+
+{% hint style="info" %}
+A batch decrypts only its total, and who joined each batch is public. When a batch has a single depositor, the total is that depositor's amount. Pick a minimum batch age long enough for several users to join each batch.
+{% endhint %}
+
+#### Deploy from a verified batcher
+
+Zama's deposit and redeem batchers are verified on [Sourcify](https://sourcify.dev), so anyone can read their source and the exact compiler settings. To deploy your own copies:
+
+1. **Pick a deployed pair.** Take a deposit batcher and a redeem batcher from the [Confidential Vault addresses](https://docs.zama.org/protocol/confidential-vault/reference/addresses), and open their verified source. Use both from the same version.
+2. **Read that version's source.** Several versions are deployed, and they differ in ways that matter to you:
+
+   | Check in the source                                  | Why it matters                                                                                                                                                                                                                                                                                                      |
+   | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | The constructor's arguments                          | Some deposit batchers take a seventh argument, `maxSlippageBps`. Deploy with exactly the arguments your version declares.                                                                                                                                                                                           |
+   | Whether `dispatchBatch` waits for the previous batch | Some versions let anyone dispatch a batch while the previous one is still dispatched. The SDK waits for the previous batch, but it cannot stop someone else from dispatching early.                                                                                                                                 |
+   | Whether it has `closed()`                            | Without it, a batcher cannot close on chain. To replace it, list it as `{ address, lastBatchId }` next to its successor, so joins move to the successor after that batch (see [Several batchers](advanced.md#several-batchers)). Do not pause it to retire it: some versions cancel a dispatched batch when paused. |
+   | What a paused batcher does with a dispatched batch   | Some versions cancel the batch, others wait until its deadline.                                                                                                                                                                                                                                                     |
+
+3. **Compile with the verified settings.** The verification lists the compiler version, the optimizer and EVM settings, and the version of every dependency. Compile the same sources with the same settings.
+4. **Deploy each batcher** with the arguments its version declares. Most take these:
+
+   | Argument            | Deposit batcher                                                                        | Redeem batcher                                                 |
+   | ------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+   | `fromToken_`        | The confidential asset from [step 1](#1-pick-the-confidential-asset)                   | The confidential share from [step 2](#2-wrap-your-share-token) |
+   | `toToken_`          | The confidential share                                                                 | The confidential asset                                         |
+   | `vault_`            | Your ERC-4626 vault                                                                    | Your ERC-4626 vault                                            |
+   | `owner_`            | The account that may change the timing and pause, such as a multisig                   | The same                                                       |
+   | `minBatchAge_`      | Seconds a batch stays open before it can be dispatched                                 | The same                                                       |
+   | `callbackDeadline_` | Seconds after dispatch before a batch can be canceled                                  | The same                                                       |
+   | `maxSlippageBps_`   | Only in versions that declare it. Read its meaning and units in that version's source. | Not taken                                                      |
+
+   Check the arguments before you deploy: the confidential share must wrap the vault's share token, and the confidential asset must wrap the vault's asset. Do not rely on the constructor to catch a mismatch.
+
+5. **Verify your deployments**, for example on Sourcify, so your users can read what they deposit into.
+
+Then test the whole set on Sepolia, as [Test on Sepolia first](#test-on-sepolia-first) describes.
+
+#### Build your own batchers
+
+Build both on OpenZeppelin's [`BatcherConfidential`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/finance/BatcherConfidential.sol) from OpenZeppelin Confidential Contracts v0.5.3. It holds the encrypted deposits, accepts them through `confidentialTransferAndCall`, and implements `quit`, `claim`, `dispatchBatch` and `dispatchBatchCallback`. You implement two functions:
 
 - `_executeRoute(batchId, amount)`: called by `dispatchBatchCallback` once the batch total is decrypted and unwrapped. The deposit batcher deposits `amount * fromToken().rate()` of the asset into your vault. The redeem batcher redeems that many shares. It returns `Complete` once the output is in the batcher, `Partial` to wait for a later callback, or `Cancel` to refund the batch. A batch whose total is zero cancels without calling it.
 - `routeDescription()`: a human-readable description of the route.
@@ -88,12 +138,12 @@ Build both on OpenZeppelin's `BatcherConfidential` from OpenZeppelin Confidentia
 Pin v0.5.3. The SDK calls its `quit(batchId)`, and OpenZeppelin's main branch changes `quit` to take a recipient.
 {% endhint %}
 
-#### What to add to the base contract
+##### What to add to the base contract
 
 `BatcherConfidential` lets anyone dispatch a batch at any time, and has no pause and no deadline. Add these behaviors:
 
 - **A minimum age.** `dispatchBatch` reverts until the batch is older than its minimum age. Without it, anyone can dispatch a batch right after its first join, and a batch with one depositor reveals that depositor's amount.
-- **One batch in flight.** `dispatchBatch` reverts while the previous batch is still dispatched. The SDK assumes this when it picks the batch a join reaches.
+- **One batch in flight.** `dispatchBatch` reverts while the previous batch is still dispatched. The SDK also waits for the previous batch before it dispatches, and this check keeps others from dispatching early.
 - **A callback deadline.** The first callback after a batch's deadline cancels it, so depositors can take their money back. A route that has already placed a request with the vault ignores the deadline and waits for the vault instead.
 - **A pause.** A paused batcher rejects joins and dispatches. Its callbacks wait without calling the vault until the deadline, and `claim`, `quit` and `recover` keep working, so users can always get their money out.
 
@@ -110,13 +160,9 @@ The SDK reads these functions to route joins and show each batch's progress. Add
 
 The SDK also uses `currentBatchId`, `batchState`, `deposits`, `exchangeRate`, `exchangeRateDecimals`, `fromToken`, `unwrapRequestId` and the `Joined` event, which the base contract already has.
 
-You own the batchers. Keep the owner's powers small: setting the minimum batch age and the callback deadline for batches opened later, pausing, and scheduling the last batch after which `closed()` returns true.
+If you add `closed()`, let the owner schedule the last batch after which it returns true.
 
-{% hint style="info" %}
-A batch decrypts only its total, and who joined each batch is public. When a batch has a single depositor, the total is that depositor's amount. Pick a minimum batch age long enough for several users to join each batch.
-{% endhint %}
-
-#### Vaults that settle later
+##### Vaults that settle later
 
 A route for a vault that settles later is your own code: a standard route does not handle it, so have it audited. Each `dispatchBatchCallback` runs `_executeRoute` once. While it returns `Partial`, the batch stays dispatched, and the same callback can be sent again. The route uses this:
 
@@ -132,7 +178,7 @@ Your keeper sends the callback again until the batch settles. See [Run a keeper]
 
 #### Test on Sepolia first
 
-Deploy the whole set on Sepolia and run every path before mainnet: a deposit and a redemption through the router, a quit from a pending batch, a batch that cancels at its deadline, and a pause.
+Whichever path you took, deploy the whole set on Sepolia and run every path before mainnet: a deposit and a redemption through the router, a quit from a pending batch, a batch that cancels at its deadline, and a pause.
 
 ### 4. Use the vault router
 
@@ -151,12 +197,12 @@ Every step that moves a batch forward (dispatch, callback, claim and refund) is 
 
 Each round, for each batcher, the keeper does this:
 
-| Batch state                     | Call                                                                     | Notes                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `pending`, past its minimum age | `dispatchBatch()`                                                        | Reverts while the batcher is paused or closed, or the previous batch is still dispatched. |
-| `dispatched`                    | `dispatchBatchCallback(batchId, unwrapAmountCleartext, decryptionProof)` | The decrypted total and its proof come from the Zama Protocol. Simulate it first.         |
-| `finalized`                     | `claim(batchId, account)` for each depositor                             | The shares, or the assets, always go to `account`.                                        |
-| `canceled`                      | `recover(batchId, account)` for each depositor                           | The deposit always goes back to `account`.                                                |
+| Batch state                     | Call                                                                     | Notes                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pending`, past its minimum age | `dispatchBatch()`                                                        | Reverts while the batcher is paused. Depending on the version, also while it is closed or the previous batch is still dispatched. |
+| `dispatched`                    | `dispatchBatchCallback(batchId, unwrapAmountCleartext, decryptionProof)` | The decrypted total and its proof come from the Zama Protocol. Simulate it first.                                                 |
+| `finalized`                     | `claim(batchId, account)` for each depositor                             | The shares, or the assets, always go to `account`.                                                                                |
+| `canceled`                      | `recover(batchId, account)` for each depositor                           | The deposit always goes back to `account`.                                                                                        |
 
 The depositors of a batch are the `account` of its `Joined(batchId, account, amount)` events. An account that quit and did not join again gets nothing from a claim or a refund. A batch canceled on a zero total needs no refunds.
 
@@ -214,7 +260,7 @@ async function advance(batch: BatchRef): Promise<void> {
 }
 ```
 
-`sdk`, `publicClient`, `walletClient`, `keeperAccount` and `batcherDeployBlock` stand in for your own setup. Call `advance` on a schedule for the current batch of each batcher that is not `closed()`, and for every batch not yet claimed or refunded. Catch errors per batch, so one batch does not stop the round: a dispatched batch's decryption may not be ready yet, and a callback that fails its simulation is retried next round. Keep track of which accounts you have already claimed or refunded: a second call pays nothing and only costs gas. On an RPC that limits the block range of `getLogs`, read the events in pages or from an indexer.
+`sdk`, `publicClient`, `walletClient`, `keeperAccount` and `batcherDeployBlock` stand in for your own setup. Call `advance` on a schedule for the current batch of each batcher that still takes joins (not closed on chain, and not past the `lastBatchId` you set for it), and for every batch not yet claimed or refunded. Catch errors per batch, so one batch does not stop the round: a dispatched batch's decryption may not be ready yet, and a callback that fails its simulation is retried next round. Keep track of which accounts you have already claimed or refunded: a second call pays nothing and only costs gas. On an RPC that limits the block range of `getLogs`, read the events in pages or from an indexer.
 
 For a vault that settles in the same call, a callback that succeeds in simulation finalizes or cancels the batch. If your vault can refuse a deposit, for example at a cap, or lacks idle assets for a redemption, the callback reverts and the batch stays dispatched until the first callback after its deadline cancels it.
 
