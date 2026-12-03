@@ -221,7 +221,39 @@ describe("WagmiProvider.waitForTransactionReceipt", () => {
 
     await expect(provider.waitForTransactionReceipt(HASH)).resolves.toBe(PUBLIC_RECEIPT);
     // Without a timeout, the wait never ends on a hash the chain never sees.
-    expect(mockWaitForReceipt).toHaveBeenCalledWith({ hash: HASH, timeout: 180_000 });
+    expect(mockWaitForReceipt).toHaveBeenCalledWith({
+      hash: HASH,
+      timeout: 180_000,
+      onReplaced: expect.any(Function),
+    });
+  });
+
+  function replacedWith(reason: string) {
+    mockWaitForReceipt.mockImplementation(
+      async ({ onReplaced }: { onReplaced: (r: { reason: string }) => void }) => {
+        onReplaced({ reason });
+        return { ...PUBLIC_RECEIPT, status: "success" };
+      },
+    );
+    mockGetConnectorClient.mockRejectedValue(new Error("Connector not connected."));
+  }
+
+  test.for(["cancelled", "replaced"])(
+    "fails when the wallet %s the transaction",
+    async (reason) => {
+      replacedWith(reason);
+      await expect(provider.waitForTransactionReceipt(HASH)).rejects.toThrow(
+        TransactionRevertedError,
+      );
+    },
+  );
+
+  test("accepts a repriced transaction", async () => {
+    replacedWith("repriced");
+    await expect(provider.waitForTransactionReceipt(HASH)).resolves.toEqual({
+      ...PUBLIC_RECEIPT,
+      status: "success",
+    });
   });
 
   test("rejects with TransactionRevertedError when the public transport's receipt is reverted", async () => {

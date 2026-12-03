@@ -12,3 +12,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 ## Decrypt cache
 
 **Decrypted `euint8`, `euint16` and `euint32` values are now cached.** Before, every decrypt of one of these went to the relayer again and logged a `CachingService.set failed` warning. See [Persistent caching](../guides/encrypt-decrypt.md#persistent-caching).
+
+## Transactions
+
+`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when the wallet cancels a transaction or replaces it with other calldata, instead of reporting success for a call that never ran.

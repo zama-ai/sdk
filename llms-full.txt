@@ -2306,6 +2306,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **Decrypted `euint8`, `euint16` and `euint32` values are now cached.** Before, every decrypt of one of these went to the relayer again and logged a `CachingService.set failed` warning. See [Persistent caching](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md#persistent-caching).
 
+## Transactions
+
+`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when the wallet cancels a transaction or replaces it with other calldata, instead of reporting success for a call that never ran.
+
 ## 3.x
 
 - source_type: official-doc
