@@ -753,7 +753,7 @@
       "source_type": "official-doc",
       "category": "reference-sdk",
       "logical_path": "reference/sdk/WrappedToken",
-      "description": "ERC-7984 ERC-20 wrapper interface: shield, unshield, allowance.",
+      "description": "ERC-7984 ERC-20 wrapper interface for shield, unshield, and allowance.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },
