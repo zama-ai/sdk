@@ -85,7 +85,7 @@ The proxy defaults to the public Sepolia testnet relayer. No `RELAYER_URL` or `R
 
 ### Wallet reactivity
 
-Unlike `EthersSigner`, `ViemSigner` does **not** infer the account from the EIP-1193 provider at call time — it reads `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
+Unlike `EthersSigner`, `ViemSigner` does **not** read the initial account from the EIP-1193 provider: it takes `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
 
 **1. `walletKey` bump on page load**
 

@@ -1,5 +1,6 @@
 import type {
   Account,
+  Address,
   Abi,
   ContractFunctionArgs,
   ContractFunctionName,
@@ -9,7 +10,7 @@ import type {
 } from "viem";
 import { getAddress } from "viem";
 import type { writeContract } from "viem/actions";
-import { WalletNotConnectedError } from "../errors";
+import { ConfigurationError } from "../errors";
 import type { EIP712TypedData } from "../relayer/types";
 import { BaseSigner } from "../signer/base-signer";
 import { eip1193Subscribe } from "../signer/eip1193-subscribe";
@@ -60,11 +61,24 @@ export class ViemSigner extends BaseSigner {
     this.#unsubscribeProvider = this.#subscribeToProvider();
   }
 
-  #requireAccount(operation: string): { walletClient: WalletClient; account: Account } {
-    if (!this.#walletClient.account) {
-      throw new WalletNotConnectedError(operation);
+  /**
+   * Return the account to sign and send with: the reported wallet account address.
+   *
+   * @throws if no wallet account is connected. {@link WalletNotConnectedError}
+   * @throws if the wallet client holds a local account other than the reported one. {@link ConfigurationError}
+   */
+  #requireAccount(operation: string): { walletClient: WalletClient; account: Account | Address } {
+    const { address } = this.requireWalletAccount(operation);
+    const account = this.#walletClient.account;
+    if (account?.type !== "local") {
+      return { walletClient: this.#walletClient, account: address };
     }
-    return { walletClient: this.#walletClient, account: this.#walletClient.account };
+    if (getAddress(account.address) !== address) {
+      throw new ConfigurationError(
+        `Cannot ${operation} as ${address}: the wallet client holds the local account ${account.address}.`,
+      );
+    }
+    return { walletClient: this.#walletClient, account };
   }
 
   /** Sign EIP-712 typed data (used for decrypt authorization). */

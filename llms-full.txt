@@ -120,7 +120,12 @@ import { web } from "@zama-fhe/sdk/web";
 import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const publicClient = createPublicClient({ chain: sepolia, transport: http() });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -294,7 +299,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -2304,6 +2314,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 _Nothing is staged for the next release yet._
 
+## Signers
+
+**`ViemSigner` signs and sends as the account it reports.** After the wallet switches accounts, writes and signatures now go out as the new account instead of the `WalletClient`'s original one. See [ViemSigner](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ViemSigner.md).
+
 ## 3.x
 
 - source_type: official-doc
@@ -3714,7 +3728,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 ```
 
 ### Tab: ethers
@@ -13813,7 +13832,12 @@ import { createWalletClient, custom } from "viem";
 import { sepolia } from "viem/chains";
 import { ViemSigner } from "@zama-fhe/sdk/viem";
 
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 ```
@@ -13829,7 +13853,7 @@ const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 
 `WalletClient`
 
-Viem wallet client for signing transactions and typed data.
+Viem wallet client for signing transactions and typed data. Create it with an `account`: the signer reports that account as connected, and without one every write throws `WalletNotConnectedError`.
 
 ```ts
 const signer = new ViemSigner({ walletClient });
@@ -13842,6 +13866,8 @@ const signer = new ViemSigner({ walletClient });
 `EIP1193Provider | undefined`
 
 Raw EIP-1193 provider for wallet lifecycle event subscriptions. When provided, the signer emits wallet account transitions on disconnect, account change, and chain change, which the SDK uses to switch the relayer chain, clear the previous account's credentials (unless `clearCredentialsOnWalletChange` is `false`), and refresh React queries. Omit if you handle lifecycle events manually.
+
+After an account change, the signer signs and sends as the new account. A local account (for example from `privateKeyToAccount`) can only sign as itself, so writes throw `ConfigurationError` once the wallet reports a different account.
 
 ```ts
 const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
@@ -16346,7 +16372,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -28227,7 +28258,7 @@ The proxy defaults to the public Sepolia testnet relayer. No `RELAYER_URL` or `R
 
 ### Wallet reactivity
 
-Unlike `EthersSigner`, `ViemSigner` does **not** infer the account from the EIP-1193 provider at call time — it reads `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
+Unlike `EthersSigner`, `ViemSigner` does **not** read the initial account from the EIP-1193 provider: it takes `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
 
 **1. `walletKey` bump on page load**
 
@@ -29527,7 +29558,12 @@ import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const rpcUrl = "https://sepolia.infura.io/v3/YOUR_KEY";
 const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const chain = {
   ...sepoliaFhe,
@@ -29624,7 +29660,12 @@ const tokenAddress = "0xYourConfidentialToken" as Address;
 const rpcUrl = "https://sepolia.infura.io/v3/YOUR_KEY";
 const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
 
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const chain = {
   ...sepoliaFhe,

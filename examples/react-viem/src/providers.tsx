@@ -141,8 +141,8 @@ export function Providers({ children }: { children: ReactNode }) {
 
     let signer: ViemSigner | undefined;
 
-    // ViemSigner.writeContract calls walletClient.account to get the signer address —
-    // it does NOT fall back to eth_requestAccounts at call time. The account must be
+    // ViemSigner takes its initial account from walletClient.account and does NOT
+    // fall back to eth_requestAccounts. The account must be
     // set on the walletClient itself. liveAccountsRef is always up-to-date here because
     // walletKey is bumped synchronously after liveAccountsRef is updated (both in the
     // eth_accounts seed and in handleAccountsChanged).
