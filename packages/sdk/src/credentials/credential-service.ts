@@ -19,6 +19,7 @@ import type { ChecksummedAddress } from "../schemas/primitives";
 import { checksum } from "../schemas/primitives";
 import type { GenericLogger, GenericSigner, GenericStorage } from "../types";
 import { assertNonNullable } from "../utils/assertions";
+import { extractRpcErrorCode, extractWalletErrorName } from "../utils/error";
 import { swallow } from "../utils/swallow";
 import { parseSchema } from "../validation";
 import { TransportKeyPairVault } from "./keypair-vault";
@@ -838,7 +839,12 @@ export class CredentialService {
       throw this.#failPermit(
         operation,
         failure instanceof InvalidTransportKeyPairError
-          ? new SigningFailedError(failure.message, { cause: error, operation })
+          ? new SigningFailedError(failure.message, {
+              cause: error,
+              operation,
+              rpcCode: extractRpcErrorCode(error),
+              walletErrorName: extractWalletErrorName(error),
+            })
           : failure,
       );
     }
