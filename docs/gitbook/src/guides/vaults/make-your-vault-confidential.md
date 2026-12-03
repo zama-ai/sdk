@@ -282,7 +282,7 @@ export const MY_VAULT = defineVault({
 });
 ```
 
-A vault on its own shows which vault a user joined. Each user's amount is still hidden among the other deposits in the same batch. To hide which vault was chosen too, put vaults on the same asset in a group with `defineVaultGroup`: from two vaults up to `MAX_GROUP_VAULTS`. Follow the [privacy rules](README.md#a-group-hides-which-vault-you-chose), and define a new group rather than changing one users have joined.
+A vault on its own shows which vault a user joined. Each user's amount is still hidden among the other deposits in the same batch. To hide which vault was chosen too, put vaults on the same asset in a group with `defineVaultGroup`: from two vaults up to `MAX_GROUP_VAULTS`. Follow the [privacy rules](README.md#a-group-hides-which-vault-you-chose). Only grow a group: add a new vault at the end, never remove or move one, and start a new group once it is full.
 
 To change a batcher later, deploy a new one and list both. See [Several batchers](advanced.md#several-batchers).
 
