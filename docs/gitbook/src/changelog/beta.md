@@ -15,4 +15,4 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Permits
 
-**The transport key pair, including a shared `transportKeyPairScope` one, is now evicted only when the FHE backend rejects it, not when a wallet signature fails.**
+**A failed wallet signature no longer evicts the transport key pair, including one shared through `transportKeyPairScope`.**

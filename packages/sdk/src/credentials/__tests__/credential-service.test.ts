@@ -415,7 +415,7 @@ describe("CredentialService transport-key-pair self-heal", () => {
       new Error("invalid TransportKeyPairKeyPair"),
     );
 
-    await expect(credentialService.grantPermit([A])).rejects.toThrow();
+    await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(SigningFailedError);
     await credentialService.grantPermit([B]);
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
   });

@@ -12,7 +12,7 @@ import {
 } from "../errors/credential";
 import { ConfigurationError } from "../errors/relayer";
 import { SignerNotConfiguredError } from "../errors/signer";
-import { wrapSigningError } from "../errors/signing";
+import { SigningFailedError, wrapSigningError } from "../errors/signing";
 import type { PermitOperation, ZamaSDKEventInput } from "../events/sdk-events";
 import { ZamaSDKEvents } from "../events/sdk-events";
 import type { ChecksummedAddress } from "../schemas/primitives";
@@ -795,10 +795,16 @@ export class CredentialService {
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
     const relayer = this.#router.relayer;
-    let keyPairParsed = false;
+    const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
+    let transportKeyPair: ParseTransportKeyPairReturnType;
     try {
-      const transportKeyPair = await relayer.parseTransportKeyPair(keypair);
-      keyPairParsed = true;
+      transportKeyPair = await relayer.parseTransportKeyPair(keypair);
+    } catch (error) {
+      const failure = wrapSigningError(error, { operation });
+      await this.#evictIfInvalidKeyPair(failure, scope.signerAddress);
+      throw this.#failPermit(operation, failure);
+    }
+    try {
       const permitInput = {
         transportKeyPair,
         contractAddresses: chunk,
@@ -827,13 +833,14 @@ export class CredentialService {
         durationDays: this.#permitTTL,
       };
     } catch (error) {
-      const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
       const failure = wrapSigningError(error, { operation });
-      // A wallet error message can match the rejected-key-pair text, so only a parse failure evicts.
-      if (!keyPairParsed) {
-        await this.#evictIfInvalidKeyPair(failure, scope.signerAddress);
-      }
-      throw this.#failPermit(operation, failure);
+      // A wallet error can carry the rejected-key-pair text; the key pair was already accepted above.
+      throw this.#failPermit(
+        operation,
+        failure instanceof InvalidTransportKeyPairError
+          ? new SigningFailedError(failure.message, { cause: error, operation })
+          : failure,
+      );
     }
   }
 
