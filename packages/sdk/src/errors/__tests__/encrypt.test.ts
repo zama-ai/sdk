@@ -1,3 +1,4 @@
+import { assert } from "vitest";
 import { describe, expect, test } from "../../test-fixtures";
 import {
   EncryptionFailedError,
@@ -32,10 +33,10 @@ describe("wrapEncryptError", () => {
         { statusCode: 403 },
       );
       const wrapped = wrapEncryptError(relayerError, "Encryption failed");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBe(403);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(403);
       expect(wrapped.message).toMatch(/zama api key/i);
-      expect((wrapped as { cause?: unknown }).cause).toBe(relayerError);
+      expect(wrapped.cause).toBe(relayerError);
     });
 
     test("401 preserves the code and the body message", () => {
@@ -43,8 +44,8 @@ describe("wrapEncryptError", () => {
         statusCode: 401,
       });
       const wrapped = wrapEncryptError(relayerError, "Encryption failed");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBe(401);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(401);
     });
   });
 
@@ -57,9 +58,9 @@ describe("wrapEncryptError", () => {
         name: "RelayerTimeoutError",
       });
       const wrapped = wrapEncryptError(timeout, "Encryption failed");
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBeUndefined();
-      expect((wrapped as RelayerRequestFailedError).retryable).toBe(true);
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBeUndefined();
+      expect(wrapped.retryable).toBe(true);
     });
   });
 
@@ -69,8 +70,8 @@ describe("wrapEncryptError", () => {
 
       const wrapped = wrapEncryptError(relayerError, "Encryption failed");
 
-      expect(wrapped).toBeInstanceOf(RelayerRequestFailedError);
-      expect((wrapped as RelayerRequestFailedError).statusCode).toBeUndefined();
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBeUndefined();
       expect(wrapped.message).toBe("fetch failed");
     });
   });
@@ -81,13 +82,13 @@ describe("wrapEncryptError", () => {
       const wrapped = wrapEncryptError(error, "Custom encrypt fallback");
       expect(wrapped).toBeInstanceOf(EncryptionFailedError);
       expect(wrapped.message).toBe("Custom encrypt fallback");
-      expect((wrapped as { cause?: unknown }).cause).toBe(error);
+      expect(wrapped.cause).toBe(error);
     });
 
     test("wraps a non-Error rejection as EncryptionFailedError", () => {
       const wrapped = wrapEncryptError("string rejection", "Encryption failed");
       expect(wrapped).toBeInstanceOf(EncryptionFailedError);
-      expect((wrapped as { cause?: unknown }).cause).toBe("string rejection");
+      expect(wrapped.cause).toBe("string rejection");
     });
   });
 });
