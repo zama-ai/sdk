@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.9.1](https://github.com/zama-ai/sdk/compare/v3.9.0...v3.9.1) (2026-12-03)
+
+### Bug Fixes
+
+- **sdk:** check the socket peer's UID in the Go and Rust clients ([#1025](https://github.com/zama-ai/sdk/issues/1025)) ([1bbb2ad]())
+- **sdk:** key delegated decrypt cache by signer and verify stored permits ([#1027](https://github.com/zama-ai/sdk/issues/1027)) ([e6531dd]())
+- **sdk:** only load stored permits signed for their scope ([#1023](https://github.com/zama-ai/sdk/issues/1023)) ([1d71627]())
+- **sdk:** remove the T-Rex Zenith testnet preset ([#1028](https://github.com/zama-ai/sdk/issues/1028)) ([5765656]()), closes [#854]() [#854]() [#1025]()
+- **sdk:** report a concurrent finalize in finalizeUnwrap as UnshieldAlreadyFinalizedError ([#1035](https://github.com/zama-ai/sdk/issues/1035)) ([92a4cd2]()), closes [#1034]()
+- **sdk:** report a failed receipt wait after broadcast as TransactionOutcomeUnknownError ([#1034](https://github.com/zama-ai/sdk/issues/1034)) ([b093bce]())
+- **sdk:** tag cached decrypted values when a derivation secret is set ([#1024](https://github.com/zama-ai/sdk/issues/1024)) ([00e4626]())
+- **sdk:** verify prepared offline transaction matches the checked chain and calldata ([#1021](https://github.com/zama-ai/sdk/issues/1021)) ([6e0ad6a]())
+
+### Build System
+
+- **sdk:** raise the ws floor to 8.23.0 ([#1040](https://github.com/zama-ai/sdk/issues/1040)) ([f973a27]())
+
 ## [3.9.1-beta.8](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.7...v3.9.1-beta.8) (2026-12-02)
 
 ### Bug Fixes
