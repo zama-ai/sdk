@@ -151,7 +151,7 @@ import type { FheChain } from "@zama-fhe/sdk/chains";
 const myHardhat = {
   id: 12345,
   network: "http://localhost:8545",
-  gatewayChainId: 10901,
+  gatewayChainId: 100733346448153,
   aclContractAddress: "0x...",
   kmsContractAddress: "0x...",
   inputVerifierContractAddress: "0x...",
@@ -177,7 +177,7 @@ const sdk = new ZamaSDK(config);
 
 ```go
 ptr := func(value string) *string { return &value }
-gatewayChainID := uint64(10901)
+gatewayChainID := uint64(100733346448153)
 config := zama.SDKConfig{
 	Chains: []zama.ChainConfig{{
 		ID:                                 12345,
@@ -202,7 +202,7 @@ config := zama.SDKConfig{
 
 ```rust
 let mut chain = ChainConfig::new(12_345, "http://host.docker.internal:8545");
-chain.gateway_chain_id = Some(10_901);
+chain.gateway_chain_id = Some(100_733_346_448_153);
 chain.relayer_url = Some(String::new());
 chain.acl_contract_address = Some("0x...".into());
 chain.kms_contract_address = Some("0x...".into());
