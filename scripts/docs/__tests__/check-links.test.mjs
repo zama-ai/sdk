@@ -220,6 +220,17 @@ describe("findFrontmatterErrors", () => {
     expect(findFrontmatterErrors("\uFEFF---\ndescription: a: b\n---\n")).toHaveLength(1);
   });
 
+  test("front matter that is not a mapping fails", () => {
+    expect(findFrontmatterErrors("---\njust a description\n---\n")).toEqual([
+      { line: 2, col: 1, message: "Front matter must be a mapping of `key: value` fields" },
+    ]);
+    expect(findFrontmatterErrors("---\n- title\n---\n")).toHaveLength(1);
+  });
+
+  test("empty front matter passes", () => {
+    expect(findFrontmatterErrors("---\n# comment only\n---\n")).toEqual([]);
+  });
+
   test("a quoted value containing `: ` passes", () => {
     const markdown =
       '---\ndescription: "ERC-7984 ERC-20 wrapper interface: shield, unshield, allowance."\n---\n';

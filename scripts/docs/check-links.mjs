@@ -24,7 +24,7 @@ import MarkdownIt from "markdown-it";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, resolve, relative, basename } from "node:path";
 import { pathToFileURL } from "node:url";
-import { LineCounter, parseDocument, visit } from "yaml";
+import { LineCounter, isMap, parseDocument, visit } from "yaml";
 
 const SRC = "docs/gitbook/src";
 const INCLUDES = "docs/gitbook/.gitbook/includes";
@@ -189,6 +189,13 @@ export function findFrontmatterErrors(markdown) {
     // Drop the parser's code frame and its block-relative position.
     message: error.message.split("\n")[0].replace(/ at line \d+, column \d+:$/, ""),
   }));
+  // GitBook reads front matter as `key: value` fields, so a bare scalar or a list is invalid too.
+  if (errors.length === 0 && doc.contents !== null && !isMap(doc.contents)) {
+    errors.push({
+      ...at(lineCounter.linePos(doc.contents.range[0])),
+      message: "Front matter must be a mapping of `key: value` fields",
+    });
+  }
   // An alias with no matching anchor (such as `*Beta*`) parses cleanly and only fails on read.
   visit(doc, {
     Alias(_, alias) {

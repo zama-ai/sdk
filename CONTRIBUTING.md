@@ -226,7 +226,7 @@ On `beta` and `alpha`, examples can use API newer than their pins. The bump PR (
 2. **Add tests**: new features and bug fixes should include tests
 3. **Update types**: if you change public APIs, update TypeScript types accordingly
 4. **Run all checks**: ensure `pnpm typecheck && pnpm lint && pnpm test:run && pnpm build` passes; if you changed public APIs or docs/corpus sources, also run `pnpm api-report:check` and `pnpm llm:check`
-5. **Use a Conventional Commit PR title**: examples: `fix: handle signer timeout`, `feat(react-sdk): add cached token balance hook`
+5. **Use a Conventional Commit PR title**, for example `fix: handle signer timeout` or `feat(react-sdk): add cached token balance hook`
 6. **Run `/pre-push-review` in Claude Code before you open the PR.** It fixes what it finds and writes a `## Pre-push review` section for the PR description. It proposes a new check only for a mistake that already escaped twice or is expensive to miss. For review comments that still reach the PR, run `/review-retro <pr>`.
 
 ### Release Automation
