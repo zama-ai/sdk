@@ -736,6 +736,26 @@ describe("WrappedToken", () => {
       expect(await wrappedToken.getPendingUnshield()).toBe(UNWRAP_TX);
     });
 
+    test("unshield keeps the pending unshield when the wallet cancels the finalize", async ({
+      signer,
+      userAddress,
+      wrappedToken,
+      wrapperAddress,
+      storage,
+      provider,
+    }) => {
+      vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
+      vi.mocked(provider.waitForTransactionReceipt)
+        .mockResolvedValueOnce(receiptWithUnwrapRequested(userAddress))
+        .mockRejectedValueOnce(new TransactionRevertedError("cancelled by the wallet"));
+      mockUnwrapReads(provider, { requesters: [userAddress], owned: true });
+
+      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toMatchObject({
+        code: ZamaErrorCode.TransactionReverted,
+      });
+      expect(await storage.get(pendingUnshieldsKey(wrapperAddress))).not.toBeNull();
+    });
+
     test("unshield clears persisted state once finalize succeeds", async ({
       signer,
       userAddress,

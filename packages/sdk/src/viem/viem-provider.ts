@@ -9,6 +9,7 @@ import {
   type ContractFunctionReturnType,
   type Hex,
   type PublicClient,
+  type ReplacementReason,
 } from "viem";
 import { TransactionRevertedError } from "../errors";
 import type {
@@ -84,9 +85,23 @@ export class ViemProvider implements GenericProvider {
     return results as MulticallReturnType<TCalls>;
   }
 
-  /** Wait for a transaction to be mined and return its receipt. */
+  /**
+   * Wait for a transaction to be mined and return its receipt.
+   *
+   * @throws if the wallet cancelled the transaction or replaced it with other calldata. {@link TransactionRevertedError}
+   */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {
-    return this.#publicClient.waitForTransactionReceipt({ hash });
+    let replacement: ReplacementReason | undefined;
+    const receipt = await this.#publicClient.waitForTransactionReceipt({
+      hash,
+      onReplaced: ({ reason }) => {
+        replacement = reason;
+      },
+    });
+    if (replacement === "cancelled" || replacement === "replaced") {
+      throw new TransactionRevertedError(`Transaction ${hash} was ${replacement} by the wallet.`);
+    }
+    return receipt;
   }
 
   /** Return the receipt of a mined transaction, or `null` when it is not mined. */
