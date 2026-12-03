@@ -36,21 +36,20 @@ describe("useDelegatedDecryptValues", () => {
     provider,
     signer,
     handle,
+    tokenAddress,
+    recipientAddress,
   }) => {
     vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
     vi.mocked(relayer.decryptValues).mockResolvedValue([
       { type: "uint64", value: 300n } as TypedValue,
     ]);
 
-    const tokenAddress = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as `0x${string}`;
-    const delegatorAddress = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" as `0x${string}`;
-
     const { result } = renderWithProviders(() => useDelegatedDecryptValues());
 
     act(() => {
       result.current.mutate({
         encryptedInputs: [{ encryptedValue: handle, contractAddress: tokenAddress }],
-        delegatorAddress,
+        delegatorAddress: recipientAddress,
       });
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
