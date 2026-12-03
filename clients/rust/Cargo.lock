@@ -4862,7 +4862,7 @@ dependencies = [
 
 [[package]]
 name = "zama_sdk"
-version = "3.9.1-beta.8"
+version = "3.9.1"
 dependencies = [
  "alloy-consensus",
  "alloy-contract",
