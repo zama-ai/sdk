@@ -62,7 +62,7 @@ export class ViemSigner extends BaseSigner {
   }
 
   /**
-   * Return the account to sign and send with: the reported wallet account address.
+   * Return the reported wallet account address to sign and send with, or the wallet client's local account when it matches that address.
    *
    * @throws if no wallet account is connected. {@link WalletNotConnectedError}
    * @throws if the wallet client holds a local account other than the reported one. {@link ConfigurationError}

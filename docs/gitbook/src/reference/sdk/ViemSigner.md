@@ -40,7 +40,7 @@ You rarely need to instantiate `ViemSigner` directly. The viem `createConfig` bu
 
 `WalletClient`
 
-Viem wallet client for signing transactions and typed data. Create it with an `account`: the signer reports that account as connected, and without one every write throws `WalletNotConnectedError`.
+Viem wallet client for signing transactions and typed data. Create it with an `account` and a `chain`: the signer reports that account as connected. Without them, `writeContract` and `signTypedData` throw `WalletNotConnectedError` until the wallet reports an account.
 
 ```ts
 const signer = new ViemSigner({ walletClient });

@@ -11,4 +11,4 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Signers
 
-**`ViemSigner` signs and sends as the account it reports.** After the wallet switches accounts, writes and signatures now go out as the new account instead of the `WalletClient`'s original one. See [ViemSigner](../reference/sdk/ViemSigner.md).
+**`ViemSigner` signs and sends as the account it reports.** With the `ethereum` option, writes and signatures now go out as the account the wallet switched to, instead of the `WalletClient`'s original one. A `WalletClient` with a local account (for example from `privateKeyToAccount`) now throws `ConfigurationError` on writes once the wallet reports a different account. See [ViemSigner](../reference/sdk/ViemSigner.md#ethereum).

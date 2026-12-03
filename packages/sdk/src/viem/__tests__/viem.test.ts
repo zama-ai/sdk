@@ -160,6 +160,35 @@ describe("ViemSigner", () => {
     );
 
     vit(
+      "signs and sends with the local account when it matches the reported account",
+      async ({ walletClient, tokenAddress, userAddress }) => {
+        const localAccount = { address: ACCOUNT_ADDRESS, type: "local" };
+        const localClient = { ...walletClient, account: localAccount } as unknown as WalletClient;
+        const viemSigner = new ViemSigner({ walletClient: localClient });
+
+        await viemSigner.signTypedData({
+          domain: {},
+          types: {},
+          primaryType: "Message",
+          message: {},
+        } as unknown as EIP712TypedData);
+        await viemSigner.writeContract({
+          address: tokenAddress,
+          abi: [],
+          functionName: "transfer",
+          args: [userAddress, 1n],
+        } as never);
+
+        expect(localClient.signTypedData).toHaveBeenCalledWith(
+          expect.objectContaining({ account: localAccount }),
+        );
+        expect(localClient.writeContract).toHaveBeenCalledWith(
+          expect.objectContaining({ account: localAccount }),
+        );
+      },
+    );
+
+    vit(
       "refuses to write once the wallet reports an account other than the local account",
       async ({ walletClient, tokenAddress, userAddress }) => {
         const localClient = {

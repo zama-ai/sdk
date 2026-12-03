@@ -96,7 +96,7 @@ Unlike `EthersSigner`, `ViemSigner` does **not** read the initial account from t
   refSeededRef.current = true;
   // Bump walletKey so signer is recreated with the correct account address.
   // Without this, a wallet already connected on page load would get a signer with no
-  // account, and all write operations would throw "WalletClient has no account".
+  // account, and every write would throw WalletNotConnectedError.
   if (accounts.length > 0) setWalletKey((k) => k + 1);
 });
 ```

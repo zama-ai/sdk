@@ -2316,7 +2316,7 @@ _Nothing is staged for the next release yet._
 
 ## Signers
 
-**`ViemSigner` signs and sends as the account it reports.** After the wallet switches accounts, writes and signatures now go out as the new account instead of the `WalletClient`'s original one. See [ViemSigner](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ViemSigner.md).
+**`ViemSigner` signs and sends as the account it reports.** With the `ethereum` option, writes and signatures now go out as the account the wallet switched to, instead of the `WalletClient`'s original one. A `WalletClient` with a local account (for example from `privateKeyToAccount`) now throws `ConfigurationError` on writes once the wallet reports a different account. See [ViemSigner](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ViemSigner.md#ethereum).
 
 ## 3.x
 
@@ -13853,7 +13853,7 @@ const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 
 `WalletClient`
 
-Viem wallet client for signing transactions and typed data. Create it with an `account`: the signer reports that account as connected, and without one every write throws `WalletNotConnectedError`.
+Viem wallet client for signing transactions and typed data. Create it with an `account` and a `chain`: the signer reports that account as connected. Without them, `writeContract` and `signTypedData` throw `WalletNotConnectedError` until the wallet reports an account.
 
 ```ts
 const signer = new ViemSigner({ walletClient });
@@ -28269,7 +28269,7 @@ Unlike `EthersSigner`, `ViemSigner` does **not** read the initial account from t
   refSeededRef.current = true;
   // Bump walletKey so signer is recreated with the correct account address.
   // Without this, a wallet already connected on page load would get a signer with no
-  // account, and all write operations would throw "WalletClient has no account".
+  // account, and every write would throw WalletNotConnectedError.
   if (accounts.length > 0) setWalletKey((k) => k + 1);
 });
 ```
