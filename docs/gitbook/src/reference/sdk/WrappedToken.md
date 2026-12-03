@@ -1,6 +1,6 @@
 ---
 title: WrappedToken
-description: ERC-7984 ERC-20 wrapper interface: shield, unshield, allowance.
+description: ERC-7984 ERC-20 wrapper interface for shield, unshield, and allowance.
 ---
 
 # WrappedToken
