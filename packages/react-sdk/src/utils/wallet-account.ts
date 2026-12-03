@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { WalletAccount, ZamaSDK } from "@zama-fhe/sdk";
 
 export function useWalletAccount(sdk: ZamaSDK): WalletAccount | undefined {
@@ -8,5 +8,17 @@ export function useWalletAccount(sdk: ZamaSDK): WalletAccount | undefined {
     (listener) => sdk.onWalletAccountChange(listener),
     () => sdk.signer?.walletAccount.getSnapshot(),
     () => undefined,
+  );
+}
+
+export function useResetOnWalletAccountChange(sdk: ZamaSDK, reset: () => void): void {
+  useEffect(
+    () =>
+      sdk.onWalletAccountChange(({ previous }) => {
+        if (previous) {
+          reset();
+        }
+      }),
+    [sdk, reset],
   );
 }

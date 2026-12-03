@@ -3,7 +3,9 @@
 import { useMutation, type UseMutationOptions } from "@tanstack/react-query";
 import type { Address } from "@zama-fhe/sdk";
 import { decryptBalanceAsMutationOptions, type DecryptBalanceAsParams } from "@zama-fhe/sdk/query";
+import { useZamaSDK } from "../provider";
 import { useToken } from "../token/use-token";
+import { useResetOnWalletAccountChange } from "../utils/wallet-account";
 
 /**
  * Decrypt another user's confidential balance as a delegate.
@@ -22,10 +24,13 @@ export function useDecryptBalanceAs(
   address: Address,
   options?: UseMutationOptions<bigint, Error, DecryptBalanceAsParams>,
 ) {
+  const sdk = useZamaSDK();
   const token = useToken(address);
 
-  return useMutation<bigint, Error, DecryptBalanceAsParams>({
+  const mutation = useMutation<bigint, Error, DecryptBalanceAsParams>({
     ...decryptBalanceAsMutationOptions(token),
     ...options,
   });
+  useResetOnWalletAccountChange(sdk, mutation.reset);
+  return mutation;
 }

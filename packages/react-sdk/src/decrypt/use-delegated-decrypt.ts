@@ -7,6 +7,7 @@ import {
   type DelegatedDecryptValuesMutationParams,
 } from "@zama-fhe/sdk/query";
 import { useZamaSDK } from "../provider";
+import { useResetOnWalletAccountChange } from "../utils/wallet-account";
 
 /**
  * Decrypt FHE encrypted values using delegated user credentials.
@@ -23,9 +24,11 @@ import { useZamaSDK } from "../provider";
  */
 export function useDelegatedDecryptValues() {
   const sdk = useZamaSDK();
-  return useMutation<
+  const mutation = useMutation<
     Record<EncryptedValue, ClearValue>,
     Error,
     DelegatedDecryptValuesMutationParams
   >(delegatedDecryptValuesMutationOptions(sdk));
+  useResetOnWalletAccountChange(sdk, mutation.reset);
+  return mutation;
 }
