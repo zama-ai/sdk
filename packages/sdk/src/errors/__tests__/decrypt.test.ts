@@ -58,14 +58,14 @@ describe("wrapDecryptError", () => {
       const wrapped = wrapDecryptError(error, "fallback");
       expect(wrapped).toBeInstanceOf(NoCiphertextError);
       expect(wrapped.message).toBe("no ciphertext for handle");
-      expect((wrapped as { cause?: unknown }).cause).toBe(error);
+      expect(wrapped.cause).toBe(error);
     });
 
     test("maps statusCode 500 + isDelegated=true to DelegationNotPropagatedError", () => {
       const error = Object.assign(new Error("internal error"), { statusCode: 500 });
       const wrapped = wrapDecryptError(error, "fallback", { isDelegated: true });
       expect(wrapped).toBeInstanceOf(DelegationNotPropagatedError);
-      expect((wrapped as { cause?: unknown }).cause).toBe(error);
+      expect(wrapped.cause).toBe(error);
     });
 
     test("maps statusCode 500 + isDelegated=false to RelayerRequestFailedError", () => {
@@ -89,13 +89,13 @@ describe("wrapDecryptError", () => {
       const wrapped = wrapDecryptError(error, "decryption failed");
       expect(wrapped).toBeInstanceOf(DecryptionFailedError);
       expect(wrapped.message).toBe("decryption failed");
-      expect((wrapped as { cause?: unknown }).cause).toBe(error);
+      expect(wrapped.cause).toBe(error);
     });
 
     test("wraps a non-Error rejection as DecryptionFailedError", () => {
       const wrapped = wrapDecryptError("string rejection", "decryption failed");
       expect(wrapped).toBeInstanceOf(DecryptionFailedError);
-      expect((wrapped as { cause?: unknown }).cause).toBe("string rejection");
+      expect(wrapped.cause).toBe("string rejection");
     });
 
     test("returns a ZamaError instance for every branch", () => {
@@ -195,7 +195,7 @@ describe("wrapDecryptError", () => {
       });
       expect(wrapped).toBeInstanceOf(DelegationNotPropagatedError);
       expect(wrapped).not.toBeInstanceOf(NotEntitledError);
-      expect((wrapped as { cause?: unknown }).cause).toBe(relayerError);
+      expect(wrapped.cause).toBe(relayerError);
     });
 
     test("maps a structured rate-limit (-32005 + retryAfter) to RpcRateLimitError", () => {
@@ -326,7 +326,7 @@ describe("wrapDecryptError", () => {
       const stale = new Error("invalid TransportKeyPairKeyPair");
       const wrapped = wrapDecryptError(stale, "fallback");
       expect(wrapped).toBeInstanceOf(InvalidTransportKeyPairError);
-      expect((wrapped as { cause?: unknown }).cause).toBe(stale);
+      expect(wrapped.cause).toBe(stale);
     });
 
     test("maps the InvalidKmsContext revert to a terminal RevokedKmsContextError", () => {
@@ -338,7 +338,7 @@ describe("wrapDecryptError", () => {
       });
       const wrapped = wrapDecryptError(revert, "fallback");
       expect(wrapped).toBeInstanceOf(RevokedKmsContextError);
-      expect((wrapped as { cause?: unknown }).cause).toBe(revert);
+      expect(wrapped.cause).toBe(revert);
       expect(wrapped.retryable).toBe(false);
     });
   });
