@@ -28,6 +28,8 @@ export const ZamaErrorCode = {
   EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE",
   /** On-chain transaction reverted. */
   TransactionReverted: "TRANSACTION_REVERTED",
+  /** A transaction was sent, but its receipt could not be read. It may have been mined. */
+  TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN",
   /** The block's FHE compute budget (HCU) is spent. Retryable: it resets every block. */
   HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED",
   /** The transaction needs more FHE compute (HCU) than one transaction may use. */
@@ -38,11 +40,11 @@ export const ZamaErrorCode = {
   InvalidTransportKeyPair: "INVALID_KEYPAIR",
   /** The permit's KMS context was revoked on-chain; the SDK's evict-and-regrant retry also failed. */
   RevokedKmsContext: "REVOKED_KMS_CONTEXT",
-  /** No FHE ciphertext exists for this account (never shielded). */
+  /** The relayer rejected a decryption request with HTTP 400. */
   NoCiphertext: "NO_CIPHERTEXT",
   /** Relayer HTTP request failed. */
   RelayerRequestFailed: "RELAYER_REQUEST_FAILED",
-  /** The configured signer/account is not entitled (ACL) to decrypt this encrypted value. Don't retry — wait for a grant. */
+  /** The configured signer/account is not entitled (ACL) to decrypt this encrypted value. Don't retry: wait for a grant. */
   NotEntitled: "NOT_ENTITLED",
   /** The consumer's RPC provider rate-limited an on-chain read (e.g. HTTP 429 / JSON-RPC -32005). Retryable. */
   RpcRateLimited: "RPC_RATE_LIMITED",
@@ -66,11 +68,11 @@ export const ZamaErrorCode = {
   BalanceCheckUnavailable: "BALANCE_CHECK_UNAVAILABLE",
   /** Public ERC-20 read (e.g. balanceOf) failed due to a network or contract error. */
   ERC20ReadFailed: "ERC20_READ_FAILED",
-  /** The new expiration date equals the current one — no on-chain change needed. */
+  /** The new expiration date equals the current one, so no on-chain change is needed. */
   DelegationExpiryUnchanged: "DELEGATION_EXPIRY_UNCHANGED",
   /** Delegate address cannot be the contract address. */
   DelegationDelegateEqualsContract: "DELEGATION_DELEGATE_EQUALS_CONTRACT",
-  /** Delegate address cannot be the wildcard address — it's only valid as `contractAddress`. */
+  /** Delegate address cannot be the wildcard address: it's only valid as `contractAddress`. */
   DelegationDelegateCannotBeWildcard: "DELEGATION_DELEGATE_CANNOT_BE_WILDCARD",
   /** Contract address cannot be the sender address. */
   DelegationContractIsSelf: "DELEGATION_CONTRACT_IS_SELF",
@@ -96,6 +98,8 @@ export const ZamaErrorCode = {
   PreparedPermitChainMismatch: "PREPARED_PERMIT_CHAIN_MISMATCH",
   /** A prepared permit's validity window elapsed before its signature was registered. */
   PreparedPermitExpired: "PREPARED_PERMIT_EXPIRED",
+  /** The FHE backend could not check the stored permits; nothing was signed or removed. */
+  PermitCheckUnavailable: "PERMIT_CHECK_UNAVAILABLE",
   /** The unwrap request was already finalized on-chain; there is nothing left to finalize. */
   UnshieldAlreadyFinalized: "UNSHIELD_ALREADY_FINALIZED",
   /** The unwrap behind a resumed unshield is not mined yet; its entry is kept. */
@@ -118,8 +122,8 @@ type Complete<T extends Record<ZamaErrorCode, boolean>> = T;
 
 /**
  * Default retryability for each {@link ZamaErrorCode}. `Complete` fails the build
- * if a new code is added without an entry here — the same exhaustiveness guard
- * `matchZamaError`'s `ErrorForCode` map uses (see `match.ts`) — so a new
+ * if a new code is added without an entry here (the same exhaustiveness guard
+ * `matchZamaError`'s `ErrorForCode` map uses, see `match.ts`), so a new
  * transient (or terminal) cause can't silently default to the wrong signal.
  *
  * {@link RelayerRequestFailedError} and `VaultBatcherReadFailedError` are the
@@ -134,13 +138,14 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.DecryptionFailed]: false,
   [ZamaErrorCode.EncryptOffloadUnavailable]: false, // the worker realm is unusable for this page; a retry hits the same environment
   [ZamaErrorCode.TransactionReverted]: false,
+  [ZamaErrorCode.TransactionOutcomeUnknown]: false, // the transaction may be mined; a retry could submit it twice
   [ZamaErrorCode.HcuBlockLimitExceeded]: true, // the block budget resets every block
   [ZamaErrorCode.HcuTransactionLimitExceeded]: false, // the same transaction costs the same HCU on every retry
   [ZamaErrorCode.TransportKeyPairExpired]: false,
   [ZamaErrorCode.InvalidTransportKeyPair]: false,
   [ZamaErrorCode.RevokedKmsContext]: false, // the retry already re-granted; a blind retry re-hits the stale validity cache
   [ZamaErrorCode.NoCiphertext]: false,
-  [ZamaErrorCode.RelayerRequestFailed]: false, // conditional — see doc above
+  [ZamaErrorCode.RelayerRequestFailed]: false, // conditional: see doc above
   [ZamaErrorCode.NotEntitled]: false,
   [ZamaErrorCode.RpcRateLimited]: true,
   [ZamaErrorCode.Configuration]: false,
@@ -168,7 +173,8 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.TransportKeyPairChanged]: false, // caller must prepare the permit again against the current key pair
   [ZamaErrorCode.PreparedPermitChainMismatch]: false, // caller must register against the chain the permit was prepared for
   [ZamaErrorCode.PreparedPermitExpired]: false, // caller must prepare the permit again for a fresh validity window
-  [ZamaErrorCode.UnshieldAlreadyFinalized]: false, // the funds already arrived; the stale entry is cleared
+  [ZamaErrorCode.PermitCheckUnavailable]: false, // conservative: the backend may be offline (transient) or unable to start here (terminal)
+  [ZamaErrorCode.UnshieldAlreadyFinalized]: false, // the funds already arrived; nothing is left to finalize
   [ZamaErrorCode.UnwrapNotMined]: true, // a pending unwrap may still be mined
   [ZamaErrorCode.VaultBatcherPaused]: false, // stays paused until the batcher is unpaused, not on retry
   [ZamaErrorCode.VaultBatcherReadFailed]: false, // conditional: see doc above
@@ -224,7 +230,7 @@ export class ZamaError extends Error {
  *   if (isRetryable(e)) {
  *     // back off and retry (see retryAfterSeconds for a server-suggested delay)
  *   } else {
- *     throw e; // terminal — surface it
+ *     throw e; // terminal: surface it
  *   }
  * }
  * ```
@@ -235,10 +241,10 @@ export function isRetryable(error: unknown): error is ZamaError & { retryable: t
 
 /**
  * The server-suggested retry delay, in **seconds**, for a retryable
- * {@link ZamaError} — unifying the `retryAfter` field that today lives on
+ * {@link ZamaError}, unifying the `retryAfter` field that today lives on
  * {@link RelayerRequestFailedError} and {@link RpcRateLimitError} only.
  * `undefined` when the error isn't retryable, or is retryable but carries no
- * server-driven delay (e.g. {@link DelegationNotPropagatedError} — retry that
+ * server-driven delay (e.g. {@link DelegationNotPropagatedError}: retry that
  * with your own backoff).
  */
 export function retryAfterSeconds(error: unknown): number | undefined {

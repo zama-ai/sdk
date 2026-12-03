@@ -33,7 +33,11 @@ export class RevokedKmsContextError extends ZamaError {
   }
 }
 
-/** No FHE ciphertext exists for this account (never shielded). */
+/**
+ * The relayer rejected a decryption request with HTTP 400. It does not mean the
+ * account has no balance: a balance that was never set reads as `0n` without a
+ * relayer call.
+ */
 export class NoCiphertextError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {
     super(ZamaErrorCode.NoCiphertext, message, options);
@@ -57,7 +61,7 @@ export class KeyWrappingError extends ZamaError {
 /**
  * The transport key pair changed between `preparePermit` and `registerPermit`
  * (expired, evicted, or rotated in between). The prepared EIP-712 payload was
- * signed against the old key pair's public key — registering it under a
+ * signed against the old key pair's public key: registering it under a
  * different one would persist a permit bound to the wrong key. Call
  * `preparePermit` again to rebind the signature request to the current key pair.
  */
@@ -93,6 +97,18 @@ export class PreparedPermitChainMismatchError extends ZamaError {
     this.name = "PreparedPermitChainMismatchError";
     this.preparedChainId = preparedChainId;
     this.activeChainId = activeChainId;
+  }
+}
+
+/**
+ * The FHE backend could not check the stored permits, so the SDK cannot tell whether one
+ * already covers the request. Nothing was signed or removed. `cause` holds the backend error,
+ * when there is one.
+ */
+export class PermitCheckUnavailableError extends ZamaError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(ZamaErrorCode.PermitCheckUnavailable, message, options);
+    this.name = "PermitCheckUnavailableError";
   }
 }
 

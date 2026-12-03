@@ -41,16 +41,15 @@ let config = SdkConfig::new(11_155_111, rpc_url); // Sepolia preset
 {% endtab %}
 {% endtabs %}
 
-| Chain               | Chain ID   | Description             |
-| ------------------- | ---------- | ----------------------- |
-| `mainnet`           | `1`        | Ethereum Mainnet        |
-| `polygon`           | `137`      | Polygon Mainnet         |
-| `sepolia`           | `11155111` | Sepolia Testnet         |
-| `polygonAmoy`       | `80002`    | Polygon Amoy Testnet    |
-| `hoodi`             | `560048`   | Hoodi Testnet           |
-| `zenithTrexTestnet` | `936486`   | T-Rex Zenith Testnet    |
-| `bscTestnet`        | `97`       | BNB Smart Chain Testnet |
-| `hardhat`           | `31337`    | Local Hardhat node      |
+| Chain         | Chain ID   | Description             |
+| ------------- | ---------- | ----------------------- |
+| `mainnet`     | `1`        | Ethereum Mainnet        |
+| `polygon`     | `137`      | Polygon Mainnet         |
+| `sepolia`     | `11155111` | Sepolia Testnet         |
+| `polygonAmoy` | `80002`    | Polygon Amoy Testnet    |
+| `hoodi`       | `560048`   | Hoodi Testnet           |
+| `bscTestnet`  | `97`       | BNB Smart Chain Testnet |
+| `hardhat`     | `31337`    | Local Hardhat node      |
 
 `anvil` is also exported as an alias for `hardhat` (both target chain ID `31337`), for Foundry users.
 

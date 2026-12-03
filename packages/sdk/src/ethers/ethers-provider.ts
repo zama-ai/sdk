@@ -11,7 +11,11 @@ import {
   type Hex,
 } from "viem";
 import { multicall as viemMulticall } from "viem/actions";
-import { ConfigurationError, TransactionRevertedError } from "../errors";
+import {
+  ConfigurationError,
+  TransactionOutcomeUnknownError,
+  TransactionRevertedError,
+} from "../errors";
 import type {
   ContractAbi,
   GenericProvider,
@@ -153,13 +157,18 @@ export class EthersProvider implements GenericProvider {
     return BigInt(block.timestamp);
   }
 
-  /** Wait for a transaction to be mined and return its receipt. */
+  /**
+   * Wait for a transaction to be mined and return its receipt.
+   *
+   * @throws if the RPC returns no receipt. {@link TransactionOutcomeUnknownError}
+   */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {
     const receipt = await this.#readProvider.waitForTransaction(hash);
     if (!receipt) {
-      throw new TransactionRevertedError(
+      throw new TransactionOutcomeUnknownError(
         `EthersProvider.waitForTransactionReceipt: no receipt found for tx ${hash}. ` +
           "The transaction may have been dropped from the mempool, or the RPC's wait timeout elapsed.",
+        hash,
       );
     }
     return toReceipt(receipt);

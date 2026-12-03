@@ -11,6 +11,7 @@ import type {
   InvalidTransportKeyPairError,
   NoCiphertextError,
   KeyWrappingError,
+  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   NotEntitledError,
   RpcRateLimitError,
@@ -82,6 +83,7 @@ describe("error subclasses extend ZamaError", () => {
     expectTypeOf<InvalidTransportKeyPairError>().toExtend<ZamaError>();
     expectTypeOf<NoCiphertextError>().toExtend<ZamaError>();
     expectTypeOf<KeyWrappingError>().toExtend<ZamaError>();
+    expectTypeOf<PermitCheckUnavailableError>().toExtend<ZamaError>();
   });
 
   test("relayer errors", () => {

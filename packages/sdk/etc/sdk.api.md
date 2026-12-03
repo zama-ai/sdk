@@ -7700,7 +7700,9 @@ export class Decryption {
         accountAddress?: Address;
         maxConcurrency?: number;
     } & DelegatedDecryptOptions): Promise<BatchDecryptResult>;
-    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress?: Address, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    // @deprecated
+    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress: Address | undefined, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
 }
 
 // @public
@@ -8157,6 +8159,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.TransportKeyPairExpired]: TransportKeyPairExpiredError;
     [ZamaErrorCode.NoCiphertext]: NoCiphertextError;
     [ZamaErrorCode.NotEntitled]: NotEntitledError;
+    [ZamaErrorCode.PermitCheckUnavailable]: PermitCheckUnavailableError;
     [ZamaErrorCode.PreparedPermitChainMismatch]: PreparedPermitChainMismatchError;
     [ZamaErrorCode.PreparedPermitExpired]: PreparedPermitExpiredError;
     [ZamaErrorCode.RelayerRequestFailed]: RelayerRequestFailedError;
@@ -8165,6 +8168,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.SignerNotConfigured]: SignerNotConfiguredError;
     [ZamaErrorCode.SigningFailed]: SigningFailedError;
     [ZamaErrorCode.SigningRejected]: SigningRejectedError;
+    [ZamaErrorCode.TransactionOutcomeUnknown]: TransactionOutcomeUnknownError;
     [ZamaErrorCode.TransactionReverted]: TransactionRevertedError;
     [ZamaErrorCode.TransportKeyPairChanged]: TransportKeyPairChangedError;
     [ZamaErrorCode.UnshieldAlreadyFinalized]: UnshieldAlreadyFinalizedError;
@@ -13807,6 +13811,11 @@ export interface Permission {
 }
 
 // @public
+export class PermitCheckUnavailableError extends ZamaError {
+    constructor(message: string, options?: ErrorOptions);
+}
+
+// @public
 export interface PermitErrorEvent extends BaseEvent {
     error: Error;
     operation: PermitOperation;
@@ -13830,6 +13839,216 @@ export class Permits {
     warmTransportKeyPair(): Promise<void>;
     warmTransportKeyPairScope(scopeId: string): Promise<void>;
 }
+
+// @public
+export function persistAllowedContract(aclAddress: Address, handle: `0x${string}`, account: Address): {
+    readonly address: `0x${string}`;
+    readonly abi: readonly [{
+        readonly type: "function";
+        readonly name: "allow";
+        readonly inputs: readonly [{
+            readonly name: "handle";
+            readonly type: "bytes32";
+            readonly internalType: "bytes32";
+        }, {
+            readonly name: "account";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "allowForDecryption";
+        readonly inputs: readonly [{
+            readonly name: "handlesList";
+            readonly type: "bytes32[]";
+            readonly internalType: "bytes32[]";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "allowTransient";
+        readonly inputs: readonly [{
+            readonly name: "ciphertext";
+            readonly type: "bytes32";
+            readonly internalType: "bytes32";
+        }, {
+            readonly name: "account";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "cleanTransientStorage";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "delegateForUserDecryption";
+        readonly inputs: readonly [{
+            readonly name: "delegate";
+            readonly type: "address";
+            readonly internalType: "address";
+        }, {
+            readonly name: "contractAddress";
+            readonly type: "address";
+            readonly internalType: "address";
+        }, {
+            readonly name: "expirationDate";
+            readonly type: "uint64";
+            readonly internalType: "uint64";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "getUserDecryptionDelegationExpirationDate";
+        readonly inputs: readonly [{
+            readonly name: "delegator";
+            readonly type: "address";
+            readonly internalType: "address";
+        }, {
+            readonly name: "delegate";
+            readonly type: "address";
+            readonly internalType: "address";
+        }, {
+            readonly name: "contractAddress";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint64";
+            readonly internalType: "uint64";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isAccountDenied";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isAllowed";
+        readonly inputs: readonly [{
+            readonly name: "handle";
+            readonly type: "bytes32";
+            readonly internalType: "bytes32";
+        }, {
+            readonly name: "account";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isAllowedForDecryption";
+        readonly inputs: readonly [{
+            readonly name: "handle";
+            readonly type: "bytes32";
+            readonly internalType: "bytes32";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isHandleDelegatedForUserDecryption";
+        readonly inputs: readonly [{
+            readonly name: "delegator";
+            readonly type: "address";
+            readonly internalType: "address";
+        }, {
+            readonly name: "delegate";
+            readonly type: "address";
+            readonly internalType: "address";
+        }, {
+            readonly name: "contractAddress";
+            readonly type: "address";
+            readonly internalType: "address";
+        }, {
+            readonly name: "handle";
+            readonly type: "bytes32";
+            readonly internalType: "bytes32";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "multicall";
+        readonly inputs: readonly [{
+            readonly name: "data";
+            readonly type: "bytes[]";
+            readonly internalType: "bytes[]";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "results";
+            readonly type: "bytes[]";
+            readonly internalType: "bytes[]";
+        }];
+        readonly stateMutability: "payable";
+    }, {
+        readonly type: "function";
+        readonly name: "persistAllowed";
+        readonly inputs: readonly [{
+            readonly name: "handle";
+            readonly type: "bytes32";
+            readonly internalType: "bytes32";
+        }, {
+            readonly name: "account";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "revokeDelegationForUserDecryption";
+        readonly inputs: readonly [{
+            readonly name: "delegate";
+            readonly type: "address";
+            readonly internalType: "address";
+        }, {
+            readonly name: "contractAddress";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }];
+    readonly functionName: "persistAllowed";
+    readonly args: readonly [`0x${string}`, `0x${string}`];
+};
 
 // @public
 export const polygon: Readonly<{
@@ -16890,6 +17109,12 @@ export type TransactionKind = PrepareTransactionRequest["kind"];
 export type TransactionOperation = "approveUnderlying" | "approveUnderlying:reset" | "delegateDecryption" | "finalizeUnwrap" | "revokeDelegation" | "setOperator" | "shield:transferAndCall" | "shield:approveAndWrap" | "wrap" | "transfer" | "transferAndCall" | "transferFrom" | "transferFromAndCall" | "unwrap" | "unwrapAll" | "vault:join" | "vault:quit" | "vault:claim" | "vault:recover" | "vault:dispatchBatch" | "vault:finalize" | "vault:routerJoin";
 
 // @public
+export class TransactionOutcomeUnknownError extends ZamaError {
+    constructor(message: string, txHash: Hex, options?: ErrorOptions);
+    readonly txHash: Hex;
+}
+
+// @public
 export interface TransactionReceipt {
     readonly logs: readonly RawLog[];
     readonly status?: "success" | "reverted";
@@ -18380,14 +18605,14 @@ export function underlyingContract(wrapperAddress: Address): {
 // @public
 export interface UnshieldAlreadyFinalizedDetails {
     readonly unwrapRequestId: EncryptedValue;
-    readonly unwrapTxHash: Hex;
+    readonly unwrapTxHash?: Hex;
 }
 
 // @public
 export class UnshieldAlreadyFinalizedError extends ZamaError {
     constructor(message: string, details: UnshieldAlreadyFinalizedDetails, options?: ErrorOptions);
     readonly unwrapRequestId: EncryptedValue;
-    readonly unwrapTxHash: Hex;
+    readonly unwrapTxHash: Hex | undefined;
 }
 
 // @public
@@ -24432,6 +24657,7 @@ export const ZamaErrorCode: {
     readonly DecryptionFailed: "DECRYPTION_FAILED";
     readonly EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE";
     readonly TransactionReverted: "TRANSACTION_REVERTED";
+    readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
     readonly HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED";
     readonly HcuTransactionLimitExceeded: "HCU_TRANSACTION_LIMIT_EXCEEDED";
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";
@@ -24466,6 +24692,7 @@ export const ZamaErrorCode: {
     readonly TransportKeyPairChanged: "TRANSPORT_KEY_PAIR_CHANGED";
     readonly PreparedPermitChainMismatch: "PREPARED_PERMIT_CHAIN_MISMATCH";
     readonly PreparedPermitExpired: "PREPARED_PERMIT_EXPIRED";
+    readonly PermitCheckUnavailable: "PERMIT_CHECK_UNAVAILABLE";
     readonly UnshieldAlreadyFinalized: "UNSHIELD_ALREADY_FINALIZED";
     readonly UnwrapNotMined: "UNWRAP_NOT_MINED";
     readonly VaultBatcherPaused: "VAULT_BATCHER_PAUSED";
@@ -24537,21 +24764,6 @@ export type ZamaSDKEventType = (typeof ZamaSDKEvents)[keyof typeof ZamaSDKEvents
 export interface ZamaSDKOptions {
     transportKeyPairDerivationSecret?: string | Uint8Array;
 }
-
-// @public
-export const zenithTrexTestnet: Readonly<{
-    readonly id: 936486;
-    readonly gatewayChainId: 10901;
-    readonly relayerUrl: "";
-    readonly network: "https://rpc.testnet.t-rex.zenith.network";
-    readonly aclContractAddress: "0x061AAc7aAACc98d8e30459d4D858DaB9b6F3bd23";
-    readonly kmsContractAddress: "0x85fBA21840059cB7E2E5BB7Fa2c5b2A324Ea7a7D";
-    readonly inputVerifierContractAddress: "0xE90965601D10D42D3d88486b47b0Caf12C5C9fDe";
-    readonly verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64";
-    readonly verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810";
-    readonly registryAddress: "0xde2e3948d35ef9C406A7317eAF332F3c2786a566";
-    readonly executorAddress: "0x6C5036A4ad55DBA8007ae82c4e9C123F143e53ab";
-}>;
 
 // @public
 export const ZERO_ENCRYPTED_VALUE: "0x0000000000000000000000000000000000000000000000000000000000000000";

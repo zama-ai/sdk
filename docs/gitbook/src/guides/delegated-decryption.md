@@ -5,12 +5,12 @@ description: Grant another address the right to decrypt confidential balances, t
 
 # Delegated decryption
 
-Delegation lets one address grant another address the right to decrypt its confidential balances. The delegate never receives the delegator's private keys — they use their own transport key pair and a delegated EIP-712 flow to prove they have permission.
+Delegation lets one address grant another address the right to decrypt its confidential balances. The delegate never receives the delegator's private keys: they use their own transport key pair and a delegated EIP-712 flow to prove they have permission.
 
 Common use cases:
 
-- **Portfolio dashboards** — a read-only service decrypts balances across wallets without holding keys.
-- **Auditors** — a third party verifies holdings without the token owner being online.
+- **Portfolio dashboards**: a read-only service decrypts balances across wallets without holding keys.
+- **Auditors**: a third party verifies holdings without the token owner being online.
 
 This guide uses `sdk.delegations` and `token.decryptBalanceAs` in the core SDK, or the `useDelegateDecryption` and `useDecryptBalanceAs` hooks in React. Before starting, make sure your project is set up following the [Configuration](./configuration.md) guide.
 
@@ -20,16 +20,24 @@ This guide uses `sdk.delegations` and `token.decryptBalanceAs` in the core SDK, 
 Available in the Core SDK and React SDK.
 {% endhint %}
 
-A complete delegation flow — grant, then decrypt as delegate (the SDK rides out ACL propagation for you):
+A complete delegation flow: grant, then decrypt as delegate (the SDK rides out ACL propagation for you):
 
 {% tabs %}
 {% tab title="Core SDK" %}
 
 ```ts
-import { createConfig, ZamaSDK } from "@zama-fhe/sdk";
+import { createConfig } from "@zama-fhe/sdk/viem";
+import { ZamaSDK } from "@zama-fhe/sdk";
+import { web } from "@zama-fhe/sdk/web";
 import { sepolia } from "@zama-fhe/sdk/chains";
 
-const sdk = new ZamaSDK(config); // config from createConfig()
+const config = createConfig({
+  chains: [sepolia],
+  publicClient,
+  walletClient,
+  relayers: { [sepolia.id]: web() },
+});
+const sdk = new ZamaSDK(config);
 const token = sdk.createToken("0xConfidentialToken");
 
 // 1. Delegator grants decryption rights
@@ -38,7 +46,7 @@ const { txHash } = await sdk.delegations.delegateDecryption({
   delegateAddress: "0xDelegate",
 });
 
-// 2. Delegate reads the delegator's balance — no wait needed. Propagation
+// 2. Delegate reads the delegator's balance: no wait needed. Propagation
 //    usually completes within ~10 blocks (a few seconds), and the SDK retries
 //    across that window internally.
 const balance = await token.decryptBalanceAs({ delegatorAddress: "0xDelegator" });
@@ -56,7 +64,7 @@ const TOKEN = "0xConfidentialToken";
 const { mutateAsync: delegate } = useDelegateDecryption(TOKEN);
 await delegate({ delegateAddress: "0xDelegate" });
 
-// 2. Delegate reads the delegator's balance — the SDK rides out ACL propagation
+// 2. Delegate reads the delegator's balance: the SDK rides out ACL propagation
 const { mutateAsync: decryptAs } = useDecryptBalanceAs(TOKEN);
 const balance = await decryptAs({ delegatorAddress: "0xDelegator" });
 ```
@@ -159,10 +167,10 @@ The expiration date must be **at least 1 hour in the future**. Passing a closer 
 
 ### 2. ACL propagation (handled for you)
 
-After the delegation transaction is mined, the Zama Gateway (on Arbitrum) syncs the ACL state via cross-chain event propagation — usually within ~10 blocks (a few seconds). You don't need to wait or poll: the delegated-decrypt path rides out that window with a bounded internal retry (~30s), so a decrypt issued right after granting simply waits for sync.
+After the delegation transaction is mined, the Zama Gateway (on Arbitrum) syncs the ACL state via cross-chain event propagation: usually within ~10 blocks (a few seconds). You don't need to wait or poll: the delegated-decrypt path rides out that window with a bounded internal retry (~30s), so a decrypt issued right after granting simply waits for sync.
 
 {% hint style="info" %}
-`DelegationNotPropagatedError` (`DELEGATION_NOT_PROPAGATED`) only surfaces if propagation outlasts the retry budget (rare) — or if you opt out of the wait with `waitForPropagation: false` on `sdk.decryption.delegatedDecryptValues` to fail fast instead.
+`DelegationNotPropagatedError` (`DELEGATION_NOT_PROPAGATED`) only surfaces if propagation outlasts the retry budget (rare), or if you opt out of the wait with `waitForPropagation: false` on `sdk.decryption.delegatedDecryptValues` to fail fast instead.
 {% endhint %}
 
 ### 3. Decrypt as delegate
@@ -208,14 +216,6 @@ if err != nil {
 	return err
 }
 balance := balances[encryptedBalance].Integer
-
-// When the balance holder differs from the delegator, pass AccountAddress explicitly:
-other, err := sdk.DelegatedDecryptValues(ctx, inputs, delegator, zama.DelegatedDecryptOptions{
-	AccountAddress: &balanceHolder,
-})
-if err != nil {
-	return err
-}
 ```
 
 {% endtab %}
@@ -235,25 +235,12 @@ let balances = sdk
     .delegated_decrypt_values(&inputs, delegator, DelegatedOptions::default())
     .await?;
 let balance = balances.get(&encrypted_balance);
-
-// When the balance holder differs from the delegator, pass account_address explicitly:
-let other = sdk
-    .decryption()
-    .delegated_decrypt_values(
-        &inputs,
-        delegator,
-        DelegatedOptions {
-            account_address: Some(balance_holder),
-            ..Default::default()
-        },
-    )
-    .await?;
 ```
 
 {% endtab %}
 {% endtabs %}
 
-Clear values are cached in storage, keyed by `(accountAddress, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
+Clear values are cached in storage, keyed by `(signer, delegator, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
 
 ### 4. Check delegation status (optional)
 
@@ -358,7 +345,7 @@ for (const [address, balance] of balances) {
 import { useMemo } from "react";
 import { useBatchDecryptBalancesAs, useZamaSDK } from "@zama-fhe/react-sdk";
 
-// Build Token instances with the SDK factory, not `useToken` — hooks can't be called in a loop.
+// Build Token instances with the SDK factory, not `useToken`: hooks can't be called in a loop.
 const sdk = useZamaSDK();
 const tokens = useMemo(() => addresses.map((a) => sdk.createToken(a)), [sdk, addresses]);
 
@@ -486,7 +473,7 @@ sdk.delegations()
 {% endtabs %}
 
 {% hint style="info" %}
-Wildcard and per-contract delegations to the same delegate can coexist — `ACL.sol` honors both. If a per-contract grant would be redundant because the delegate already holds an active wildcard grant, `delegateDecryption` logs a warning; it still submits the transaction.
+Wildcard and per-contract delegations to the same delegate can coexist: `ACL.sol` honors both. If a per-contract grant would be redundant because the delegate already holds an active wildcard grant, `delegateDecryption` logs a warning; it still submits the transaction.
 {% endhint %}
 
 ### 7. Revoke delegation (optional)
@@ -575,9 +562,9 @@ try {
   const balance = await token.decryptBalanceAs({ delegatorAddress: "0xDelegator" });
 } catch (error) {
   if (error instanceof SigningRejectedError) {
-    // user cancelled the wallet prompt — do not retry automatically
+    // user cancelled the wallet prompt: do not retry automatically
   } else if (error instanceof DelegationNotPropagatedError) {
-    // delegation still hadn't synced after the SDK's internal retry — rare; retry shortly
+    // delegation still hadn't synced after the SDK's internal retry: rare; retry shortly
   } else if (error instanceof DecryptionFailedError) {
     // delegated decryption failed
   }
@@ -593,11 +580,11 @@ import { useDecryptBalanceAs } from "@zama-fhe/react-sdk";
 
 const { mutateAsync: decryptAs, error } = useDecryptBalanceAs("0xConfidentialToken");
 
-// The mutation's `error` is a ZamaError subclass — narrow it with `instanceof`:
+// The mutation's `error` is a ZamaError subclass: narrow it with `instanceof`:
 if (error instanceof SigningRejectedError) {
-  // user cancelled the wallet prompt — do not retry automatically
+  // user cancelled the wallet prompt: do not retry automatically
 } else if (error instanceof DelegationNotPropagatedError) {
-  // delegation still hadn't synced after the SDK's internal retry — rare; retry shortly
+  // delegation still hadn't synced after the SDK's internal retry: rare; retry shortly
 }
 ```
 
@@ -686,8 +673,8 @@ See [Handle errors](./handle-errors.md) for full error-handling patterns and [Er
 
 ## Next steps
 
-- [Delegations reference](../reference/sdk/delegation.md) — full `Delegations` namespace API
-- [useDelegateDecryption](../reference/react/useDelegateDecryption.md) — React hook to grant delegation
-- [useDecryptBalanceAs](../reference/react/useDecryptBalanceAs.md) — React hook to decrypt as a delegate
-- [useDelegationStatus](../reference/react/useDelegationStatus.md) — React hook to query delegation status
+- [Delegations reference](../reference/sdk/delegation.md): full `Delegations` namespace API
+- [useDelegateDecryption](../reference/react/useDelegateDecryption.md): React hook to grant delegation
+- [useDecryptBalanceAs](../reference/react/useDecryptBalanceAs.md): React hook to decrypt as a delegate
+- [useDelegationStatus](../reference/react/useDelegationStatus.md): React hook to query delegation status
 - [Go client API](../native/reference/go-client.md) and [Rust client API](../native/reference/rust-client.md)

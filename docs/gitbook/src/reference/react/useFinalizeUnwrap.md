@@ -74,7 +74,7 @@ await finalize({ unwrapRequestId: requestId });
 
 ## Return Type
 
-On success, the hook invalidates the confidential balance, underlying allowance, pending-unshield and wagmi balance queries.
+On success and on [`UnshieldAlreadyFinalizedError`](../sdk/errors.md#unshieldalreadyfinalizederror), the hook invalidates the confidential balance, underlying allowance, pending-unshield and wagmi balance queries.
 
 {% include ".gitbook/includes/mutation-result.md" %}
 

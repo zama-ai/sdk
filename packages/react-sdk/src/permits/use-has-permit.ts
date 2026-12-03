@@ -20,7 +20,10 @@ export interface UseHasPermitConfig {
  * @param config - Contract addresses to check credentials against. The query is
  *   disabled while the list is empty or no signer is configured.
  * @param options - React Query options (forwarded to `useQuery`).
- * @returns Query result with `data: boolean`.
+ * @returns Query result with `data: boolean`. `data` is `false` when the FHE backend rejects
+ *   the stored transport key pair, which is evicted so the next grant generates a new one.
+ * @throws if the FHE backend cannot check the stored permits. Granting would fail the same
+ *   way. {@link PermitCheckUnavailableError}
  *
  * @example
  * ```tsx

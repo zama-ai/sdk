@@ -149,7 +149,7 @@ test("a failed delegation receipt delivers submitted then transaction error in o
           delegateAddress: DELEGATE,
         }),
       ),
-    ).rejects.toMatchObject({ code: "TRANSACTION_REVERTED" });
+    ).rejects.toMatchObject({ code: "TRANSACTION_OUTCOME_UNKNOWN" });
     expect(
       deliveries(stream).map(({ delivery, event }) => ({
         operationId: delivery.operationId,
@@ -168,7 +168,7 @@ test("a failed delegation receipt delivers submitted then transaction error in o
         operationId: "failed-receipt",
         type: SdkEventKind.SDK_EVENT_KIND_TRANSACTION_ERROR,
         hash: undefined,
-        errorCode: "TRANSACTION_REVERTED",
+        errorCode: "TRANSACTION_OUTCOME_UNKNOWN",
       },
     ]);
   } finally {

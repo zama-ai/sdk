@@ -19,7 +19,7 @@ import { assertNonNullable } from "../utils";
 import { withOperation } from "../telemetry";
 
 /**
- * Public namespace for FHE decryption — the canonical way to decrypt.
+ * Public namespace for FHE decryption: the canonical way to decrypt.
  *
  * Exposed as `sdk.decryption`. Prefer these methods over the low-level
  * `sdk.relayer.decryptValues` / `decryptPublicValues`: they
@@ -38,7 +38,7 @@ import { withOperation } from "../telemetry";
  * does not. Each method documents its requirement in its JSDoc.
  *
  * **Request chunking:** decrypt requests are split internally to stay under
- * the relayer's 2048-cleartext-bit per-request budget — callers never need to
+ * the relayer's 2048-cleartext-bit per-request budget: callers never need to
  * size batches themselves.
  */
 export class Decryption {
@@ -65,7 +65,7 @@ export class Decryption {
   }
 
   /**
-   * Decrypt one or more FHE encrypted values. Results are cached — repeated calls
+   * Decrypt one or more FHE encrypted values. Results are cached: repeated calls
    * for the same encrypted value skip the relayer round-trip.
    *
    * Zero encrypted values are mapped to `0n` without hitting the relayer.
@@ -106,17 +106,13 @@ export class Decryption {
   /**
    * Decrypt one or more FHE encrypted values using delegated credentials.
    *
-   * Mirrors {@link decryptValues} with delegated credentials — same caching and
+   * Mirrors {@link decryptValues} with delegated credentials: same caching and
    * zero-value short-circuit. Before reading from cache or calling the relayer,
    * every non-zero encrypted value's contract must have an active delegation from the
    * delegator to the connected signer; missing or expired delegations fail fast.
    *
    * @param encryptedInputs - FHE encrypted values paired with their contract addresses.
    * @param delegatorAddress - The address that granted delegation rights.
-   * @param accountAddress - Address used as the cache key's "requester"
-   *   dimension. Defaults to `delegatorAddress`. Pass the actual account address
-   *   when decrypting on behalf of someone whose balance is stored under a
-   *   different address (e.g. `decryptBalanceAs` with an explicit `accountAddress`).
    * @param options - Delegated-decrypt options. By default the call rides out the
    *   gateway propagation window ({@link DelegatedDecryptOptions.waitForPropagation});
    *   pass `{ waitForPropagation: false }` to fail fast instead.
@@ -130,12 +126,33 @@ export class Decryption {
    * console.log(values[balance]); // 1000n
    * ```
    */
+  delegatedDecryptValues(
+    encryptedInputs: EncryptedInput[],
+    delegatorAddress: Address,
+    options?: DelegatedDecryptOptions,
+  ): Promise<Record<EncryptedValue, ClearValue>>;
+  /**
+   * Same as the three-argument form, with an `accountAddress` that is ignored.
+   *
+   * @deprecated `accountAddress` is ignored. Call
+   *   `delegatedDecryptValues(encryptedInputs, delegatorAddress, options)` instead.
+   */
+  delegatedDecryptValues(
+    encryptedInputs: EncryptedInput[],
+    delegatorAddress: Address,
+    accountAddress: Address | undefined,
+    options?: DelegatedDecryptOptions,
+  ): Promise<Record<EncryptedValue, ClearValue>>;
   async delegatedDecryptValues(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
-    accountAddress: Address = delegatorAddress,
-    options?: DelegatedDecryptOptions,
+    optionsOrAccountAddress?: DelegatedDecryptOptions | Address,
+    deprecatedOptions?: DelegatedDecryptOptions,
   ): Promise<Record<EncryptedValue, ClearValue>> {
+    const options =
+      typeof optionsOrAccountAddress === "string"
+        ? deprecatedOptions
+        : (optionsOrAccountAddress ?? deprecatedOptions);
     const service = this.#requireDecryptionService("delegatedDecryptValues");
     const account = await requireAlignedWalletAccount(
       "delegatedDecryptValues",
@@ -146,7 +163,6 @@ export class Decryption {
       encryptedInputs,
       delegatorAddress,
       account.address,
-      accountAddress,
       withOperation(options, "delegated-decrypt-values"),
     );
   }
@@ -203,11 +219,10 @@ export class Decryption {
    * Attempts a single batch request first. If the batch fails with a non-fatal
    * error (e.g. one entry is invalid), falls back to per-entry decryption so
    * healthy entries still resolve. Each item in the result carries either a
-   * decrypted value or an error — callers decide how to surface partial failures.
+   * decrypted value or an error: callers decide how to surface partial failures.
    *
    * @param encryptedInputs - FHE encrypted values paired with their contract addresses.
    * @param delegatorAddress - The address that granted delegation rights.
-   * @param accountAddress - The account on whose behalf decryption is performed. Defaults to `delegatorAddress`.
    * @param maxConcurrency - Maximum parallel decrypt calls during per-entry fallback.
    * @param waitForPropagation - Ride out the gateway propagation window on the
    *   initial batch attempt (default `true`). See {@link DelegatedDecryptOptions.waitForPropagation}.
@@ -215,8 +230,8 @@ export class Decryption {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
    * @throws A failure that affects the whole session (rejected signature, RPC
-   * rate limit, revoked KMS context) rejects the call instead of landing in a
-   * per-entry error.
+   * rate limit, revoked KMS context, stored permits that cannot be checked)
+   * rejects the call instead of landing in a per-entry error.
    *
    * @example
    * ```ts
@@ -237,13 +252,13 @@ export class Decryption {
   async delegatedBatchDecryptValues({
     encryptedInputs,
     delegatorAddress,
-    accountAddress = delegatorAddress,
     maxConcurrency,
     waitForPropagation,
     operation,
   }: {
     encryptedInputs: EncryptedInput[];
     delegatorAddress: Address;
+    /** @deprecated Ignored; leave unset. */
     accountAddress?: Address;
     maxConcurrency?: number;
   } & DelegatedDecryptOptions): Promise<BatchDecryptResult> {
@@ -257,7 +272,6 @@ export class Decryption {
       encryptedInputs,
       delegatorAddress,
       delegateAddress: account.address,
-      accountAddress,
       maxConcurrency,
       waitForPropagation,
       operation: operation ?? "delegated-batch-decrypt-values",

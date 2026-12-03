@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { slug, extractLinks, extractHeadingSlugs, findOrphans } from "../check-links.mjs";
+import {
+  slug,
+  extractLinks,
+  extractHeadingSlugs,
+  findOrphans,
+  findSkippedHeadings,
+} from "../check-links.mjs";
 
 const hrefs = (markdown) =>
   extractLinks(markdown)
@@ -137,5 +143,28 @@ describe("findOrphans", () => {
     const s = "- [Deep](a/b/c.md)\n";
     const files = ["/docs/src/a/b/c.md", "/docs/src/a/b/d.md"];
     expect(findOrphans(s, dir, files)).toEqual(["/docs/src/a/b/d.md"]);
+  });
+});
+
+describe("findSkippedHeadings", () => {
+  test("reports a heading two levels below the previous one", () => {
+    expect(findSkippedHeadings("# Beta\n\ntext\n\n### Daemon\n")).toEqual([
+      { line: 5, from: 1, to: 3 },
+    ]);
+  });
+
+  test("allows one level down and any level back up", () => {
+    expect(findSkippedHeadings("# A\n## B\n### C\n# D\n## E\n")).toEqual([]);
+  });
+
+  test("ignores frontmatter and keeps line numbers", () => {
+    expect(findSkippedHeadings("---\ntitle: X\n---\n\n# A\n\n### B\n")).toEqual([
+      { line: 7, from: 1, to: 3 },
+    ]);
+    expect(findSkippedHeadings("---\ntitle: X\n---\n\n#### Deep\n")).toEqual([]);
+  });
+
+  test("ignores heading syntax inside code fences", () => {
+    expect(findSkippedHeadings("# A\n\n```md\n### not a heading\n```\n")).toEqual([]);
   });
 });

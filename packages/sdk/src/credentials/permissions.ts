@@ -1,4 +1,5 @@
 import type { Hex } from "viem";
+import type { PermissionScope } from "./storage-keys";
 import type { Permission } from "./types";
 import type { ChecksummedAddress } from "../schemas/primitives";
 import { MAX_CONTRACTS_PER_PERMIT, SECONDS_PER_DAY } from "./utils";
@@ -21,6 +22,17 @@ export function chunkContracts(addresses: readonly ChecksummedAddress[]): Checks
   return chunks;
 }
 
+/** A message without a delegator is a direct permit, so the signer stands in as delegator. */
+export function matchesScope(permission: Permission, scope: PermissionScope): boolean {
+  const { signerAddress, eip712 } = permission.serializedPermit;
+  const delegatorAddress = eip712.message.delegatorAddress ?? signerAddress;
+  return (
+    signerAddress === scope.signerAddress &&
+    Number(eip712.domain.chainId) === scope.chainId &&
+    delegatorAddress === scope.delegatorAddress
+  );
+}
+
 /** Drop permissions that are time-expired or bound to a stale keypair. */
 export function pruneUnusable(
   permissions: readonly Permission[],
@@ -32,15 +44,6 @@ export function pruneUnusable(
       p.keypairPublicKey === keypairPublicKey &&
       nowSeconds < p.startTimestamp + p.durationDays * SECONDS_PER_DAY,
   );
-}
-
-/** Drop every permission whose signed payload touches any address in `contracts`. */
-export function withoutPermitsTouching(
-  permissions: readonly Permission[],
-  contracts: readonly ChecksummedAddress[],
-): Permission[] {
-  const removeSet = new Set(contracts);
-  return permissions.filter((p) => !p.contractAddresses.some((a) => removeSet.has(a)));
 }
 
 /** Deduplicate and sort the union of two pre-checksummed address lists. */

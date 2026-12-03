@@ -77,7 +77,7 @@ The first `balanceOf(address)` call for a token prompts the user's wallet for an
 
 If the user rejects the signature, the SDK throws a `SigningRejectedError`. See [Handle Errors](handle-errors.md) for recovery patterns.
 
-You can pre-authorize multiple tokens up front with `grantPermit`. It signs in batches of up to 10 contracts — so a set of ≤10 is a single signature (larger sets prompt once per batch) — after which `balanceOf()` calls for those tokens are silent:
+You can pre-authorize multiple tokens up front with `grantPermit`. It signs in batches of up to 10 contracts, so a set of ≤10 is a single signature (larger sets prompt once per batch). After that, `balanceOf()` calls for those tokens are silent:
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -115,13 +115,13 @@ Decrypted balances are automatically cached in your storage backend (IndexedDB, 
 
 The cache is keyed by `token address + owner address + encrypted value`.
 
-A single `balanceOf()` call reads the on-chain encrypted value and decrypts it in one pass — the relayer is only hit when the encrypted value has changed since the last decryption:
+A single `balanceOf()` call reads the on-chain encrypted value and decrypts it in one pass. The relayer is only hit when the encrypted value has changed since the last decryption:
 
 ![Reading a confidential balance](../images/balance-read.svg)
 
 ### 4. Work with raw encrypted values
 
-Sometimes you need the encrypted value itself, for example to check whether a balance exists before attempting decryption. This is a core-SDK concern — reach for `confidentialBalanceOf` and `decryptValues` directly:
+Sometimes you need the encrypted value itself, for example to check whether a balance exists before attempting decryption. This is a core-SDK concern: reach for `confidentialBalanceOf` and `decryptValues` directly:
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -131,7 +131,7 @@ import { isEncryptedValueZero } from "@zama-fhe/sdk";
 
 const encryptedValue = await token.confidentialBalanceOf(userAddress);
 
-// Check if the encrypted value is zero (account has never shielded)
+// Zero encrypted value: no balance yet (never shielded or received this token)
 if (isEncryptedValueZero(encryptedValue)) {
   console.log("No confidential balance yet");
 }
@@ -153,45 +153,20 @@ const decrypted = await sdk.decryption.decryptValues(
 
 ### 5. Distinguish "no balance" from "zero balance"
 
-These are different situations that your UI should handle separately:
-
-- **`NoCiphertextError`** -- the account has never shielded tokens. There is no encrypted balance to decrypt. Show something like "No confidential balance" in your UI.
-- **Balance of `0n`** -- the account has shielded before but currently holds zero. Show "Balance: 0".
-
-{% tabs %}
-{% tab title="Core SDK" %}
+`balanceOf` returns `0n` in both cases. An account that has never shielded or received this token has the zero encrypted value, and the SDK reads that as `0n` without calling the relayer. To tell the two apart, read the encrypted value with `confidentialBalanceOf` and check it with `isEncryptedValueZero`:
 
 ```ts
-import { NoCiphertextError } from "@zama-fhe/sdk";
+import { isEncryptedValueZero } from "@zama-fhe/sdk";
 
-try {
-  const [address] = await walletClient.getAddresses();
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // could be 0n
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
+const encryptedValue = await token.confidentialBalanceOf(address);
+if (isEncryptedValueZero(encryptedValue)) {
+  showEmptyState("Shield tokens to get started"); // no balance yet
+} else {
+  showBalance(await token.balanceOf(address)); // can be 0n
 }
 ```
 
-{% endtab %}
-{% tab title="React SDK" %}
-
-```tsx
-import { useConfidentialBalance } from "@zama-fhe/react-sdk";
-import { NoCiphertextError } from "@zama-fhe/sdk";
-import { useAccount } from "wagmi";
-
-const { address } = useAccount();
-const { data: balance, error } = useConfidentialBalance({ address: "0xToken", account: address });
-
-if (error instanceof NoCiphertextError) return <EmptyState label="Shield tokens to get started" />;
-// balance can still be 0n — render "Balance: 0" in that case
-```
-
-{% endtab %}
-{% endtabs %}
+`useConfidentialBalance` also returns `0n` for an account with no balance yet.
 
 ### 6. Batch decrypt across multiple tokens
 
@@ -214,7 +189,8 @@ const { results, errors } = await Token.batchBalancesOf(tokens, userAddress);
 // `results` is Map<Address, bigint> for tokens that decrypted successfully,
 // `errors` is Map<Address, ZamaError> for tokens that failed. A failure that
 // affects the whole session (rejected signature, RPC rate limit, revoked KMS
-// context) rejects the call instead of filling `errors`.
+// context, stored permits that cannot be checked) rejects the call instead of
+// filling `errors`.
 for (const [address, balance] of results) {
   console.log(address, balance);
 }
@@ -282,7 +258,7 @@ const { data: balance } = useConfidentialBalance(
 );
 ```
 
-Under the hood, `useConfidentialBalance` calls `token.balanceOf(owner)` — reading the on-chain encrypted value and decrypting via the SDK. Cached clear values are served instantly; the relayer is only hit when the encrypted value changes, and clear values are persisted in storage so page reloads show the balance without a spinner.
+Under the hood, `useConfidentialBalance` calls `token.balanceOf(owner)`, which reads the on-chain encrypted value and decrypts it via the SDK. Cached clear values are served instantly; the relayer is only hit when the encrypted value changes, and clear values are persisted in storage so page reloads show the balance without a spinner.
 
 ### 9. (React) Force a manual refresh
 
@@ -299,7 +275,7 @@ import { invalidateBalanceQueries } from "@zama-fhe/sdk/query";
 const queryClient = useQueryClient();
 
 // Refresh a token's balance. `invalidateBalanceQueries` is the same helper the SDK's
-// own mutations use — it invalidates both the single-token (`confidentialBalance`) and
+// own mutations use. It invalidates both the single-token (`confidentialBalance`) and
 // batched (`confidentialBalances`) caches, which are disjoint namespaces. Hand-composing
 // `zamaQueryKeys.confidentialBalance.*` keys only hits one and silently leaves the other stale.
 invalidateBalanceQueries(queryClient, "0xToken");
@@ -312,4 +288,4 @@ See the [query keys reference](../reference/react/query-keys.md#invalidatebalanc
 - See [Avoid blind-sign wallet popups](encrypt-decrypt.md#gating-useconfidentialbalance) to gate balance queries behind explicit user action.
 - See [Token Operations](../reference/sdk/Token.md) for the full `Token` API.
 - See [Hooks](../reference/react/query-keys.md) for `useConfidentialBalance`, `useConfidentialBalances`, and query key details.
-- To handle `NoCiphertextError` and other failures, see [Handle Errors](handle-errors.md).
+- To handle decryption failures, see [Handle Errors](handle-errors.md).

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Validates internal links in the GitBook docs (docs/gitbook/src).
+ * Validates internal links and heading levels in the GitBook docs (docs/gitbook/src).
  *
  * GitBook publishes each space under a sub-path (e.g. docs.zama.org/protocol/sdk).
  * Host-absolute links like `](/reference/sdk/RelayerWeb)` resolve against the SITE
@@ -12,6 +12,7 @@
  *   1. host-absolute internal links            `](/foo)`
  *   2. relative `.md` / asset targets that don't exist
  *   3. `#anchor` fragments with no matching heading in the target page
+ *   4. headings more than one level below the previous heading
  *
  * Links are extracted with markdown-it (covers inline, reference-style, autolinks,
  * images, and raw HTML `<a href>`/`<img src>`; links inside fenced/inline code never
@@ -28,9 +29,9 @@ const INCLUDES = "docs/gitbook/.gitbook/includes";
 
 const md = new MarkdownIt({ html: true });
 
-/** GitBook heading → anchor slug, applied to the heading's *rendered* text (see
- *  headingTexts). GitBook lowercases, KEEPS `[a-z0-9_]` (underscores are preserved —
- *  verified on a live site: `## TOKEN_TOPICS` → `#token_topics`), and collapses every
+/** GitBook heading → anchor slug, applied to the heading's *rendered* text. GitBook
+ *  lowercases, KEEPS `[a-z0-9_]` (underscores are preserved, as verified on a live
+ *  site: `## TOKEN_TOPICS` → `#token_topics`), and collapses every
  *  other run (spaces, `.`, parens, …) into a single hyphen, then trims.
  *  (`decryption.decryptValues` → `decryption-decryptvalues`; `TOKEN_TOPICS` → `token_topics`.) */
 export function slug(heading) {
@@ -58,13 +59,21 @@ function inlineText(inline) {
   return out;
 }
 
-/** Rendered heading texts in a markdown string (fence/code-aware via the tokenizer). */
-function headingTexts(markdown) {
-  const tokens = md.parse(markdown, {});
+const FRONTMATTER_RE = /^---\n[\s\S]*?\n---\n?/;
+
+/** Headings outside code fences; `line` is 1-based and `text` is the rendered text. */
+function headings(markdown) {
+  // markdown-it reads frontmatter as an `<hr>` and a setext h2. Blanking it keeps line numbers.
+  const body = markdown.replace(FRONTMATTER_RE, (frontmatter) => frontmatter.replace(/[^\n]/g, ""));
+  const tokens = md.parse(body, {});
   const out = [];
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i].type === "heading_open" && tokens[i + 1]?.type === "inline") {
-      out.push(inlineText(tokens[i + 1]));
+      out.push({
+        level: Number(tokens[i].tag.slice(1)),
+        line: tokens[i].map[0] + 1,
+        text: inlineText(tokens[i + 1]),
+      });
     }
   }
   return out;
@@ -77,11 +86,11 @@ const INCLUDE_RE = /\{%\s*include\s+"([^"]+)"\s*%\}/g;
  *  which is the single home for all includes). */
 export function extractHeadingSlugs(markdown) {
   // Heading texts from the page plus any {% include %}-d fragment.
-  const texts = [...headingTexts(markdown)];
+  const texts = headings(markdown).map((h) => h.text);
   for (const m of markdown.matchAll(INCLUDE_RE)) {
     const incFile = join(INCLUDES, basename(m[1]));
     if (existsSync(incFile)) {
-      texts.push(...headingTexts(readFileSync(incFile, "utf8")));
+      texts.push(...headings(readFileSync(incFile, "utf8")).map((h) => h.text));
     }
   }
   // Disambiguate repeated headings the way GitBook/GitHub do: the 2nd "Example"
@@ -153,6 +162,16 @@ export function extractLinks(markdown) {
   return links;
 }
 
+/** Headings that sit more than one level below the previous heading. */
+export function findSkippedHeadings(markdown) {
+  const all = headings(markdown);
+  return all
+    .slice(1)
+    .flatMap(({ level, line }, i) =>
+      level > all[i].level + 1 ? [{ line, from: all[i].level, to: level }] : [],
+    );
+}
+
 const isExternal = (href) => /^(?:https?:|mailto:|tel:)/i.test(href) || href.startsWith("//");
 
 function listMarkdown(dir) {
@@ -201,7 +220,11 @@ export function checkTree() {
   };
 
   for (const file of srcFiles) {
-    for (const { href, line } of extractLinks(readFileSync(file, "utf8"))) {
+    const markdown = readFileSync(file, "utf8");
+    for (const { line, from, to } of findSkippedHeadings(markdown)) {
+      failures.push(`${file}:${line}  heading jumps from h${from} to h${to}`);
+    }
+    for (const { href, line } of extractLinks(markdown)) {
       const at = `${file}:${line}`;
 
       if (href.startsWith("/")) {
@@ -272,16 +295,19 @@ export function checkTree() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const failures = checkTree();
   if (failures.length) {
-    console.error(`✖ ${failures.length} broken internal doc link(s):\n`);
+    console.error(`✖ ${failures.length} doc check failure(s):\n`);
     for (const f of failures) {
       console.error("  " + f);
     }
     console.error(
       "\nInternal links must be relative .md paths (e.g. ../reference/sdk/Token.md), " +
-        "never host-absolute (/reference/...). Anchors must match a heading in the target page.",
+        "never host-absolute (/reference/...). Anchors must match a heading in the target page. " +
+        "A heading is at most one level below the previous one.",
     );
     process.exit(1);
   }
   const count = listMarkdown(SRC).length;
-  console.log(`✓ ${count} pages checked — all internal links and anchors resolve.`);
+  console.log(
+    `✓ ${count} pages checked: all internal links, anchors, and heading levels check out.`,
+  );
 }

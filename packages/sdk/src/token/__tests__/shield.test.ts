@@ -274,7 +274,8 @@ describe("WrappedToken.shield", () => {
       );
 
       await expect(token.shield(100n)).rejects.toMatchObject({
-        code: ZamaErrorCode.TransactionReverted,
+        code: ZamaErrorCode.TransactionOutcomeUnknown,
+        txHash: "0xtxhash",
       });
       // Submission happened exactly once — no second wallet popup.
       expect(signer.writeContract).toHaveBeenCalledOnce();

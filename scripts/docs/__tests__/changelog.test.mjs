@@ -110,7 +110,7 @@ describe("parseChangelog", () => {
     const mainline = releases[1];
     const breaking = mainline.sections.find((s) => s.type === "⚠ BREAKING CHANGES");
     expect(breaking.lowTrust).toBe(true);
-    // Only the genuine `- ` bullet is captured — the `*`-prefixed stray line and
+    // Only the genuine `- ` bullet is captured: the `*`-prefixed stray line and
     // the Co-Authored-By/prose noise are ignored, not merged into it.
     expect(breaking.bullets).toHaveLength(1);
     expect(breaking.bullets[0]).toMatchObject({
@@ -359,7 +359,7 @@ description: Release notes for the 3.x line.
 
 ## Versions
 
-- [**3.3.x**](v3-3.md) — Release notes for the 3.3.x line.
+- [**3.3.x**](v3-3.md): Release notes for the 3.3.x line.
 `;
 
 const CHANGELOG_MD_FIXTURE = `# Changelog
@@ -379,13 +379,13 @@ const CHANGELOG_MD_FIXTURE = `# Changelog
 
 const STAGED_BETA_FIXTURE = `---
 title: Beta
-description: Unreleased changes on the prerelease (beta) line — not yet in a stable release.
+description: Unreleased changes on the prerelease (beta) line, not yet in a stable release.
 ---
 
 # Beta
 
 {% hint style="warning" %}
-**Unreleased.** The changes on this page are on the prerelease (\`beta\`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview — details may still change before release.
+**Unreleased.** The changes on this page are on the prerelease (\`beta\`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 {% endhint %}
 
 ## wrap() for two-signature shield
@@ -425,7 +425,9 @@ describe("promoteChangelog", () => {
     expect(summary).toContain("changelog/v3-4.md");
 
     const index = readFileSync(join(root, `${CHANGELOG_DIR}/v3.md`), "utf8");
-    expect(index).toContain("(v3-4.md)");
+    expect(index).toContain("- [**3.4.x**](v3-4.md): Release notes for the 3.4.x line.");
+    // Pre-commit rejects newly added em dashes, so generated lines must not carry one.
+    expect(index).not.toContain(String.fromCodePoint(0x2014));
 
     const beta = readFileSync(join(root, `${CHANGELOG_DIR}/beta.md`), "utf8");
     expect(betaHasSubstance(beta)).toBe(false);
@@ -530,11 +532,11 @@ Already-written plain-language notes.
 
 // ─────────────────────────────────────── stale-CHANGELOG warning (Fix #1) ──
 
-describe("promoteChangelog — stale-CHANGELOG.md warning", () => {
+describe("promoteChangelog: stale-CHANGELOG.md warning", () => {
   test("warns (but stays a no-op, zero writes) when already-promoted AND beta still has substance", () => {
     const root = makeRoot();
     writeFreshFixture(root); // beta carries genuine staged prose
-    // The newest mainline entry (3.4.0) is already on its page — the state the guard
+    // The newest mainline entry (3.4.0) is already on its page, the state the guard
     // reaches when CHANGELOG.md is stale (the release commit adding a NEWER `## [X.Y.Z]`
     // wasn't pulled), so `target` derived to the prior, already-promoted version.
     writeFileSync(join(root, `${CHANGELOG_DIR}/v3-4.md`), PRE_PROMOTED_V3_4);
@@ -544,7 +546,7 @@ describe("promoteChangelog — stale-CHANGELOG.md warning", () => {
 
     expect(result.promoted).toBe(false);
     expect(result.reason).toBe("already promoted");
-    expect(result.changed).toEqual([]); // zero writes — no-op-safe
+    expect(result.changed).toEqual([]); // zero writes, no-op-safe
     expect(result.warning).toMatch(/CHANGELOG\.md may be stale/);
     expect(result.warning).toContain("3.4.0");
     // Nothing on disk changed (warning ≠ mutation).
@@ -554,7 +556,7 @@ describe("promoteChangelog — stale-CHANGELOG.md warning", () => {
   test("does NOT warn on a legitimate idempotent re-run (beta already reset to empty)", () => {
     const root = makeRoot();
     writeFreshFixture(root);
-    // Genuine already-promoted state: version page present AND beta reset — a true no-op.
+    // Genuine already-promoted state: version page present AND beta reset, a true no-op.
     writeFileSync(join(root, `${CHANGELOG_DIR}/v3-4.md`), PRE_PROMOTED_V3_4);
     writeFileSync(join(root, `${CHANGELOG_DIR}/beta.md`), emptyBetaTemplate());
 
@@ -568,10 +570,10 @@ describe("promoteChangelog — stale-CHANGELOG.md warning", () => {
 
 // ────────────────────── self-referential + sibling anchor repointing (Fix #2/#6) ──
 
-describe("promoteChangelog — anchor repointing in the moved prose", () => {
+describe("promoteChangelog: anchor repointing in the moved prose", () => {
   const BETA_WITH_SELF_REFS = `---
 title: Beta
-description: Unreleased changes on the prerelease (beta) line — not yet in a stable release.
+description: Unreleased changes on the prerelease (beta) line, not yet in a stable release.
 ---
 
 # Beta
@@ -599,7 +601,7 @@ Errors now carry typed causes.
 
     const versionPage = readFileSync(join(root, `${CHANGELOG_DIR}/v3-4.md`), "utf8");
     // Both self-refs now point at the version page (same changelog/ dir), not beta.md
-    // (which just reset — those links would dangle without the fix). The `./` prefix is
+    // (which just reset; those links would dangle without the fix). The `./` prefix is
     // preserved on the one that carried it.
     expect(versionPage).toContain("(v3-4.md#error-handling)");
     expect(versionPage).toContain("(./v3-4.md#runtime-tuning)");
@@ -632,7 +634,7 @@ Decoy: [other](mybeta.md#wrap-for-two-signature-shield).
 
 // ─────────────────────────────────── atomic failure isolation (Fix #4) ──
 
-describe("promoteChangelog — atomic failure isolation", () => {
+describe("promoteChangelog: atomic failure isolation", () => {
   test("a throw AFTER edits are staged (during the anchor sweep) writes NOTHING to disk", () => {
     const root = makeRoot();
     writeFreshFixture(root); // beta has a heading ⇒ repointBetaAnchors runs (no early return)
@@ -640,7 +642,7 @@ describe("promoteChangelog — atomic failure isolation", () => {
     // AFTER the version page / reset beta / SUMMARY / index edits are staged in memory
     // but BEFORE flush(); readFileSync on a directory throws EISDIR mid-sweep. Because
     // flush() is not atomic across files, "tree byte-identical after a throw" can only
-    // hold if the throw lands in the compute phase — which is exactly what this asserts
+    // hold if the throw lands in the compute phase, which is exactly what this asserts
     // (and what the existing parseChangelog(null) test, which throws before any staging,
     // does not).
     mkdirSync(join(root, "docs/gitbook/src/trap.md"), { recursive: true });
@@ -656,7 +658,7 @@ describe("promoteChangelog — atomic failure isolation", () => {
 
 // ──────────────────────────────── descriptive CHANGELOG.md error (Fix #5) ──
 
-describe("promoteChangelog / scaffoldChangelog — missing CHANGELOG.md", () => {
+describe("promoteChangelog / scaffoldChangelog: missing CHANGELOG.md", () => {
   test("throws a descriptive Error (not a raw TypeError) when CHANGELOG.md is absent", () => {
     const root = makeRoot();
     writeFreshFixture(root);

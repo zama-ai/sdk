@@ -8,7 +8,7 @@ description: How to obtain, configure, and securely manage your Zama Relayer API
 The Relayer API key provides secure access to Zama's hosted Relayer service on mainnet. This guide explains how to obtain and use your API key.
 
 {% hint style="info" %}
-Only the Zama-hosted **mainnet** relayer needs an API key. On **Sepolia testnet** the relayer is open: the `sepolia` preset works with no key, so you can build and test the full flow before requesting one.
+Only the Zama-hosted **mainnet** Relayer needs an API key. On **Sepolia testnet** the Relayer is open: the `sepolia` preset works with no key, so you can build and test the full flow before requesting one.
 {% endhint %}
 
 ## Overview
@@ -17,7 +17,7 @@ There are two options to access the FHEVM Relayer for mainnet deployment:
 
 **Self-hosted Relayer:** Deploy and operate your own Relayer instance, fund your own gateway wallet, and handle transactions independently. To get access to the Relayer for self-hosting, contact [support@zama.ai](mailto:support@zama.ai).
 
-**Zama-hosted Relayer:** Connect to Zama's hosted Relayer using an API key for authentication. Transaction fees will be billed on a monthly basis according to the usage, with possible discounts and grants applied directly in the invoice.
+**Zama-hosted Relayer:** Connect to Zama's hosted Relayer using an API key for authentication. Transaction fees will be billed on a discretionary basis, with possible discounts and grants applied.
 
 Start by submitting the form below, the Zama team will review your request and contact you with next steps.
 
@@ -66,7 +66,7 @@ let chain = ChainConfig::new(11_155_111, "https://sepolia.infura.io/v3/YOUR_KEY"
 {% endtab %}
 {% endtabs %}
 
-For the Zama-hosted relayer, `ApiKeyHeader` is the supported `auth` method: the hosted endpoint accepts the key only in the `x-api-key` header. (`BearerToken` applies to self-hosted relayers or proxied setups.)
+For the Zama-hosted Relayer, `ApiKeyHeader` is the supported `auth` method: the hosted endpoint accepts the key only in the `x-api-key` header. (`BearerToken` applies to self-hosted Relayers or proxied setups.)
 
 The Authentication guide includes copy-paste examples for both, an Express proxy reference implementation, and the full table of supported `auth` methods.
 
@@ -89,7 +89,7 @@ The recommended approach depends on your application architecture:
 
 ### Backend proxy pattern
 
-The proxy must add the `x-api-key` header to every forwarded request, so the key stays server-side and your frontend never sees it. It should also pass through the `x-zama-sdk-*` headers the SDK sets, so [SDK usage telemetry](telemetry.md) still reaches the relayer; a proxy that cannot forward custom headers can forward the request URL's query string instead, with `telemetry: "query"` in the SDK config. See the [Authentication guide](authentication.md) for a working Express proxy and the matching client-side `relayerUrl` configuration. The patterns there apply unchanged when the upstream is the Zama-hosted Relayer.
+The proxy must add the `x-api-key` header to every forwarded request, so the key stays server-side and your frontend never sees it. It should also pass through the `x-zama-sdk-*` headers the SDK sets, so [SDK usage telemetry](telemetry.md) still reaches the Relayer; a proxy that cannot forward custom headers can forward the request URL's query string instead, with `telemetry: "query"` in the SDK config. See the [Authentication guide](authentication.md) for a working Express proxy and the matching client-side `relayerUrl` configuration. The patterns there apply unchanged when the upstream is the Zama-hosted Relayer.
 
 ## Compromised keys
 

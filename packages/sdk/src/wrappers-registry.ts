@@ -15,7 +15,7 @@ import {
   symbolContract,
 } from "./contracts";
 import { ConfigurationError } from "./errors/relayer";
-import { mainnet, polygon, sepolia, hoodi, zenithTrexTestnet, bscTestnet } from "./chains";
+import { mainnet, polygon, sepolia, hoodi, bscTestnet } from "./chains";
 import { checksummedAddress, nonNegativeSeconds } from "./schemas/primitives";
 import type { GenericProvider } from "./types/provider";
 import { parseSchema } from "./validation";
@@ -32,7 +32,6 @@ export const DefaultRegistryAddresses: Record<number, Address> = {
   [polygon.id]: polygon.registryAddress,
   [sepolia.id]: sepolia.registryAddress,
   [hoodi.id]: hoodi.registryAddress,
-  [zenithTrexTestnet.id]: zenithTrexTestnet.registryAddress,
   [bscTestnet.id]: bscTestnet.registryAddress,
 };
 

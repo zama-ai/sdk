@@ -9,7 +9,6 @@ import {
   mainnet as fheMainnet,
   polygon as fhePolygon,
   sepolia as fheSepolia,
-  zenithTrexTestnet as fheZenith,
   type FheChain,
 } from "@zama-fhe/sdk/chains";
 import { defineChain, getAddress, isAddress, type Chain } from "viem";
@@ -59,18 +58,6 @@ function defineNetwork({ chain, fhe, rpcUrl, vaults, ...rest }: NetworkInput): N
     vaults: vaults.map((vault) => ({ ...vault, chainId: chain.id })),
   };
 }
-
-// viem has no definition for T-Rex's Zenith testnet (Reth execution, Canton-mediated finality).
-const zenith = defineChain({
-  id: fheZenith.id,
-  name: "T-Rex Zenith",
-  nativeCurrency: { name: "Canton Coin", symbol: "CC", decimals: 18 },
-  rpcUrls: { default: { http: [fheZenith.network] } },
-  testnet: true,
-  blockExplorers: {
-    default: { name: "Zenith Explorer", url: "https://explorer.testnet.t-rex.zenith.network" },
-  },
-});
 
 // One `depositBatcher:redeemBatcher` pair per vault, comma-separated. The name is passed with
 // the value because Next.js inlines a NEXT_PUBLIC_* variable only where the code names it.
@@ -134,16 +121,6 @@ export const networks = {
     vaults: vaultsFromEnv("NEXT_PUBLIC_HOODI_VAULTS", process.env.NEXT_PUBLIC_HOODI_VAULTS),
     transport: "cleartext",
     explorerUrl: "https://eth-hoodi.blockscout.com",
-    canMint: true,
-  }),
-  zenith: defineNetwork({
-    label: "T-Rex Zenith · Cleartext",
-    chain: zenith,
-    fhe: fheZenith,
-    rpcUrl: process.env.NEXT_PUBLIC_ZENITH_RPC_URL,
-    vaults: vaultsFromEnv("NEXT_PUBLIC_ZENITH_VAULTS", process.env.NEXT_PUBLIC_ZENITH_VAULTS),
-    transport: "cleartext",
-    explorerUrl: "https://explorer.testnet.t-rex.zenith.network",
     canMint: true,
   }),
   // Mainnet rows are listed only when the server has a relayer URL for them (see

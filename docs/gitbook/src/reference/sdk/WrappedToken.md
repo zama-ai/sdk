@@ -1,6 +1,6 @@
 ---
 title: WrappedToken
-description: ERC-7984 ERC-20 wrapper interface — shield, unshield, allowance.
+description: ERC-7984 ERC-20 wrapper interface: shield, unshield, allowance.
 ---
 
 # WrappedToken
@@ -67,7 +67,7 @@ const allowance = await wrappedToken.allowance(owner);
 
 `() => Promise<boolean>`
 
-Checks whether the underlying ERC-20 supports ERC-1363. `shield()` uses this internally to route between `transferAndCall` and `approve` + `wrap`. The result is cached per `WrappedToken` instance.
+Checks whether the underlying ERC-20 supports ERC-1363. `shield()` uses this internally to route between `transferAndCall` and `approve` + `wrap`. The result is cached per `WrappedToken` instance. Returns `false` when the ERC-165 read fails, and caches that result too: after one failed read, every later `shield()` on the same instance uses `approve` + `wrap`.
 
 ```ts
 const singleTxShield = await wrappedToken.isPayable();
@@ -98,8 +98,8 @@ Options:
 | --------------------- | ---------------------------- | --------- | ------------------------------------------------ |
 | `approvalStrategy`    | `"exact" \| "max" \| "skip"` | `"exact"` | Controls approval on the `approve` + `wrap` path |
 | `to`                  | `Address`                    | signer    | Recipient of the confidential balance            |
-| `onApprovalSubmitted` | `(txHash: Hex) => void`      | —         | Called after the approval tx is submitted        |
-| `onShieldSubmitted`   | `(txHash: Hex) => void`      | —         | Called after the shield tx is submitted          |
+| `onApprovalSubmitted` | `(txHash: Hex) => void`      | None      | Called after the approval tx is submitted        |
+| `onShieldSubmitted`   | `(txHash: Hex) => void`      | None      | Called after the shield tx is submitted          |
 
 `approvalStrategy` is ignored on the ERC-1363 `transferAndCall` path because there is no allowance step.
 
@@ -120,9 +120,9 @@ await wrappedToken.approveUnderlying(1000n);
 
 `(amount: bigint, options?: WrapOptions) => Promise<TransactionResult>`
 
-Wraps already-approved underlying ERC-20 into confidential tokens — the second half of the manual `approve` + `wrap` flow. Validates the ERC-20 balance and the wrapper's allowance before submitting: throws `InsufficientERC20BalanceError` if the balance is too low, and `InsufficientAllowanceError` if the allowance is below `amount` (call `approveUnderlying()` first).
+Wraps already-approved underlying ERC-20 into confidential tokens: the second half of the manual `approve` + `wrap` flow. Validates the ERC-20 balance and the wrapper's allowance before submitting: throws `InsufficientERC20BalanceError` if the balance is too low, and `InsufficientAllowanceError` if the allowance is below `amount` (call `approveUnderlying()` first).
 
-Most apps should use `shield()`, which routes ERC-1363 tokens through `transferAndCall` and manages approval automatically. Reach for `wrap()` only when you need the `approve` and `wrap` signatures as separate, independently-triggered steps — see [Shield tokens → Manual approve + wrap](../../guides/shield-tokens.md#manual-approve-wrap-escape-hatch).
+Most apps should use `shield()`, which routes ERC-1363 tokens through `transferAndCall` and manages approval automatically. Reach for `wrap()` only when you need the `approve` and `wrap` signatures as separate, independently-triggered steps. See [Shield tokens → Manual approve + wrap](../../guides/shield-tokens.md#manual-approve-wrap-escape-hatch).
 
 ```ts
 await wrappedToken.approveUnderlying(1000n);
@@ -134,7 +134,7 @@ Options:
 | Option            | Type                    | Default | Description                           |
 | ----------------- | ----------------------- | ------- | ------------------------------------- |
 | `to`              | `Address`               | signer  | Recipient of the confidential balance |
-| `onWrapSubmitted` | `(txHash: Hex) => void` | —       | Called after the wrap tx is submitted |
+| `onWrapSubmitted` | `(txHash: Hex) => void` | None    | Called after the wrap tx is submitted |
 
 ## Unshield
 
@@ -161,9 +161,9 @@ Options:
 | Option                | Type                    | Default | Description                                    |
 | --------------------- | ----------------------- | ------- | ---------------------------------------------- |
 | `skipBalanceCheck`    | `boolean`               | `false` | Skip the confidential-balance pre-flight check |
-| `onUnwrapSubmitted`   | `(txHash: Hex) => void` | —       | Called after the unwrap tx is submitted        |
-| `onFinalizing`        | `() => void`            | —       | Called before waiting for the finalize proof   |
-| `onFinalizeSubmitted` | `(txHash: Hex) => void` | —       | Called after the finalize tx is submitted      |
+| `onUnwrapSubmitted`   | `(txHash: Hex) => void` | None    | Called after the unwrap tx is submitted        |
+| `onFinalizing`        | `() => void`            | None    | Called before waiting for the finalize proof   |
+| `onFinalizeSubmitted` | `(txHash: Hex) => void` | None    | Called after the finalize tx is submitted      |
 
 ### unshieldAll
 
@@ -190,6 +190,8 @@ If the unwrap reverted, or was mined without opening an unwrap request from this
 
 If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), it throws [`UnwrapNotMinedError`](errors.md#unwrapnotminederror) at once and keeps the entry. Retry later.
 
+If the unwrap receipt could not be read (for example an RPC error), it throws [`TransactionOutcomeUnknownError`](errors.md#transactionoutcomeunknownerror) and keeps the entry. Retry later.
+
 ```ts
 const pending = await wrappedToken.getPendingUnshield();
 if (pending) {
@@ -205,7 +207,7 @@ Returns the unwrap transaction hash of an unshield that was interrupted between 
 
 The SDK verifies each saved hash on-chain before reporting it, without waiting for a receipt: an entry whose unwrap request was already finalized, or whose unwrap reverted or opened no request (replaced or cancelled in the wallet), is cleared and the next one is checked. An entry it cannot verify (a read failed, or the unwrap is not mined yet) is kept, and returned only when no other entry is verified open; a network error never deletes recovery state.
 
-Resuming stays caller-driven — surface a "resume" prompt and call `resumeUnshield()`, rather than finalizing on load and triggering a wallet transaction the user did not initiate.
+Resuming stays caller-driven: surface a "resume" prompt and call `resumeUnshield()`, rather than finalizing on load and triggering a wallet transaction the user did not initiate.
 
 ```ts
 const pending = await wrappedToken.getPendingUnshield();
@@ -250,10 +252,12 @@ const { unwrapRequestId } = await wrappedToken.unwrap(500n);
 await wrappedToken.finalizeUnwrap(unwrapRequestId);
 ```
 
+Anyone can finalize an unwrap request, and the funds always go to the requester. If another tab or account, or an earlier attempt, finalized it first, `finalizeUnwrap` throws [`UnshieldAlreadyFinalizedError`](errors.md#unshieldalreadyfinalizederror) with `unwrapTxHash` set to `undefined`. The funds already arrived, so treat the error as completion. `finalizeUnwrap` first checks that the id belongs to this wrapper. For an id from another wrapper, or when that check cannot read the chain, it throws the finalize's own error instead, usually `TransactionRevertedError`.
+
 ## Related
 
-- [Token](Token.md) — base ERC-7984 confidential-token API
-- [ZamaSDK](ZamaSDK.md) — creates `WrappedToken` via `createWrappedToken()`
-- [Shield tokens](../../guides/shield-tokens.md) — full shield flow
-- [Unshield tokens](../../guides/unshield-tokens.md) — full unshield flow
-- [useWrappedToken](../react/useWrappedToken.md) — React hook returning a `WrappedToken`
+- [Token](Token.md): base ERC-7984 confidential-token API
+- [ZamaSDK](ZamaSDK.md): creates `WrappedToken` via `createWrappedToken()`
+- [Shield tokens](../../guides/shield-tokens.md): full shield flow
+- [Unshield tokens](../../guides/unshield-tokens.md): full unshield flow
+- [useWrappedToken](../react/useWrappedToken.md): React hook returning a `WrappedToken`

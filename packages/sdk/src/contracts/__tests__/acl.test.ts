@@ -6,6 +6,7 @@ import {
   revokeDelegationContract,
   getDelegationExpiryContract,
   isHandleDelegatedContract,
+  persistAllowedContract,
 } from "../acl";
 import { WILDCARD_CONTRACT } from "../constants";
 
@@ -48,5 +49,14 @@ describe("ACL contract builders", () => {
     expect(config.address).toBe(ACL);
     expect(config.functionName).toBe("isHandleDelegatedForUserDecryption");
     expect(config.args).toEqual([userAddress, DELEGATE, tokenAddress, handle]);
+  });
+
+  test("persistAllowedContract", ({ tokenAddress }) => {
+    const handle =
+      "0x0000000000000000000000000000000000000000000000000000000000000001" as `0x${string}`;
+    const config = persistAllowedContract(ACL, handle, tokenAddress);
+    expect(config.address).toBe(ACL);
+    expect(config.functionName).toBe("persistAllowed");
+    expect(config.args).toEqual([handle, tokenAddress]);
   });
 });

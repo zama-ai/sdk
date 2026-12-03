@@ -26,6 +26,8 @@ import { useWrappedToken } from "../token/use-wrapped-token";
  *   refreshed {@link usePendingUnshield}, which then returns the next one
  * - {@link UnwrapNotMinedError}: the unwrap is not mined yet. The SDK kept its
  *   pending state; retry later
+ * - {@link TransactionOutcomeUnknownError}: the unwrap receipt could not be read.
+ *   The SDK kept its pending state; retry later
  *
  * @param address - Address of the confidential wrapper contract.
  * @param options - React Query mutation options.

@@ -5,7 +5,7 @@ description: Node.js relayer transport that runs FHE operations through @fhevm/s
 
 # `node()` transport
 
-The `node()` transport factory configures a chain to run FHE operations in Node.js. It drives `@fhevm/sdk` directly on the calling thread — the server-side counterpart to [`web()`](./RelayerWeb.md).
+The `node()` transport factory configures a chain to run FHE operations in Node.js. It drives `@fhevm/sdk` directly on the calling thread. It is the server-side counterpart to [`web()`](./RelayerWeb.md).
 
 ## Import
 
@@ -33,6 +33,8 @@ const config = createConfig({
 const sdk = new ZamaSDK(config);
 ```
 
+This example uses the `sepolia` preset as is, so the SDK's FHE reads go to the preset's free public RPC. On a server, set `network` to your own RPC, as the [Node.js backend guide](../../guides/node-js-backend.md) does. See [Override the RPC](network-presets.md#override-the-rpc) for when and why.
+
 ## Parameters
 
 `node()` accepts an optional options object: per-client tuning forwarded to `@fhevm/sdk`, plus request defaults applied to every relayer round-trip on this chain. Most apps omit it and call `node()` bare; parallelism and FHE-artifact caching are handled internally.
@@ -40,10 +42,10 @@ const sdk = new ZamaSDK(config);
 | Option             | Type                                               | Default                                    | Purpose                                                                                                                                                                                            |
 | ------------------ | -------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `batchRpcCalls`    | `boolean`                                          | `false`                                    | Batch the client's on-chain version-resolution reads into one JSON-RPC request instead of issuing them individually.                                                                               |
-| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none — fetched from the relayer's `keyurl` | A pre-fetched FHE public encryption key — the object `fetchFheEncryptionKeyBytes()` returns — to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                |
+| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none (fetched from the relayer's `keyurl`) | A pre-fetched FHE public encryption key (the object `fetchFheEncryptionKeyBytes()` returns) to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                  |
 | `moduleVersions`   | `"auto"` \| `{ tfhe?; kms?; checkCompatibility? }` | `"auto"`                                   | Pin the TFHE/KMS WASM module versions instead of auto-resolving them from the chain's on-chain protocol version.                                                                                   |
-| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** — an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call. A per-call `timeout` overrides this default. |
-| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log` — a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                          |
+| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** (an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call). A per-call `timeout` overrides this default. |
+| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log`. It is a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                     |
 
 ```ts
 node({
@@ -58,12 +60,12 @@ node({
 
 ## Return Type
 
-`NodeRelayerConfig` — a relayer config object you assign per chain in `createConfig({ relayers })`. You do not construct or interact with it directly.
+`NodeRelayerConfig`: a relayer config object you assign per chain in `createConfig({ relayers })`. You do not construct or interact with it directly.
 
 ## Related
 
-- [`web()` transport](./RelayerWeb.md) — the browser variant, running FHE via bundled WASM
-- [`cleartext()` transport](./RelayerCleartext.md) — the development variant, no FHE
-- [ZamaSDK](./ZamaSDK.md) — pass the config to the SDK constructor
-- [Node.js backend guide](../../guides/node-js-backend.md) — server setup and per-request isolation
-- [Configuration guide](../../guides/configuration.md) — authentication and network presets
+- [`web()` transport](./RelayerWeb.md): the browser variant, running FHE via bundled WASM
+- [`cleartext()` transport](./RelayerCleartext.md): the development variant, no FHE
+- [ZamaSDK](./ZamaSDK.md): pass the config to the SDK constructor
+- [Node.js backend guide](../../guides/node-js-backend.md): server setup and per-request isolation
+- [Configuration guide](../../guides/configuration.md): authentication and network presets
