@@ -10446,10 +10446,10 @@ If the registry lists no wrapper for your asset, group deposits cannot use it. A
 Deploy an ERC-7984 wrapper over your vault's share token. This is the confidential share: the deposit batcher pays it out, and users redeem with it. Start from the [ERC-20 to wrapped ERC-7984 example](https://docs.zama.org/protocol/examples/openzeppelin-confidential-contracts/erc7984/erc7984erc20wrappermock): it inherits OpenZeppelin's [`ERC7984ERC20Wrapper`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/token/ERC7984/extensions/ERC7984ERC20Wrapper.sol), which is abstract, together with `ZamaEthereumConfig`, and takes the share token, a name, a symbol and a URI. Pin OpenZeppelin Confidential Contracts v0.5.3, the version the [build-your-own path](#build-your-own-batchers) uses. A different wrapper must keep this behavior:
 
 - It reports `IERC7984ERC20Wrapper` through ERC-165. [`BatcherConfidential`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/finance/BatcherConfidential.sol) reverts at deployment when either of its tokens does not.
-- It exposes `unwrapRequester(bytes32)`, so a batcher can check that a batch's unwrap was delivered before it settles the batch.
+- It exposes `unwrapRequester(bytes32)`. Newer batchers check this at deployment, and before they settle a batch.
 - A transfer moves the whole amount or nothing. Do not add extensions that freeze balances or call hooks on transfer: the router refunds what a join does not use, and a transfer that silently moves zero leaves that refund in the router.
 
-For an ERC-7575 vault, whose shares live in a separate `share()` token, wrap that token, not the vault.
+For an ERC-7575 vault, whose shares live in a separate `share()` token, wrap that token, not the vault. The batchers listed on the addresses page require the share wrapper to wrap the vault itself, so such a vault needs [its own batchers](#build-your-own-batchers).
 
 The share wrapper does not need to be in the registry. A group redemption goes through the router's pull path, which works for any wrapper, and a single vault's redemption goes straight to its redeem batcher.
 
@@ -10459,7 +10459,7 @@ A vault has two batchers. The **deposit batcher** takes the confidential asset a
 
 How you get them depends on your vault:
 
-- **Your vault settles in the same call** (ERC-4626 `deposit` and `redeem` return the shares or the assets): you can [deploy from a verified batcher](#deploy-from-a-verified-batcher): compile and deploy your own copy of a batcher Zama deployed.
+- **Your vault settles in the same call** (ERC-4626 `deposit` and `redeem` return the shares or the assets): you can [deploy from a verified batcher](#deploy-from-a-verified-batcher): compile and deploy your own copy of a batcher Zama deployed. This does not work for an ERC-7575 vault whose shares live in a separate `share()` token: the listed batchers require the share wrapper to wrap the vault itself.
 - **Your vault settles later**, or needs any other route: [build your own batchers](#build-your-own-batchers) on OpenZeppelin's [`BatcherConfidential`](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts/blob/v0.5.3/contracts/finance/BatcherConfidential.sol).
 
 
@@ -10476,9 +10476,9 @@ You own the batchers you deploy. Keep the owner's powers small: changing the tim
 
 #### Deploy from a verified batcher
 
-Zama's deposit and redeem batchers are verified on [Sourcify](https://sourcify.dev), so anyone can read their source and the exact compiler settings. To deploy your own copies:
+Zama's deposit and redeem batchers are verified on [Sourcify](https://sourcify.dev): their bytecode matches the published source and compiler settings, so anyone can read and rebuild them. To deploy your own copies:
 
-1. **Pick a deployed pair.** Take a deposit batcher and a redeem batcher from the [Confidential Vault addresses](https://docs.zama.org/protocol/confidential-vault/reference/addresses), and open their verified source. Use both from the same version.
+1. **Pick a deployed pair.** Take the deposit batcher and the redeem batcher of one vault from the Ethereum mainnet section of the [Confidential Vault addresses](https://docs.zama.org/protocol/confidential-vault/reference/addresses), and open their verified source. The Sepolia section lists an older version, so deploy the mainnet version on Sepolia too.
 2. **Read that version's source.** Several versions are deployed, and they differ in ways that matter to you:
 
    | Check in the source                                  | Why it matters                                                                                                                                                                                                                                                                                                      |
@@ -10491,17 +10491,17 @@ Zama's deposit and redeem batchers are verified on [Sourcify](https://sourcify.d
 3. **Compile with the verified settings.** The verification lists the compiler version, the optimizer and EVM settings, and the version of every dependency. Compile the same sources with the same settings.
 4. **Deploy each batcher** with the arguments its version declares. Most take these:
 
-   | Argument            | Deposit batcher                                                                        | Redeem batcher                                                 |
-   | ------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-   | `fromToken_`        | The confidential asset from [step 1](#1-pick-the-confidential-asset)                   | The confidential share from [step 2](#2-wrap-your-share-token) |
-   | `toToken_`          | The confidential share                                                                 | The confidential asset                                         |
-   | `vault_`            | Your ERC-4626 vault                                                                    | Your ERC-4626 vault                                            |
-   | `owner_`            | The account that may change the timing and pause, such as a multisig                   | The same                                                       |
-   | `minBatchAge_`      | Seconds a batch stays open before it can be dispatched                                 | The same                                                       |
-   | `callbackDeadline_` | Seconds after dispatch before a batch can be canceled                                  | The same                                                       |
-   | `maxSlippageBps_`   | Only in versions that declare it. Read its meaning and units in that version's source. | Not taken                                                      |
+   | Argument            | Deposit batcher                                                                                                                                 | Redeem batcher                                                 |
+   | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+   | `fromToken_`        | The confidential asset from [step 1](#1-pick-the-confidential-asset)                                                                            | The confidential share from [step 2](#2-wrap-your-share-token) |
+   | `toToken_`          | The confidential share                                                                                                                          | The confidential asset                                         |
+   | `vault_`            | Your ERC-4626 vault                                                                                                                             | Your ERC-4626 vault                                            |
+   | `owner_`            | The account that may change the timing, pause and, depending on the version, set the slippage limit or schedule the last batch. Use a multisig. | The same                                                       |
+   | `minBatchAge_`      | Seconds a batch stays open before it can be dispatched                                                                                          | The same                                                       |
+   | `callbackDeadline_` | Seconds after dispatch before a batch can be canceled                                                                                           | The same                                                       |
+   | `maxSlippageBps_`   | Only in versions that declare it. Read its meaning and units in that version's source.                                                          | Not taken                                                      |
 
-   Check the arguments before you deploy: the confidential share must wrap the vault's share token, and the confidential asset must wrap the vault's asset. Do not rely on the constructor to catch a mismatch.
+   The constructor caps `minBatchAge_` and `callbackDeadline_`; read the limits in your version's source. Check the token arguments before you deploy: the confidential share must wrap the vault's share token, and the confidential asset must wrap the vault's asset. Some versions check both at deployment, and the newest checks only the share side, so check the asset side yourself.
 
 5. **Verify your deployments**, for example on Sourcify, so your users can read what they deposit into.
 
