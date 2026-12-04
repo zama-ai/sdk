@@ -67,6 +67,25 @@ function sameScope(a: PermissionScope, b: PermissionScope): boolean {
 }
 
 /**
+ * Parse `keypair` through the FHE backend, typing a rejection of the key pair itself.
+ *
+ * @throws if the FHE backend rejects `keypair`. {@link InvalidTransportKeyPairError}
+ */
+export async function parseStoredTransportKeyPair(
+  relayer: RelayerSDK,
+  keypair: StoredTransportKeyPair,
+): Promise<ParseTransportKeyPairReturnType> {
+  try {
+    return await relayer.parseTransportKeyPair(keypair);
+  } catch (error) {
+    if (error instanceof Error && isInvalidTransportKeyPairMessage(error.message)) {
+      throw new InvalidTransportKeyPairError(error.message, { cause: error });
+    }
+    throw error;
+  }
+}
+
+/**
  * Stored permits of `scope` whose signature checks out for `keypair` and whose signed message
  * names `scope`, with coverage read from that message. Permits that fail are left out.
  *

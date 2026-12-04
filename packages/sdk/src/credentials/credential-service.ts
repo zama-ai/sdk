@@ -12,21 +12,24 @@ import {
 } from "../errors/credential";
 import { ConfigurationError } from "../errors/relayer";
 import { SignerNotConfiguredError } from "../errors/signer";
-import { SigningFailedError, wrapSigningError } from "../errors/signing";
+import { wrapSigningError } from "../errors/signing";
 import type { PermitOperation, ZamaSDKEventInput } from "../events/sdk-events";
 import { ZamaSDKEvents } from "../events/sdk-events";
 import type { ChecksummedAddress } from "../schemas/primitives";
 import { checksum } from "../schemas/primitives";
 import type { GenericLogger, GenericSigner, GenericStorage } from "../types";
 import { assertNonNullable } from "../utils/assertions";
-import { extractRpcErrorCode, extractWalletErrorName } from "../utils/error";
 import { swallow } from "../utils/swallow";
 import { parseSchema } from "../validation";
 import { TransportKeyPairVault } from "./keypair-vault";
 import type { DerivationSecretHolder } from "./keypair-wrapping";
 import { parsePreparedPermit } from "./parse-prepared-permit";
 import { PermissionStore } from "./permission-store";
-import { checkStoredPermits, verifySignedPermit } from "./permit-verification";
+import {
+  checkStoredPermits,
+  parseStoredTransportKeyPair,
+  verifySignedPermit,
+} from "./permit-verification";
 import {
   chunkContracts,
   findPermitToWiden,
@@ -507,7 +510,7 @@ export class CredentialService {
 
     try {
       const transportKeyPair = await memoized(transportKeyPairs, signerAddress, () =>
-        relayer.parseTransportKeyPair(keypair),
+        parseStoredTransportKeyPair(relayer, keypair),
       );
       const { signedPermit, scope, coverage } = await verifySignedPermit(
         relayer,
@@ -796,16 +799,8 @@ export class CredentialService {
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
     const relayer = this.#router.relayer;
-    const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
-    let transportKeyPair: ParseTransportKeyPairReturnType;
     try {
-      transportKeyPair = await relayer.parseTransportKeyPair(keypair);
-    } catch (error) {
-      const failure = wrapSigningError(error, { operation });
-      await this.#evictIfInvalidKeyPair(failure, scope.signerAddress);
-      throw this.#failPermit(operation, failure);
-    }
-    try {
+      const transportKeyPair = await parseStoredTransportKeyPair(relayer, keypair);
       const permitInput = {
         transportKeyPair,
         contractAddresses: chunk,
@@ -834,19 +829,9 @@ export class CredentialService {
         durationDays: this.#permitTTL,
       };
     } catch (error) {
-      const failure = wrapSigningError(error, { operation });
-      // A wallet error can carry the rejected-key-pair text; the key pair was already accepted above.
-      throw this.#failPermit(
-        operation,
-        failure instanceof InvalidTransportKeyPairError
-          ? new SigningFailedError(failure.message, {
-              cause: error,
-              operation,
-              rpcCode: extractRpcErrorCode(error),
-              walletErrorName: extractWalletErrorName(error),
-            })
-          : failure,
-      );
+      const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
+      await this.#evictIfInvalidKeyPair(error, scope.signerAddress);
+      throw this.#failPermit(operation, error);
     }
   }
 
