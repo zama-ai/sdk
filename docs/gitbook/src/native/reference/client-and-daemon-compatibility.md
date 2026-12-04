@@ -16,7 +16,7 @@ Run the daemon image and your Go or Rust client at exactly the same version. Upg
 | Rust crate   | `zama_sdk` on crates.io                |
 | Go module    | `github.com/zama-ai/sdk/clients/go/v3` |
 
-Each release publishes the image for `linux/amd64` and `linux/arm64`, tagged with its exact version and with a moving channel tag: `latest`, `beta`, or `alpha`. Releases up to 3.9.1, and the betas up to 3.9.2-beta.2, are on `ghcr.io/zama-ai/sdk-daemon` instead.
+Each release publishes the image for `linux/amd64` and `linux/arm64`, tagged with its exact version and with a moving channel tag: `latest`, `beta`, or `alpha`.
 
 The quickstarts and the deployment page set one `ZAMA_SDK_VERSION` variable for the image tag and the client version, and each release updates it to that release.
 

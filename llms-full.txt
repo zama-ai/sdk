@@ -2302,10 +2302,6 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 > **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
 
-## Daemon
-
-**The daemon image moves to Docker Hub.** From this release on, the image is published as `zamafhe/sdk-daemon`, signed by the same release workflow. Earlier releases stay on `ghcr.io/zama-ai/sdk-daemon`. The Compose file of each release names the right registry; if you set the image name yourself, or allow registries by name, change it when you upgrade. See [Verify and pin the image](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
-
 ## Decrypt cache
 
 **Decrypted `euint8`, `euint16` and `euint32` values are now cached.** Before, every decrypt of one of these went to the relayer again and logged a `CachingService.set failed` warning. See [Persistent caching](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md#persistent-caching).
@@ -11020,8 +11016,6 @@ There is no network listener. Keep the application and its daemon on the same ho
 ## Verify and pin the image
 
 Each release signs the image in the release workflow and stores the signature, build provenance, and an SBOM next to it on Docker Hub. Before the first deployment of a version, and before every upgrade, resolve the release tag to its digest, verify that digest, and pin it. A tag can be moved; a digest cannot.
-
-Releases up to 3.9.1, and the betas up to 3.9.2-beta.2, were published to `ghcr.io/zama-ai/sdk-daemon` instead, signed by the same release workflow. To verify one of them, use that image name in the commands below.
 
 Resolve the tag first, so the digest you verify is the digest you pin:
 
@@ -26174,7 +26168,7 @@ Run the daemon image and your Go or Rust client at exactly the same version. Upg
 | Rust crate   | `zama_sdk` on crates.io                |
 | Go module    | `github.com/zama-ai/sdk/clients/go/v3` |
 
-Each release publishes the image for `linux/amd64` and `linux/arm64`, tagged with its exact version and with a moving channel tag: `latest`, `beta`, or `alpha`. Releases up to 3.9.1, and the betas up to 3.9.2-beta.2, are on `ghcr.io/zama-ai/sdk-daemon` instead.
+Each release publishes the image for `linux/amd64` and `linux/arm64`, tagged with its exact version and with a moving channel tag: `latest`, `beta`, or `alpha`.
 
 The quickstarts and the deployment page set one `ZAMA_SDK_VERSION` variable for the image tag and the client version, and each release updates it to that release.
 
