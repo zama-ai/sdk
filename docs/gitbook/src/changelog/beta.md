@@ -11,4 +11,4 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Daemon
 
-**The daemon image moves to Docker Hub.** From this release on, the image is published as `docker.io/zamafhe/sdk-daemon`, signed by the same release workflow. The Compose files and verify commands use the new name. Older releases stay on `ghcr.io/zama-ai/sdk-daemon`. See [Verify and pin the image](../native/operations/run-in-production.md#verify-and-pin-the-image).
+**The daemon image moves to Docker Hub.** From this release on, the image is published as `docker.io/zamafhe/sdk-daemon`, signed by the same release workflow. Earlier releases stay on `ghcr.io/zama-ai/sdk-daemon`. The Compose file of each release names the right registry; if you set the image name yourself, or allow registries by name, change it when you upgrade. See [Verify and pin the image](../native/operations/run-in-production.md#verify-and-pin-the-image).

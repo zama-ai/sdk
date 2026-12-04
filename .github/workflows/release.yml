@@ -381,7 +381,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     # The environment allows only main, beta and alpha, so a publish-tag run must be dispatched from one of them.
-    environment: release-dockerhub
+    # Its Docker Hub connection is the only one that can push the image; Daemon CI's release-dockerhub only pulls.
+    environment: publish-dockerhub
     permissions:
       contents: read
       id-token: write # Sigstore signing of the attestations, Docker Hub OIDC login
@@ -433,8 +434,8 @@ jobs:
           file: packages/sdk-daemon/Dockerfile
           platforms: ${{ matrix.platform }}
           load: true
-          # Compose files before the move to Docker Hub name the GHCR image, so a publish-tag run of an older tag
-          # boots this build under that name.
+          # A publish-tag run checks out the tag's own Compose file, and older tags name the image
+          # ghcr.io/zama-ai/sdk-daemon, so the boot test needs this build under both names.
           tags: |
             ${{ env.DAEMON_IMAGE }}:release-check
             ghcr.io/zama-ai/sdk-daemon:release-check
@@ -558,8 +559,7 @@ jobs:
       VERSION: ${{ needs.release.outputs.version || needs.verify-tag.outputs.version }}
       CHANNEL: ${{ needs.release.outputs.channel || needs.verify-tag.outputs.channel }}
       REVISION: ${{ needs.release.outputs.revision || needs.verify-tag.outputs.revision }}
-    # The Docker Hub OIDC connection is held in this environment.
-    environment: release-dockerhub
+    environment: publish-dockerhub
     permissions:
       contents: read
       id-token: write # Sigstore signing of the attestation, Docker Hub OIDC login
@@ -605,7 +605,7 @@ jobs:
           if current="$(docker buildx imagetools inspect "${DAEMON_IMAGE}:${CHANNEL}" \
             --format '{{ index .Manifest.Annotations "org.opencontainers.image.version" }}' 2> inspect.err)"; then
             :
-          elif grep -q "not found" inspect.err; then
+          elif grep -qi "not found" inspect.err; then
             current=""
           else
             cat inspect.err

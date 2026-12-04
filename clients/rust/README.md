@@ -10,7 +10,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 cargo add zama_sdk@=3.9.1
 ```
 
-Run the `docker.io/zamafhe/sdk-daemon` image at exactly the same version as the client. Enable the `alloy` feature for the Alloy signing and transaction adapters.
+Run the `docker.io/zamafhe/sdk-daemon` image at exactly the same version as the client. Releases up to 3.9.1 are on `ghcr.io/zama-ai/sdk-daemon`. Enable the `alloy` feature for the Alloy signing and transaction adapters.
 
 ## Documentation
 

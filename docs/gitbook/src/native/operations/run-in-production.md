@@ -34,7 +34,7 @@ Two daemons must not share a SQLite credential volume: each named database is lo
 Each release signs the image in the release workflow and stores the signature, build provenance, and an SBOM next to it on Docker Hub. Before the first deployment of a version, and before every upgrade, resolve the release tag to its digest, verify that digest, and pin it. A tag can be moved; a digest cannot.
 
 {% hint style="info" %}
-Older releases are on GitHub Container Registry as `ghcr.io/zama-ai/sdk-daemon`, with the same signer. If your version is not on Docker Hub, use that name in the commands below and in the Compose files.
+Releases up to 3.9.1, and prereleases published before the move to Docker Hub, are on GitHub Container Registry as `ghcr.io/zama-ai/sdk-daemon`, signed by the same workflow. If your version is not on Docker Hub, use that name in the commands below. The Compose file you download for your version already names the right registry.
 {% endhint %}
 
 Resolve the tag first, so the digest you verify is the digest you pin:
@@ -60,7 +60,7 @@ cosign verify-attestation "docker.io/zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST
   --type https://slsa.dev/provenance/v1
 ```
 
-Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `docker.io/zamafhe/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match. Images released before signing was introduced carry no attestations, and the verification fails for them.
+Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull the image as `<image>:<version>@sha256:…`, and Docker refuses any content that doesn't match. Images released before signing was introduced carry no attestations, and the verification fails for them.
 
 The SBOM is attached to each platform image, not to the manifest list the tag resolves to. To read the SBOM of the image your Docker host runs, resolve the digest for its architecture and verify it with `--predicate-type https://spdx.dev/Document/v2.3` and `--format json`:
 
