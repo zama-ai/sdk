@@ -1,5 +1,5 @@
 import type { Address } from "viem";
-import { requireConfigured, wrapDecryptError } from "../errors";
+import { DecryptionFailedError, requireConfigured, wrapDecryptError } from "../errors";
 import type { EncryptedInput } from "../query/user-decrypt";
 import type { ChainRouter } from "../chains/router";
 import type {
@@ -13,6 +13,7 @@ import type {
   DecryptionService,
   DelegatedDecryptOptions,
 } from "../services/decryption-service";
+import type { PublicDecryptCache } from "../services/public-decrypt-cache";
 import type { GenericProvider, GenericSigner } from "../types";
 import { requireAlignedWalletAccount } from "../utils/alignment";
 import { assertNonNullable } from "../utils";
@@ -46,6 +47,7 @@ export class Decryption {
   readonly #provider: GenericProvider;
   readonly #router: ChainRouter;
   readonly #decryptionService: DecryptionService | undefined;
+  readonly #publicDecryptCache: PublicDecryptCache;
 
   /** @internal */
   constructor(opts: {
@@ -53,11 +55,13 @@ export class Decryption {
     provider: GenericProvider;
     router: ChainRouter;
     decryptionService: DecryptionService | undefined;
+    publicDecryptCache: PublicDecryptCache;
   }) {
     this.#signer = opts.signer;
     this.#provider = opts.provider;
     this.#router = opts.router;
     this.#decryptionService = opts.decryptionService;
+    this.#publicDecryptCache = opts.publicDecryptCache;
   }
 
   #requireDecryptionService(operation: string): DecryptionService {
@@ -174,9 +178,15 @@ export class Decryption {
    * Returns the decryption proof alongside the clear-text values so callers
    * can submit on-chain finalization transactions (e.g. `finalizeUnwrap`).
    *
+   * @remarks
+   * Results are cached in memory for up to 15 minutes, per chain and per exact
+   * ordered list of encrypted values: a repeated call skips the relayer
+   * round-trip and returns the same proof.
+   *
    * @param encryptedValues - FHE encrypted values to decrypt publicly.
    * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip.
    * @returns Clear-text values, ABI-encoded values, and the decryption proof.
+   * @throws if the relayer request fails, or answers for other encrypted values than the ones requested. {@link DecryptionFailedError}
    *
    * @example
    * ```ts
@@ -192,22 +202,44 @@ export class Decryption {
       return { clearValues: {}, decryptionProof: "0x", abiEncodedClearValues: "0x" };
     }
 
+    options?.signal?.throwIfAborted();
     const requestOptions: RelayerRequestOptions = withOperation(options, "decrypt-public-values");
     try {
+      const chainId = this.#router.chain.id;
+      const cached = this.#publicDecryptCache.get(chainId, encryptedValues);
+      if (cached) {
+        return cached;
+      }
       const result = await this.#router.relayer.decryptPublicValuesWithSignatures({
         encryptedValues,
         options: requestOptions,
       });
+      const { handlesList } = result.checkSignaturesArgs;
+      // The proof only verifies for the list it was issued for, so an answer
+      // for any other list must not reach the caller or the cache.
+      if (
+        handlesList.length !== encryptedValues.length ||
+        result.clearValues.length !== encryptedValues.length ||
+        handlesList.some((handle, i) => handle.toLowerCase() !== encryptedValues[i]?.toLowerCase())
+      ) {
+        throw new DecryptionFailedError(
+          "Public decryption returned values for other encrypted values than the ones requested",
+        );
+      }
       const clearValues: Record<EncryptedValue, ClearValue> = {};
-      result.checkSignaturesArgs.handlesList.forEach((handle, i) => {
+      handlesList.forEach((handle, i) => {
         assertNonNullable(result.clearValues[i], `result.clearValues[${i}]`);
         clearValues[handle] = result.clearValues[i].value;
       });
-      return {
+      const decrypted: DecryptPublicValuesResult = {
         clearValues,
         abiEncodedClearValues: result.checkSignaturesArgs.abiEncodedCleartexts,
         decryptionProof: result.checkSignaturesArgs.decryptionProof,
       };
+      if (!options?.signal?.aborted) {
+        this.#publicDecryptCache.set(chainId, encryptedValues, decrypted);
+      }
+      return decrypted;
     } catch (error) {
       throw wrapDecryptError(error, "Public decryption failed");
     }
