@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.9.2-beta.2](https://github.com/zama-ai/sdk/compare/v3.9.2-beta.1...v3.9.2-beta.2) (2026-12-04)
+
+### Bug Fixes
+
+- **sdk:** evict the transport key pair only when parsing rejects it ([#1059](https://github.com/zama-ai/sdk/issues/1059)) ([a2459a2]()), closes [zama-ai/sdk-internal#23]()
+
 ## [3.9.2-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.1...v3.9.2-beta.1) (2026-12-03)
 
 ### Bug Fixes
