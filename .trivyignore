@@ -1,4 +1,4 @@
-# Risk-accepted CVEs for the daemon image (ghcr.io/zama-ai/sdk-daemon).
+# Risk-accepted CVEs for the daemon image (zamafhe/sdk-daemon).
 #
 # Trivy fails the image gate on any CRITICAL or HIGH finding, fixed or not, unless it is listed here.
 # Every entry needs a review from the owners of this file (.github/CODEOWNERS).
