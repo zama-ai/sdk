@@ -15,4 +15,4 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Permits
 
-**A failed wallet signature no longer evicts the transport key pair, including one shared through `transportKeyPairScope`.**
+**A wallet error that mentions an invalid transport key pair no longer evicts the key pair.** Before, `grantPermit` and `grantDelegationPermit` reported it as `InvalidTransportKeyPairError` and deleted the stored key pair, including one shared through `transportKeyPairScope`. They now throw [`SigningFailedError`](../reference/sdk/errors.md#signingfailederror) with the wallet details, and the key pair is kept.
