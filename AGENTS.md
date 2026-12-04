@@ -6,7 +6,7 @@
 
 - Your training data probably describes `@zama-fhe/relayer-sdk` (`createInstance`, `initSDK`). That legacy SDK isn't used here. The FHE backend is `@fhevm/sdk`, and the public surface is `ZamaSDK`, `Token` / `WrappedToken`, and the React hooks.
 - For token flows, call the `Token` / `WrappedToken` method or its hook instead of chaining the contract calls: `shield`, `unshield` and `unshieldAll` (which run the two-phase request-then-finalize flow), `confidentialTransfer`, `balanceOf`, `setOperator`. `shield` chooses between ERC-1363 `transferAndCall` and `approve` + `wrap` on its own ([routing table](docs/gitbook/src/guides/shield-tokens.md)); don't branch on the token address or add a per-call flag for it. `examples/` shows the intended usage.
-- Open PRs against `beta`; release and CI infrastructure PRs (`.releaserc*`, `scripts/release/`, release workflows) go to `main`. Run the `pre-push-review` skill first and put its result in the PR description.
+- Open PRs against `beta`; release and CI infrastructure PRs (`.releaserc*`, `scripts/release/`, release workflows, `.github/dependabot.yml`) go to `main`. Dependabot reads its config from `main`, so a `dependabot.yml` change merged to `beta` waits for the next promotion to `main`. Run the `pre-push-review` skill first and put its result in the PR description.
 - **No em dashes:** don't use em dashes (U+2014) in any code or text you write or modify, including comments, docstrings, docs, and user-facing text. Rephrase using commas, colons, parentheses, or separate sentences. Preserve valid operators, syntax, and existing data that must remain exact. Before finishing, check your changes for em dashes and remove any you introduced.
 
 ## Commands

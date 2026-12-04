@@ -1,4 +1,8 @@
 version: 2
+# Dependabot reads this file from main, the default branch, so a change merged to beta does nothing until beta is
+# next promoted to main. Open PRs that edit it against main. Security updates ignore target-branch and always open
+# against main.
+
 # Dependabot cannot use OIDC: a read-only Docker Hub organization access token, stored as Dependabot secrets
 # (not Actions secrets).
 registries:
@@ -9,16 +13,11 @@ registries:
     password: ${{ secrets.DOCKERHUB_TOKEN }}
 
 updates:
-  # SDK core, workspace tooling, and test apps -- one pnpm workspace, "/" must stay in scope for the shared lockfile.
+  # SDK core, workspace tooling, and test apps: one pnpm workspace. Dependabot updates every member from the root, so
+  # only "/" is listed. A member directory logs misconfigured_tooling and can open a duplicate PR next to the root one.
   - package-ecosystem: npm
     target-branch: beta
-    directories:
-      - /
-      - /packages/sdk
-      - /packages/react-sdk
-      - /packages/sdk-daemon
-      - /test/test-nextjs
-      - /test/test-vite
+    directory: /
     schedule:
       interval: weekly
     cooldown:
@@ -35,6 +34,10 @@ updates:
     ignore:
       # Protocol-version-tied; bumped via alpha, not routine Dependabot.
       - dependency-name: "@fhevm/sdk"
+      # The types follow the oldest Node the SDK supports (its engines field), not the newest Node release.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
 
   # Example apps
   - package-ecosystem: npm
@@ -54,6 +57,10 @@ updates:
       # Pinned by the release workflow after every stable release, not by Dependabot.
       - dependency-name: "@zama-fhe/sdk"
       - dependency-name: "@zama-fhe/react-sdk"
+      # The types follow the oldest Node the SDK supports (its engines field), not the newest Node release.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
 
   # Daemon image bases, pinned by digest. Majors are ignored: the Node.js line follows the daemon's engines field.
   # The client example images are left out on purpose: their toolchains track go.mod and rust-toolchain.toml.
