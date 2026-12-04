@@ -10,7 +10,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 go get github.com/zama-ai/sdk/clients/go/v3@v3.9.1
 ```
 
-Run the `docker.io/zamafhe/sdk-daemon` image at exactly the same version as the client. Releases up to 3.9.1 are on `ghcr.io/zama-ai/sdk-daemon`.
+Run the `docker.io/zamafhe/sdk-daemon` image at exactly the same version as the client.
 
 ## Documentation
 
