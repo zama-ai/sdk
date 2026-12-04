@@ -9,16 +9,10 @@ registries:
     password: ${{ secrets.DOCKERHUB_TOKEN }}
 
 updates:
-  # SDK core, workspace tooling, and test apps -- one pnpm workspace, "/" must stay in scope for the shared lockfile.
+  # SDK core, workspace tooling, and test apps: one pnpm workspace, so only "/" is listed.
   - package-ecosystem: npm
     target-branch: beta
-    directories:
-      - /
-      - /packages/sdk
-      - /packages/react-sdk
-      - /packages/sdk-daemon
-      - /test/test-nextjs
-      - /test/test-vite
+    directory: /
     schedule:
       interval: weekly
     cooldown:
@@ -35,6 +29,10 @@ updates:
     ignore:
       # Protocol-version-tied; bumped via alpha, not routine Dependabot.
       - dependency-name: "@fhevm/sdk"
+      # Types track the oldest supported Node, not the newest.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
 
   # Example apps
   - package-ecosystem: npm
@@ -54,6 +52,10 @@ updates:
       # Pinned by the release workflow after every stable release, not by Dependabot.
       - dependency-name: "@zama-fhe/sdk"
       - dependency-name: "@zama-fhe/react-sdk"
+      # Types track the oldest supported Node, not the newest.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
 
   # Daemon image bases, pinned by digest. Majors are ignored: the Node.js line follows the daemon's engines field.
   # The client example images are left out on purpose: their toolchains track go.mod and rust-toolchain.toml.
