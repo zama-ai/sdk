@@ -33,6 +33,8 @@ Two daemons must not share a SQLite credential volume: each named database is lo
 
 Each release signs the image in the release workflow and stores the signature, build provenance, and an SBOM next to it on Docker Hub. Before the first deployment of a version, and before every upgrade, resolve the release tag to its digest, verify that digest, and pin it. A tag can be moved; a digest cannot.
 
+Releases up to 3.9.1, and the betas up to 3.9.2-beta.2, were published to `ghcr.io/zama-ai/sdk-daemon` instead, signed by the same release workflow. To verify one of them, use that image name in the commands below.
+
 Resolve the tag first, so the digest you verify is the digest you pin:
 
 ```bash
