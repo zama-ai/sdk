@@ -229,12 +229,8 @@ export function isNotEntitledMessage(message: string): boolean {
 }
 
 /**
- * `@fhevm/sdk`'s `verifyTkmsPublicKey` throws `invalid TransportKeyPairKeyPair`
- * when a stored transport key pair can't be re-derived under the current TKMS
- * version — the signal that the persisted key pair is stale (typically after a
- * KMS/TKMS rotation) and must be evicted and regenerated. Matching it lets the
- * signing and decrypt paths surface a typed {@link InvalidTransportKeyPairError}
- * and self-heal the vault entry.
+ * Matches `@fhevm/sdk` rejecting a stored transport key pair as stale (typically after a KMS/TKMS
+ * rotation), which surfaces as {@link InvalidTransportKeyPairError} so the key pair is regenerated.
  */
 export function isInvalidTransportKeyPairMessage(message: string): boolean {
   return message.toLowerCase().includes("invalid transportkeypair");
