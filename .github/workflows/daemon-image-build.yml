@@ -1,0 +1,298 @@
+name: Daemon image build
+
+# Builds, boots and attests the daemon image for one release, then pushes it to the calling repository's private
+# package. The caller scans the image and copies it, unchanged, to ghcr.io/zama-ai/sdk/sdk-daemon.
+#
+# The build steps live here, in public, so anyone can read how a published image was built. The provenance is signed
+# by this workflow: its certificate names `zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main` as
+# the signer, whichever repository calls it. Users also check the caller repository, because any repository can call
+# this workflow.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Released version, without the leading v (e.g. 3.9.0-beta.16)"
+        required: true
+        type: string
+      revision:
+        description: "zama-ai/sdk commit the v<version> tag points to (40 hex characters)"
+        required: true
+        type: string
+    secrets:
+      # An environment secret of the caller's `release-dockerhub`: only the build job, which declares that
+      # environment, can read it, but the caller must still pass it by name.
+      DOCKERHUB_OIDC_CONNECTIONID:
+        required: true
+    outputs:
+      image:
+        description: "The caller's private image the digests below refer to"
+        value: ${{ jobs.index.outputs.image }}
+      channel:
+        description: "latest, beta or alpha"
+        value: ${{ jobs.validate.outputs.channel }}
+      digest:
+        description: "Digest of the multi-platform index"
+        value: ${{ jobs.index.outputs.digest }}
+      digest-amd64:
+        description: "Digest of the linux/amd64 image"
+        value: ${{ jobs.index.outputs.digest-amd64 }}
+      digest-arm64:
+        description: "Digest of the linux/arm64 image"
+        value: ${{ jobs.index.outputs.digest-arm64 }}
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+env:
+  SOURCE_REPOSITORY: zama-ai/sdk
+  # The caller's private package. The caller copies the image from here to the public package after its own checks.
+  IMAGE: ghcr.io/${{ github.repository }}/sdk-daemon
+  IMAGE_TITLE: Zama SDK daemon
+  IMAGE_DESCRIPTION: Runs the Zama SDK for Go and Rust applications over a private Unix socket.
+  IMAGE_LICENSES: BSD-3-Clause-Clear
+
+jobs:
+  # The inputs reach shell commands and image tags, so they are checked before anything else runs. The revision
+  # must be the commit of the public release tag: this workflow never builds a commit that was not released.
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      channel: ${{ steps.check.outputs.channel }}
+    steps:
+      - name: Check the inputs against the public release tag
+        id: check
+        env:
+          VERSION: ${{ inputs.version }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          # github.ref is the caller's ref. Users verify the provenance against a caller on main.
+          if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::Call this workflow from main, not ${GITHUB_REF}."
+            exit 1
+          fi
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)\.[0-9]+)?$ ]]; then
+            echo "::error::Invalid version '${VERSION}'."
+            exit 1
+          fi
+          channel="latest"
+          if [[ "${VERSION}" == *-* ]]; then
+            channel="${VERSION#*-}"
+            channel="${channel%%.*}"
+          fi
+          if [[ ! "${REVISION}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid revision '${REVISION}'."
+            exit 1
+          fi
+          # Exact ref names only: ls-remote patterns also match the end of longer ref names. ^{} peels an annotated
+          # tag to its commit; a lightweight tag has no such line.
+          tag="refs/tags/v${VERSION}"
+          tagged="$(git ls-remote --tags "https://github.com/${SOURCE_REPOSITORY}.git" | awk -v tag="${tag}" \
+            '$2 == tag "^{}" { peeled = $1 } $2 == tag { direct = $1 } END { print (peeled != "" ? peeled : direct) }')"
+          if [[ "${tagged}" != "${REVISION}" ]]; then
+            echo "::error::Tag v${VERSION} of ${SOURCE_REPOSITORY} points to '${tagged}', not ${REVISION}."
+            exit 1
+          fi
+          echo "channel=${channel}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    # The caller's environment, which holds the Docker Hub OIDC connection that pulls the Docker Hardened Images base.
+    environment: release-dockerhub
+    permissions:
+      contents: read
+      packages: write # push the image and its attestation to the caller's package
+      id-token: write # sign the attestation, Docker Hub OIDC login
+      attestations: write
+    strategy:
+      # A failed platform must not cancel the other, so re-running only the failed job completes the matrix.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      VERSION: ${{ inputs.version }}
+      REVISION: ${{ inputs.revision }}
+      PLATFORM: ${{ matrix.platform }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SOURCE_REPOSITORY }}
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # No password: the action exchanges the job's OIDC token for a short-lived Docker Hub token.
+      - name: Log in to Docker Hardened Images
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ secrets.DOCKERHUB_OIDC_CONNECTIONID }}
+        with:
+          registry: dhi.io
+          username: ${{ vars.DOCKERHUB_OIDC_USER }}
+
+      # Built once into a local OCI layout with no cache, so the image depends only on the release commit and not on
+      # cache entries the caller's repository can write. The boot test and the push use these exact bytes; the signed
+      # attestation below replaces BuildKit's own provenance and SBOM.
+      - name: Build the image into an OCI layout
+        run: |
+          docker buildx build --platform "${PLATFORM}" --provenance=false --sbom=false --no-cache \
+            --file packages/sdk-daemon/Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/${SOURCE_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${REVISION}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            --label "org.opencontainers.image.title=${IMAGE_TITLE}" \
+            --label "org.opencontainers.image.description=${IMAGE_DESCRIPTION}" \
+            --label "org.opencontainers.image.licenses=${IMAGE_LICENSES}" \
+            --output "type=oci,dest=${RUNNER_TEMP}/image,tar=false" .
+
+      # Loads the layout under the name the deployment Compose file pulls, so the boot test runs the bytes pushed below.
+      - name: Start the daemon with the deployment Compose file
+        env:
+          ZAMA_SDK_VERSION: release-check
+        run: |
+          compose=packages/sdk-daemon/deploy/compose.yaml
+          name="$(docker compose -f "${compose}" config --images | head -n 1)"
+          skopeo copy "oci:${RUNNER_TEMP}/image" "docker-daemon:${name}"
+          trap 'docker compose -f "${compose}" down -v' EXIT
+          docker compose -f "${compose}" up -d --wait --wait-timeout 120
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # --preserve-digests makes skopeo fail rather than rewrite the image, and the digest read back from the
+      # registry must equal the built one.
+      - name: Push the image unchanged
+        id: push
+        run: |
+          digest="$(jq -r '.manifests[0].digest' "${RUNNER_TEMP}/image/index.json")"
+          ref="${IMAGE}:${VERSION}-${ARCH}"
+          skopeo copy --preserve-digests --dest-authfile "${HOME}/.docker/config.json" \
+            "oci:${RUNNER_TEMP}/image" "docker://${ref}"
+          pushed="$(skopeo inspect --authfile "${HOME}/.docker/config.json" --format '{{.Digest}}' "docker://${ref}")"
+          if [[ "${pushed}" != "${digest}" ]]; then
+            echo "::error::Pushed digest ${pushed} differs from the built digest ${digest}."
+            exit 1
+          fi
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+      # push-to-registry stores the attestation next to the image, so it is copied with the image and users can read
+      # it without access to the caller's repository.
+      - name: Attest the build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+      - name: Export the digest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/digests"
+          echo "${DIGEST}" > "${RUNNER_TEMP}/digests/${ARCH}"
+
+      - name: Upload the digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daemon-digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/${{ matrix.arch }}
+          if-no-files-found: error
+          # Matches the 30-day re-run window, so re-running one failed platform still finds the other's digest.
+          retention-days: 30
+
+  index:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+      id-token: write # sign the attestation
+      attestations: write
+    env:
+      VERSION: ${{ inputs.version }}
+      REVISION: ${{ inputs.revision }}
+    outputs:
+      image: ${{ env.IMAGE }}
+      digest: ${{ steps.index.outputs.digest }}
+      digest-amd64: ${{ steps.index.outputs.digest-amd64 }}
+      digest-arm64: ${{ steps.index.outputs.digest-arm64 }}
+    steps:
+      # One step per platform: a missing digest fails the job instead of publishing a single-platform image.
+      - name: Download the amd64 digest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: daemon-digest-amd64
+          path: ${{ runner.temp }}/digests
+
+      - name: Download the arm64 digest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: daemon-digest-arm64
+          path: ${{ runner.temp }}/digests
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create the multi-platform index
+        id: index
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          amd64="$(cat amd64)"
+          arm64="$(cat arm64)"
+          docker buildx imagetools create --tag "${IMAGE}:${VERSION}" \
+            --annotation "index:org.opencontainers.image.source=https://github.com/${SOURCE_REPOSITORY}" \
+            --annotation "index:org.opencontainers.image.revision=${REVISION}" \
+            --annotation "index:org.opencontainers.image.version=${VERSION}" \
+            --annotation "index:org.opencontainers.image.title=${IMAGE_TITLE}" \
+            --annotation "index:org.opencontainers.image.description=${IMAGE_DESCRIPTION}" \
+            --annotation "index:org.opencontainers.image.licenses=${IMAGE_LICENSES}" \
+            "${IMAGE}@${amd64}" "${IMAGE}@${arm64}"
+          digest="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" --format '{{ .Manifest.Digest }}')"
+          # The caller uses these in shell commands and image references.
+          for value in "${digest}" "${amd64}" "${arm64}"; do
+            if [[ ! "${value}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::Invalid digest '${value}'."
+              exit 1
+            fi
+          done
+          {
+            echo "digest=${digest}"
+            echo "digest-amd64=${amd64}"
+            echo "digest-arm64=${arm64}"
+          } >> "$GITHUB_OUTPUT"
+
+      # Tags resolve to the index, so users who verify `:<version>` or pin its digest need an attestation on it too.
+      - name: Attest the index provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false

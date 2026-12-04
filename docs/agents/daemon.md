@@ -25,7 +25,7 @@
 
 - Install commands pin one version: `export ZAMA_SDK_VERSION=<version>`, then `go get …@v$ZAMA_SDK_VERSION`, `cargo add zama_sdk@=$ZAMA_SDK_VERSION`, or the image tag `:${ZAMA_SDK_VERSION}`. Keep these forms and keep them out of tables. The client and the daemon image must match exactly.
 - `scripts/release/prepare-lockstep.mjs` rewrites the pinned version only in the files it lists: the `export ZAMA_SDK_VERSION=` line on doc pages, and the `go get` or `cargo add` line in the client READMEs. A new file that pins the version must be added to that list.
-- Supply-chain details (Trivy scans, attestations, `.trivyignore`) are in `CONTRIBUTING.md`. Image verification commands (`gh attestation verify`, cosign, `ZAMA_SDK_DAEMON_DIGEST`) appear only on the deployment page; other pages link to its "Verify and pin the image" section.
+- Release images are built by the reusable `.github/workflows/daemon-image-build.yml` on `main`, which signs their provenance. `zama-ai/sdk-internal` calls it, scans the image with Trivy (risk acceptances live there), and copies it to `ghcr.io/zama-ai/sdk/sdk-daemon`; don't add a `.trivyignore` or a scan step to this repository. Details are in `CONTRIBUTING.md`. Image verification commands (`gh attestation verify`, cosign, `ZAMA_SDK_DAEMON_DIGEST`) appear only on the deployment page; other pages link to its "Verify and pin the image" section.
 
 ## Experimental status
 
