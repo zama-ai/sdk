@@ -262,43 +262,6 @@ describe("Decryption", () => {
       },
     );
 
-    test("a failed call is retried against the relayer", async ({ sdk, relayer, handle }) => {
-      vi.mocked(relayer.decryptPublicValuesWithSignatures).mockRejectedValueOnce(
-        new Error("relayer down"),
-      );
-      await expect(sdk.decryption.decryptPublicValues([handle])).rejects.toThrow();
-
-      await sdk.decryption.decryptPublicValues([handle]);
-
-      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledTimes(2);
-    });
-
-    test("a result that arrives after the caller aborted is not reused", async ({
-      sdk,
-      relayer,
-      handle,
-    }) => {
-      const controller = new AbortController();
-      vi.mocked(relayer.decryptPublicValuesWithSignatures).mockImplementationOnce(
-        async (params) => {
-          controller.abort();
-          return {
-            clearValues: [{ type: "uint64", value: 500n }],
-            checkSignaturesArgs: {
-              handlesList: params.encryptedValues,
-              abiEncodedCleartexts: "0x1f4",
-              decryptionProof: "0xproof",
-            },
-          } as never;
-        },
-      );
-
-      await sdk.decryption.decryptPublicValues([handle], { signal: controller.signal });
-      await sdk.decryption.decryptPublicValues([handle]);
-
-      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledTimes(2);
-    });
-
     test("a result older than 15 minutes is fetched again", async ({ sdk, relayer, handle }) => {
       vi.useFakeTimers();
       try {

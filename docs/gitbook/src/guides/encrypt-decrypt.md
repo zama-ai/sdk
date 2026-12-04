@@ -1040,6 +1040,8 @@ const { clearValues } = await sdk.decryption.decryptPublicValues(["0xEncryptedVa
 
 `decryptPublicValues` also returns `decryptionProof` and `abiEncodedClearValues` alongside `clearValues`, so you can submit on-chain finalization transactions that verify the decryption.
 
+The SDK keeps each result in memory for up to 15 minutes, per chain and exact ordered list of encrypted values, so a repeat call returns the same result and proof without calling the relayer.
+
 {% endtab %}
 {% tab title="React SDK" %}
 

@@ -1,8 +1,8 @@
 import type { DecryptPublicValuesResult, EncryptedValue } from "../relayer/types";
 
 const MAX_ENTRIES = 256;
-// A proof stops verifying on-chain once its KMS context is revoked, and the SDK
-// cannot detect that, so kept proofs expire.
+// A proof stops verifying on-chain once its KMS context is destroyed, so kept
+// proofs expire instead of living until evicted.
 const TTL_MS = 15 * 60_000;
 
 /**

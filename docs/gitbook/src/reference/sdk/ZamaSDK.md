@@ -644,7 +644,7 @@ See the [Offline reference](./Offline.md#preparepermit) for the request/response
 
 `() => void`
 
-Releases the SDK-owned resources: unsubscribes from signer lifecycle events (disconnect, account change, chain change) and releases the relayer backends' resources (an encrypt worker, if one is running). Work already in flight finishes, and the instance remains usable: a later operation re-acquires what it needs, respawning the encrypt worker on the next encryption.
+Releases the SDK-owned resources: unsubscribes from signer lifecycle events (disconnect, account change, chain change), clears the public decryption results kept in memory, and releases the relayer backends' resources (an encrypt worker, if one is running). Work already in flight finishes, and the instance remains usable: a later operation re-acquires what it needs, respawning the encrypt worker on the next encryption.
 
 ```ts
 sdk.dispose();
