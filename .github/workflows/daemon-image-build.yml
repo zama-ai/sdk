@@ -1,7 +1,7 @@
 name: Daemon image build
 
-# Builds, boots and attests the daemon image for one release, then pushes it to the calling repository's private
-# package. The caller scans the image and copies it, unchanged, to ghcr.io/zama-ai/sdk-daemon.
+# Builds and boots the daemon image for one release, pushes it to the calling repository's private package, and
+# attests it there. The caller scans the image and copies it, unchanged, to ghcr.io/zama-ai/sdk-daemon.
 #
 # The build steps live here, in public, so anyone can read how a published image was built. The provenance is signed
 # by this workflow: its certificate names `zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main` as
@@ -56,8 +56,8 @@ env:
   IMAGE_LICENSES: BSD-3-Clause-Clear
 
 jobs:
-  # The inputs reach shell commands and image tags, so they are checked before anything else runs. The revision
-  # must be the commit of the public release tag: this workflow never builds a commit that was not released.
+  # Checks the inputs before anything else runs. The revision must be the commit of the public release tag: this
+  # workflow builds only released commits.
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -98,6 +98,16 @@ jobs:
             echo "::error::Tag v${VERSION} of ${SOURCE_REPOSITORY} points to '${tagged}', not ${REVISION}."
             exit 1
           fi
+          # Same rule as the release workflow: the commit must be on main, beta or alpha. A history-only fetch has
+          # the commit only if one of the three branches reaches it.
+          source="${RUNNER_TEMP}/source"
+          git init -q "${source}"
+          git -C "${source}" fetch -q --filter=tree:0 "https://github.com/${SOURCE_REPOSITORY}.git" \
+            main:refs/remotes/origin/main beta:refs/remotes/origin/beta alpha:refs/remotes/origin/alpha
+          if ! git -C "${source}" cat-file -e "${REVISION}^{commit}" 2> /dev/null; then
+            echo "::error::${REVISION} is not on main, beta or alpha of ${SOURCE_REPOSITORY}."
+            exit 1
+          fi
           echo "channel=${channel}" >> "$GITHUB_OUTPUT"
 
   build:
@@ -111,14 +121,12 @@ jobs:
       packages: write # push the image and its attestation to the caller's package
       id-token: write # sign the attestation, Docker Hub OIDC login
       attestations: write
-    # One output per platform: each leg sets only its own, and GitHub combines them. Job outputs, unlike artifacts,
-    # can only be set by the job itself.
+    # One output per platform: each leg sets only its own, and GitHub combines them.
     outputs:
       digest-amd64: ${{ steps.push.outputs.digest-amd64 }}
       digest-arm64: ${{ steps.push.outputs.digest-arm64 }}
     strategy:
-      # A failed platform must not cancel the other. If one fails, re-run the whole workflow, so the index gets
-      # both digests from the same run.
+      # Both platforms run to the end, so one run reports every failure. The index job stops if a digest is missing.
       fail-fast: false
       matrix:
         include:
@@ -260,17 +268,20 @@ jobs:
             --annotation "index:org.opencontainers.image.description=${IMAGE_DESCRIPTION}" \
             --annotation "index:org.opencontainers.image.licenses=${IMAGE_LICENSES}" \
             "${IMAGE}@${AMD64}" "${IMAGE}@${ARM64}"
-          # The tag can move after the push, so sign only an index whose bytes were checked here: exactly the two
-          # platform images built above, with this release's revision and version.
+          # Signs the digest of the bytes checked here, not whatever the tag resolves to: exactly the two platform
+          # images from the build job, with this release's revision and version.
           skopeo inspect --raw --authfile "${HOME}/.docker/config.json" "docker://${ref}" > "${RUNNER_TEMP}/index.json"
           jq -e --arg amd64 "${AMD64}" --arg arm64 "${ARM64}" --arg revision "${REVISION}" --arg version "${VERSION}" '
-            ([.manifests[].digest] | sort) == ([$amd64, $arm64] | sort)
+            ([.manifests[] | {digest, os: .platform.os, arch: .platform.architecture}] | sort_by(.arch))
+              == [{digest: $amd64, os: "linux", arch: "amd64"}, {digest: $arm64, os: "linux", arch: "arm64"}]
+            and (has("subject") | not)
             and .annotations["org.opencontainers.image.revision"] == $revision
             and .annotations["org.opencontainers.image.version"] == $version' "${RUNNER_TEMP}/index.json" > /dev/null || {
             echo "::error::${ref} is not the index created above."
             exit 1
           }
           digest="sha256:$(sha256sum "${RUNNER_TEMP}/index.json" | cut -d ' ' -f 1)"
+          # The registry must serve the checked bytes under the digest computed from them.
           skopeo inspect --raw --authfile "${HOME}/.docker/config.json" "docker://${IMAGE}@${digest}" > /dev/null
           {
             echo "digest=${digest}"

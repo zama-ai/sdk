@@ -2304,7 +2304,7 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Daemon
 
-**New verify commands for the daemon image.** From the next release on, `ghcr.io/zama-ai/sdk-daemon` is built by the public [`daemon-image-build.yml`](https://github.com/zama-ai/sdk/blob/main/.github/workflows/daemon-image-build.yml) workflow, started from `zama-ai/sdk-internal`, Zama's release repository. The signer and repository in the verify commands change, and a new check confirms that the image passed the release scan. Releases up to 3.9.1 verify with [the commands for 3.9.1](https://github.com/zama-ai/sdk/blob/v3.9.1/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image). See [Verify and pin the image](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
+**New verify commands for the daemon image.** From this release on, `ghcr.io/zama-ai/sdk-daemon` is built by the public [`daemon-image-build.yml`](https://github.com/zama-ai/sdk/blob/main/.github/workflows/daemon-image-build.yml) workflow, started from `zama-ai/sdk-internal`, Zama's release repository. The signer and repository in the verify commands change, and a new check confirms that the image passed the release scan. Older images, including every release up to 3.9.1, verify with [the commands for 3.9.1](https://github.com/zama-ai/sdk/blob/v3.9.1/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image). See [Verify and pin the image](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
 
 ## 3.x
 
@@ -11015,7 +11015,7 @@ Each release signs the image and stores the signature, build provenance, and an 
 
 
 > [!INFO]
-> The checks below apply to releases after 3.9.1. Releases up to 3.9.1 were built and signed by `zama-ai/sdk/.github/workflows/release.yml`; verify those with [the commands for 3.9.1](https://github.com/zama-ai/sdk/blob/v3.9.1/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
+> The checks below apply to images built by `daemon-image-build.yml`. Older images were built and signed by `zama-ai/sdk/.github/workflows/release.yml`: every release up to 3.9.1, and the 3.9.2 and 4.0.0 prereleases published before the change. Verify those with [the commands for 3.9.1](https://github.com/zama-ai/sdk/blob/v3.9.1/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
 
 
 Resolve the tag first, so the digest you verify is the digest you pin:
@@ -11042,7 +11042,7 @@ built="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK
   | jq -r '.annotations["org.opencontainers.image.revision"]')"
 tagged="$(git ls-remote --tags https://github.com/zama-ai/sdk.git | awk -v tag="refs/tags/v${ZAMA_SDK_VERSION}" \
   '$2 == tag "^{}" { peeled = $1 } $2 == tag { direct = $1 } END { print (peeled != "" ? peeled : direct) }')"
-[ "${built}" = "${tagged}" ] && echo "Built from v${ZAMA_SDK_VERSION} (${built})" || echo "MISMATCH: ${built} vs ${tagged}"
+[ "${built}" = "${tagged}" ] && echo "Built from v${ZAMA_SDK_VERSION} (${built})" || { echo "MISMATCH: ${built} vs ${tagged}"; false; }
 ```
 
 **3. Check that the image passed the release scan.** `zama-ai/sdk-internal` signs the SBOM of each platform image only after the image passes its vulnerability scan. Check the image your Docker host runs; add `--format json` to read the SBOM:
@@ -11057,13 +11057,11 @@ gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${platform_digest}" --bu
   --predicate-type https://spdx.dev/Document/v2.3
 ```
 
-Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match.
-
-Without a GitHub login, do check 1 with [cosign](https://github.com/sigstore/cosign) instead. The image is signed with GitHub's own Sigstore instance, which has no public transparency log, so give cosign GitHub's trust root and skip those checks:
+Without a GitHub login, do check 1 with [cosign](https://github.com/sigstore/cosign) instead. The image is signed with GitHub's own Sigstore instance, which has no public transparency log, so give cosign GitHub's trust root and turn off the transparency-log and SCT checks. `gh attestation trusted-root` works without a login. cosign can't check that the build ran on a GitHub-hosted runner, so prefer the `gh` command when you can:
 
 ```bash
 gh attestation trusted-root | grep githubapp.com | head -n 1 > github_trusted_root.json
-cosign verify-attestation "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
+cosign verify-attestation "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
   --trusted-root github_trusted_root.json --use-signed-timestamps --insecure-ignore-tlog=true --insecure-ignore-sct \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity https://github.com/zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main \
@@ -11072,6 +11070,10 @@ cosign verify-attestation "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}"
 ```
 
 For check 3, use the same command with `--certificate-identity https://github.com/zama-ai/sdk-internal/.github/workflows/daemon-image.yml@refs/heads/main`, `--type https://spdx.dev/Document/v2.3`, and the platform digest.
+
+If a check fails, don't deploy the image. Make sure the image is not an older one (see above), then report the failure as the [security policy](https://github.com/zama-ai/sdk/blob/main/SECURITY.md) describes.
+
+Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match.
 
 Published images are re-scanned daily. A critical or high CVE in a published image is fixed with a patched release, so subscribe to releases and plan to [upgrade](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/upgrade-and-recover.md) when one ships.
 
