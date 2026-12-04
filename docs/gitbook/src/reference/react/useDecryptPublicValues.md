@@ -5,7 +5,7 @@ description: Mutation hook that decrypts publicly-decryptable FHE values using t
 
 # useDecryptPublicValues
 
-Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature — it only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues` and written to the persistent decrypt cache.
+Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature: it only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues`, and the SDK keeps them in memory for up to 15 minutes, so a repeat call with the same encrypted values in the same order skips the relayer.
 
 ## Import
 
