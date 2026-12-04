@@ -37,13 +37,13 @@ Resolve the tag first, so the digest you verify is the digest you pin:
 
 ```bash
 export ZAMA_SDK_VERSION=3.9.1
-export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
+export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
 ```
 
 Verify the digest with the [GitHub CLI](https://cli.github.com/):
 
 ```bash
-gh attestation verify "oci://ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --bundle-from-oci \
+gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --bundle-from-oci \
   --cert-identity https://github.com/zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main \
   --repo zama-ai/sdk-internal --source-ref refs/heads/main
 ```
@@ -53,7 +53,7 @@ The command checks two things. `--cert-identity` checks that the image was built
 Then check that the image was built from the release tag. The build writes the commit it built into the image index, and the signature above covers the index:
 
 ```bash
-built="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --raw \
+built="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --raw \
   | jq -r '.annotations["org.opencontainers.image.revision"]')"
 tagged="$(git ls-remote --tags https://github.com/zama-ai/sdk.git | awk -v tag="refs/tags/v${ZAMA_SDK_VERSION}" \
   '$2 == tag "^{}" { peeled = $1 } $2 == tag { direct = $1 } END { print (peeled != "" ? peeled : direct) }')"
@@ -64,7 +64,7 @@ To verify with [cosign](https://github.com/sigstore/cosign) instead, give it Git
 
 ```bash
 gh attestation trusted-root | grep githubapp.com | head -n 1 > github_trusted_root.json
-cosign verify-attestation "ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
+cosign verify-attestation "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
   --trusted-root github_trusted_root.json --use-signed-timestamps --insecure-ignore-tlog=true --insecure-ignore-sct \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity https://github.com/zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main \
@@ -72,20 +72,20 @@ cosign verify-attestation "ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGE
   --type slsaprovenance1
 ```
 
-Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match.
+Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match.
 
 The SBOM is attached to each platform image, not to the manifest list the tag resolves to. Zama's release workflow signs it after it scans the image. To read the SBOM of the image your Docker host runs, resolve the digest for its architecture and verify it with `--predicate-type https://spdx.dev/Document/v2.3` and `--format json`:
 
 ```bash
 arch="$(docker version --format '{{ .Server.Arch }}')"
-platform_digest="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
+platform_digest="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
   --format "{{ range .Manifest.Manifests }}{{ if eq .Platform.Architecture \"${arch}\" }}{{ .Digest }}{{ end }}{{ end }}")"
-gh attestation verify "oci://ghcr.io/zama-ai/sdk/sdk-daemon@${platform_digest}" --bundle-from-oci \
+gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${platform_digest}" --bundle-from-oci \
   --cert-identity https://github.com/zama-ai/sdk-internal/.github/workflows/daemon-image.yml@refs/heads/main \
   --repo zama-ai/sdk-internal --source-ref refs/heads/main --predicate-type https://spdx.dev/Document/v2.3 --format json
 ```
 
-Releases published before the image moved to `ghcr.io/zama-ai/sdk/sdk-daemon` stay at `ghcr.io/zama-ai/sdk-daemon`, signed by `zama-ai/sdk/.github/workflows/release.yml`. Verify those with the commands in the docs of their own version.
+Earlier releases were built and signed by `zama-ai/sdk/.github/workflows/release.yml`. Verify those with the commands in the docs of their own version.
 
 Published images are re-scanned daily. A critical or high CVE in a published image is fixed with a patched release, so subscribe to releases and plan to [upgrade](upgrade-and-recover.md) when one ships.
 

@@ -1,7 +1,7 @@
 name: Daemon image build
 
 # Builds, boots and attests the daemon image for one release, then pushes it to the calling repository's private
-# package. The caller scans the image and copies it, unchanged, to ghcr.io/zama-ai/sdk/sdk-daemon.
+# package. The caller scans the image and copies it, unchanged, to ghcr.io/zama-ai/sdk-daemon.
 #
 # The build steps live here, in public, so anyone can read how a published image was built. The provenance is signed
 # by this workflow: its certificate names `zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main` as

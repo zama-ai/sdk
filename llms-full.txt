@@ -2304,7 +2304,7 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Daemon
 
-**The daemon image moves from `ghcr.io/zama-ai/sdk-daemon` to `ghcr.io/zama-ai/sdk/sdk-daemon`.** Releases from this one on are published only under the new name, with new verify commands. Earlier releases stay under the old name. Update the image name in your deployment files when you upgrade. See [Verify and pin the image](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
+**New verify commands for the daemon image.** From this release on, `ghcr.io/zama-ai/sdk-daemon` is built by the public [`daemon-image-build.yml`](https://github.com/zama-ai/sdk/blob/main/.github/workflows/daemon-image-build.yml) workflow and scanned before it is published, so the signer in the verify commands changes. Earlier releases verify with the commands in the docs of their own version. See [Verify and pin the image](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
 
 ## 3.x
 
@@ -11017,13 +11017,13 @@ Resolve the tag first, so the digest you verify is the digest you pin:
 
 ```bash
 export ZAMA_SDK_VERSION=3.9.1
-export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
+export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
 ```
 
 Verify the digest with the [GitHub CLI](https://cli.github.com/):
 
 ```bash
-gh attestation verify "oci://ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --bundle-from-oci \
+gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --bundle-from-oci \
   --cert-identity https://github.com/zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main \
   --repo zama-ai/sdk-internal --source-ref refs/heads/main
 ```
@@ -11033,7 +11033,7 @@ The command checks two things. `--cert-identity` checks that the image was built
 Then check that the image was built from the release tag. The build writes the commit it built into the image index, and the signature above covers the index:
 
 ```bash
-built="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --raw \
+built="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --raw \
   | jq -r '.annotations["org.opencontainers.image.revision"]')"
 tagged="$(git ls-remote --tags https://github.com/zama-ai/sdk.git | awk -v tag="refs/tags/v${ZAMA_SDK_VERSION}" \
   '$2 == tag "^{}" { peeled = $1 } $2 == tag { direct = $1 } END { print (peeled != "" ? peeled : direct) }')"
@@ -11044,7 +11044,7 @@ To verify with [cosign](https://github.com/sigstore/cosign) instead, give it Git
 
 ```bash
 gh attestation trusted-root | grep githubapp.com | head -n 1 > github_trusted_root.json
-cosign verify-attestation "ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
+cosign verify-attestation "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
   --trusted-root github_trusted_root.json --use-signed-timestamps --insecure-ignore-tlog=true --insecure-ignore-sct \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity https://github.com/zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main \
@@ -11052,20 +11052,20 @@ cosign verify-attestation "ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGE
   --type slsaprovenance1
 ```
 
-Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match.
+Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match.
 
 The SBOM is attached to each platform image, not to the manifest list the tag resolves to. Zama's release workflow signs it after it scans the image. To read the SBOM of the image your Docker host runs, resolve the digest for its architecture and verify it with `--predicate-type https://spdx.dev/Document/v2.3` and `--format json`:
 
 ```bash
 arch="$(docker version --format '{{ .Server.Arch }}')"
-platform_digest="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
+platform_digest="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
   --format "{{ range .Manifest.Manifests }}{{ if eq .Platform.Architecture \"${arch}\" }}{{ .Digest }}{{ end }}{{ end }}")"
-gh attestation verify "oci://ghcr.io/zama-ai/sdk/sdk-daemon@${platform_digest}" --bundle-from-oci \
+gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${platform_digest}" --bundle-from-oci \
   --cert-identity https://github.com/zama-ai/sdk-internal/.github/workflows/daemon-image.yml@refs/heads/main \
   --repo zama-ai/sdk-internal --source-ref refs/heads/main --predicate-type https://spdx.dev/Document/v2.3 --format json
 ```
 
-Releases published before the image moved to `ghcr.io/zama-ai/sdk/sdk-daemon` stay at `ghcr.io/zama-ai/sdk-daemon`, signed by `zama-ai/sdk/.github/workflows/release.yml`. Verify those with the commands in the docs of their own version.
+Earlier releases were built and signed by `zama-ai/sdk/.github/workflows/release.yml`. Verify those with the commands in the docs of their own version.
 
 Published images are re-scanned daily. A critical or high CVE in a published image is fixed with a patched release, so subscribe to releases and plan to [upgrade](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/upgrade-and-recover.md) when one ships.
 
@@ -26177,11 +26177,11 @@ The clients handle these codes, or the daemon only writes them to stderr:
 
 Run the daemon image and your Go or Rust client at exactly the same version. Upgrade the image and clients together; matching only the major and minor versions is insufficient.
 
-| Artifact     | Location                                                      |
-| ------------ | ------------------------------------------------------------- |
-| Daemon image | `ghcr.io/zama-ai/sdk/sdk-daemon` on GitHub Container Registry |
-| Rust crate   | `zama_sdk` on crates.io                                       |
-| Go module    | `github.com/zama-ai/sdk/clients/go/v3`                        |
+| Artifact     | Location                                                  |
+| ------------ | --------------------------------------------------------- |
+| Daemon image | `ghcr.io/zama-ai/sdk-daemon` on GitHub Container Registry |
+| Rust crate   | `zama_sdk` on crates.io                                   |
+| Go module    | `github.com/zama-ai/sdk/clients/go/v3`                    |
 
 Each release publishes the image for `linux/amd64` and `linux/arm64`, tagged with its exact version and with a moving channel tag: `latest`, `beta`, or `alpha`.
 
@@ -29736,7 +29736,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 go get github.com/zama-ai/sdk/clients/go/v3@v3.9.1
 ```
 
-Run the `ghcr.io/zama-ai/sdk/sdk-daemon` image at exactly the same version as the client.
+Run the `ghcr.io/zama-ai/sdk-daemon` image at exactly the same version as the client.
 
 ## Documentation
 
@@ -29765,7 +29765,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 cargo add zama_sdk@=3.9.1
 ```
 
-Run the `ghcr.io/zama-ai/sdk/sdk-daemon` image at exactly the same version as the client. Enable the `alloy` feature for the Alloy signing and transaction adapters.
+Run the `ghcr.io/zama-ai/sdk-daemon` image at exactly the same version as the client. Enable the `alloy` feature for the Alloy signing and transaction adapters.
 
 ## Documentation
 

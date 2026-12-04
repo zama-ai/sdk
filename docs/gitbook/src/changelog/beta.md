@@ -11,4 +11,4 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Daemon
 
-**The daemon image moves from `ghcr.io/zama-ai/sdk-daemon` to `ghcr.io/zama-ai/sdk/sdk-daemon`.** Releases from this one on are published only under the new name, with new verify commands. Earlier releases stay under the old name. Update the image name in your deployment files when you upgrade. See [Verify and pin the image](../native/operations/run-in-production.md#verify-and-pin-the-image).
+**New verify commands for the daemon image.** From this release on, `ghcr.io/zama-ai/sdk-daemon` is built by the public [`daemon-image-build.yml`](https://github.com/zama-ai/sdk/blob/main/.github/workflows/daemon-image-build.yml) workflow and scanned before it is published, so the signer in the verify commands changes. Earlier releases verify with the commands in the docs of their own version. See [Verify and pin the image](../native/operations/run-in-production.md#verify-and-pin-the-image).
