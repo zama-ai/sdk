@@ -210,9 +210,9 @@
     "zod": ">=4"
   },
   "devDependencies": {
-    "@dfns/sdk": "^0.8.20",
-    "@dfns/sdk-keysigner": "^0.8.20",
-    "@tanstack/query-core": "^5.108.2",
+    "@dfns/sdk": "^0.8.38",
+    "@dfns/sdk-keysigner": "^0.8.38",
+    "@tanstack/query-core": "^5.108.4",
     "comlink": "^4.4.2"
   },
   "peerDependencies": {
