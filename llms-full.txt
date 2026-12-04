@@ -2302,13 +2302,7 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 > **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
 
-## Decrypt cache
-
-**Decrypted `euint8`, `euint16` and `euint32` values are now cached.** Before, every decrypt of one of these went to the relayer again and logged a `CachingService.set failed` warning. See [Persistent caching](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/encrypt-decrypt.md#persistent-caching).
-
-## Permits
-
-**A wallet error that mentions an invalid transport key pair no longer evicts the key pair.** Before, `grantPermit` and `grantDelegationPermit` reported it as `InvalidTransportKeyPairError` and deleted the stored key pair, including one shared through `transportKeyPairScope`. They now throw [`SigningFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingfailederror) with the wallet details, and the key pair is kept.
+_Nothing is staged for the next release yet._
 
 ## 3.x
 
@@ -2344,6 +2338,18 @@ Plain-language release notes for the `3.x` line — the current, actively-mainta
 # 3.9.x
 
 This page covers the `3.9.x` line.
+
+## 3.9.2
+
+_Released 2026-12-04._
+
+### Decrypt cache
+
+**Decrypted `euint8`, `euint16` and `euint32` values are now cached.** Before, every decrypt of one of these went to the relayer again and logged a `CachingService.set failed` warning. See [Persistent caching](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/encrypt-decrypt.md#persistent-caching).
+
+### Permits
+
+**A wallet error that mentions an invalid transport key pair no longer evicts the key pair.** Before, `grantPermit` and `grantDelegationPermit` reported it as `InvalidTransportKeyPairError` and deleted the stored key pair, including one shared through `transportKeyPairScope`. They now throw [`SigningFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingfailederror) with the wallet details, and the key pair is kept.
 
 ## 3.9.1
 
