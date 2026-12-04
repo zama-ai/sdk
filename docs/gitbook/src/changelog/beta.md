@@ -16,3 +16,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 ## React hooks
 
 **`useDelegatedDecryptValues`, `useDecryptBalanceAs` and `useBatchDecryptBalancesAs` now reset when the wallet account changes.** Before, a mounted hook kept the previous account's decrypted `data` after a switch or disconnect.
+
+## Decrypt cache
+
+**Repeat public decryptions reuse the earlier result.** `sdk.decryption.decryptPublicValues` and `useDecryptPublicValues` keep each result in memory for up to 15 minutes, per chain and exact ordered list of encrypted values, so a repeat call returns the same values and proof without calling the relayer. See [Decrypt public values](../guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).

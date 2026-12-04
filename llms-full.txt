@@ -2320,6 +2320,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **`useDelegatedDecryptValues`, `useDecryptBalanceAs` and `useBatchDecryptBalancesAs` now reset when the wallet account changes.** Before, a mounted hook kept the previous account's decrypted `data` after a switch or disconnect.
 
+## Decrypt cache
+
+**Repeat public decryptions reuse the earlier result.** `sdk.decryption.decryptPublicValues` and `useDecryptPublicValues` keep each result in memory for up to 15 minutes, per chain and exact ordered list of encrypted values, so a repeat call returns the same values and proof without calling the relayer. See [Decrypt public values](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
+
 ## 3.x
 
 - source_type: official-doc
@@ -9700,6 +9704,8 @@ const { clearValues } = await sdk.decryption.decryptPublicValues(["0xEncryptedVa
 
 `decryptPublicValues` also returns `decryptionProof` and `abiEncodedClearValues` alongside `clearValues`, so you can submit on-chain finalization transactions that verify the decryption.
 
+The SDK keeps each result in memory for up to 15 minutes, per chain and exact ordered list of encrypted values, so a repeat call returns the same result and proof without calling the relayer.
+
 ### Tab: React SDK
 
 {% code title="PublicDecryptExample.tsx" %}
@@ -11982,7 +11988,7 @@ See the [Offline reference](https://raw.githubusercontent.com/zama-ai/sdk/beta/d
 
 `() => void`
 
-Releases the SDK-owned resources: unsubscribes from signer lifecycle events (disconnect, account change, chain change) and releases the relayer backends' resources (an encrypt worker, if one is running). Work already in flight finishes, and the instance remains usable: a later operation re-acquires what it needs, respawning the encrypt worker on the next encryption.
+Releases the SDK-owned resources: unsubscribes from signer lifecycle events (disconnect, account change, chain change), clears the public decryption results kept in memory, and releases the relayer backends' resources (an encrypt worker, if one is running). Work already in flight finishes, and the instance remains usable: a later operation re-acquires what it needs, respawning the encrypt worker on the next encryption.
 
 ```ts
 sdk.dispose();

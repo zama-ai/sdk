@@ -186,7 +186,7 @@ export class Decryption {
    * @param encryptedValues - FHE encrypted values to decrypt publicly.
    * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip.
    * @returns Clear-text values, ABI-encoded values, and the decryption proof.
-   * @throws if the relayer request fails, or answers for other encrypted values than the ones requested. {@link DecryptionFailedError}
+   * @throws if the relayer answers for other encrypted values than the ones requested. {@link DecryptionFailedError}
    *
    * @example
    * ```ts
@@ -236,9 +236,7 @@ export class Decryption {
         abiEncodedClearValues: result.checkSignaturesArgs.abiEncodedCleartexts,
         decryptionProof: result.checkSignaturesArgs.decryptionProof,
       };
-      if (!options?.signal?.aborted) {
-        this.#publicDecryptCache.set(chainId, encryptedValues, decrypted);
-      }
+      this.#publicDecryptCache.set(chainId, encryptedValues, decrypted);
       return decrypted;
     } catch (error) {
       throw wrapDecryptError(error, "Public decryption failed");
