@@ -40,6 +40,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # Docker Hub image. The attest actions need the registry in the name to push the attestations next to it.
   DAEMON_IMAGE: docker.io/zamafhe/sdk-daemon
   DAEMON_IMAGE_TITLE: Zama SDK daemon
   DAEMON_IMAGE_DESCRIPTION: Runs the Zama SDK for Go and Rust applications over a private Unix socket.
@@ -433,11 +434,7 @@ jobs:
           file: packages/sdk-daemon/Dockerfile
           platforms: ${{ matrix.platform }}
           load: true
-          # A publish-tag run checks out the tag's own Compose file, and older tags name the image
-          # ghcr.io/zama-ai/sdk-daemon, so the boot test needs this build under both names.
-          tags: |
-            ${{ env.DAEMON_IMAGE }}:release-check
-            ghcr.io/zama-ai/sdk-daemon:release-check
+          tags: ${{ env.DAEMON_IMAGE }}:release-check
           cache-from: type=gha,scope=daemon-image-${{ matrix.arch }}
 
       - name: Start the daemon with the deployment Compose file

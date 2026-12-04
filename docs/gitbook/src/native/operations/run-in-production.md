@@ -37,20 +37,20 @@ Resolve the tag first, so the digest you verify is the digest you pin:
 
 ```bash
 export ZAMA_SDK_VERSION=3.9.1
-export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "docker.io/zamafhe/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
+export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "zamafhe/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
 ```
 
 Verify the digest with the [GitHub CLI](https://cli.github.com/):
 
 ```bash
-gh attestation verify "oci://docker.io/zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --repo zama-ai/sdk \
+gh attestation verify "oci://zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --repo zama-ai/sdk \
   --signer-workflow zama-ai/sdk/.github/workflows/release.yml
 ```
 
 The command checks that the image was built by the release workflow of the `zama-ai/sdk` repository. With [cosign](https://github.com/sigstore/cosign) instead:
 
 ```bash
-cosign verify-attestation "docker.io/zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
+cosign verify-attestation "zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity-regexp '^https://github.com/zama-ai/sdk/\.github/workflows/release\.yml@refs/heads/(main|beta|alpha)$' \
   --type https://slsa.dev/provenance/v1
@@ -62,9 +62,9 @@ The SBOM is attached to each platform image, not to the manifest list the tag re
 
 ```bash
 arch="$(docker version --format '{{ .Server.Arch }}')"
-platform_digest="$(docker buildx imagetools inspect "docker.io/zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
+platform_digest="$(docker buildx imagetools inspect "zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
   --format "{{ range .Manifest.Manifests }}{{ if eq .Platform.Architecture \"${arch}\" }}{{ .Digest }}{{ end }}{{ end }}")"
-gh attestation verify "oci://docker.io/zamafhe/sdk-daemon@${platform_digest}" --repo zama-ai/sdk \
+gh attestation verify "oci://zamafhe/sdk-daemon@${platform_digest}" --repo zama-ai/sdk \
   --predicate-type https://spdx.dev/Document/v2.3 --format json
 ```
 

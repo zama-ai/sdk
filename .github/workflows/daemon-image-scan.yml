@@ -14,7 +14,7 @@ defaults:
     shell: bash -euo pipefail {0}
 
 env:
-  DAEMON_IMAGE: docker.io/zamafhe/sdk-daemon
+  DAEMON_IMAGE: zamafhe/sdk-daemon
   ISSUE_TITLE: "Daemon image: CRITICAL or HIGH CVEs in a published release"
 
 jobs:

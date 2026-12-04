@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DAEMON_IMAGE: docker.io/zamafhe/sdk-daemon
+  DAEMON_IMAGE: zamafhe/sdk-daemon
   CRATE: zama_sdk
 
 jobs:

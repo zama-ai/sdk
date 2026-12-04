@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 env:
-  DAEMON_IMAGE: docker.io/zamafhe/sdk-daemon
+  DAEMON_IMAGE: zamafhe/sdk-daemon
 
 jobs:
   go:
