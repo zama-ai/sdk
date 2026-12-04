@@ -101,7 +101,12 @@ import { web } from "@zama-fhe/sdk/web";
 import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const publicClient = createPublicClient({ chain: sepolia, transport: http() });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,

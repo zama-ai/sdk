@@ -120,7 +120,12 @@ import { web } from "@zama-fhe/sdk/web";
 import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const publicClient = createPublicClient({ chain: sepolia, transport: http() });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -294,7 +299,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -2302,7 +2312,9 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 > **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
 
-_Nothing is staged for the next release yet._
+## Signers
+
+**`ViemSigner` signs and sends as the account it reports.** With the `ethereum` option, writes and signatures now go out as the account the wallet switched to, instead of the `WalletClient`'s original one. A `WalletClient` with a local or smart account signs only as itself, so it now throws [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#configurationerror) on signatures and writes once the wallet reports a different account. A `WalletClient` with an `account` but no `chain` no longer signs or writes directly: it throws `WalletNotConnectedError`. See [ViemSigner](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/ViemSigner.md#ethereum).
 
 ## 3.x
 
@@ -3714,7 +3726,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 ```
 
 ### Tab: ethers
@@ -13813,7 +13830,12 @@ import { createWalletClient, custom } from "viem";
 import { sepolia } from "viem/chains";
 import { ViemSigner } from "@zama-fhe/sdk/viem";
 
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 ```
@@ -13829,7 +13851,7 @@ const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 
 `WalletClient`
 
-Viem wallet client for signing transactions and typed data.
+Viem wallet client for signing transactions and typed data. Create it with an `account` and a `chain`: the signer reports that account as connected.
 
 ```ts
 const signer = new ViemSigner({ walletClient });
@@ -13843,6 +13865,8 @@ const signer = new ViemSigner({ walletClient });
 
 Raw EIP-1193 provider for wallet lifecycle event subscriptions. When provided, the signer emits wallet account transitions on disconnect, account change, and chain change, which the SDK uses to switch the relayer chain, clear the previous account's credentials (unless `clearCredentialsOnWalletChange` is `false`), and refresh React queries. Omit if you handle lifecycle events manually.
 
+After an account change, the signer signs and sends as the new account. A local account (for example from `privateKeyToAccount`) or a smart account signs only as itself, so `signTypedData` and `writeContract` throw `ConfigurationError` once the wallet reports a different account.
+
 ```ts
 const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 ```
@@ -13851,12 +13875,12 @@ const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 
 All methods are inherited from [GenericSigner](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/GenericSigner.md).
 
-| Method                   | Behavior              |
-| ------------------------ | --------------------- |
-| `walletAccount` store    | Sync observable store |
-| `requireWalletAccount()` | From wallet client    |
-| `signTypedData()`        | Via wallet client     |
-| `writeContract()`        | Via wallet client     |
+| Method                   | Behavior                               |
+| ------------------------ | -------------------------------------- |
+| `walletAccount` store    | Sync observable store                  |
+| `requireWalletAccount()` | From wallet client, then wallet events |
+| `signTypedData()`        | Via wallet client                      |
+| `writeContract()`        | Via wallet client                      |
 
 
 > [!INFO]
@@ -14846,6 +14870,8 @@ matchZamaError(error, { CONFIGURATION: (e) => console.error("Configuration error
 ```
 
 **How to handle:** Check your transport config, CSP headers, and that the relayer has not been terminated. If the error mentions runtime initialization, verify WASM support and `wasm-unsafe-eval` in your CSP.
+
+`ViemSigner` also throws it when its `WalletClient` holds a local or smart account and the wallet reports a different account. Rebuild the `WalletClient` for the new account.
 
 ### InsufficientConfidentialBalanceError
 
@@ -16346,7 +16372,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -28227,7 +28258,7 @@ The proxy defaults to the public Sepolia testnet relayer. No `RELAYER_URL` or `R
 
 ### Wallet reactivity
 
-Unlike `EthersSigner`, `ViemSigner` does **not** infer the account from the EIP-1193 provider at call time — it reads `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
+Unlike `EthersSigner`, `ViemSigner` does **not** read the initial account from the EIP-1193 provider: it takes `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
 
 **1. `walletKey` bump on page load**
 
@@ -28236,14 +28267,13 @@ Unlike `EthersSigner`, `ViemSigner` does **not** infer the account from the EIP-
 (ethereum.request({ method: "eth_accounts" }) as Promise<string[]>).then((accounts) => {
   liveAccountsRef.current = accounts;
   refSeededRef.current = true;
-  // Bump walletKey so signer is recreated with the correct account address.
-  // Without this, a wallet already connected on page load would get a signer with no
-  // account, and all write operations would throw "WalletClient has no account".
+  // ViemSigner reads its initial account only from walletClient.account, so rebuild
+  // it with the seeded account or signing and writes throw WalletNotConnectedError.
   if (accounts.length > 0) setWalletKey((k) => k + 1);
 });
 ```
 
-The `walletKey` is also bumped on `accountsChanged` (wallet switch) for the same reason. `refSeededRef` guards against spurious events fired by some wallets before `eth_accounts` resolves.
+The `walletKey` is also bumped on `accountsChanged`. On first connection this is required: a signer built without an account does not pick one up from the event alone. On a switch between accounts, `ViemSigner` already signs as the new account, so the bump is not needed for signing: it rebuilds the signer and remounts `ZamaProvider`. `refSeededRef` guards against spurious events fired by some wallets before `eth_accounts` resolves.
 
 **2. `getAddress()` checksum normalization**
 
@@ -29527,7 +29557,12 @@ import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const rpcUrl = "https://sepolia.infura.io/v3/YOUR_KEY";
 const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const chain = {
   ...sepoliaFhe,
@@ -29624,7 +29659,12 @@ const tokenAddress = "0xYourConfidentialToken" as Address;
 const rpcUrl = "https://sepolia.infura.io/v3/YOUR_KEY";
 const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
 
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const chain = {
   ...sepoliaFhe,

@@ -127,6 +127,125 @@ describe("ViemSigner", () => {
       },
     );
 
+    vit(
+      "signs and sends with the account it reports after an account change",
+      async ({ walletClient, tokenAddress, userAddress }) => {
+        const ethereum = createFakeEthereum();
+        const viemSigner = new ViemSigner({ walletClient, ethereum: ethereum as never });
+        await Promise.resolve();
+        await Promise.resolve();
+
+        ethereum.emit("accountsChanged", [SECOND_ACCOUNT_ADDRESS]);
+        await viemSigner.signTypedData({
+          domain: {},
+          types: {},
+          primaryType: "Message",
+          message: {},
+        } as unknown as EIP712TypedData);
+        await viemSigner.writeContract({
+          address: tokenAddress,
+          abi: [],
+          functionName: "transfer",
+          args: [userAddress, 1n],
+        } as never);
+
+        expect(viemSigner.walletAccount.getSnapshot()?.address).toBe(SECOND_ACCOUNT_ADDRESS);
+        expect(walletClient.signTypedData).toHaveBeenCalledWith(
+          expect.objectContaining({ account: SECOND_ACCOUNT_ADDRESS }),
+        );
+        expect(walletClient.writeContract).toHaveBeenCalledWith(
+          expect.objectContaining({ account: SECOND_ACCOUNT_ADDRESS }),
+        );
+      },
+    );
+
+    vit(
+      "signs and sends with the local account when it matches the reported account",
+      async ({ walletClient, tokenAddress, userAddress }) => {
+        const localAccount = { address: ACCOUNT_ADDRESS.toLowerCase(), type: "local" };
+        const localClient = { ...walletClient, account: localAccount } as unknown as WalletClient;
+        const viemSigner = new ViemSigner({ walletClient: localClient });
+
+        await viemSigner.signTypedData({
+          domain: {},
+          types: {},
+          primaryType: "Message",
+          message: {},
+        } as unknown as EIP712TypedData);
+        await viemSigner.writeContract({
+          address: tokenAddress,
+          abi: [],
+          functionName: "transfer",
+          args: [userAddress, 1n],
+        } as never);
+
+        expect(localClient.signTypedData).toHaveBeenCalledWith(
+          expect.objectContaining({ account: localAccount }),
+        );
+        expect(localClient.writeContract).toHaveBeenCalledWith(
+          expect.objectContaining({ account: localAccount }),
+        );
+      },
+    );
+
+    vit(
+      "signs with the smart account when it matches the reported account",
+      async ({ walletClient }) => {
+        const smartAccount = { address: ACCOUNT_ADDRESS, type: "smart", signTypedData: vi.fn() };
+        const smartClient = { ...walletClient, account: smartAccount } as unknown as WalletClient;
+        const viemSigner = new ViemSigner({ walletClient: smartClient });
+
+        await viemSigner.signTypedData({
+          domain: {},
+          types: {},
+          primaryType: "Message",
+          message: {},
+        } as unknown as EIP712TypedData);
+
+        expect(vi.mocked(smartClient.signTypedData).mock.calls[0]![0].account).toBe(smartAccount);
+      },
+    );
+
+    for (const type of ["local", "smart"] as const) {
+      vit(
+        `refuses to sign or write once the wallet reports an account other than the ${type} account`,
+        async ({ walletClient, tokenAddress, userAddress }) => {
+          const accountClient = {
+            ...walletClient,
+            account: { address: ACCOUNT_ADDRESS, type },
+          } as unknown as WalletClient;
+          const ethereum = createFakeEthereum();
+          const viemSigner = new ViemSigner({
+            walletClient: accountClient,
+            ethereum: ethereum as never,
+          });
+          await Promise.resolve();
+          await Promise.resolve();
+
+          ethereum.emit("accountsChanged", [SECOND_ACCOUNT_ADDRESS]);
+
+          await expect(
+            viemSigner.signTypedData({
+              domain: {},
+              types: {},
+              primaryType: "Message",
+              message: {},
+            } as unknown as EIP712TypedData),
+          ).rejects.toThrow(ConfigurationError);
+          await expect(
+            viemSigner.writeContract({
+              address: tokenAddress,
+              abi: [],
+              functionName: "transfer",
+              args: [userAddress, 1n],
+            } as never),
+          ).rejects.toThrow(ConfigurationError);
+          expect(accountClient.signTypedData).not.toHaveBeenCalled();
+          expect(accountClient.writeContract).not.toHaveBeenCalled();
+        },
+      );
+    }
+
     vit("dispose removes EIP-1193 listeners once", async ({ walletClient }) => {
       const ethereum = createFakeEthereum();
       const viemSigner = new ViemSigner({ walletClient, ethereum: ethereum as never });
@@ -196,7 +315,7 @@ describe("ViemSigner", () => {
         const result = await viemSigner.signTypedData(typedData);
         expect(result).toBe("0xsignature");
         expect(walletClient.signTypedData).toHaveBeenCalledWith({
-          account: walletClient.account,
+          account: ACCOUNT_ADDRESS,
           primaryType: "UserDecryptRequestVerification",
           types: {
             UserDecryptRequestVerification: (
@@ -263,7 +382,7 @@ describe("ViemSigner", () => {
         expect(walletClient.writeContract).toHaveBeenCalledWith(
           expect.objectContaining({
             chain: MOCK_CHAIN,
-            account: walletClient.account,
+            account: ACCOUNT_ADDRESS,
             address: tokenAddress,
             functionName: "transfer",
             args: [userAddress, 100n],
