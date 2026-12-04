@@ -20,8 +20,7 @@ import {
 } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { getHttpRpcClient, hexToBigInt, hexToNumber } from "viem/utils";
-
-const STORAGE_KEY = "burnerWallet.pk";
+import { BURNER_PK_KEY, PASSKEY_MODE_KEY } from "./storage-keys";
 
 interface BurnerConnectorOptions {
   rpcUrls?: Record<number, string>;
@@ -68,9 +67,9 @@ class BurnerWalletConnector {
   }
 
   private static loadPrivateKey(): Hex {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(BURNER_PK_KEY);
     if (!stored) {
-      throw new Error(`No private key found in localStorage at key: ${STORAGE_KEY}`);
+      throw new Error(`No private key found in localStorage at key: ${BURNER_PK_KEY}`);
     }
     return stored as Hex;
   }
@@ -214,7 +213,9 @@ class BurnerWalletConnector {
   }
 
   async isAuthorized(): Promise<boolean> {
-    if (!this.connected) {
+    // In passkey mode the burner only pays for the passkey account; reconnecting it too would
+    // leave wagmi with two connections and make it the current one after a disconnect.
+    if (!this.connected || localStorage.getItem(PASSKEY_MODE_KEY)) {
       return false;
     }
     const accounts = await this.getAccounts();

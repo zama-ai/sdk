@@ -4,8 +4,22 @@ import { useGrantPermit, useConfidentialBalances, useMetadata } from "@zama-fhe/
 import { balanceOfContract, decimalsContract, symbolContract } from "@zama-fhe/sdk";
 import type { Address } from "@zama-fhe/sdk";
 import { useState } from "react";
-import { formatUnits } from "viem";
-import { useAccount, useConnection, useReadContracts } from "wagmi";
+import { formatUnits, parseUnits } from "viem";
+import { useAccount, useConfig, useConnection, useReadContracts, useWriteContract } from "wagmi";
+import { waitForTransactionReceipt } from "wagmi/actions";
+
+const mintAbi = [
+  {
+    type: "function",
+    name: "mint",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [],
+  },
+] as const;
 
 function TokenRow({
   address,
@@ -59,7 +73,7 @@ function ERC20TokenRow({
   const balanceContract = connectedAddress
     ? balanceOfContract(tokenAddress, connectedAddress)
     : undefined;
-  const { data, isLoading, error } = useReadContracts({
+  const { data, isLoading, error, refetch } = useReadContracts({
     contracts: [
       symbolContract(tokenAddress),
       decimalsContract(tokenAddress),
@@ -73,13 +87,48 @@ function ERC20TokenRow({
   const formatted =
     value !== undefined && decimals !== undefined ? formatUnits(value, decimals) : undefined;
 
+  const wagmiConfig = useConfig();
+  const { writeContractAsync } = useWriteContract();
+  const [mintStatus, setMintStatus] = useState<"idle" | "minting" | "failed">("idle");
+  const mint = async () => {
+    if (!connectedAddress || decimals === undefined) {
+      return;
+    }
+    setMintStatus("minting");
+    try {
+      const hash = await writeContractAsync({
+        address: tokenAddress,
+        abi: mintAbi,
+        functionName: "mint",
+        args: [connectedAddress, parseUnits("1000", decimals)],
+      });
+      await waitForTransactionReceipt(wagmiConfig, { hash });
+      await refetch();
+      setMintStatus("idle");
+    } catch {
+      setMintStatus("failed");
+    }
+  };
+
   return (
     <tr data-testid={`token-row-${symbol ?? tokenAddress}`}>
       <td className="px-4 py-2">{symbol ?? "..."}</td>
       <td className="px-4 py-2 font-mono text-right" data-testid="balance">
         {error ? "Error" : isLoading ? "..." : (formatted ?? "...")}
       </td>
-      <td className="px-4 py-2 text-right">
+      <td className="px-4 py-2 text-right space-x-4">
+        <button
+          onClick={mint}
+          disabled={mintStatus === "minting" || decimals === undefined}
+          className="text-zama-yellow hover:underline disabled:opacity-50"
+          data-testid="mint-button"
+        >
+          {mintStatus === "minting"
+            ? "Minting..."
+            : mintStatus === "failed"
+              ? "Mint failed, retry"
+              : "Mint 1000"}
+        </button>
         <LinkComponent
           to={`/shield?token=${tokenAddress}&wrapper=${wrapper}`}
           className="text-zama-yellow hover:underline"

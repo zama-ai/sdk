@@ -1,7 +1,3 @@
 [submodule "contracts/lib/forge-fhevm"]
 	path = contracts/lib/forge-fhevm
 	url = https://github.com/zama-ai/forge-fhevm
-[submodule "contracts/lib/fhevm"]
-	path = contracts/lib/fhevm
-	url = https://github.com/zama-ai/fhevm
-	ignore = dirty

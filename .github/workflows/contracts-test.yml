@@ -6,6 +6,7 @@ on:
     paths:
       - "contracts/src/**"
       - "contracts/test/**"
+      - "contracts/script/**"
       - "contracts/foundry.toml"
       - "contracts/soldeer.lock"
       - "contracts/lib/forge-fhevm/src/**"

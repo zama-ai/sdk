@@ -35,8 +35,15 @@ export default function Home() {
   // Connect/disconnect go through lib/wallet.tsx, which backs them with either the Dynamic
   // connect dialog or wagmi's injected connector; wagmi state is the same in both modes.
   const { address, chainId, isConnected } = useConnection();
-  const { connect, disconnect, isConnecting, isDisconnecting, connectError } =
-    useWalletConnection();
+  const {
+    connect,
+    connectPasskey,
+    passkeyNetworkLabel,
+    disconnect,
+    isConnecting,
+    isDisconnecting,
+    connectError,
+  } = useWalletConnection();
   const { mutate: switchChain, isPending: isSwitching, error: switchError } = useSwitchChain();
   const [tab, setTab] = useState<AppTab>("tokens");
   // Held here so the selected token survives a visit to the Vaults tab.
@@ -125,7 +132,24 @@ export default function Home() {
             ? "No Ethereum wallet found. Please install an EIP-1193 browser wallet (e.g. Rabby, MetaMask, or Phantom)."
             : connectError?.message
         }
-      />
+      >
+        {connectPasskey && (
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={connectPasskey}
+              disabled={isConnecting}
+            >
+              Use a passkey account
+            </button>
+            <p className="token-meta">
+              A smart account owned by a passkey in this browser, on {passkeyNetworkLabel}. Your
+              browser wallet sends its transactions and pays the gas.
+            </p>
+          </>
+        )}
+      </ActionScreen>
     );
   }
 

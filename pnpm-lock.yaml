@@ -259,6 +259,9 @@ importers:
       '@zama-fhe/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@zama-fhe/test-components':
+        specifier: workspace:*
+        version: link:../test-components
       ethers:
         specifier: ^6.17.0
         version: 6.17.0
@@ -272,6 +275,9 @@ importers:
       '@types/node':
         specifier: ^22.20.1
         version: 22.20.1
+      ox:
+        specifier: 0.14.67
+        version: 0.14.67(typescript@7.0.2)(zod@4.6.7)
 
   test/test-components:
     dependencies:
@@ -2172,7 +2178,6 @@ packages:
   '@zama-fhe/relayer-sdk@0.4.1':
     resolution: {integrity: sha512-bS7tVQbXnsPFgiqm5R4pJ8hbPMYZuRh/Pv89S+jxO60y0mD296F4qIKEO7dgiHjC87V5GFM9DqCLNejjCNVw2Q==}
     engines: {node: '>=22'}
-    deprecated: This package is deprecated, use @zama-fhe/sdk instead
     hasBin: true
 
   abitype@1.2.3:

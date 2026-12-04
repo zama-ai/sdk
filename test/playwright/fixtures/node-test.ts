@@ -18,6 +18,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 import deployments from "../../../contracts/deployments.json" with { type: "json" };
 import { NODE_ANVIL_PORT, TEST_PRIVATE_KEY } from "./constants";
+import { keepChainAheadOfWallClock } from "./anvil-clock";
 
 const privateKey = TEST_PRIVATE_KEY;
 const account = privateKeyToAccount(privateKey);
@@ -96,6 +97,7 @@ export const nodeTest = base.extend<NodeTestFixtures, NodeWorkerFixtures>({
   // Auto-use fixture: snapshot anvil before each test, revert after.
   anvilState: [
     async ({ viemClient }, use) => {
+      await keepChainAheadOfWallClock(viemClient);
       const id = await viemClient.snapshot();
       await use(undefined);
       try {
