@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.3-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.2...v3.9.3-beta.1) (2026-12-04)
+
+### Bug Fixes
+
+- **react-sdk:** reset delegated decrypt hooks when the wallet account changes ([#1056](https://github.com/zama-ai/sdk/issues/1056)) ([52c3ffb]()), closes [zama-ai/sdk-internal#19]()
+- **sdk:** sign and send with the account ViemSigner reports ([#1058](https://github.com/zama-ai/sdk/issues/1058)) ([b78d3fa]()), closes [zama-ai/sdk-internal#18]()
+
 ## [3.9.2](https://github.com/zama-ai/sdk/compare/v3.9.1...v3.9.2) (2026-12-04)
 
 ### Bug Fixes
