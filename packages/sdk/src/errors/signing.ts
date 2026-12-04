@@ -1,10 +1,5 @@
-import {
-  extractRpcErrorCode,
-  extractWalletErrorName,
-  isInvalidTransportKeyPairMessage,
-} from "../utils/error";
+import { extractRpcErrorCode, extractWalletErrorName } from "../utils/error";
 import { ZamaError, ZamaErrorCode } from "./base";
-import { InvalidTransportKeyPairError } from "./credential";
 
 /**
  * Diagnostic metadata attached to a signing-failure error, on top of the
@@ -60,9 +55,8 @@ export class SigningFailedError extends ZamaError {
 }
 
 /**
- * Classify a caught signing error into {@link SigningRejectedError},
- * {@link SigningFailedError}, or {@link InvalidTransportKeyPairError} and
- * return it rather than throw (mirroring {@link wrapDecryptError}/
+ * Classify a caught signing error into {@link SigningRejectedError} or
+ * {@link SigningFailedError} and return it rather than throw (mirroring {@link wrapDecryptError}/
  * {@link wrapEncryptError}), so a caller can emit an observability event
  * carrying the classified error before throwing it themselves. Enriches the
  * result with `rpcCode`/`walletErrorName` extracted from `error`'s cause
@@ -87,12 +81,6 @@ export function wrapSigningError(error: unknown, context: { operation: string })
       rpcCode: extractRpcErrorCode(error),
       walletErrorName: extractWalletErrorName(error),
     });
-  }
-  // A stale transport key pair the relayer can't re-derive (post-rotation) is
-  // not a signing failure per se — surface it as the typed, self-heal signal so
-  // the caller can evict the vault entry and regenerate.
-  if (isInvalidTransportKeyPairMessage(originalMsg)) {
-    return new InvalidTransportKeyPairError(fullMessage, { cause: error });
   }
   return new SigningFailedError(fullMessage, {
     cause: error,

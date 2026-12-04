@@ -1,19 +1,11 @@
 // oxlint-disable no-empty-pattern
-import type { QueryClient } from "@tanstack/query-core";
+import { QueryClient } from "@tanstack/query-core";
 import type { FixturesOf } from "./types";
 
-/**
- * Build a minimal TanStack QueryFunctionContext for testing query factories.
- * Includes `client`, `signal`, and `meta` — the real shape TanStack passes
- * at runtime. The `client` is a dummy (none of our factories use it).
- */
 function buildMockQueryContext<TQueryKey extends readonly unknown[]>(queryKey: TQueryKey) {
   return {
     queryKey,
-    // Our factories never access client — they extract params from queryKey.
-    // A typed stub satisfies the QueryFunctionContext contract without pulling
-    // in a real QueryClient + its transitive deps.
-    client: {} as QueryClient,
+    client: new QueryClient(),
     signal: AbortSignal.timeout(5000),
     meta: undefined,
   };

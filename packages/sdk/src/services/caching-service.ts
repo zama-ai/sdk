@@ -5,7 +5,11 @@ import type { ClearValue, EncryptedValue } from "../relayer/types";
 import { checksummedAddress, hex } from "../schemas/primitives";
 import type { GenericLogger, GenericStorage } from "../types";
 
-const CacheValueSchema = z.union([z.bigint(), z.boolean(), checksummedAddress]);
+// @fhevm/sdk decrypts uint8/16/32 to a number, not a bigint.
+const smallUint = z.custom<Extract<ClearValue, number>>(
+  (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 0xffffffff,
+);
+const CacheValueSchema = z.union([z.bigint(), smallUint, z.boolean(), checksummedAddress]);
 const TaggedCacheEntrySchema = z.object({ value: CacheValueSchema, tag: hex });
 const CacheIndexSchema = z.array(z.string());
 

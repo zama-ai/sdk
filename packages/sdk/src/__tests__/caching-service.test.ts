@@ -1,6 +1,6 @@
 import { getAddress, type Address } from "viem";
 import { describe, expect, test } from "../test-fixtures";
-import type { EncryptedValue } from "../relayer/types";
+import type { ClearValue, EncryptedValue } from "../relayer/types";
 import { CachingService } from "../services/caching-service";
 import { LoggerService } from "../services/logger-service";
 
@@ -34,6 +34,14 @@ describe("CachingService", () => {
     );
     expect(await cachingService.get(REQUESTER_A, CONTRACT_B, HANDLE_C)).toBe(0n);
     expect(await cachingService.get(REQUESTER_A, CONTRACT_B, HANDLE_D)).toBe(false);
+  });
+
+  test("stores decrypted numbers", async ({ cachingService }) => {
+    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 7 as ClearValue);
+    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_B, 0 as ClearValue);
+
+    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBe(7);
+    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_B)).toBe(0);
   });
 
   test("normalizes address and handle casing for lookups", async ({ cachingService }) => {
@@ -87,13 +95,16 @@ describe("CachingService", () => {
     expect(await cachingService.get(REQUESTER_B, CONTRACT_B, HANDLE_B)).toBeNull();
   });
 
-  test("invalid stored values behave as cachingService misses", async ({ createMockStorage }) => {
-    const storage = createMockStorage();
-    const cachingService = new CachingService(storage, new LoggerService());
-    storage.get = (async () => ({ value: 42n })) as typeof storage.get;
+  test.for([{ value: 42n }, Number.NaN, 1.5, -1, 2 ** 32])(
+    "invalid stored value %o behaves as a cachingService miss",
+    async (value, { createMockStorage }) => {
+      const storage = createMockStorage();
+      const cachingService = new CachingService(storage, new LoggerService());
+      storage.get = (async () => value) as typeof storage.get;
 
-    await expect(cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).resolves.toBeNull();
-  });
+      await expect(cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).resolves.toBeNull();
+    },
+  );
 
   test("storage read failures degrade to cachingService misses", async ({ createMockStorage }) => {
     const storage = createMockStorage();

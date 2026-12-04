@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.9.2-beta.2](https://github.com/zama-ai/sdk/compare/v3.9.2-beta.1...v3.9.2-beta.2) (2026-12-04)
+
+### Bug Fixes
+
+- **sdk:** evict the transport key pair only when parsing rejects it ([#1059](https://github.com/zama-ai/sdk/issues/1059)) ([a2459a2]()), closes [zama-ai/sdk-internal#23]()
+
+## [3.9.2-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.1...v3.9.2-beta.1) (2026-12-03)
+
+### Bug Fixes
+
+- **sdk:** cache decrypted euint8/16/32 values ([#1055](https://github.com/zama-ai/sdk/issues/1055)) ([5b13ce7]())
+
 ## [3.9.1](https://github.com/zama-ai/sdk/compare/v3.9.0...v3.9.1) (2026-12-03)
 
 ### Bug Fixes

@@ -616,7 +616,7 @@ See [Authentication](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/git
 Create a module and add the client:
 
 ```sh
-export ZAMA_SDK_VERSION=3.9.1
+export ZAMA_SDK_VERSION=3.9.2-beta.2
 mkdir encrypt-input
 cd encrypt-input
 go mod init example.com/encrypt-input
@@ -794,7 +794,7 @@ See [Authentication](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/git
 Create a binary project and add the client with the runtime this example uses:
 
 ```sh
-export ZAMA_SDK_VERSION=3.9.1
+export ZAMA_SDK_VERSION=3.9.2-beta.2
 cargo new encrypt-input
 cd encrypt-input
 cargo add zama_sdk@=$ZAMA_SDK_VERSION
@@ -2302,9 +2302,13 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 > **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
 
-## Daemon
+## Decrypt cache
 
-**The daemon image moves to Docker Hub.** From this release on, the image is published as `zamafhe/sdk-daemon`, signed by the same release workflow. Earlier releases stay on `ghcr.io/zama-ai/sdk-daemon`. The Compose file of each release names the right registry; if you set the image name yourself, or allow registries by name, change it when you upgrade. See [Verify and pin the image](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
+**Decrypted `euint8`, `euint16` and `euint32` values are now cached.** Before, every decrypt of one of these went to the relayer again and logged a `CachingService.set failed` warning. See [Persistent caching](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/encrypt-decrypt.md#persistent-caching).
+
+## Permits
+
+**A wallet error that mentions an invalid transport key pair no longer evicts the key pair.** Before, `grantPermit` and `grantDelegationPermit` reported it as `InvalidTransportKeyPairError` and deleted the stored key pair, including one shared through `transportKeyPairScope`. They now throw [`SigningFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingfailederror) with the wallet details, and the key pair is kept.
 
 ## 3.x
 
@@ -9765,7 +9769,7 @@ A **vault group** is a set of vaults that take deposits in the same confidential
 The SDK builds every group join this way. What it cannot enforce is up to your app:
 
 - **Join through the group.** A vault can also be joined on its own, which is simpler but shows on-chain which vault was chosen.
-- **Never change a group once users have joined it.** All users of a group must join the same vaults in the same order, or their transactions stop looking alike. A vault that takes no joins is left out of every join. To change the vaults, define a new group.
+- **Only grow a group.** All users of a group must join the same vaults in the same order, or their transactions stop looking alike. A vault that takes no joins is left out of every join. Add a new vault at the end of a group, up to [`MAX_GROUP_VAULTS`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md#max_group_vaults). Never remove a vault from a group or move it to another: a user who joins a vault under two different groups shows it as the only vault both groups share. Once a group is full, put new vaults in a new group.
 - **Quit every leg, or none.** A quit is sent by the user and is public. Quitting only the chosen vault's batch shows which vault it was.
 - **Decrypt every leg together.** Decrypting only the chosen vault's balance or deposit tells the relayer which vault the user cares about.
 - **Keep the chosen vault in the user's own storage.** The batches of a join name every vault of the group that takes joins, so they reveal nothing. A record of the chosen vault does, and so does a `PreparedJoin`, which holds the chosen vault and the amount in cleartext.
@@ -9852,7 +9856,7 @@ Every method that takes a group also takes a vault on its own, such as `ALPHA`, 
 
 
 > [!WARNING]
-> The order of `vaults` is the leg order of every join. A vault that takes no joins has no leg, so match legs and batches by `vaultId`, not by position. Never change a group once users have joined it: define a new one. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-hides-which-vault-you-chose).
+> The order of `vaults` is the leg order of every join. A vault that takes no joins has no leg, so match legs and batches by `vaultId`, not by position. Only grow a group: add a new vault at the end, and never remove or move one. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-hides-which-vault-you-chose).
 
 
 ### 2. Create the client
@@ -10237,7 +10241,7 @@ Redemptions go through the same steps: read "shares" for "assets" and the other 
 | The user wants to know when the batch closes   | `useOpenBatches` returns each vault's `dispatchableAt`: the earliest time the open batch can be dispatched.                                                                                                                                                                                                                            |
 | A redemption                                   | Label the amount as shares, not assets.                                                                                                                                                                                                                                                                                                |
 | A first redemption from a group of N vaults    | Before the user starts, say the wallet may ask for up to N approvals, then the redemption. See [Wallet prompts](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/advanced.md#wallet-prompts).                                                                                                                                                                                           |
-| The user holds public tokens, not confidential | Shield first with [`useShield`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useShield.md).                                                                                                                                                                                                                                                                   |
+| The user holds public tokens, not confidential | Shield first with [`useShield`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useShield.md). The shielded amount is public, so a shield right before a deposit shows its maximum size. See [Confidentiality](https://docs.zama.org/protocol/confidential-vault/concepts/confidentiality).                                                                      |
 
 ## The send
 
@@ -11016,7 +11020,7 @@ Each release signs the image in the release workflow and stores the signature, b
 Resolve the tag first, so the digest you verify is the digest you pin:
 
 ```bash
-export ZAMA_SDK_VERSION=3.9.1
+export ZAMA_SDK_VERSION=3.9.2-beta.2
 export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "zamafhe/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
 ```
 
@@ -11076,7 +11080,7 @@ services:
 Download the daemon file next to it, then start both:
 
 ```bash
-export ZAMA_SDK_VERSION=3.9.1
+export ZAMA_SDK_VERSION=3.9.2-beta.2
 curl -fsSL -o zama-sdk-daemon.yaml "https://raw.githubusercontent.com/zama-ai/sdk/v${ZAMA_SDK_VERSION}/packages/sdk-daemon/deploy/compose.yaml"
 docker compose up -d --wait
 ```
@@ -11090,7 +11094,7 @@ When your application runs directly on a Linux host rather than in a container, 
 From the directory that will hold the daemon's files, replace `myapp` with the user your application runs as:
 
 ```bash
-export ZAMA_SDK_VERSION=3.9.1
+export ZAMA_SDK_VERSION=3.9.2-beta.2
 curl -fsSL -o compose.yaml "https://raw.githubusercontent.com/zama-ai/sdk/v${ZAMA_SDK_VERSION}/packages/sdk-daemon/deploy/compose.host.yaml"
 sudo install -d -m 700 -o myapp -g myapp socket storage
 ZAMA_SDK_DAEMON_UID="$(id -u myapp)" ZAMA_SDK_DAEMON_GID="$(id -g myapp)" docker compose up -d --wait
@@ -29714,7 +29718,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 ## Installation
 
 ```sh
-go get github.com/zama-ai/sdk/clients/go/v3@v3.9.1
+go get github.com/zama-ai/sdk/clients/go/v3@v3.9.2-beta.2
 ```
 
 Run the `zamafhe/sdk-daemon` image at exactly the same version as the client.
@@ -29743,7 +29747,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 ## Installation
 
 ```sh
-cargo add zama_sdk@=3.9.1
+cargo add zama_sdk@=3.9.2-beta.2
 ```
 
 Run the `zamafhe/sdk-daemon` image at exactly the same version as the client. Enable the `alloy` feature for the Alloy signing and transaction adapters.

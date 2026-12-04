@@ -128,7 +128,8 @@
     "typescript": "6.0.3",
     "typescript-language-server": "^6.1.0",
     "vite": "^8.4.0",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "yaml": "^2.9.1"
   },
   "browserslist": [
     "chrome >= 105",
