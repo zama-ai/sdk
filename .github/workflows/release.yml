@@ -381,8 +381,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     # The environment allows only main, beta and alpha, so a publish-tag run must be dispatched from one of them.
-    # Its Docker Hub connection is the only one that can push the image; Daemon CI's release-dockerhub only pulls.
-    environment: publish-dockerhub
+    environment: release-dockerhub
     permissions:
       contents: read
       id-token: write # Sigstore signing of the attestations, Docker Hub OIDC login
@@ -559,7 +558,7 @@ jobs:
       VERSION: ${{ needs.release.outputs.version || needs.verify-tag.outputs.version }}
       CHANNEL: ${{ needs.release.outputs.channel || needs.verify-tag.outputs.channel }}
       REVISION: ${{ needs.release.outputs.revision || needs.verify-tag.outputs.revision }}
-    environment: publish-dockerhub
+    environment: release-dockerhub
     permissions:
       contents: read
       id-token: write # Sigstore signing of the attestation, Docker Hub OIDC login

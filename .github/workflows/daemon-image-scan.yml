@@ -56,17 +56,22 @@ jobs:
         env:
           CHANNEL: ${{ matrix.channel }}
         run: |
-          ref="${DAEMON_IMAGE}:${CHANNEL}"
+          # A channel that has not released since the move to Docker Hub still has its newest release on GHCR.
           # Only a missing tag is skipped; an auth or registry error must not pass as unpublished.
-          if docker buildx imagetools inspect "${ref}" > /dev/null 2> "${RUNNER_TEMP}/inspect.err"; then
-            :
-          elif grep -qi "not found" "${RUNNER_TEMP}/inspect.err"; then
-            echo "::notice::${ref} is not published; skipping."
+          ref=""
+          for candidate in "${DAEMON_IMAGE}:${CHANNEL}" "ghcr.io/zama-ai/sdk-daemon:${CHANNEL}"; do
+            if docker buildx imagetools inspect "${candidate}" > /dev/null 2> "${RUNNER_TEMP}/inspect.err"; then
+              ref="${candidate}"
+              break
+            elif ! grep -qi "not found" "${RUNNER_TEMP}/inspect.err"; then
+              cat "${RUNNER_TEMP}/inspect.err"
+              exit 1
+            fi
+          done
+          if [[ -z "${ref}" ]]; then
+            echo "::notice::${CHANNEL} is not published; skipping."
             echo "failed=" >> "$GITHUB_OUTPUT"
             exit 0
-          else
-            cat "${RUNNER_TEMP}/inspect.err"
-            exit 1
           fi
           failed=()
           for platform in linux/amd64 linux/arm64; do
