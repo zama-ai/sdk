@@ -33,6 +33,10 @@ Two daemons must not share a SQLite credential volume: each named database is lo
 
 Each release signs the image and stores the signature, build provenance, and an SBOM next to it on GitHub Container Registry. Before the first deployment of a version, and before every upgrade, resolve the release tag to its digest, verify that digest, and pin it. A tag can be moved; a digest cannot.
 
+{% hint style="info" %}
+The checks below apply to releases after 3.9.1. Releases up to 3.9.1 were built and signed by `zama-ai/sdk/.github/workflows/release.yml`; verify those with [the commands for 3.9.1](https://github.com/zama-ai/sdk/blob/v3.9.1/docs/gitbook/src/native/operations/run-in-production.md#verify-and-pin-the-image).
+{% endhint %}
+
 Resolve the tag first, so the digest you verify is the digest you pin:
 
 ```bash
@@ -40,17 +44,17 @@ export ZAMA_SDK_VERSION=3.9.1
 export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
 ```
 
-Verify the digest with the [GitHub CLI](https://cli.github.com/):
+Then do the three checks below. The [GitHub CLI](https://cli.github.com/) needs a GitHub login, and any account works. `--bundle-from-oci` reads the attestations from the registry, next to the image, so you don't need access to any Zama repository.
+
+**1. Check who built the image.** The build provenance must be signed by [`daemon-image-build.yml`](https://github.com/zama-ai/sdk/blob/main/.github/workflows/daemon-image-build.yml) on `main` of the public `zama-ai/sdk` repository, so you can read every step of the build. `--repo` and `--source-ref` check that `main` of `zama-ai/sdk-internal`, Zama's release repository, started the build:
 
 ```bash
 gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --bundle-from-oci \
   --cert-identity https://github.com/zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main \
-  --repo zama-ai/sdk-internal --source-ref refs/heads/main
+  --repo zama-ai/sdk-internal --source-ref refs/heads/main --deny-self-hosted-runners
 ```
 
-The command checks two things. `--cert-identity` checks that the image was built and signed by [`daemon-image-build.yml`](https://github.com/zama-ai/sdk/blob/main/.github/workflows/daemon-image-build.yml) on `main` of the public `zama-ai/sdk` repository, so you can read every step of the build. `--repo` and `--source-ref` check that Zama's release workflow started that build from `main`. That release workflow then scans the image and publishes it without changing it. `--bundle-from-oci` reads the attestations from the registry, next to the image, so you don't need access to either repository. The GitHub CLI needs a GitHub login, and any account works. Without one, use the cosign command below.
-
-Then check that the image was built from the release tag. The build writes the commit it built into the image index, and the signature above covers the index:
+**2. Check that the image was built from the release tag.** The build writes the commit it built into the image index, and the signature above covers the index:
 
 ```bash
 built="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --raw \
@@ -60,21 +64,7 @@ tagged="$(git ls-remote --tags https://github.com/zama-ai/sdk.git | awk -v tag="
 [ "${built}" = "${tagged}" ] && echo "Built from v${ZAMA_SDK_VERSION} (${built})" || echo "MISMATCH: ${built} vs ${tagged}"
 ```
 
-To verify with [cosign](https://github.com/sigstore/cosign) instead, give it GitHub's trust root. The image is signed with GitHub's own Sigstore instance, which has no public transparency log, so cosign skips those checks:
-
-```bash
-gh attestation trusted-root | grep githubapp.com | head -n 1 > github_trusted_root.json
-cosign verify-attestation "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
-  --trusted-root github_trusted_root.json --use-signed-timestamps --insecure-ignore-tlog=true --insecure-ignore-sct \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main \
-  --certificate-github-workflow-repository zama-ai/sdk-internal --certificate-github-workflow-ref refs/heads/main \
-  --type slsaprovenance1
-```
-
-Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match.
-
-The SBOM is attached to each platform image, not to the manifest list the tag resolves to. Zama's release workflow signs it after it scans the image. To read the SBOM of the image your Docker host runs, resolve the digest for its architecture and verify it with `--predicate-type https://spdx.dev/Document/v2.3` and `--format json`:
+**3. Check that the image passed the release scan.** `zama-ai/sdk-internal` signs the SBOM of each platform image only after the image passes its vulnerability scan. Check the image your Docker host runs; add `--format json` to read the SBOM:
 
 ```bash
 arch="$(docker version --format '{{ .Server.Arch }}')"
@@ -82,10 +72,25 @@ platform_digest="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon@
   --format "{{ range .Manifest.Manifests }}{{ if eq .Platform.Architecture \"${arch}\" }}{{ .Digest }}{{ end }}{{ end }}")"
 gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${platform_digest}" --bundle-from-oci \
   --cert-identity https://github.com/zama-ai/sdk-internal/.github/workflows/daemon-image.yml@refs/heads/main \
-  --repo zama-ai/sdk-internal --source-ref refs/heads/main --predicate-type https://spdx.dev/Document/v2.3 --format json
+  --repo zama-ai/sdk-internal --source-ref refs/heads/main --deny-self-hosted-runners \
+  --predicate-type https://spdx.dev/Document/v2.3
 ```
 
-Earlier releases were built and signed by `zama-ai/sdk/.github/workflows/release.yml`. Verify those with the commands in the docs of their own version.
+Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match.
+
+Without a GitHub login, do check 1 with [cosign](https://github.com/sigstore/cosign) instead. The image is signed with GitHub's own Sigstore instance, which has no public transparency log, so give cosign GitHub's trust root and skip those checks:
+
+```bash
+gh attestation trusted-root | grep githubapp.com | head -n 1 > github_trusted_root.json
+cosign verify-attestation "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
+  --trusted-root github_trusted_root.json --use-signed-timestamps --insecure-ignore-tlog=true --insecure-ignore-sct \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/zama-ai/sdk/.github/workflows/daemon-image-build.yml@refs/heads/main \
+  --certificate-github-workflow-repository zama-ai/sdk-internal --certificate-github-workflow-ref refs/heads/main \
+  --type slsaprovenance1
+```
+
+For check 3, use the same command with `--certificate-identity https://github.com/zama-ai/sdk-internal/.github/workflows/daemon-image.yml@refs/heads/main`, `--type https://spdx.dev/Document/v2.3`, and the platform digest.
 
 Published images are re-scanned daily. A critical or high CVE in a published image is fixed with a patched release, so subscribe to releases and plan to [upgrade](upgrade-and-recover.md) when one ships.
 

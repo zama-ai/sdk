@@ -49,7 +49,7 @@ defaults:
 
 env:
   SOURCE_REPOSITORY: zama-ai/sdk
-  # The caller's private package. The caller copies the image from here to the public package after its own checks.
+  # The caller's private package.
   IMAGE: ghcr.io/${{ github.repository }}/sdk-daemon
   IMAGE_TITLE: Zama SDK daemon
   IMAGE_DESCRIPTION: Runs the Zama SDK for Go and Rust applications over a private Unix socket.
@@ -111,8 +111,14 @@ jobs:
       packages: write # push the image and its attestation to the caller's package
       id-token: write # sign the attestation, Docker Hub OIDC login
       attestations: write
+    # One output per platform: each leg sets only its own, and GitHub combines them. Job outputs, unlike artifacts,
+    # can only be set by the job itself.
+    outputs:
+      digest-amd64: ${{ steps.push.outputs.digest-amd64 }}
+      digest-arm64: ${{ steps.push.outputs.digest-arm64 }}
     strategy:
-      # A failed platform must not cancel the other, so re-running only the failed job completes the matrix.
+      # A failed platform must not cancel the other. If one fails, re-run the whole workflow, so the index gets
+      # both digests from the same run.
       fail-fast: false
       matrix:
         include:
@@ -146,9 +152,9 @@ jobs:
           registry: dhi.io
           username: ${{ vars.DOCKERHUB_OIDC_USER }}
 
-      # Built once into a local OCI layout with no cache, so the image depends only on the release commit and not on
-      # cache entries the caller's repository can write. The boot test and the push use these exact bytes; the signed
-      # attestation below replaces BuildKit's own provenance and SBOM.
+      # Built once into a local OCI layout with no cache, so the image depends only on the release commit. The boot test
+      # and the push use these exact bytes. BuildKit's provenance and SBOM are off: the provenance is attested below,
+      # and the caller attests the SBOM after its scan.
       - name: Build the image into an OCI layout
         run: |
           docker buildx build --platform "${PLATFORM}" --provenance=false --sbom=false --no-cache \
@@ -193,7 +199,10 @@ jobs:
             echo "::error::Pushed digest ${pushed} differs from the built digest ${digest}."
             exit 1
           fi
-          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          {
+            echo "digest=${digest}"
+            echo "digest-${ARCH}=${digest}"
+          } >> "$GITHUB_OUTPUT"
 
       # push-to-registry stores the attestation next to the image, so it is copied with the image and users can read
       # it without access to the caller's repository.
@@ -204,22 +213,6 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
           create-storage-record: false
-
-      - name: Export the digest
-        env:
-          DIGEST: ${{ steps.push.outputs.digest }}
-        run: |
-          mkdir -p "${RUNNER_TEMP}/digests"
-          echo "${DIGEST}" > "${RUNNER_TEMP}/digests/${ARCH}"
-
-      - name: Upload the digest
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: daemon-digest-${{ matrix.arch }}
-          path: ${{ runner.temp }}/digests/${{ matrix.arch }}
-          if-no-files-found: error
-          # Matches the 30-day re-run window, so re-running one failed platform still finds the other's digest.
-          retention-days: 30
 
   index:
     needs: build
@@ -232,25 +225,14 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
       REVISION: ${{ inputs.revision }}
+      AMD64: ${{ needs.build.outputs.digest-amd64 }}
+      ARM64: ${{ needs.build.outputs.digest-arm64 }}
     outputs:
       image: ${{ env.IMAGE }}
       digest: ${{ steps.index.outputs.digest }}
       digest-amd64: ${{ steps.index.outputs.digest-amd64 }}
       digest-arm64: ${{ steps.index.outputs.digest-arm64 }}
     steps:
-      # One step per platform: a missing digest fails the job instead of publishing a single-platform image.
-      - name: Download the amd64 digest
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: daemon-digest-amd64
-          path: ${{ runner.temp }}/digests
-
-      - name: Download the arm64 digest
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: daemon-digest-arm64
-          path: ${{ runner.temp }}/digests
-
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to GHCR
@@ -262,30 +244,38 @@ jobs:
 
       - name: Create the multi-platform index
         id: index
-        working-directory: ${{ runner.temp }}/digests
         run: |
-          amd64="$(cat amd64)"
-          arm64="$(cat arm64)"
-          docker buildx imagetools create --tag "${IMAGE}:${VERSION}" \
+          for value in "${AMD64}" "${ARM64}"; do
+            if [[ ! "${value}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::Invalid platform digest '${value}'."
+              exit 1
+            fi
+          done
+          ref="${IMAGE}:${VERSION}"
+          docker buildx imagetools create --tag "${ref}" \
             --annotation "index:org.opencontainers.image.source=https://github.com/${SOURCE_REPOSITORY}" \
             --annotation "index:org.opencontainers.image.revision=${REVISION}" \
             --annotation "index:org.opencontainers.image.version=${VERSION}" \
             --annotation "index:org.opencontainers.image.title=${IMAGE_TITLE}" \
             --annotation "index:org.opencontainers.image.description=${IMAGE_DESCRIPTION}" \
             --annotation "index:org.opencontainers.image.licenses=${IMAGE_LICENSES}" \
-            "${IMAGE}@${amd64}" "${IMAGE}@${arm64}"
-          digest="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" --format '{{ .Manifest.Digest }}')"
-          # The caller uses these in shell commands and image references.
-          for value in "${digest}" "${amd64}" "${arm64}"; do
-            if [[ ! "${value}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-              echo "::error::Invalid digest '${value}'."
-              exit 1
-            fi
-          done
+            "${IMAGE}@${AMD64}" "${IMAGE}@${ARM64}"
+          # The tag can move after the push, so sign only an index whose bytes were checked here: exactly the two
+          # platform images built above, with this release's revision and version.
+          skopeo inspect --raw --authfile "${HOME}/.docker/config.json" "docker://${ref}" > "${RUNNER_TEMP}/index.json"
+          jq -e --arg amd64 "${AMD64}" --arg arm64 "${ARM64}" --arg revision "${REVISION}" --arg version "${VERSION}" '
+            ([.manifests[].digest] | sort) == ([$amd64, $arm64] | sort)
+            and .annotations["org.opencontainers.image.revision"] == $revision
+            and .annotations["org.opencontainers.image.version"] == $version' "${RUNNER_TEMP}/index.json" > /dev/null || {
+            echo "::error::${ref} is not the index created above."
+            exit 1
+          }
+          digest="sha256:$(sha256sum "${RUNNER_TEMP}/index.json" | cut -d ' ' -f 1)"
+          skopeo inspect --raw --authfile "${HOME}/.docker/config.json" "docker://${IMAGE}@${digest}" > /dev/null
           {
             echo "digest=${digest}"
-            echo "digest-amd64=${amd64}"
-            echo "digest-arm64=${arm64}"
+            echo "digest-amd64=${AMD64}"
+            echo "digest-arm64=${ARM64}"
           } >> "$GITHUB_OUTPUT"
 
       # Tags resolve to the index, so users who verify `:<version>` or pin its digest need an attestation on it too.
