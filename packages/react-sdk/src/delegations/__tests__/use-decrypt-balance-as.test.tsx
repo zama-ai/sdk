@@ -55,4 +55,26 @@ describe("useDecryptBalanceAs", () => {
 
     expect(onSuccess.mock.calls[0]?.[0]).toBe(0n);
   });
+
+  test("clears the decrypted balance when the wallet account changes", async ({
+    renderWithProviders,
+    provider,
+    switchWalletAccount,
+    recipientAddress,
+    tokenAddress,
+  }) => {
+    vi.mocked(provider.readContract).mockResolvedValue(ZERO_ENCRYPTED_VALUE);
+
+    const { result } = renderWithProviders(() => useDecryptBalanceAs(tokenAddress));
+
+    act(() => {
+      result.current.mutate({ delegatorAddress: recipientAddress });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    switchWalletAccount();
+
+    await waitFor(() => expect(result.current.isIdle).toBe(true));
+    expect(result.current.data).toBeUndefined();
+  });
 });

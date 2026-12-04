@@ -6,6 +6,7 @@ import {
   batchDecryptBalancesAsMutationOptions,
   type BatchDecryptBalancesAsParams,
 } from "@zama-fhe/sdk/query";
+import { useResetOnWalletAccountChange } from "../utils/wallet-account";
 
 /**
  * Batch decrypt confidential balances as a delegate across multiple tokens.
@@ -26,8 +27,10 @@ export function useBatchDecryptBalancesAs(
   tokens: Token[],
   options?: UseMutationOptions<Map<Address, bigint>, Error, BatchDecryptBalancesAsParams>,
 ) {
-  return useMutation<Map<Address, bigint>, Error, BatchDecryptBalancesAsParams>({
+  const mutation = useMutation<Map<Address, bigint>, Error, BatchDecryptBalancesAsParams>({
     ...batchDecryptBalancesAsMutationOptions(tokens),
     ...options,
   });
+  useResetOnWalletAccountChange(mutation.reset);
+  return mutation;
 }
