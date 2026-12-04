@@ -15,7 +15,7 @@ RPC_URL="${1:?Usage: deploy-cleartext-host.sh <rpc-url>}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTRACTS_DIR="$(cd "$SCRIPT_DIR/../../contracts" && pwd)"
-HOST_FORGE_DIR="dependencies/fhevm-mocks-d3d077b1c48c/host-contracts-cleartext/v14/pkg/forge"
+HOST_FORGE_DIR="dependencies/fhevm-mocks-0.14.0/host-contracts-cleartext/v14/pkg/forge"
 
 cd "$CONTRACTS_DIR"
 [ -f "$HOST_FORGE_DIR/script/DeployLocalStack.s.sol" ] || {

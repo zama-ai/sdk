@@ -14,9 +14,9 @@ integrity = "8ffcb24a9c6089aef86df243251501b42928ace5cacfa3e47bb17e521ae67a1b"
 
 [[dependencies]]
 name = "fhevm-mocks"
-version = "d3d077b1c48c"
+version = "0.14.0"
 git = "https://github.com/zama-ai/fhevm-mocks"
-rev = "d3d077b1c48cb227cbe4255019af0355db2f54e7"
+rev = "22e341ae80e96e592de5dbb3cdbe53da5d3898f8"
 
 [[dependencies]]
 name = "protocol-apps-registry"
