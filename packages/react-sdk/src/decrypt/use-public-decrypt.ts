@@ -7,8 +7,8 @@ import { useZamaSDK } from "../provider";
 
 /**
  * Decrypt FHE encrypted values using the network public key (no credential needed).
- * On success, results are available via `data.clearValues` and written to the
- * persistent decrypt cache.
+ * On success, results are available via `data.clearValues`. A repeat call with
+ * the same encrypted values in the same order within 15 minutes skips the relayer.
  *
  * @returns A mutation whose `mutate` accepts an array of encrypted values.
  *
