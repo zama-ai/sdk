@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@zama-fhe/sdk": "^3.9.1",
+    "@zama-fhe/sdk": "^3.9.2",
     "ethers": "^6.17.0"
   },
   "devDependencies": {
