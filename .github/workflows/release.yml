@@ -40,7 +40,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  DAEMON_IMAGE: ghcr.io/zama-ai/sdk-daemon
+  # Docker Hub image. The attest actions need the registry in the name to push the attestations next to it.
+  DAEMON_IMAGE: docker.io/zamafhe/sdk-daemon
   DAEMON_IMAGE_TITLE: Zama SDK daemon
   DAEMON_IMAGE_DESCRIPTION: Runs the Zama SDK for Go and Rust applications over a private Unix socket.
   DAEMON_IMAGE_LICENSES: BSD-3-Clause-Clear
@@ -384,7 +385,6 @@ jobs:
     environment: release-dockerhub
     permissions:
       contents: read
-      packages: write
       id-token: write # Sigstore signing of the attestations, Docker Hub OIDC login
       attestations: write
     strategy:
@@ -408,14 +408,15 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       # No password: the action exchanges the job's OIDC token for a short-lived Docker Hub token.
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ secrets.DOCKERHUB_OIDC_CONNECTIONID }}
+        with:
+          registry: docker.io
+          username: ${{ vars.DOCKERHUB_OIDC_USER }}
+
       - name: Log in to Docker Hardened Images
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         env:
@@ -554,10 +555,10 @@ jobs:
       VERSION: ${{ needs.release.outputs.version || needs.verify-tag.outputs.version }}
       CHANNEL: ${{ needs.release.outputs.channel || needs.verify-tag.outputs.channel }}
       REVISION: ${{ needs.release.outputs.revision || needs.verify-tag.outputs.revision }}
+    environment: release-dockerhub
     permissions:
       contents: read
-      packages: write
-      id-token: write # Sigstore signing of the attestation
+      id-token: write # Sigstore signing of the attestation, Docker Hub OIDC login
       attestations: write
     steps:
       # One step per platform: a missing digest fails the job instead of publishing a single-platform image.
@@ -575,12 +576,14 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Log in to GHCR
+      # No password: the action exchanges the job's OIDC token for a short-lived Docker Hub token.
+      - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ secrets.DOCKERHUB_OIDC_CONNECTIONID }}
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: docker.io
+          username: ${{ vars.DOCKERHUB_OIDC_USER }}
 
       - name: Create manifest list
         id: manifest
@@ -598,7 +601,7 @@ jobs:
           if current="$(docker buildx imagetools inspect "${DAEMON_IMAGE}:${CHANNEL}" \
             --format '{{ index .Manifest.Annotations "org.opencontainers.image.version" }}' 2> inspect.err)"; then
             :
-          elif grep -q "not found" inspect.err; then
+          elif grep -qi "not found" inspect.err; then
             current=""
           else
             cat inspect.err
