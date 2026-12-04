@@ -31,40 +31,44 @@ Two daemons must not share a SQLite credential volume: each named database is lo
 
 ## Verify and pin the image
 
-Each release signs the image in the release workflow and stores the signature, build provenance, and an SBOM next to it on GitHub Container Registry. Before the first deployment of a version, and before every upgrade, resolve the release tag to its digest, verify that digest, and pin it. A tag can be moved; a digest cannot.
+Each release signs the image in the release workflow and stores the signature, build provenance, and an SBOM next to it on Docker Hub. Before the first deployment of a version, and before every upgrade, resolve the release tag to its digest, verify that digest, and pin it. A tag can be moved; a digest cannot.
+
+{% hint style="info" %}
+Older releases are on GitHub Container Registry as `ghcr.io/zama-ai/sdk-daemon`, with the same signer. If your version is not on Docker Hub, use that name in the commands below and in the Compose files.
+{% endhint %}
 
 Resolve the tag first, so the digest you verify is the digest you pin:
 
 ```bash
 export ZAMA_SDK_VERSION=3.9.1
-export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
+export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "docker.io/zamafhe/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
 ```
 
 Verify the digest with the [GitHub CLI](https://cli.github.com/):
 
 ```bash
-gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --repo zama-ai/sdk \
+gh attestation verify "oci://docker.io/zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --repo zama-ai/sdk \
   --signer-workflow zama-ai/sdk/.github/workflows/release.yml
 ```
 
 The command checks that the image was built by the release workflow of the `zama-ai/sdk` repository. With [cosign](https://github.com/sigstore/cosign) instead:
 
 ```bash
-cosign verify-attestation "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
+cosign verify-attestation "docker.io/zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" --new-bundle-format \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity-regexp '^https://github.com/zama-ai/sdk/\.github/workflows/release\.yml@refs/heads/(main|beta|alpha)$' \
   --type https://slsa.dev/provenance/v1
 ```
 
-Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `ghcr.io/zama-ai/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match. Images released before signing was introduced carry no attestations, and the verification fails for them.
+Keep `ZAMA_SDK_DAEMON_DIGEST` exported. The Compose files below then pull `docker.io/zamafhe/sdk-daemon:<version>@sha256:…`, and Docker refuses any content that doesn't match. Images released before signing was introduced carry no attestations, and the verification fails for them.
 
 The SBOM is attached to each platform image, not to the manifest list the tag resolves to. To read the SBOM of the image your Docker host runs, resolve the digest for its architecture and verify it with `--predicate-type https://spdx.dev/Document/v2.3` and `--format json`:
 
 ```bash
 arch="$(docker version --format '{{ .Server.Arch }}')"
-platform_digest="$(docker buildx imagetools inspect "ghcr.io/zama-ai/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
+platform_digest="$(docker buildx imagetools inspect "docker.io/zamafhe/sdk-daemon@${ZAMA_SDK_DAEMON_DIGEST}" \
   --format "{{ range .Manifest.Manifests }}{{ if eq .Platform.Architecture \"${arch}\" }}{{ .Digest }}{{ end }}{{ end }}")"
-gh attestation verify "oci://ghcr.io/zama-ai/sdk-daemon@${platform_digest}" --repo zama-ai/sdk \
+gh attestation verify "oci://docker.io/zamafhe/sdk-daemon@${platform_digest}" --repo zama-ai/sdk \
   --predicate-type https://spdx.dev/Document/v2.3 --format json
 ```
 
