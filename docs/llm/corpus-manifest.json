@@ -165,7 +165,7 @@
       "source_type": "official-doc",
       "category": "changelog",
       "logical_path": "changelog/v3-9",
-      "description": "FHE public key and CRS verification against the KMSGeneration contract, BNB Smart Chain testnet on the real protocol, several batchers per vault direction with a 4-vault group limit, recoverable interrupted unshields, daemon traffic in telemetry, and in 3.9.1, checked stored permits, a signer-keyed delegated decrypt cache and a daemon peer UID check.",
+      "description": "FHE public key and CRS verification against the KMSGeneration contract, BNB Smart Chain testnet on the real protocol, several batchers per vault direction with a 4-vault group limit, recoverable interrupted unshields, daemon traffic in telemetry, in 3.9.1, checked stored permits, a signer-keyed delegated decrypt cache and a daemon peer UID check, and in 3.9.2, cached small decrypted integers and a transport key pair kept on wallet errors.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },
