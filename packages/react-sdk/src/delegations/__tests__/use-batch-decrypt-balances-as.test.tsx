@@ -9,7 +9,7 @@ describe("useBatchDecryptBalancesAs", () => {
   test("clears the decrypted balances when the wallet account changes", async ({
     renderWithProviders,
     provider,
-    signer,
+    switchWalletAccount,
     recipientAddress,
     tokenAddress,
   }) => {
@@ -26,13 +26,7 @@ describe("useBatchDecryptBalancesAs", () => {
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    const listener = vi.mocked(signer.walletAccount.subscribe).mock.calls[0]![0];
-    act(() => {
-      listener({
-        previous: { address: "0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa", chainId: 31337 },
-        next: { address: "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB", chainId: 31337 },
-      });
-    });
+    switchWalletAccount();
 
     await waitFor(() => expect(result.current.isIdle).toBe(true));
     expect(result.current.data).toBeUndefined();
