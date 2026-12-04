@@ -635,6 +635,8 @@ matchZamaError(error, { CONFIGURATION: (e) => console.error("Configuration error
 
 **How to handle:** Check your transport config, CSP headers, and that the relayer has not been terminated. If the error mentions runtime initialization, verify WASM support and `wasm-unsafe-eval` in your CSP.
 
+`ViemSigner` also throws it when its `WalletClient` holds a local or smart account and the wallet reports a different account. Rebuild the `WalletClient` for the new account.
+
 ### InsufficientConfidentialBalanceError
 
 **Code:** `INSUFFICIENT_CONFIDENTIAL_BALANCE`

@@ -94,14 +94,13 @@ Unlike `EthersSigner`, `ViemSigner` does **not** read the initial account from t
 (ethereum.request({ method: "eth_accounts" }) as Promise<string[]>).then((accounts) => {
   liveAccountsRef.current = accounts;
   refSeededRef.current = true;
-  // Bump walletKey so signer is recreated with the correct account address.
-  // Without this, a wallet already connected on page load would get a signer with no
-  // account, and every write would throw WalletNotConnectedError.
+  // ViemSigner reads its initial account only from walletClient.account, so rebuild
+  // it with the seeded account or signing and writes throw WalletNotConnectedError.
   if (accounts.length > 0) setWalletKey((k) => k + 1);
 });
 ```
 
-The `walletKey` is also bumped on `accountsChanged` (wallet switch) for the same reason. `refSeededRef` guards against spurious events fired by some wallets before `eth_accounts` resolves.
+The `walletKey` is also bumped on `accountsChanged`. On first connection this is required: a signer built without an account does not pick one up from the event alone. On a switch between accounts, `ViemSigner` already signs as the new account, so the bump is not needed for signing: it rebuilds the signer and remounts `ZamaProvider`. `refSeededRef` guards against spurious events fired by some wallets before `eth_accounts` resolves.
 
 **2. `getAddress()` checksum normalization**
 
