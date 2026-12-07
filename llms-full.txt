@@ -7660,7 +7660,7 @@ Unlike a normal web page (which defaults to persistent IndexedDB), a service wor
 
 # Local development
 
-The SDK ships a `cleartext()` relayer factory that creates a cleartext relayer, replacing FHE operations with cleartext operations. Values are stored as plaintext on-chain — no KMS, no gateway, no WASM. Use it for local Hardhat nodes, custom testnets, or any chain where you deploy FHEVM contracts in cleartext mode.
+The SDK ships a `cleartext()` relayer factory that creates a cleartext relayer, replacing FHE operations with cleartext operations. Values are stored as plaintext on-chain, with no KMS, gateway, or WASM. Use it for local Hardhat nodes, custom testnets, or any chain where you deploy FHEVM contracts in cleartext mode.
 
 The `cleartext()` relayer factory implements the same `RelayerSDK` interface as `web()` and `node()`, so the rest of your code stays unchanged.
 
@@ -7714,14 +7714,14 @@ import { hardhat } from "@zama-fhe/sdk/chains";
 
 ### 3. Create the config with a Hardhat chain
 
-For a local Hardhat network, use the built-in `hardhat` chain object:
+For a local Hardhat network, use the built-in `hardhat` chain object. It matches the protocol v0.14 cleartext host stack used by the Hardhat plugin 0.14 and includes the `ProtocolConfig` address, so the SDK signs V2 permits. If your local stack differs, pass a [custom chain config](#5-optional-create-a-custom-config-for-your-own-chain).
 
 
 ### Tab: Core SDK
 
 ```ts
 const config = createConfig({
-  chains: [{ ...hardhat, executorAddress: "0xYourExecutorAddress" }],
+  chains: [hardhat],
   publicClient,
   walletClient,
   storage: memoryStorage,
@@ -7737,12 +7737,10 @@ The daemon container must reach your node: run it with `--network host` and `htt
 
 ```go
 rpcURL := "http://host.docker.internal:8545"
-executor := "0xYourExecutorAddress"
 config := zama.SDKConfig{
 	Chains: []zama.ChainConfig{{
-		ID:              31337, // Hardhat preset
-		Network:         &rpcURL,
-		ExecutorAddress: &executor,
+		ID:      31337, // Hardhat preset
+		Network: &rpcURL,
 	}},
 	Relayers: map[uint64]zama.RelayerConfig{
 		31337: {Transport: zama.RelayerCleartext},
@@ -7756,7 +7754,6 @@ The daemon container must reach your node: run it with `--network host` and `htt
 
 ```rust
 let mut chain = ChainConfig::new(31_337, "http://host.docker.internal:8545"); // Hardhat preset
-chain.executor_address = Some("0xYourExecutorAddress".into());
 let mut config = SdkConfig::from_chains(31_337, vec![chain]);
 config.relayers = Some(BTreeMap::from([(
     31_337,
@@ -7768,7 +7765,7 @@ config.relayers = Some(BTreeMap::from([(
 ```
 
 
-The `executorAddress` is the deployed `CleartextFHEVMExecutor` contract address from your Hardhat setup. It must be set on the chain definition — `cleartext()` picks it up automatically.
+The `hardhat` preset already sets `executorAddress`, the deployed `CleartextFHEVMExecutor` contract address, and the daemon applies the same preset for chain ID 31337, so Go and Rust need no executor setting. Override it only if your deployment uses a different address; `cleartext()` reads it from the chain definition.
 
 ### 4. Use the SDK normally
 
@@ -7801,13 +7798,14 @@ import type { FheChain } from "@zama-fhe/sdk/chains";
 const myHardhat = {
   id: 12345,
   network: "http://localhost:8545",
-  gatewayChainId: 10901,
+  gatewayChainId: 100733346448153,
   aclContractAddress: "0x...",
   kmsContractAddress: "0x...",
   inputVerifierContractAddress: "0x...",
   verifyingContractAddressDecryption: "0x...",
   verifyingContractAddressInputVerification: "0x...",
   executorAddress: "0x...",
+  protocolConfigContractAddress: "0x...",
   registryAddress: undefined,
   relayerUrl: "",
 } as const satisfies FheChain;
@@ -7826,7 +7824,7 @@ const sdk = new ZamaSDK(config);
 
 ```go
 ptr := func(value string) *string { return &value }
-gatewayChainID := uint64(10901)
+gatewayChainID := uint64(100733346448153)
 config := zama.SDKConfig{
 	Chains: []zama.ChainConfig{{
 		ID:                                 12345,
@@ -7850,7 +7848,7 @@ config := zama.SDKConfig{
 
 ```rust
 let mut chain = ChainConfig::new(12_345, "http://host.docker.internal:8545");
-chain.gateway_chain_id = Some(10_901);
+chain.gateway_chain_id = Some(100_733_346_448_153);
 chain.relayer_url = Some(String::new());
 chain.acl_contract_address = Some("0x...".into());
 chain.kms_contract_address = Some("0x...".into());
@@ -7871,24 +7869,25 @@ config.relayers = Some(BTreeMap::from([(
 
 **Where to find these addresses:**
 
-| Field                                       | Source                                            |
-| ------------------------------------------- | ------------------------------------------------- |
-| `aclContractAddress`                        | Deployed ACL contract address                     |
-| `executorAddress`                           | Deployed CleartextFHEVMExecutor contract address  |
-| `verifyingContractAddressDecryption`        | Decryption contract on the gateway chain          |
-| `verifyingContractAddressInputVerification` | InputVerification contract on the gateway chain   |
-| `gatewayChainId`                            | The chain ID where gateway contracts are deployed |
+| Field                                       | Source                                                                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aclContractAddress`                        | Deployed ACL contract address                                                                                                                     |
+| `executorAddress`                           | Deployed CleartextFHEVMExecutor contract address                                                                                                  |
+| `protocolConfigContractAddress`             | Deployed ProtocolConfig contract address. Not settable from Go or Rust. Omit it and the SDK signs V1 permits and wildcard permits are unavailable |
+| `verifyingContractAddressDecryption`        | Decryption contract on the gateway chain                                                                                                          |
+| `verifyingContractAddressInputVerification` | InputVerification contract on the gateway chain                                                                                                   |
+| `gatewayChainId`                            | The chain ID where gateway contracts are deployed                                                                                                 |
 
 
 > [!INFO]
-> Usually, you want to use the same `gatewayChainId` and verifying contract addresses as the Hardhat defaults. You can also provide optional `kmsSignerPrivateKey` and `inputSignerPrivateKey` fields for custom EIP-712 verification signers.
+> Usually, you want the same `gatewayChainId` and verifying contract addresses as the `hardhat` preset, which match the protocol v0.14 cleartext host stack.
 
 
 ## Next steps
 
-- [RelayerCleartext reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/RelayerCleartext.md) — the cleartext relayer and its chain-definition fields
-- [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md) — production setup with `web()` or `node()` relayer factories
-- [Chain Objects](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/network-presets.md) — pre-configured chain definitions for Mainnet, Sepolia, and more
+- [RelayerCleartext reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/RelayerCleartext.md): the cleartext relayer and its chain-definition fields
+- [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md): production setup with `web()` or `node()` relayer factories
+- [Chain Objects](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/network-presets.md): pre-configured chain definitions for Mainnet, Sepolia, and more
 
 ## Next.js / SSR
 
@@ -26783,7 +26782,7 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 A wildcard permit covers every contract the signer is allowed to decrypt from, present and future, with a single wallet signature — including contracts the app doesn't know about yet at grant time. It's the same additive/reuse model as a normal permit: granting it again, or requesting decryption for any contract while a valid wildcard permit is in scope, never re-prompts.
 
-The SDK prefers V2 (unified) permits by default, wildcard or not: even a plain, bounded contract list signs a V2 permit whenever the connected chain's `FheChain` has a `protocolConfigContractAddress`, and a V1 permit otherwise (for example on a local development chain). A chain that has a `protocolConfigContractAddress` but isn't on protocol v0.14+ yet fails with `UnifiedPermitNotSupportedError` instead of falling back. `WILDCARD_PERMIT` only controls the _wildcard scope_ on top of that, whether the permit's contract list is empty (covers everything) or the specific addresses requested.
+The SDK prefers V2 (unified) permits by default, wildcard or not: even a plain, bounded contract list signs a V2 permit whenever the connected chain's `FheChain` has a `protocolConfigContractAddress`, and a V1 permit otherwise (for example on `hoodi`). A chain that has a `protocolConfigContractAddress` but isn't on protocol v0.14+ yet fails with `UnifiedPermitNotSupportedError` instead of falling back. `WILDCARD_PERMIT` only controls the _wildcard scope_ on top of that, whether the permit's contract list is empty (covers everything) or the specific addresses requested.
 
 A few things a wildcard permit does **not** change:
 
@@ -29111,6 +29110,16 @@ Open [http://localhost:3004](http://localhost:3004) and connect a wallet.
 
 If the wallet is on a chain the app does not support, the app shows a **Choose a Network** screen. A chain that is in the table but that the deployment has no relayer for (mainnet, until you configure one) gets the same screen with a note on how to run the app with a relayer. Picking a network asks the wallet to switch, and to add the chain first if the wallet does not know it (Hoodi, typically). Once connected, the same picker sits above the tabs.
 
+## Passkey account
+
+On Sepolia, the connect screen also offers **Use a passkey account**. It connects an ERC-4337 smart account (EntryPoint v0.8) owned by a passkey in your browser, and the whole app (shield, transfer, unshield, decrypt) then runs as that account. Messages and typed data are signed with the passkey as ERC-7739 signatures, which the account accepts through ERC-1271.
+
+- **Your browser wallet pays the gas.** There is no bundler or paymaster: the app asks your browser wallet (MetaMask or any EIP-1193 wallet) for its account and has it submit each passkey-signed UserOperation to the EntryPoint (`handleOps`). The passkey account never needs ETH. The wallet must be on Sepolia; the app asks it to switch.
+- **The same passkey comes back on reload.** The first connect creates a passkey; its credential ID and public key (nothing secret) are kept in localStorage, so the account address stays the same. Clearing site data creates a new passkey and a new account.
+- **Networks.** A network offers the option when its row in [`src/lib/networks.ts`](src/lib/networks.ts) sets `passkeyFactory`, the `TestAccountFactory` from [`contracts/src/mocks/SmartAccounts.sol`](../../contracts/src/mocks/SmartAccounts.sol). Only Sepolia sets it. The connector is [`src/lib/passkeyConnector.ts`](src/lib/passkeyConnector.ts). It works in both connection modes, with or without `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID`, but the gas payer is always the injected browser wallet (`window.ethereum`), also in Dynamic mode.
+
+The account contract and factory are test contracts, not audited wallets. Use the passkey account for testnet funds only.
+
 ## Mainnet access
 
 Ethereum and Polygon mainnet appear in the picker only when you give the server a relayer for them. The public testnet relayer does not serve mainnet, so a self-run instance has two options:
@@ -29219,6 +29228,8 @@ page.tsx                         # wallet connect, network picker, tabs, token s
 ├── lib/wallet.tsx               # wallet stack: Dynamic connect dialog or wagmi injected connector, built from the table
 ├── lib/dynamic.ts               # Dynamic headless client: wallet catalogue and connect step
 ├── lib/dynamicConnector.ts      # wagmi connector over a Dynamic-authorized wallet
+├── lib/passkeyConnector.ts      # wagmi connector for the passkey smart account (networks with passkeyFactory)
+├── lib/smart-account.ts         # EntryPoint v0.8 account wrapper; the browser wallet submits handleOps
 ├── lib/zodJitless.ts            # turns off zod's eval probe, which the page CSP blocks
 ├── ConnectWalletDialog.tsx      # wallet picker and WalletConnect pairing
 ├── providers.tsx                # wallet providers + one ZamaProvider config per environment
@@ -29279,6 +29290,7 @@ export const wagmiConfig = createConfig({
   transports,
   storage,
   // Dynamic: the saved wallet's connector, so wagmi can restore it. Injected: `injected()`.
+  // Plus `passkey()` when a network row sets `passkeyFactory`.
   connectors,
   ssr: true,
 });
@@ -29347,8 +29359,9 @@ reaches the other's relayer.
 ### 1a. Wallet stack (`lib/wallet.tsx`)
 
 `WalletProviders` picks one of two wallet stacks at build time and exposes both through the
-same `useWalletConnection()` hook (`connect`, `disconnect`, `isConnecting`, `isDisconnecting`,
-`connectError`). The provider tree is `WagmiProvider` > `QueryClientProvider` in both:
+same `useWalletConnection()` hook (`connect`, `connectPasskey`, `passkeyNetworkLabel`, `disconnect`,
+`isConnecting`, `isDisconnecting`, `connectError`). The passkey account is described in the README's
+[Passkey account](README.md#passkey-account) section. The provider tree is `WagmiProvider` > `QueryClientProvider` in both:
 
 | `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` | `connect()`                                                     |
 | ------------------------------------ | --------------------------------------------------------------- |

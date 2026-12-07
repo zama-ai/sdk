@@ -20,8 +20,7 @@ import {
 } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { getHttpRpcClient, hexToBigInt, hexToNumber } from "viem/utils";
-
-const STORAGE_KEY = "burnerWallet.pk";
+import { BURNER_PK_KEY } from "./storage-keys";
 
 interface BurnerConnectorOptions {
   rpcUrls?: Record<number, string>;
@@ -52,10 +51,12 @@ class ChainNotConfiguredError extends BaseError {
 type ConnectorConfig = Parameters<CreateConnectorFn>[0];
 type ConnectorReturn = ReturnType<CreateConnectorFn>;
 
+export const BURNER_CONNECTOR_ID = "burnerWallet";
+
 class BurnerWalletConnector {
-  readonly id = "burnerWallet" as const;
+  readonly id = BURNER_CONNECTOR_ID;
   readonly name = "Burner Wallet" as const;
-  readonly type = "burnerWallet" as const;
+  readonly type = BURNER_CONNECTOR_ID;
 
   private connected = true;
   private connectedChainId: number | undefined;
@@ -68,9 +69,9 @@ class BurnerWalletConnector {
   }
 
   private static loadPrivateKey(): Hex {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(BURNER_PK_KEY);
     if (!stored) {
-      throw new Error(`No private key found in localStorage at key: ${STORAGE_KEY}`);
+      throw new Error(`No private key found in localStorage at key: ${BURNER_PK_KEY}`);
     }
     return stored as Hex;
   }
@@ -109,7 +110,7 @@ class BurnerWalletConnector {
       nonce: params.nonce ? hexToNumber(params.nonce) : undefined,
     };
 
-    // viem uses a discriminated union for gas pricing — legacy (gasPrice)
+    // viem uses a discriminated union for gas pricing: legacy (gasPrice)
     // and EIP-1559 (maxFeePerGas/maxPriorityFeePerGas) are mutually exclusive.
     if (params.gasPrice) {
       txParams.gasPrice = hexToBigInt(params.gasPrice);

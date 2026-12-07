@@ -1,10 +1,5 @@
 import type { FheChain } from "./types";
 
-// V2 (unified) permits, wildcard ones included, need `protocolConfigContractAddress`.
-// Presets without a deployed `ProtocolConfig` (`hoodi`, `zenithTrexTestnet`,
-// `hardhat`/`anvil`) omit it: address-list permits fall back to V1 there and wildcard
-// permits are unavailable.
-
 /**
  * Mainnet network configuration (chainId 1).
  */
@@ -85,8 +80,9 @@ export const polygonAmoy = Object.freeze({
 /**
  * Hoodi testnet configuration (chainId 560048).
  *
- * Hoodi does not have full FHE infrastructure — use with `cleartext()` transport.
- * Contract addresses match the cleartext deployment.
+ * Hoodi does not have full FHE infrastructure: use it with `cleartext()` transport.
+ * Contract addresses match the cleartext deployment. No deployed `ProtocolConfig`: address-list permits
+ * fall back to V1 and wildcard permits are unavailable.
  */
 export const hoodi = Object.freeze({
   id: 560048,
@@ -123,20 +119,22 @@ export const bscTestnet = Object.freeze({
 /**
  * Hardhat local network configuration (chainId 31337).
  *
- * The addresses in this configuration must match those of your deployment.
+ * Local cleartext host stack (Hardhat plugin 0.14). It includes the `ProtocolConfig` address, so
+ * the SDK signs V2 permits. Pass a custom chain if your deployment uses other addresses.
  */
 export const hardhat = Object.freeze({
   id: 31337,
-  gatewayChainId: 10901,
+  gatewayChainId: 100733346448153,
   relayerUrl: "",
   network: "http://127.0.0.1:8545",
   aclContractAddress: "0x50157CFfD6bBFA2DECe204a89ec419c23ef5755D",
   inputVerifierContractAddress: "0x36772142b74871f255CbD7A3e89B401d3e45825f",
   kmsContractAddress: "0x901F8942346f7AB3a01F6D7613119Bca447Bb030",
-  verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64",
-  verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810",
+  verifyingContractAddressDecryption: "0xEaaA2FC6BC259dF015Aa7Dc8e59e0B67df622721",
+  verifyingContractAddressInputVerification: "0x6189F6c0c3E40B4a3c72ec86262295D78d845297",
   registryAddress: undefined,
   executorAddress: "0xe3a9105a3a932253A70F126eb1E3b589C643dD24",
+  protocolConfigContractAddress: "0x44aA028fd264C76BF4A8f8B4d8A5272f6AE25CAc",
 } as const satisfies FheChain);
 
 /** Alias for {@link hardhat}. */

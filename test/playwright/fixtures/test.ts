@@ -16,7 +16,8 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 import deployments from "../../../contracts/deployments.json" with { type: "json" };
-import { MINTED, NEXTJS_ANVIL_PORT, TEST_PRIVATE_KEY } from "./constants";
+import { MINTED, NEXTJS_ANVIL_PORT, TEST_PRIVATE_KEY, mintAbi } from "./constants";
+import { keepChainAheadOfWallClock } from "./anvil-clock";
 
 const mockCdnBundle = readFileSync(resolve(import.meta.dirname, "relayer-sdk-cdn.mjs"), "utf-8");
 
@@ -33,19 +34,6 @@ const contracts = {
   confidentialReceiver: deployments.confidentialReceiver as Address,
   acl: hardhat.aclContractAddress as Address,
 } as const;
-
-const mintAbi = [
-  {
-    type: "function",
-    name: "mint",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "account", type: "address" },
-      { name: "amount", type: "uint256" },
-    ],
-    outputs: [],
-  },
-] as const;
 
 function createViemClient(port: number) {
   return createTestClient({
@@ -125,6 +113,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use({ cUSDT, cUSDC });
   },
   page: async ({ page, privateKey, account, viemClient, contracts }, use) => {
+    await keepChainAheadOfWallClock(viemClient);
+
     // Mint ERC-20 tokens to the test account before snapshotting, so every test
     // starts from a funded state regardless of what the deploy script did.
     const nonce = await viemClient.getTransactionCount({ address: account.address });

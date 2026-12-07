@@ -1,22 +1,10 @@
 import { test, expect } from "../fixtures";
+import { mintAbi } from "../fixtures/constants";
 import { createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 
 const ACCOUNT_1_PK = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
-
-const mintAbi = [
-  {
-    type: "function" as const,
-    name: "mint" as const,
-    stateMutability: "nonpayable" as const,
-    inputs: [
-      { name: "account", type: "address" },
-      { name: "amount", type: "uint256" },
-    ],
-    outputs: [],
-  },
-] as const;
 
 const erc20ApproveAbi = [
   {

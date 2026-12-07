@@ -1,8 +1,11 @@
 @fhevm/solidity/=lib/forge-fhevm/dependencies/@fhevm-solidity-0.11.1/
+@openzeppelin-contracts-5.5.0/=dependencies/@openzeppelin-contracts-5.5.0/
 @openzeppelin/confidential-contracts/=lib/forge-fhevm/dependencies/@openzeppelin-confidential-contracts-7ac7cee/contracts/
 @openzeppelin/contracts-upgradeable/=lib/forge-fhevm/dependencies/@openzeppelin-contracts-upgradeable-5.1.0/
 @openzeppelin/contracts/=lib/forge-fhevm/dependencies/@openzeppelin-contracts-5.1.0/
 encrypted-types/=lib/forge-fhevm/dependencies/@encrypted-types-0.0.4/
+eth-infinitism-account-abstraction-0.8.0/=dependencies/eth-infinitism-account-abstraction-0.8.0/
+fhevm-mocks/=dependencies/fhevm-mocks-0.14.0/
 forge-fhevm/=lib/forge-fhevm/src/
 forge-std/=lib/forge-fhevm/dependencies/forge-std-1.14.0/src/
 protocol-apps-registry/=dependencies/protocol-apps-registry-0647c5fd9e41/

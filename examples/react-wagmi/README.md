@@ -69,6 +69,16 @@ Open [http://localhost:3004](http://localhost:3004) and connect a wallet.
 
 If the wallet is on a chain the app does not support, the app shows a **Choose a Network** screen. A chain that is in the table but that the deployment has no relayer for (mainnet, until you configure one) gets the same screen with a note on how to run the app with a relayer. Picking a network asks the wallet to switch, and to add the chain first if the wallet does not know it (Hoodi, typically). Once connected, the same picker sits above the tabs.
 
+## Passkey account
+
+On Sepolia, the connect screen also offers **Use a passkey account**. It connects an ERC-4337 smart account (EntryPoint v0.8) owned by a passkey in your browser, and the whole app (shield, transfer, unshield, decrypt) then runs as that account. Messages and typed data are signed with the passkey as ERC-7739 signatures, which the account accepts through ERC-1271.
+
+- **Your browser wallet pays the gas.** There is no bundler or paymaster: the app asks your browser wallet (MetaMask or any EIP-1193 wallet) for its account and has it submit each passkey-signed UserOperation to the EntryPoint (`handleOps`). The passkey account never needs ETH. The wallet must be on Sepolia; the app asks it to switch.
+- **The same passkey comes back on reload.** The first connect creates a passkey; its credential ID and public key (nothing secret) are kept in localStorage, so the account address stays the same. Clearing site data creates a new passkey and a new account.
+- **Networks.** A network offers the option when its row in [`src/lib/networks.ts`](src/lib/networks.ts) sets `passkeyFactory`, the `TestAccountFactory` from [`contracts/src/mocks/SmartAccounts.sol`](../../contracts/src/mocks/SmartAccounts.sol). Only Sepolia sets it. The connector is [`src/lib/passkeyConnector.ts`](src/lib/passkeyConnector.ts). It works in both connection modes, with or without `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID`, but the gas payer is always the injected browser wallet (`window.ethereum`), also in Dynamic mode.
+
+The account contract and factory are test contracts, not audited wallets. Use the passkey account for testnet funds only.
+
 ## Mainnet access
 
 Ethereum and Polygon mainnet appear in the picker only when you give the server a relayer for them. The public testnet relayer does not serve mainnet, so a self-run instance has two options:

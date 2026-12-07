@@ -11,11 +11,6 @@ set -euo pipefail
 PORT="${1:?Usage: start-anvil.sh <port>}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CONTRACTS_DIR="$(cd "$SCRIPT_DIR/../../contracts" && pwd)"
-FHEVM_CONTRACTS_DIR="$CONTRACTS_DIR/lib/fhevm/sdk/js-sdk/contracts"
-[ -f "$FHEVM_CONTRACTS_DIR/foundry.toml" ] || {
-  echo "contracts/lib/fhevm is not checked out; Playwright E2E needs it (run pnpm submodule:install)" >&2
-  exit 1
-}
 
 # Anvil default account #0
 DEPLOYER_PK="${DEPLOYER_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}"
@@ -57,10 +52,8 @@ stop_anvil() {
 start_anvil() {
   free_port
 
-  # --disable-code-size-limit: the @fhevm/sdk cleartext implementations (v0.13)
-  # exceed EIP-170's 24KB limit, so they only deploy on an anvil with the check
-  # off. Matches fhevm's own cleartext anvil runner.
-  anvil --port "$PORT" --chain-id 31337 --disable-code-size-limit --silent &
+  # Osaka has the P-256 precompile, which keeps passkey signature checks under @fhevm/sdk's 250k ERC-1271 gas cap.
+  anvil --port "$PORT" --chain-id 31337 --hardfork osaka --silent &
   ANVIL_PID=$!
 
   # Poll a real RPC call, not a bare TCP accept: the port can open before anvil
@@ -89,7 +82,7 @@ acquire_lock() {
         continue
       fi
     else
-      # Lock dir exists but no pid file — stale from a hard kill. Clean up.
+      # Lock dir exists but no pid file: stale from a hard kill. Clean up.
       rm -rf "$LOCK_DIR" 2>/dev/null || true
       continue
     fi
@@ -111,15 +104,10 @@ deploy_contracts() {
 
   acquire_lock || return 1
 
-  # Clear broadcast caches — both anvils share chain-id 31337, so a second run
+  # Clear broadcast caches: both anvils share chain-id 31337, so a second run
   # would see stale artifacts from the first and fail with "nonce too low".
   rm -rf "$CONTRACTS_DIR/broadcast"
-  rm -rf "$FHEVM_CONTRACTS_DIR/broadcast"
 
-  # @fhevm/sdk cleartext host stack (CleartextInputVerifier.inputProof + matching
-  # coprocessor/KMS signer keys). Replaces forge-fhevm's incompatible cleartext
-  # model. Serialized under the lock with the project deploy because both anvils
-  # broadcast into the shared chain-id-31337 cache dir.
   if ! "$SCRIPT_DIR/deploy-cleartext-host.sh" "http://127.0.0.1:$PORT"; then
     echo "cleartext fhevm host stack deploy failed on port $PORT" >&2
     release_lock
@@ -130,11 +118,11 @@ deploy_contracts() {
   # storage (EIP-2929), but each broadcast tx runs cold, so the FHE-heavy wrap()
   # txs exceed the default 1.3x headroom and revert out-of-gas. --skip-simulation
   # sizes each tx from a live (cold) eth_estimateGas and --slow lets it see the
-  # prior tx — accurate gas, without padding the limit via --gas-estimate-multiplier.
+  # prior tx: accurate gas, without padding the limit via --gas-estimate-multiplier.
   local forge_args=(--broadcast --slow --skip-simulation)
   if [ "$attempt_num" -ge "$MAX_ATTEMPTS" ]; then
     # Last attempt: drop --silent so a persistent failure shows the forge trace.
-    echo "Final deploy attempt — running forge verbosely to surface the failure" >&2
+    echo "Final deploy attempt: running forge verbosely to surface the failure" >&2
   else
     forge_args+=(--silent)
   fi
@@ -163,12 +151,12 @@ while :; do
     echo "Contract deploy failed after $MAX_ATTEMPTS attempt(s) on port $PORT" >&2
     exit 1
   fi
-  echo "Deploy attempt $attempt/$MAX_ATTEMPTS failed on port $PORT — restarting anvil and retrying" >&2
+  echo "Deploy attempt $attempt/$MAX_ATTEMPTS failed on port $PORT, restarting anvil and retrying" >&2
   attempt=$((attempt + 1))
   sleep 1
 done
 
 echo "Anvil ready on port $PORT"
 
-# Keep the process alive — Playwright will kill it on teardown.
+# Keep the process alive: Playwright will kill it on teardown.
 wait "$ANVIL_PID"

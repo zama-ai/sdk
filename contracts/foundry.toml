@@ -6,6 +6,9 @@ solc = "0.8.27"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 100
+# No metadata in bytecode, so the account factory gets the same CREATE2 address on every machine.
+bytecode_hash = "none"
+cbor_metadata = false
 
 fs_permissions = [{ access = "read-write", path = "./" }]
 
@@ -15,3 +18,6 @@ line_length = 120
 [dependencies]
 "protocol-apps-wrapper" = { version = "71611c624ddc", git = "https://github.com/zama-ai/protocol-apps", rev = "71611c624ddc" }
 "protocol-apps-registry" = { version = "0647c5fd9e41", git = "https://github.com/zama-ai/protocol-apps", rev = "0647c5fd9e41" }
+"fhevm-mocks" = { version = "0.14.0", git = "https://github.com/zama-ai/fhevm-mocks", tag = "v0.14.0" }
+"@openzeppelin-contracts" = "5.5.0"
+eth-infinitism-account-abstraction = "0.8.0"
