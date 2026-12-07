@@ -4,6 +4,7 @@ import { zeroAddress, type Address, type Hex } from "viem";
 import {
   DecryptionFailedError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
   ZamaError,
   ZamaErrorCode,
@@ -736,23 +737,19 @@ describe("WrappedToken", () => {
       expect(await wrappedToken.getPendingUnshield()).toBe(UNWRAP_TX);
     });
 
-    test("unshield clears the pending entry when the unwrap receipt wait fails with a revert", async ({
-      signer,
-      wrappedToken,
-      wrapperAddress,
-      storage,
-      provider,
-    }) => {
-      vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
-      vi.mocked(provider.waitForTransactionReceipt).mockRejectedValue(
-        new TransactionRevertedError("cancelled by the sender"),
-      );
+    test.for([
+      new TransactionRevertedError("reverted"),
+      new TransactionReplacedError("cancelled by the sender", UNWRAP_TX, "cancelled"),
+    ])(
+      "unshield clears the pending entry when the unwrap receipt wait fails with $name",
+      async (error, { signer, wrappedToken, wrapperAddress, storage, provider }) => {
+        vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
+        vi.mocked(provider.waitForTransactionReceipt).mockRejectedValue(error);
 
-      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(
-        TransactionRevertedError,
-      );
-      expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([]);
-    });
+        await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBe(error);
+        expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([]);
+      },
+    );
 
     test("unshieldAll clears the pending entry when the unwrap receipt wait fails with a revert", async ({
       signer,
@@ -765,7 +762,7 @@ describe("WrappedToken", () => {
       vi.mocked(provider.readContract).mockResolvedValue(handle);
       vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
       vi.mocked(provider.waitForTransactionReceipt).mockRejectedValue(
-        new TransactionRevertedError("cancelled by the sender"),
+        new TransactionRevertedError("reverted"),
       );
 
       await expect(wrappedToken.unshieldAll()).rejects.toBeInstanceOf(TransactionRevertedError);

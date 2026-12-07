@@ -9,6 +9,7 @@ export {
 export {
   TransactionRevertedError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
 } from "./transaction";

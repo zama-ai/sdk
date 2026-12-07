@@ -19,7 +19,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Errors
 
-**`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionRevertedError`](../reference/sdk/errors.md#transactionrevertederror).
+**`ViemProvider` and `WagmiProvider` now throw `TransactionReplacedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. The new error has code `TRANSACTION_REPLACED` and carries `txHash` and `reason` (`"cancelled"` or `"replaced"`). A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionReplacedError`](../reference/sdk/errors.md#transactionreplacederror).
 
 ## Unshield
 

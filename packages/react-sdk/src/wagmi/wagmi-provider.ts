@@ -115,7 +115,8 @@ export class WagmiProvider implements GenericProvider {
    * a wallet-side hash the chain never sees, so only the wallet can map it to
    * the mined receipt. A reverted transaction fails from either source.
    *
-   * @throws if the transaction reverted, or was cancelled or replaced. {@link TransactionRevertedError}
+   * @throws if the transaction reverted. {@link TransactionRevertedError}
+   * @throws if the transaction was cancelled or replaced. {@link TransactionReplacedError}
    * @throws if no receipt arrived within the timeout. {@link TransactionOutcomeUnknownError}
    */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {

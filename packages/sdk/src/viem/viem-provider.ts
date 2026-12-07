@@ -88,7 +88,7 @@ export class ViemProvider implements GenericProvider {
   /**
    * Wait for a transaction to be mined and return its receipt.
    *
-   * @throws if the transaction was cancelled or replaced. {@link TransactionRevertedError}
+   * @throws if the transaction was cancelled or replaced. {@link TransactionReplacedError}
    */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {
     return waitForReceiptUnlessReplaced(this.#publicClient, hash);

@@ -2322,7 +2322,7 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Errors
 
-**`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror).
+**`ViemProvider` and `WagmiProvider` now throw `TransactionReplacedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. The new error has code `TRANSACTION_REPLACED` and carries `txHash` and `reason` (`"cancelled"` or `"replaced"`). A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionReplacedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionreplacederror).
 
 ## Unshield
 
@@ -6347,6 +6347,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
 | `TRANSACTION_REVERTED`              | `TransactionRevertedError`             | Inspect the revert reason. Common causes: insufficient balance, expired approval.                                                                                                                                                                                                                                             |
 | `TRANSACTION_OUTCOME_UNKNOWN`       | `TransactionOutcomeUnknownError`       | The transaction was sent, but its receipt could not be read. Don't retry yet: look up `error.txHash` first, since the transaction may have been mined.                                                                                                                                                                        |
+| `TRANSACTION_REPLACED`              | `TransactionReplacedError`             | The user cancelled or replaced the transaction in the wallet, so it never ran. Treat it like a rejected signature.                                                                                                                                                                                                            |
 | `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. The SDK already evicted it: prompt for a fresh signature.                                                                                                                                                                                                                                    |
 | `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
@@ -10981,6 +10982,7 @@ Record every transaction hash in your wallet's write path, together with the acc
 | `TRANSACTION_REVERTED`                                                                 | Inspect the revert and fix its cause before submitting another write         |
 | `HCU_BLOCK_LIMIT_EXCEEDED`                                                             | Nothing was sent; submit again in a later block                              |
 | `HCU_TRANSACTION_LIMIT_EXCEEDED`                                                       | Nothing was sent; split the work into smaller transactions                   |
+| `TRANSACTION_REPLACED`                                                                 | The wallet cancelled or replaced the write; it never ran                     |
 | `TRANSACTION_OUTCOME_UNKNOWN`                                                          | Reconcile the recorded hash and account transactions before submitting again |
 | Transport failure or cancellation after the wallet received the write                  | Treat the outcome as uncertain, whatever the error code                      |
 | Cancellation, deadline, account change, or context close before the wallet received it | The operation fails with `CANCELLED`; nothing was sent                       |
@@ -14270,6 +14272,7 @@ import {
   DecryptionFailedError,
   TransactionRevertedError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -14378,6 +14381,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                     |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                            |
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
+| `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                  |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
@@ -14556,7 +14560,7 @@ matchZamaError(error, {
 
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
 
-`ViemProvider` and `WagmiProvider` also throw `TransactionRevertedError` when the transaction is cancelled or replaced with a different one at the same nonce, because the original call never ran. A speed-up that keeps the recipient, value and calldata still succeeds.
+A transaction that the sender cancelled or replaced throws `TransactionReplacedError` instead.
 
 **How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
@@ -14571,6 +14575,18 @@ matchZamaError(error, { TRANSACTION_OUTCOME_UNKNOWN: (e) => markPending(e.txHash
 ```
 
 **How to handle:** Do not send the operation again until you know the outcome: a retry can move funds twice. Look up `txHash` on the chain or a block explorer. If it was mined, read its `status`. If it was never mined, check the account's pending nonce before you send again. In a flow with two transactions, such as `shield()` through `approve` and `wrap`, `txHash` is the transaction that failed.
+
+### TransactionReplacedError
+
+**Code:** `TRANSACTION_REPLACED`
+
+Thrown by `ViemProvider` and `WagmiProvider` when the sender cancelled the transaction, or replaced it with a different one at the same nonce, usually from the wallet. The original call never ran. `reason` is `"cancelled"` when the replacement is an empty transfer to the sender's own address, the usual way wallets cancel, and `"replaced"` otherwise. The error carries `txHash`, the hash that never ran. A speed-up that keeps the recipient, value and calldata is not a replacement: it succeeds with the new receipt.
+
+```ts
+matchZamaError(error, { TRANSACTION_REPLACED: () => showNotice("Transaction cancelled.") });
+```
+
+**How to handle:** Treat it like a rejected signature: the user chose to stop the operation. Nothing was sent to the contract, so send the operation again only if the user asks. An unwrap that `unshield` or `unshieldAll` was waiting for leaves no pending entry.
 
 ### HcuBlockLimitExceededError
 

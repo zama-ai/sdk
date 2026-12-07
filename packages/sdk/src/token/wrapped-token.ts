@@ -21,6 +21,7 @@ import {
   InsufficientERC20BalanceError,
   SignerNotConfiguredError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
   UnshieldAlreadyFinalizedError,
   UnwrapNotMinedError,
@@ -764,9 +765,9 @@ export class WrappedToken extends Token {
 
   /**
    * With `pendingOperation`, saves the unwrap hash as a pending unshield before
-   * the receipt wait, and drops it when the unwrap fails with
-   * {@link TransactionRevertedError}: reverted, cancelled, replaced, or no
-   * request opened.
+   * the receipt wait, and drops it when the unwrap never opens a request:
+   * {@link TransactionRevertedError} (reverted, or no request opened) or
+   * {@link TransactionReplacedError} (cancelled or replaced).
    */
   async #submitUnwrap(
     operation: "unwrap" | "unwrapAll",
@@ -788,7 +789,7 @@ export class WrappedToken extends Token {
       if (
         pendingOperation !== undefined &&
         savedTxHash !== undefined &&
-        error instanceof TransactionRevertedError
+        (error instanceof TransactionRevertedError || error instanceof TransactionReplacedError)
       ) {
         await this.#clearStoredPendingUnshield(pendingOperation, savedTxHash);
       }

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   ConfigurationError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
   type Address,
   type Hex,
@@ -246,9 +247,9 @@ describe("WagmiProvider.waitForTransactionReceipt", () => {
     "fails when the sender %s the transaction",
     async (reason) => {
       replacedWith(reason);
-      await expect(provider.waitForTransactionReceipt(HASH)).rejects.toThrow(
-        TransactionRevertedError,
-      );
+      const error = await provider.waitForTransactionReceipt(HASH).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(TransactionReplacedError);
+      expect(error).toMatchObject({ txHash: HASH, reason });
     },
   );
 

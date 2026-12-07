@@ -30,7 +30,7 @@ import {
 } from "../contracts";
 import { ViemSigner } from "../viem-signer";
 import { ViemProvider } from "../viem-provider";
-import { ConfigurationError, TransactionRevertedError } from "../../errors";
+import { ConfigurationError, TransactionReplacedError } from "../../errors";
 
 // ── Constants ────────────────────────────────────────────
 
@@ -545,9 +545,11 @@ describe("ViemProvider", () => {
       "fails when the sender %s the transaction",
       async (reason, { publicClient }) => {
         replacedWith(publicClient, reason);
-        await expect(
-          new ViemProvider({ publicClient }).waitForTransactionReceipt(TX_HASH),
-        ).rejects.toThrow(TransactionRevertedError);
+        const error = await new ViemProvider({ publicClient })
+          .waitForTransactionReceipt(TX_HASH)
+          .catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(TransactionReplacedError);
+        expect(error).toMatchObject({ txHash: TX_HASH, reason });
       },
     );
 
