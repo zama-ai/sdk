@@ -168,8 +168,8 @@ test("should decrypt via wildcard delegation to a contract never named in the gr
   //    real, non-zero balance rather than short-circuiting on a zero handle.
   await fundAccount1(viemClient, account1Client, account1.address, contracts, shieldAmount);
 
-  // 2. cUSDT is never named in the delegation call below — only the wildcard
-  //    address is — so a successful decrypt proves the grant covers a
+  // 2. cUSDT is never named in the delegation call below (only the wildcard
+  //    address is), so a successful decrypt proves the grant covers a
   //    contract it never mentioned.
   const hash = await account1Client.writeContract({
     address: contracts.acl,
@@ -471,7 +471,7 @@ test("should fail to decrypt as delegate after revocation", async ({
   });
   await viemClient.waitForTransactionReceipt({ hash: revokeHash });
 
-  // 5. Reload and try again — should fail
+  // 5. Reload and try again: should fail
   await page.goto(`/delegation?token=${contracts.cUSDT}&delegator=${account1.address}`);
   await page.getByTestId("decrypt-delegate-button").click();
 
@@ -526,7 +526,7 @@ test("should fail to decrypt after delegation expires via time advance", async (
   await viemClient.increaseTime({ seconds: 3 * 3600 });
   await viemClient.mine({ blocks: 1 });
 
-  // 4. Attempt to decrypt — should fail because delegation expired
+  // 4. Attempt to decrypt: should fail because delegation expired
   await page.goto(`/delegation?token=${contracts.cUSDT}&delegator=${account1.address}`);
   await page.getByTestId("decrypt-delegate-button").click();
 
