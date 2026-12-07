@@ -158,6 +158,16 @@ Builds the claim of a finalized batch. Anyone may send it. It pays `account`, wh
 const call = vaults.prepareClaim(batchRef, "0xUser");
 ```
 
+### prepareRecover
+
+`prepareRecover(batch: BatchRef, account: Address) => Call`
+
+Builds the refund of `account`'s deposit from a canceled batch. Anyone may send it. It pays `account`, whoever sends it. A second recover pays an encrypted zero without reverting. Reads nothing.
+
+```ts
+const call = vaults.prepareRecover(batchRef, "0xUser");
+```
+
 ### prepareQuit
 
 `prepareQuit(batch: BatchRef) => Call`
