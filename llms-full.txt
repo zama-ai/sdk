@@ -2320,9 +2320,9 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **`useDelegatedDecryptValues`, `useDecryptBalanceAs` and `useBatchDecryptBalancesAs` now reset when the wallet account changes.** Before, a mounted hook kept the previous account's decrypted `data` after a switch or disconnect.
 
-## Transactions
+## Errors
 
-`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when the wallet cancels a transaction or replaces it with other calldata, instead of reporting success for a call that never ran.
+**`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror).
 
 ## 3.x
 
@@ -14550,7 +14550,7 @@ matchZamaError(error, {
 
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
 
-`ViemProvider` and `WagmiProvider` also throw `TransactionRevertedError` when the wallet cancels the transaction or replaces it with one that has other calldata, because the original call never ran. A replacement that only changes the gas price still succeeds.
+`ViemProvider` and `WagmiProvider` also throw `TransactionRevertedError` when the transaction is cancelled or replaced with a different one at the same nonce, because the original call never ran. A speed-up that keeps the recipient, value and calldata still succeeds.
 
 **How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 

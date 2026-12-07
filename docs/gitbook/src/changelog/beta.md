@@ -17,6 +17,6 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 **`useDelegatedDecryptValues`, `useDecryptBalanceAs` and `useBatchDecryptBalancesAs` now reset when the wallet account changes.** Before, a mounted hook kept the previous account's decrypted `data` after a switch or disconnect.
 
-## Transactions
+## Errors
 
-`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when the wallet cancels a transaction or replaces it with other calldata, instead of reporting success for a call that never ran.
+**`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionRevertedError`](../reference/sdk/errors.md#transactionrevertederror).
