@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@zama-fhe/sdk": "^3.9.2",
-    "viem": "^2.58.8"
+    "viem": "^2.58.10"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
