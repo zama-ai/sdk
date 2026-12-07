@@ -31,13 +31,14 @@ pnpm docs:check-links # after editing docs/gitbook
 
 ## Read before you change
 
-| You're changing                                                          | Read first                                                              |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Public API names, docs wording, contract call builders, factories        | [`docs/agents/conventions.md`](docs/agents/conventions.md)              |
-| Query keys, storage, signers, code that relies on deployed contracts     | [`docs/agents/gotchas.md`](docs/agents/gotchas.md)                      |
-| `packages/react-sdk/`                                                    | [`packages/react-sdk/AGENTS.md`](packages/react-sdk/AGENTS.md)          |
-| `packages/sdk-daemon/`, `clients/`, `proto/`, `docs/gitbook/src/native/` | [`docs/agents/daemon.md`](docs/agents/daemon.md)                        |
-| `docs/gitbook/src/changelog/`                                            | [Changelog pages in `CONTRIBUTING.md`](CONTRIBUTING.md#changelog-pages) |
+| You're changing                                                          | Read first                                                                       |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Public API names, docs wording, contract call builders, factories        | [`docs/agents/conventions.md`](docs/agents/conventions.md)                       |
+| Query keys, storage, signers, code that relies on deployed contracts     | [`docs/agents/gotchas.md`](docs/agents/gotchas.md)                               |
+| `packages/react-sdk/`                                                    | [`packages/react-sdk/AGENTS.md`](packages/react-sdk/AGENTS.md)                   |
+| `packages/sdk-daemon/`, `clients/`, `proto/`, `docs/gitbook/src/native/` | [`docs/agents/daemon.md`](docs/agents/daemon.md)                                 |
+| `docs/gitbook/src/changelog/`                                            | [Changelog pages in `CONTRIBUTING.md`](CONTRIBUTING.md#changelog-pages)          |
+| Tests (`*.test.ts`, `*.test.tsx`, `*.spec.ts`)                           | [`test/PRUNE-RULE.md`](test/PRUNE-RULE.md), [`test/STORIES.md`](test/STORIES.md) |
 
 ## Rules and what enforces them
 
@@ -52,3 +53,8 @@ Add a rule only with its check and the PR that showed the need. Delete a rule th
 | Set the Safe Chain minimum package age in `.aikido`. A workflow never overrides it with the env var or a CLI flag.                      | ast-grep rule `safe-chain-age-from-aikido` (`pnpm lint`)                                                   | #1011  |
 | A GitBook heading is at most one level below the previous heading.                                                                      | `pnpm docs:check-links`                                                                                    | #1025  |
 | GitBook front matter parses as YAML.                                                                                                    | `pnpm docs:check-links`                                                                                    | #1046  |
+| A test asserts a failure with `.rejects` or `toThrow`, never with `expect` inside `catch`, and asserts values instead of a snapshot.    | ast-grep rules `test-no-expect-in-catch` and `test-no-snapshot` (`pnpm lint`)                              | #1080  |
+| A test never replaces a module of this repo with `vi.mock` or `vi.doMock`.                                                              | ast-grep rule `test-no-in-repo-module-mock` (`pnpm lint`)                                                  | #1080  |
+| An e2e spec stubs network routes only through a shared fixture.                                                                         | ast-grep rule `e2e-stubs-in-fixtures` (`pnpm lint`)                                                        | #1080  |
+| Every e2e test tags the `test/STORIES.md` criteria it checks, and each criterion's status matches the tags.                             | `pnpm test:stories` (`pnpm lint`)                                                                          | #1080  |
+| Each guard in `scripts/test/guard-mutants.mjs` keeps a unit test that fails when the guard is removed.                                  | `pnpm test:guards unit` (CI)                                                                               | #1080  |
