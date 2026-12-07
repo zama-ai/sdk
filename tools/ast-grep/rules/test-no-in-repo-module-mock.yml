@@ -1,0 +1,58 @@
+id: test-no-in-repo-module-mock
+language: TypeScript
+severity: error
+message: >-
+  Don't replace a module of this repo with `vi.mock` or `vi.doMock`. Pass a fake
+  through the public interface, or test the behaviour end to end.
+note: >-
+  A test that mocks the repo's own modules checks what the code calls, not what it
+  does, and breaks whenever an internal file moves. The listed files predate the
+  rule. The unshield-recovery self-test swaps modules on purpose to put known
+  bugs back.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/**/*.test.ts
+ignores:
+  - packages/sdk/src/token/__tests__/unshield-recovery/self-test.test.ts
+  - packages/sdk-daemon/test/config-options.test.ts
+  - packages/sdk-daemon/test/credential-protection.test.ts
+  - packages/sdk-daemon/test/native-examples.test.ts
+  - packages/sdk-daemon/test/native-storage.test.ts
+  - packages/sdk-daemon/test/runtime-config.test.ts
+  - packages/sdk-daemon/test/sdk-telemetry.test.ts
+  - packages/react-sdk/src/__tests__/config.test.ts
+  - packages/sdk/src/node/__tests__/config.test.ts
+  - packages/sdk/src/relayer/__tests__/fhevm-relayer.test.ts
+  - packages/sdk/src/worker/__tests__/encrypt-worker-client.*.test.ts
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: ^vi\.(do)?[mM]ock$
+    - has:
+        field: arguments
+        regex: ^\(\s*(import\()?["'`](\.\.?/|@zama-fhe/)
+---
+id: test-no-in-repo-module-mock-tsx
+language: Tsx
+severity: error
+message: >-
+  Don't replace a module of this repo with `vi.mock` or `vi.doMock`. Pass a fake
+  through the public interface, or test the behaviour end to end.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/**/*.test.tsx
+ignores:
+  - packages/react-sdk/src/__tests__/provider.test.tsx
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: ^vi\.(do)?[mM]ock$
+    - has:
+        field: arguments
+        regex: ^\(\s*(import\()?["'`](\.\.?/|@zama-fhe/)

@@ -71,7 +71,7 @@ Use descriptive branch names:
 
 ```bash
 pnpm typecheck    # Type checking
-pnpm lint         # oxlint + ast-grep rules
+pnpm lint         # oxlint + ast-grep rules + user-story check
 pnpm format:check # oxfmt formatting
 pnpm test:run     # Unit tests
 pnpm build        # Build output

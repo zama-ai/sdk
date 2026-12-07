@@ -1,0 +1,74 @@
+id: test-no-expect-in-catch
+language: TypeScript
+severity: error
+message: >-
+  Assert a failure with `await expect(promise).rejects` or `expect(() => ...).toThrow`,
+  not with `expect` inside `catch`.
+note: >-
+  An `expect` inside `catch` never runs when nothing throws, so the test passes
+  when the code it guards is removed.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/**/*.test.ts
+  - scripts/**/*.test.ts
+  - test/**/*.spec.ts
+  - examples/*/e2e/**/*.spec.ts
+rule:
+  pattern: expect($$$)
+  inside:
+    kind: catch_clause
+    stopBy: end
+---
+id: test-no-expect-in-catch-tsx
+language: Tsx
+severity: error
+message: >-
+  Assert a failure with `await expect(promise).rejects` or `expect(() => ...).toThrow`,
+  not with `expect` inside `catch`.
+note: >-
+  An `expect` inside `catch` never runs when nothing throws, so the test passes
+  when the code it guards is removed.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/**/*.test.tsx
+rule:
+  pattern: expect($$$)
+  inside:
+    kind: catch_clause
+    stopBy: end
+---
+id: test-no-snapshot
+language: TypeScript
+severity: error
+message: Assert the values the test reasons about instead of a snapshot.
+note: >-
+  A snapshot of a DOM, a config or a hook's state records whatever the code does
+  today, so any change rewrites it and no change is caught.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/**/*.test.ts
+rule:
+  any:
+    - pattern: $E.toMatchSnapshot($$$)
+    - pattern: $E.toMatchInlineSnapshot($$$)
+    - pattern: $E.toMatchFileSnapshot($$$)
+---
+id: test-no-snapshot-tsx
+language: Tsx
+severity: error
+message: Assert the values the test reasons about instead of a snapshot.
+note: >-
+  A snapshot of a DOM, a config or a hook's state records whatever the code does
+  today, so any change rewrites it and no change is caught.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/**/*.test.tsx
+rule:
+  any:
+    - pattern: $E.toMatchSnapshot($$$)
+    - pattern: $E.toMatchInlineSnapshot($$$)
+    - pattern: $E.toMatchFileSnapshot($$$)

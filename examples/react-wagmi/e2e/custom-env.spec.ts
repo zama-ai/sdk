@@ -47,59 +47,71 @@ test.afterEach(() => {
 });
 
 test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
-  test("swaps Sepolia's contracts and gateway in the custom environment only", () => {
-    const { fheFor, labelFor, networkId } = loadEnvironment();
-    const custom = fheFor("sepolia", "custom");
-    expect(custom.gatewayChainId).toBe(10901);
-    expect(custom.aclContractAddress).toBe(validEnv.NEXT_PUBLIC_ZAMA_ACL_ADDRESS);
-    expect(custom.registryAddress).toBe(validEnv.NEXT_PUBLIC_REGISTRY_ADDRESS);
-    expect(custom.keyVerification).toEqual({
-      contract: validEnv.NEXT_PUBLIC_ZAMA_KMS_GENERATION_ADDRESS,
-    });
-    // Every preset field is either set here or deliberately dropped: a field added to the
-    // preset fails this until it is one or the other.
-    const dropped = ["vaultRouterAddress"];
-    expect(Object.keys(custom).sort()).toEqual(
-      Object.keys(fheFor("sepolia", "default"))
-        .filter((key) => !dropped.includes(key))
-        .sort(),
-    );
-    for (const key of dropped) expect(custom).not.toHaveProperty(key);
-    expect(fheFor("sepolia", "default").aclContractAddress).not.toBe(
-      validEnv.NEXT_PUBLIC_ZAMA_ACL_ADDRESS,
-    );
-    expect(labelFor("sepolia", "custom")).toBe("Sepolia · Custom environment");
-    expect(labelFor("sepolia", "default")).toBe("Sepolia");
-    expect(networkId("sepolia", "custom")).toBe("sepolia-custom");
-    // Networks the environment does not change are the same in both.
-    expect(fheFor("hoodi", "custom")).toBe(fheFor("hoodi", "default"));
-    expect(networkId("hoodi", "custom")).toBe("hoodi");
-  });
+  test(
+    "swaps Sepolia's contracts and gateway in the custom environment only",
+    { tag: ["@story:S-APP-4"] },
+    () => {
+      const { fheFor, labelFor, networkId } = loadEnvironment();
+      const custom = fheFor("sepolia", "custom");
+      expect(custom.gatewayChainId).toBe(10901);
+      expect(custom.aclContractAddress).toBe(validEnv.NEXT_PUBLIC_ZAMA_ACL_ADDRESS);
+      expect(custom.registryAddress).toBe(validEnv.NEXT_PUBLIC_REGISTRY_ADDRESS);
+      expect(custom.keyVerification).toEqual({
+        contract: validEnv.NEXT_PUBLIC_ZAMA_KMS_GENERATION_ADDRESS,
+      });
+      // Every preset field is either set here or deliberately dropped: a field added to the
+      // preset fails this until it is one or the other.
+      const dropped = ["vaultRouterAddress"];
+      expect(Object.keys(custom).sort()).toEqual(
+        Object.keys(fheFor("sepolia", "default"))
+          .filter((key) => !dropped.includes(key))
+          .sort(),
+      );
+      for (const key of dropped) expect(custom).not.toHaveProperty(key);
+      expect(fheFor("sepolia", "default").aclContractAddress).not.toBe(
+        validEnv.NEXT_PUBLIC_ZAMA_ACL_ADDRESS,
+      );
+      expect(labelFor("sepolia", "custom")).toBe("Sepolia · Custom environment");
+      expect(labelFor("sepolia", "default")).toBe("Sepolia");
+      expect(networkId("sepolia", "custom")).toBe("sepolia-custom");
+      // Networks the environment does not change are the same in both.
+      expect(fheFor("hoodi", "custom")).toBe(fheFor("hoodi", "default"));
+      expect(networkId("hoodi", "custom")).toBe("hoodi");
+    },
+  );
 
-  test("proxies custom Sepolia to its own relayer and Sepolia to the testnet relayer", () => {
-    const { customEnvironmentNetworks, upstreamFor } = loadRelayers({
-      SEPOLIA_RELAYER_URL: "",
-      SEPOLIA_CUSTOM_RELAYER_URL: "http://127.0.0.1:9",
-    });
-    expect(upstreamFor("sepolia-custom")?.url).toBe("http://127.0.0.1:9");
-    expect(upstreamFor("sepolia")?.url).toBe("https://relayer.testnet.zama.org");
-    expect(customEnvironmentNetworks()).toEqual(["sepolia"]);
-  });
+  test(
+    "proxies custom Sepolia to its own relayer and Sepolia to the testnet relayer",
+    { tag: ["@story:S-APP-4"] },
+    () => {
+      const { customEnvironmentNetworks, upstreamFor } = loadRelayers({
+        SEPOLIA_RELAYER_URL: "",
+        SEPOLIA_CUSTOM_RELAYER_URL: "http://127.0.0.1:9",
+      });
+      expect(upstreamFor("sepolia-custom")?.url).toBe("http://127.0.0.1:9");
+      expect(upstreamFor("sepolia")?.url).toBe("https://relayer.testnet.zama.org");
+      expect(customEnvironmentNetworks()).toEqual(["sepolia"]);
+    },
+  );
 
-  test("changes nothing, and proxies nothing extra, while the environment is not custom", () => {
-    const { customNetworks, fheFor, networkId } = loadEnvironment({ NEXT_PUBLIC_ZAMA_ENV: "" });
-    expect(customNetworks).toEqual({});
-    expect(fheFor("sepolia", "custom")).toBe(fheFor("sepolia", "default"));
-    expect(networkId("sepolia", "custom")).toBe("sepolia");
-    const { customEnvironmentNetworks, upstreamFor } = loadRelayers({
-      NEXT_PUBLIC_ZAMA_ENV: "",
-      SEPOLIA_CUSTOM_RELAYER_URL: "http://127.0.0.1:9",
-    });
-    expect(upstreamFor("sepolia-custom")).toBeUndefined();
-    expect(customEnvironmentNetworks()).toEqual([]);
-  });
+  test(
+    "changes nothing, and proxies nothing extra, while the environment is not custom",
+    { tag: ["@story:S-APP-4"] },
+    () => {
+      const { customNetworks, fheFor, networkId } = loadEnvironment({ NEXT_PUBLIC_ZAMA_ENV: "" });
+      expect(customNetworks).toEqual({});
+      expect(fheFor("sepolia", "custom")).toBe(fheFor("sepolia", "default"));
+      expect(networkId("sepolia", "custom")).toBe("sepolia");
+      const { customEnvironmentNetworks, upstreamFor } = loadRelayers({
+        NEXT_PUBLIC_ZAMA_ENV: "",
+        SEPOLIA_CUSTOM_RELAYER_URL: "http://127.0.0.1:9",
+      });
+      expect(upstreamFor("sepolia-custom")).toBeUndefined();
+      expect(customEnvironmentNetworks()).toEqual([]);
+    },
+  );
 
-  test("hides custom Sepolia without its relayer", () => {
+  test("hides custom Sepolia without its relayer", { tag: ["@story:S-APP-4"] }, () => {
     const { customEnvironmentNetworks, enabledNetworks } = loadRelayers({
       SEPOLIA_CUSTOM_RELAYER_URL: "",
     });
@@ -107,7 +119,7 @@ test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
     expect(enabledNetworks()).toContain("sepolia");
   });
 
-  test("hides custom Sepolia when Sepolia is not allowlisted", () => {
+  test("hides custom Sepolia when Sepolia is not allowlisted", { tag: ["@story:S-APP-4"] }, () => {
     const { customEnvironmentNetworks } = loadRelayers({
       SEPOLIA_CUSTOM_RELAYER_URL: "http://127.0.0.1:9",
       ENABLED_NETWORKS: "hoodi",
@@ -115,25 +127,25 @@ test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
     expect(customEnvironmentNetworks()).toEqual([]);
   });
 
-  test("requires every protocol address", () => {
+  test("requires every protocol address", { tag: ["@story:S-APP-4"] }, () => {
     expect(() => loadEnvironment({ NEXT_PUBLIC_ZAMA_ACL_ADDRESS: "" })).toThrow(
       /requires NEXT_PUBLIC_ZAMA_ACL_ADDRESS to be set/,
     );
   });
 
-  test("requires the registry address", () => {
+  test("requires the registry address", { tag: ["@story:S-APP-4"] }, () => {
     expect(() => loadEnvironment({ NEXT_PUBLIC_REGISTRY_ADDRESS: "" })).toThrow(
       /requires NEXT_PUBLIC_REGISTRY_ADDRESS to be set/,
     );
   });
 
-  test("rejects a value that is not an address", () => {
+  test("rejects a value that is not an address", { tag: ["@story:S-APP-4"] }, () => {
     expect(() => loadEnvironment({ NEXT_PUBLIC_ZAMA_KMS_VERIFIER_ADDRESS: "0x1234" })).toThrow(
       /NEXT_PUBLIC_ZAMA_KMS_VERIFIER_ADDRESS is not a valid address: 0x1234/,
     );
   });
 
-  test("rejects a mixed-case address with a wrong checksum", () => {
+  test("rejects a mixed-case address with a wrong checksum", { tag: ["@story:S-APP-4"] }, () => {
     // The valid checksum is 0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed; one letter's case is flipped.
     expect(() =>
       loadEnvironment({
@@ -142,7 +154,7 @@ test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
     ).toThrow(/NEXT_PUBLIC_ZAMA_DECRYPTION_ADDRESS is not a valid address/);
   });
 
-  test("rejects a registry value that is not an address", () => {
+  test("rejects a registry value that is not an address", { tag: ["@story:S-APP-4"] }, () => {
     expect(() => loadEnvironment({ NEXT_PUBLIC_REGISTRY_ADDRESS: "not-an-address" })).toThrow(
       /NEXT_PUBLIC_REGISTRY_ADDRESS is not a valid address/,
     );
