@@ -11,7 +11,7 @@ pnpm install          # also initializes git submodules, runs forge soldeer inst
 pnpm build            # build packages
 pnpm test:run         # unit tests
 pnpm typecheck
-pnpm lint             # oxlint and the ast-grep rules
+pnpm lint             # oxlint, the ast-grep rules and the user-story check
 pnpm format
 pnpm e2e:test         # needs a build first
 pnpm llm:build        # after editing docs/gitbook or public JSDoc

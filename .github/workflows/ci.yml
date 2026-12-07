@@ -126,6 +126,9 @@ jobs:
           json-summary-path: coverage/coverage-summary.json
           json-final-path: coverage/coverage-final.json
 
+      - name: Check unit tests catch each guard mutant
+        run: pnpm test:guards unit
+
   api-report:
     needs: build
     runs-on: ubuntu-latest

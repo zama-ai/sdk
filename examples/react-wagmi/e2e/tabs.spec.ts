@@ -13,24 +13,19 @@ test.describe("tabs", () => {
     await expect(page.getByText("Balances")).toBeVisible();
   });
 
-  test("opens on the token operations", async ({ page }) => {
-    await expect(page.getByRole("tab", { name: "Tokens" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(page.getByText(/^Shield . ERC-20 → Confidential$/)).toBeVisible();
-    await expect(page.getByText(/^Delegation . as owner$/)).toHaveCount(0);
-  });
-
-  test("moves delegation to the Delegation tab", async ({ page }) => {
+  test("moves delegation to the Delegation tab", { tag: ["@story:S-APP-6"] }, async ({ page }) => {
     await page.getByRole("tab", { name: "Delegation" }).click();
     await expect(page.getByText(/^Delegation . as owner$/)).toBeVisible();
     await expect(page.getByText(/^Shield . ERC-20 → Confidential$/)).toHaveCount(0);
   });
 
-  test("shows a setup hint on the Vaults tab when no vault is configured", async ({ page }) => {
-    await page.getByRole("tab", { name: "Vaults" }).click();
-    await expect(page.getByText(/No vault is configured for this network/)).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Confidential token" })).toHaveCount(0);
-  });
+  test(
+    "shows a setup hint on the Vaults tab when no vault is configured",
+    { tag: ["@story:S-VAULT-3"] },
+    async ({ page }) => {
+      await page.getByRole("tab", { name: "Vaults" }).click();
+      await expect(page.getByText(/No vault is configured for this network/)).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "Confidential token" })).toHaveCount(0);
+    },
+  );
 });

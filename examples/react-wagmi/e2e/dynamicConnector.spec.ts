@@ -81,18 +81,22 @@ const newConfig = () =>
     storage: null,
   });
 
-test("a WalletConnect wallet connects on a chain its session approved", async () => {
-  const config = newConfig();
-  const fake = walletConnectWallet([mainnet.id]);
+test(
+  "a WalletConnect wallet connects on a chain its session approved",
+  { tag: ["@story:S-APP-5"] },
+  async () => {
+    const config = newConfig();
+    const fake = walletConnectWallet([mainnet.id]);
 
-  await connectDynamicWallet(config, fake.wallets, KEY);
+    await connectDynamicWallet(config, fake.wallets, KEY);
 
-  expect(getConnection(config).chainId).toBe(mainnet.id);
-  // Dynamic sends requests on its recorded chain, so the record moved too.
-  expect(fake.recordedChainId()).toBe(mainnet.id);
-});
+    expect(getConnection(config).chainId).toBe(mainnet.id);
+    // Dynamic sends requests on its recorded chain, so the record moved too.
+    expect(fake.recordedChainId()).toBe(mainnet.id);
+  },
+);
 
-test("switching to a chain outside the session fails", async () => {
+test("switching to a chain outside the session fails", { tag: ["@story:S-APP-5"] }, async () => {
   const config = newConfig();
   const fake = walletConnectWallet([mainnet.id]);
   await connectDynamicWallet(config, fake.wallets, KEY);
@@ -103,38 +107,46 @@ test("switching to a chain outside the session fails", async () => {
   expect(fake.recordedChainId()).toBe(mainnet.id);
 });
 
-test("a chain the wallet switches to moves Dynamic's record along with wagmi", async () => {
-  const config = newConfig();
-  const fake = walletConnectWallet([sepolia.id, mainnet.id]);
-  await connectDynamicWallet(config, fake.wallets, KEY);
-  expect(getConnection(config).chainId).toBe(sepolia.id);
+test(
+  "a chain the wallet switches to moves Dynamic's record along with wagmi",
+  { tag: ["@story:S-APP-5"] },
+  async () => {
+    const config = newConfig();
+    const fake = walletConnectWallet([sepolia.id, mainnet.id]);
+    await connectDynamicWallet(config, fake.wallets, KEY);
+    expect(getConnection(config).chainId).toBe(sepolia.id);
 
-  fake.emit("networkChanged", { networkId: String(mainnet.id) });
+    fake.emit("networkChanged", { networkId: String(mainnet.id) });
 
-  await expect.poll(() => getConnection(config).chainId).toBe(mainnet.id);
-  // Dynamic sends requests on its recorded chain, so it must not stay on Sepolia.
-  expect(fake.recordedChainId()).toBe(mainnet.id);
-});
+    await expect.poll(() => getConnection(config).chainId).toBe(mainnet.id);
+    // Dynamic sends requests on its recorded chain, so it must not stay on Sepolia.
+    expect(fake.recordedChainId()).toBe(mainnet.id);
+  },
+);
 
-test("a closed WalletConnect session reads as not authorized instead of throwing", async () => {
-  const config = newConfig();
-  const fake = walletConnectWallet([mainnet.id]);
-  await connectDynamicWallet(config, fake.wallets, KEY);
-  const connector = config.connectors.find(({ id }) => id === KEY);
-  if (!connector) throw new Error("The connector was not registered");
-  expect(await connector.isAuthorized()).toBe(true);
+test(
+  "a closed WalletConnect session reads as not authorized instead of throwing",
+  { tag: ["@story:S-APP-5"] },
+  async () => {
+    const config = newConfig();
+    const fake = walletConnectWallet([mainnet.id]);
+    await connectDynamicWallet(config, fake.wallets, KEY);
+    const connector = config.connectors.find(({ id }) => id === KEY);
+    if (!connector) throw new Error("The connector was not registered");
+    expect(await connector.isAuthorized()).toBe(true);
 
-  fake.closeSession();
-  const warnings: unknown[][] = [];
-  const warn = console.warn;
-  console.warn = (...args: unknown[]) => {
-    warnings.push(args);
-  };
-  try {
-    expect(await connector.isAuthorized()).toBe(false);
-  } finally {
-    console.warn = warn;
-  }
-  // wagmi's `reconnect` cannot say why it stayed disconnected, so the reason is logged.
-  expect(warnings).toHaveLength(1);
-});
+    fake.closeSession();
+    const warnings: unknown[][] = [];
+    const warn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args);
+    };
+    try {
+      expect(await connector.isAuthorized()).toBe(false);
+    } finally {
+      console.warn = warn;
+    }
+    // wagmi's `reconnect` cannot say why it stayed disconnected, so the reason is logged.
+    expect(warnings).toHaveLength(1);
+  },
+);

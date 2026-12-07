@@ -25,24 +25,28 @@ test.afterEach(() => {
 });
 
 test.describe("ENABLED_NETWORKS", () => {
-  test("restricts the picker list and the proxy to the listed networks", () => {
-    const { enabledNetworks, upstreamFor } = loadRelayers({
-      ENABLED_NETWORKS: "sepolia",
-      MAINNET_RELAYER_URL: "http://127.0.0.1:9",
-    });
-    expect(enabledNetworks()).toEqual(["sepolia"]);
-    // Mainnet has a relayer URL, so only the allowlist keeps it out.
-    expect(upstreamFor("mainnet")).toBeUndefined();
-    expect(upstreamFor("sepolia")).toBeDefined();
-  });
+  test(
+    "restricts the picker list and the proxy to the listed networks",
+    { tag: ["@story:S-APP-4"] },
+    () => {
+      const { enabledNetworks, upstreamFor } = loadRelayers({
+        ENABLED_NETWORKS: "sepolia",
+        MAINNET_RELAYER_URL: "http://127.0.0.1:9",
+      });
+      expect(enabledNetworks()).toEqual(["sepolia"]);
+      // Mainnet has a relayer URL, so only the allowlist keeps it out.
+      expect(upstreamFor("mainnet")).toBeUndefined();
+      expect(upstreamFor("sepolia")).toBeDefined();
+    },
+  );
 
-  test("rejects an unknown key", () => {
+  test("rejects an unknown key", { tag: ["@story:S-APP-4"] }, () => {
     expect(() => loadRelayers({ ENABLED_NETWORKS: "mainet" })).toThrow(/unknown keys: mainet/);
   });
 
   // The instrumentation hook turns that throw into a boot failure. Needs the production build
   // CI makes; `next start` has nothing to run otherwise.
-  test("stops `next start` on an unknown key", () => {
+  test("stops `next start` on an unknown key", { tag: ["@story:S-APP-4"] }, () => {
     test.skip(!process.env.CI, "needs the production build");
     const result = spawnSync(
       process.execPath,
@@ -60,35 +64,39 @@ test.describe("key storage origins", () => {
     globalThis.fetch = realFetch;
   });
 
-  test("reads them from each enabled relayer's keyurl, with its API key", async () => {
-    const { keyStorageOrigins } = loadRelayers({
-      ENABLED_NETWORKS: "mainnet",
-      MAINNET_RELAYER_URL: "https://relayer.example",
-      MAINNET_RELAYER_API_KEY: "secret",
-    });
-    const calls: { url: string; apiKey: string | null }[] = [];
-    globalThis.fetch = async (url, init) => {
-      calls.push({ url: String(url), apiKey: new Headers(init?.headers).get("x-api-key") });
-      return Response.json({
-        response: {
-          fheKeyInfo: [{ fhePublicKey: { urls: ["https://keys.example.com/PublicKey/1"] } }],
-          crs: {
-            2048: {
-              urls: ["https://crs.example.com:8443/CRS/1", "not a url", "javascript:alert(1)"],
+  test(
+    "reads them from each enabled relayer's keyurl, with its API key",
+    { tag: ["@story:S-APP-4"] },
+    async () => {
+      const { keyStorageOrigins } = loadRelayers({
+        ENABLED_NETWORKS: "mainnet",
+        MAINNET_RELAYER_URL: "https://relayer.example",
+        MAINNET_RELAYER_API_KEY: "secret",
+      });
+      const calls: { url: string; apiKey: string | null }[] = [];
+      globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), apiKey: new Headers(init?.headers).get("x-api-key") });
+        return Response.json({
+          response: {
+            fheKeyInfo: [{ fhePublicKey: { urls: ["https://keys.example.com/PublicKey/1"] } }],
+            crs: {
+              2048: {
+                urls: ["https://crs.example.com:8443/CRS/1", "not a url", "javascript:alert(1)"],
+              },
             },
           },
-        },
-      });
-    };
-    // Anything that does not parse to an http(s) origin stays out of the CSP.
-    expect(await keyStorageOrigins()).toEqual([
-      "https://keys.example.com",
-      "https://crs.example.com:8443",
-    ]);
-    expect(calls).toEqual([{ url: "https://relayer.example/v2/keyurl", apiKey: "secret" }]);
-  });
+        });
+      };
+      // Anything that does not parse to an http(s) origin stays out of the CSP.
+      expect(await keyStorageOrigins()).toEqual([
+        "https://keys.example.com",
+        "https://crs.example.com:8443",
+      ]);
+      expect(calls).toEqual([{ url: "https://relayer.example/v2/keyurl", apiKey: "secret" }]);
+    },
+  );
 
-  test("leaves a relayer out when its keyurl fails", async () => {
+  test("leaves a relayer out when its keyurl fails", { tag: ["@story:S-APP-4"] }, async () => {
     const { keyStorageOrigins } = loadRelayers({
       ENABLED_NETWORKS: "mainnet",
       MAINNET_RELAYER_URL: "https://relayer.example",
@@ -97,7 +105,7 @@ test.describe("key storage origins", () => {
     expect(await keyStorageOrigins()).toEqual([]);
   });
 
-  test("keeps the last origins when a refresh fails", async () => {
+  test("keeps the last origins when a refresh fails", { tag: ["@story:S-APP-4"] }, async () => {
     const { keyStorageOrigins } = loadRelayers({
       ENABLED_NETWORKS: "mainnet",
       MAINNET_RELAYER_URL: "https://relayer.example",
