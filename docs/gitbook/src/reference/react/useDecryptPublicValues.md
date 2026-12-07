@@ -5,7 +5,7 @@ description: Mutation hook that decrypts publicly-decryptable FHE values using t
 
 # useDecryptPublicValues
 
-Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues` and written to the persistent decrypt cache.
+Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues` and written to the persistent decrypt cache. The hook always returns the proof and always calls the relayer; to display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from `useZamaSDK()`.
 
 ## Import
 

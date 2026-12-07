@@ -34,11 +34,11 @@ import { withOperation } from "../telemetry";
  * `decryptValues` and `delegatedDecryptValues`, empty-array
  * short-circuit on `decryptPublicValues`, relayer error wrapping) and delegates
  * user decryption to the internal {@link DecryptionService}. Public decryption
- * calls the relayer directly and keeps clear values in the decrypt cache.
+ * calls the relayer directly and caches clear values in `storage`.
  *
  * **Mixed signer requirement:** `decryptValues` and
  * `delegatedDecryptValues` need a configured signer; `decryptPublicValues`
- * and `decryptPublicClearValues` do not. Each method documents its requirement in its JSDoc.
+ * does not. Each method documents its requirement in its JSDoc.
  *
  * **Request chunking:** decrypt requests are split internally to stay under
  * the relayer's 2048-cleartext-bit per-request budget: callers never need to
@@ -174,18 +174,40 @@ export class Decryption {
   }
 
   /**
-   * Publicly decrypt one or more FHE encrypted values.
+   * Publicly decrypt one or more FHE encrypted values, without a decryption proof.
    *
-   * Signer-independent: works without a configured signer.
-   * Returns the decryption proof alongside the clear-text values so callers
-   * can submit on-chain finalization transactions (e.g. `finalizeUnwrap`).
-   *
-   * Always calls the relayer, since a proof only verifies for the list it was
-   * issued for. Its clear values are also cached for
-   * {@link decryptPublicClearValues}, which reads clear values without a proof.
+   * Signer-independent: works without a configured signer. Use this form to
+   * display values. Each value is cached in `storage`, so a later call asks the
+   * relayer only for the values it has not seen. Zero encrypted values are
+   * mapped to `0n` without hitting the relayer.
    *
    * @param encryptedValues - FHE encrypted values to decrypt publicly.
-   * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip.
+   * @param options - `proof: false`, plus per-call `signal` and `timeout` forwarded to the relayer.
+   * @returns A record mapping each encrypted value to its decrypted clear-text value.
+   * @throws if the relayer returns a different number of clear values than requested. {@link DecryptionFailedError}
+   *
+   * @example
+   * ```ts
+   * const values = await sdk.decryption.decryptPublicValues([totalSupply], { proof: false });
+   * console.log(values[totalSupply]); // 1000000n
+   * ```
+   */
+  decryptPublicValues(
+    encryptedValues: EncryptedValue[],
+    options: RelayerRequestOptions & { proof: false },
+  ): Promise<Record<EncryptedValue, ClearValue>>;
+  /**
+   * Publicly decrypt one or more FHE encrypted values, with the decryption proof.
+   *
+   * Signer-independent: works without a configured signer. Displaying values?
+   * Pass `{ proof: false }`, which skips the relayer for values already cached.
+   * Keep the proof only when you send the result to a contract (e.g.
+   * `finalizeUnwrap`): a proof only verifies for the exact list it was issued
+   * for, so this form calls the relayer for every non-empty list. Its clear
+   * values are cached for later `proof: false` calls.
+   *
+   * @param encryptedValues - FHE encrypted values to decrypt publicly.
+   * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip; `proof` defaults to `true`.
    * @returns Clear-text values, ABI-encoded values, and the decryption proof.
    * @throws if the relayer's response does not match the requested encrypted values. {@link DecryptionFailedError}
    *
@@ -195,20 +217,31 @@ export class Decryption {
    *   await sdk.decryption.decryptPublicValues([encryptedValue]);
    * ```
    */
+  decryptPublicValues(
+    encryptedValues: EncryptedValue[],
+    options?: RelayerRequestOptions & { proof?: true },
+  ): Promise<DecryptPublicValuesResult>;
   async decryptPublicValues(
     encryptedValues: EncryptedValue[],
-    options?: RelayerRequestOptions,
+    { proof = true, ...options }: RelayerRequestOptions & { proof?: boolean } = {},
+  ): Promise<DecryptPublicValuesResult | Record<EncryptedValue, ClearValue>> {
+    const requestOptions = withOperation(options, "decrypt-public-values");
+    return proof
+      ? this.#decryptPublicValuesWithProof(encryptedValues, requestOptions)
+      : this.#decryptPublicClearValues(encryptedValues, requestOptions);
+  }
+
+  async #decryptPublicValuesWithProof(
+    encryptedValues: EncryptedValue[],
+    options: RelayerRequestOptions,
   ): Promise<DecryptPublicValuesResult> {
     if (encryptedValues.length === 0) {
       return { clearValues: {}, decryptionProof: "0x", abiEncodedClearValues: "0x" };
     }
-
-    options?.signal?.throwIfAborted();
-    const requestOptions: RelayerRequestOptions = withOperation(options, "decrypt-public-values");
     try {
       const result = await this.#router.relayer.decryptPublicValuesWithSignatures({
         encryptedValues,
-        options: requestOptions,
+        options,
       });
       const { handlesList } = result.checkSignaturesArgs;
       // The proof only verifies for the list it was issued for, so an answer
@@ -241,32 +274,13 @@ export class Decryption {
     }
   }
 
-  /**
-   * Publicly decrypt one or more FHE encrypted values, without a decryption proof.
-   *
-   * Signer-independent: works without a configured signer. Results are cached
-   * in `storage` per encrypted value, so a later call asks the relayer only for
-   * the values it has not seen. Zero encrypted values are mapped to `0n`
-   * without hitting the relayer. Use {@link decryptPublicValues} when you need
-   * the proof for an on-chain call.
-   *
-   * @param encryptedValues - FHE encrypted values to decrypt publicly.
-   * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip.
-   * @returns A record mapping each encrypted value to its decrypted clear-text value.
-   * @throws if the relayer returns a different number of clear values than requested. {@link DecryptionFailedError}
-   *
-   * @example
-   * ```ts
-   * const values = await sdk.decryption.decryptPublicClearValues([totalSupply]);
-   * console.log(values[totalSupply]); // 1000000n
-   * ```
-   */
-  async decryptPublicClearValues(
+  async #decryptPublicClearValues(
     encryptedValues: EncryptedValue[],
-    options?: RelayerRequestOptions,
+    options: RelayerRequestOptions,
   ): Promise<Record<EncryptedValue, ClearValue>> {
-    options?.signal?.throwIfAborted();
-    const requestOptions: RelayerRequestOptions = withOperation(options, "decrypt-public-values");
+    // A full cache hit never reaches the relayer, which would otherwise reject
+    // an aborted signal.
+    options.signal?.throwIfAborted();
     const result: Record<EncryptedValue, ClearValue> = {};
     const missing: EncryptedValue[] = [];
     for (const encryptedValue of new Set(encryptedValues)) {
@@ -286,7 +300,7 @@ export class Decryption {
         chunkHandlesByBitBudget(missing).map((chunk) => async () => {
           const values = await this.#router.relayer.decryptPublicValues({
             encryptedValues: chunk,
-            options: requestOptions,
+            options,
           });
           if (values.length !== chunk.length) {
             throw new DecryptionFailedError(

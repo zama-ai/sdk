@@ -1033,19 +1033,24 @@ For values marked as publicly decryptable on-chain, no transport key pair or sig
 {% tabs %}
 {% tab title="Core SDK" %}
 
+**Displaying values?** Pass `{ proof: false }`. You get the clear values only, and the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen:
+
 ```ts
-const { clearValues } = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
+const values = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."], { proof: false });
+// values: { "0xEncryptedValue...": 1000n }
+```
+
+**Sending the result to a contract?** Leave `proof` out. You also get `decryptionProof` and `abiEncodedClearValues`, which on-chain finalization calls such as `finalizeUnwrap` need to verify the decryption:
+
+```ts
+const { clearValues, decryptionProof, abiEncodedClearValues } =
+  await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
 // clearValues: { "0xEncryptedValue...": 1000n }
 ```
 
-`decryptPublicValues` also returns `decryptionProof` and `abiEncodedClearValues` alongside `clearValues`, so you can submit on-chain finalization transactions that verify the decryption.
+Only the first form reads from the cache. The proof in the second form is a set of signatures from the KMS (the Zama network's key management service, which performs the decryption) over exactly the list you asked for, in that order, so a contract can check that you did not make the values up. A proof cannot prove a different list, and it stops verifying once the KMS signer set changes, so the second form always calls the relayer. A clear value never changes, so the SDK can reuse it for any later list. The second form also writes its clear values to the cache.
 
-To read clear values without a proof, for example to display them, call `decryptPublicClearValues`. It keeps each value in `storage`, so a later call asks the relayer only for the values it has not seen. These entries are shared by every account and nothing clears them: they stay through `permits.clear()`, `permits.revokePermits()`, and wallet account changes.
-
-```ts
-const values = await sdk.decryption.decryptPublicClearValues(["0xEncryptedValue..."]);
-// values: { "0xEncryptedValue...": 1000n }
-```
+Cached public values are shared by every account and nothing clears them: they stay through `permits.clear()`, `permits.revokePermits()`, and wallet account changes.
 
 {% endtab %}
 {% tab title="React SDK" %}
@@ -1068,6 +1073,8 @@ function PublicDecryptExample() {
 ```
 
 {% endcode %}
+
+`useDecryptPublicValues` always returns the proof and always calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from `useZamaSDK()`.
 
 {% endtab %}
 {% tab title="Go" %}
