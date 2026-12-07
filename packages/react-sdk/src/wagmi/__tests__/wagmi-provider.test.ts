@@ -10,7 +10,11 @@ import {
   type Address,
   type Hex,
 } from "@zama-fhe/sdk";
-import { TransactionReceiptNotFoundError, WaitForTransactionReceiptTimeoutError } from "viem";
+import {
+  TransactionReceiptNotFoundError,
+  WaitForTransactionReceiptTimeoutError,
+  type ReplacementReason,
+} from "viem";
 import type { Config } from "wagmi";
 
 const UNSIGNED = "0xdeadbeef" as Hex;
@@ -228,9 +232,9 @@ describe("WagmiProvider.waitForTransactionReceipt", () => {
     });
   });
 
-  function replacedWith(reason: string) {
+  function replacedWith(reason: ReplacementReason) {
     mockWaitForReceipt.mockImplementation(
-      async ({ onReplaced }: { onReplaced: (r: { reason: string }) => void }) => {
+      async ({ onReplaced }: { onReplaced: (r: { reason: ReplacementReason }) => void }) => {
         onReplaced({ reason });
         return { ...PUBLIC_RECEIPT, status: "success" };
       },
@@ -238,8 +242,8 @@ describe("WagmiProvider.waitForTransactionReceipt", () => {
     mockGetConnectorClient.mockRejectedValue(new Error("Connector not connected."));
   }
 
-  test.for(["cancelled", "replaced"])(
-    "fails when the wallet %s the transaction",
+  test.for<ReplacementReason>(["cancelled", "replaced"])(
+    "fails when the sender %s the transaction",
     async (reason) => {
       replacedWith(reason);
       await expect(provider.waitForTransactionReceipt(HASH)).rejects.toThrow(

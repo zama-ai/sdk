@@ -542,7 +542,7 @@ describe("ViemProvider", () => {
     }
 
     vit.for(["cancelled", "replaced"] as const)(
-      "fails when the wallet %s the transaction",
+      "fails when the sender %s the transaction",
       async (reason, { publicClient }) => {
         replacedWith(publicClient, reason);
         await expect(

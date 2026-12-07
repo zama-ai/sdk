@@ -19,13 +19,13 @@ import {
   TransactionOutcomeUnknownError,
   TransactionRevertedError,
 } from "@zama-fhe/sdk";
+import { waitForReceiptUnlessReplaced } from "@zama-fhe/sdk/internal";
 import {
   encodeFunctionData,
   serializeTransaction,
   TransactionReceiptNotFoundError,
   WaitForTransactionReceiptTimeoutError,
   type Abi,
-  type ReplacementReason,
 } from "viem";
 import type { Config } from "wagmi";
 import {
@@ -115,7 +115,7 @@ export class WagmiProvider implements GenericProvider {
    * a wallet-side hash the chain never sees, so only the wallet can map it to
    * the mined receipt. A reverted transaction fails from either source.
    *
-   * @throws if the transaction reverted, or the wallet cancelled it or replaced it with other calldata. {@link TransactionRevertedError}
+   * @throws if the transaction reverted, or was cancelled or replaced. {@link TransactionRevertedError}
    * @throws if no receipt arrived within the timeout. {@link TransactionOutcomeUnknownError}
    */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {
@@ -126,23 +126,13 @@ export class WagmiProvider implements GenericProvider {
       );
     }
     let settled = false;
-    let replacement: ReplacementReason | undefined;
     try {
       // Use viem's action, not wagmi's. wagmi's throws a plain Error when the
       // receipt is reverted, so the SDK cannot tell a revert from a failed wait.
       const receipt = await Promise.race([
-        publicClient.waitForTransactionReceipt({
-          hash,
-          timeout: RECEIPT_TIMEOUT_MS,
-          onReplaced: ({ reason }) => {
-            replacement = reason;
-          },
-        }),
+        waitForReceiptUnlessReplaced(publicClient, hash, RECEIPT_TIMEOUT_MS),
         this.#pollWalletReceipt(hash, () => settled),
       ]);
-      if (replacement === "cancelled" || replacement === "replaced") {
-        throw new TransactionRevertedError(`Transaction ${hash} was ${replacement} by the wallet.`);
-      }
       if (receipt.status === "reverted") {
         throw new TransactionRevertedError(`Transaction ${hash} reverted.`);
       }

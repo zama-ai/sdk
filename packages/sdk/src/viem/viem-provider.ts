@@ -9,7 +9,6 @@ import {
   type ContractFunctionReturnType,
   type Hex,
   type PublicClient,
-  type ReplacementReason,
 } from "viem";
 import { TransactionRevertedError } from "../errors";
 import type {
@@ -23,6 +22,7 @@ import type {
   WriteFunctionName,
 } from "../types";
 import { requireReadChain } from "../utils/alignment";
+import { waitForReceiptUnlessReplaced } from "./wait-for-receipt";
 
 /** Configuration for {@link ViemProvider}. */
 export interface ViemProviderConfig {
@@ -88,20 +88,10 @@ export class ViemProvider implements GenericProvider {
   /**
    * Wait for a transaction to be mined and return its receipt.
    *
-   * @throws if the wallet cancelled the transaction or replaced it with other calldata. {@link TransactionRevertedError}
+   * @throws if the transaction was cancelled or replaced. {@link TransactionRevertedError}
    */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {
-    let replacement: ReplacementReason | undefined;
-    const receipt = await this.#publicClient.waitForTransactionReceipt({
-      hash,
-      onReplaced: ({ reason }) => {
-        replacement = reason;
-      },
-    });
-    if (replacement === "cancelled" || replacement === "replaced") {
-      throw new TransactionRevertedError(`Transaction ${hash} was ${replacement} by the wallet.`);
-    }
-    return receipt;
+    return waitForReceiptUnlessReplaced(this.#publicClient, hash);
   }
 
   /** Return the receipt of a mined transaction, or `null` when it is not mined. */
