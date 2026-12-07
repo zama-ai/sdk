@@ -12,7 +12,6 @@ files:
 ignores:
   - "**/__tests__/**"
   - "**/*.test.ts"
-  - "**/*.test.tsx"
   - "**/test-fixtures/**"
 rule:
   any:
@@ -32,7 +31,6 @@ files:
   - packages/react-sdk/src/**/*.tsx
 ignores:
   - "**/__tests__/**"
-  - "**/*.test.ts"
   - "**/*.test.tsx"
   - "**/test-fixtures/**"
 rule:

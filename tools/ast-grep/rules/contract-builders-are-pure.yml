@@ -10,8 +10,17 @@ metadata:
   added: 2026-12-07
 files:
   - packages/sdk/src/contracts/**/*.ts
+  - packages/sdk/src/vaults/contracts/**/*.ts
 ignores:
   - "**/__tests__/**"
   - "**/*.test.ts"
 rule:
-  kind: await_expression
+  any:
+    - kind: await_expression
+    - kind: call_expression
+      has:
+        field: function
+        kind: member_expression
+        has:
+          field: property
+          regex: ^(readContract|writeContract|sendTransaction|simulateContract|waitForTransactionReceipt|then)$

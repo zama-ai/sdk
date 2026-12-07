@@ -19,10 +19,10 @@ const linesMatching = (paths, pattern) =>
       ),
   );
 
-const pages = tracked("docs/gitbook/src/**/*.md");
+const pages = tracked(":(glob)docs/gitbook/src/**/*.md");
 
 describe("docs/gitbook/src", () => {
-  it("links to no internal tool", () => {
+  it("mentions no internal tool", () => {
     expect(linesMatching(pages, /\b(?:slack\.com|linear\.app|notion\.so)\b/)).toEqual([]);
   });
 

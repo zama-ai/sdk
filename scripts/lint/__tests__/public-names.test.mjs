@@ -28,9 +28,9 @@ describe.each(reports)("%s", (report) => {
 
   it("has no legacy public names", () => {
     const names = [
-      ...source.matchAll(LEGACY),
-      ...[...source.matchAll(EXPORTED_HANDLE)].map((match) => [match[1]]),
-    ].map(([name]) => name);
+      ...(source.match(LEGACY) ?? []),
+      ...Array.from(source.matchAll(EXPORTED_HANDLE), ([, name]) => name),
+    ];
     expect([...new Set(names)].filter((name) => !ALLOWED.has(name))).toEqual([]);
   });
 });

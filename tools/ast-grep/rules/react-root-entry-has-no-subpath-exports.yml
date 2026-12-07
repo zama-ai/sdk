@@ -10,7 +10,9 @@ metadata:
 files:
   - packages/react-sdk/src/index.ts
 rule:
-  kind: export_statement
+  any:
+    - kind: export_statement
+    - kind: import_statement
   has:
     field: source
     regex: ^["']\./(vaults|wagmi)(/|["'])

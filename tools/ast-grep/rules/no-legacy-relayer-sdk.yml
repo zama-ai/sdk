@@ -12,8 +12,6 @@ files:
   - packages/**/*.ts
   - examples/**/*.ts
   - test/**/*.ts
-ignores:
-  - "**/node_modules/**"
 rule:
   any:
     - kind: string
@@ -34,8 +32,6 @@ files:
   - packages/**/*.tsx
   - examples/**/*.tsx
   - test/**/*.tsx
-ignores:
-  - "**/node_modules/**"
 rule:
   any:
     - kind: string

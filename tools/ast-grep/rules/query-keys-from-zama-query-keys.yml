@@ -13,22 +13,41 @@ files:
 ignores:
   - "**/__tests__/**"
   - "**/*.test.ts"
-  - "**/*.test.tsx"
   - "**/test-fixtures/**"
   - packages/sdk/src/query/query-keys.ts
 rule:
-  kind: pair
-  all:
-    - has:
-        field: key
-        regex: ^queryKey$
-    - has:
-        field: value
-        any:
-          - kind: array
-          - kind: as_expression
-            has:
-              kind: array
+  any:
+    - kind: pair
+      all:
+        - has:
+            field: key
+            regex: ^queryKey$
+        - has:
+            field: value
+            any:
+              - kind: array
+              - any:
+                  - kind: as_expression
+                  - kind: satisfies_expression
+                  - kind: parenthesized_expression
+                has:
+                  kind: array
+    - kind: variable_declarator
+      all:
+        - has:
+            field: name
+            regex: ^queryKey$
+        - has:
+            field: value
+            any:
+              - kind: array
+              - any:
+                  - kind: as_expression
+                  - kind: satisfies_expression
+                has:
+                  kind: array
+    - pattern: $Q.setQueryData([$$$], $$$)
+    - pattern: $Q.getQueryData([$$$])
 ---
 id: query-keys-from-zama-query-keys-tsx
 language: Tsx
@@ -43,20 +62,38 @@ files:
   - packages/react-sdk/src/**/*.tsx
 ignores:
   - "**/__tests__/**"
-  - "**/*.test.ts"
   - "**/*.test.tsx"
   - "**/test-fixtures/**"
-  - packages/sdk/src/query/query-keys.ts
 rule:
-  kind: pair
-  all:
-    - has:
-        field: key
-        regex: ^queryKey$
-    - has:
-        field: value
-        any:
-          - kind: array
-          - kind: as_expression
-            has:
-              kind: array
+  any:
+    - kind: pair
+      all:
+        - has:
+            field: key
+            regex: ^queryKey$
+        - has:
+            field: value
+            any:
+              - kind: array
+              - any:
+                  - kind: as_expression
+                  - kind: satisfies_expression
+                  - kind: parenthesized_expression
+                has:
+                  kind: array
+    - kind: variable_declarator
+      all:
+        - has:
+            field: name
+            regex: ^queryKey$
+        - has:
+            field: value
+            any:
+              - kind: array
+              - any:
+                  - kind: as_expression
+                  - kind: satisfies_expression
+                has:
+                  kind: array
+    - pattern: $Q.setQueryData([$$$], $$$)
+    - pattern: $Q.getQueryData([$$$])

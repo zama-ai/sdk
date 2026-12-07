@@ -13,15 +13,21 @@ files:
 ignores:
   - "**/__tests__/**"
   - "**/*.test.ts"
-  - "**/*.test.tsx"
   - "**/test-fixtures/**"
-  # Predates the rule.
+  # Inline queryFn (sdk.provider.getChainId). Remove this entry when the hook gets an options factory.
   - packages/react-sdk/src/wrappers-registry/use-wrappers-registry-address.ts
 rule:
-  kind: pair
-  has:
-    field: key
-    regex: ^(queryFn|mutationFn)$
+  any:
+    - kind: pair
+      has:
+        field: key
+        regex: ^(queryFn|mutationFn)$
+    - kind: method_definition
+      has:
+        field: name
+        regex: ^(queryFn|mutationFn)$
+    - kind: shorthand_property_identifier
+      regex: ^(queryFn|mutationFn)$
 ---
 id: hooks-wrap-query-factories-tsx
 language: Tsx
@@ -37,13 +43,17 @@ files:
   - packages/react-sdk/src/**/*.tsx
 ignores:
   - "**/__tests__/**"
-  - "**/*.test.ts"
   - "**/*.test.tsx"
   - "**/test-fixtures/**"
-  # Predates the rule.
-  - packages/react-sdk/src/wrappers-registry/use-wrappers-registry-address.ts
 rule:
-  kind: pair
-  has:
-    field: key
-    regex: ^(queryFn|mutationFn)$
+  any:
+    - kind: pair
+      has:
+        field: key
+        regex: ^(queryFn|mutationFn)$
+    - kind: method_definition
+      has:
+        field: name
+        regex: ^(queryFn|mutationFn)$
+    - kind: shorthand_property_identifier
+      regex: ^(queryFn|mutationFn)$

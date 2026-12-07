@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The review a teammate would run on the PR, run by the author before the PR exists. Each finding is fixed here. A new check (type, lint rule, ast-grep rule) is proposed only when the filter in step 4 says the mistake class needs one.
 
-Use only shared inputs: the repo files, `AGENTS.md`, `CONTRIBUTING.md`, and the skills in `.claude/skills/` and the zama-developer and zama-protocol plugins. Do not use personal memory or personal skills to decide what is a finding. Every author must get the same review for the same diff.
+Use only shared inputs: the repo files, `AGENTS.md`, `CONTRIBUTING.md`, `docs/agents/daemon.md`, and the skills in `.claude/skills/` and the zama-developer and zama-protocol plugins. Do not use personal memory or personal skills to decide what is a finding. Every author must get the same review for the same diff.
 
 ## 1. Scope
 
@@ -21,7 +21,7 @@ git diff $base --stat
 
 If the tree has uncommitted changes, ask whether they belong in this push before you review. If `$base..HEAD` is empty, stop.
 
-Collect the conventions files: root `AGENTS.md`, every `AGENTS.md` under a changed path, and `CONTRIBUTING.md`.
+Collect the conventions files: root `AGENTS.md`, `CONTRIBUTING.md`, and `docs/agents/daemon.md` when the diff touches `packages/sdk-daemon/`, `clients/`, `proto/`, or `docs/gitbook/src/native/`.
 
 ## 2. Fan out the lanes
 
