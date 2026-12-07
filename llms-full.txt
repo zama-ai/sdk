@@ -2328,6 +2328,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **A cancelled unwrap no longer leaves a resume prompt that never goes away.** When the unwrap of `unshield` or `unshieldAll` reverts while the SDK waits for it (or, with `ViemProvider` or `WagmiProvider`, is cancelled or replaced), the SDK now clears its saved entry, so `getPendingUnshield()` stops returning a hash that is never mined. See [Handle interrupted unshields](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/unshield-tokens.md#4-handle-interrupted-unshields).
 
+## Decryption
+
+**`sdk.decryption.decryptPublicValues` takes `{ proof: false }` to return clear values only, cached per encrypted value.** Use it to display values: the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen. Without the option, the call still returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. It now also writes its clear values to the cache, and throws [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. See [Decrypt public values](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
+
 ## 3.x
 
 - source_type: official-doc
@@ -9702,12 +9706,24 @@ For values marked as publicly decryptable on-chain, no transport key pair or sig
 
 ### Tab: Core SDK
 
+**Displaying values?** Pass `{ proof: false }`. You get the clear values only, and the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen:
+
 ```ts
-const { clearValues } = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
+const values = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."], { proof: false });
+// values: { "0xEncryptedValue...": 1000n }
+```
+
+**Sending the result to a contract?** Leave `proof` out. You also get `decryptionProof` and `abiEncodedClearValues`, which on-chain finalization calls such as `finalizeUnwrap` need to verify the decryption:
+
+```ts
+const { clearValues, decryptionProof, abiEncodedClearValues } =
+  await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
 // clearValues: { "0xEncryptedValue...": 1000n }
 ```
 
-`decryptPublicValues` also returns `decryptionProof` and `abiEncodedClearValues` alongside `clearValues`, so you can submit on-chain finalization transactions that verify the decryption.
+Only the first form reads from the cache. The proof in the second form is a set of signatures from the KMS (the Zama network's key management service, which performs the decryption) over exactly the list you asked for, in that order, so a contract can check that you did not make the values up. A proof cannot prove a different list, and it stops verifying once the KMS signer set changes, so the second form always calls the relayer. A clear value never changes, so the SDK can reuse it for any later list. The second form also writes its clear values to the cache.
+
+Cached public values are shared by every account and nothing clears them: they stay through `permits.clear()`, `permits.revokePermits()`, and wallet account changes.
 
 ### Tab: React SDK
 
@@ -9729,6 +9745,8 @@ function PublicDecryptExample() {
 ```
 
 {% endcode %}
+
+`useDecryptPublicValues` always returns the proof and always calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from `useZamaSDK()`.
 
 ### Tab: Go
 
@@ -23095,7 +23113,7 @@ This means users only see a wallet signature prompt once per TTL window, even if
 
 # useDecryptPublicValues
 
-Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useDecryptValues.md), this requires no permit or wallet signature: it only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues`, and the SDK keeps them in memory for up to 15 minutes, so a repeat call with the same encrypted values in the same order skips the relayer.
+Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues` and written to the persistent decrypt cache. The hook always returns the proof and always calls the relayer; to display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from `useZamaSDK()`.
 
 ## Import
 
@@ -26067,7 +26085,7 @@ Each daemon operation runs the matching TypeScript SDK method. Every Go method t
 
 `RevokePermits(ctx, nil)` revokes every permit for the current signer; an empty slice revokes nothing. `Client.Info` returns the daemon's bundled SDK version.
 
-`batchPreparePermits`, `batchRegisterPermits`, and the `Token` and `WrappedToken` APIs have no Go equivalent yet.
+`batchPreparePermits`, `batchRegisterPermits`, the `proof: false` option of `decryption.decryptPublicValues`, and the `Token` and `WrappedToken` APIs have no Go equivalent yet.
 
 ## Callback channels
 
@@ -26127,7 +26145,7 @@ Each daemon operation runs the matching TypeScript SDK method. The `Sdk` exposes
 
 `revoke_permits(None)` revokes every permit for the current signer; an empty slice revokes nothing. `Client::sdk_version` returns the daemon's bundled SDK version.
 
-`batchPreparePermits`, `batchRegisterPermits`, and the `Token` and `WrappedToken` APIs have no Rust equivalent yet.
+`batchPreparePermits`, `batchRegisterPermits`, the `proof: false` option of `decryption.decryptPublicValues`, and the `Token` and `WrappedToken` APIs have no Rust equivalent yet.
 
 ## Callback channels
 
