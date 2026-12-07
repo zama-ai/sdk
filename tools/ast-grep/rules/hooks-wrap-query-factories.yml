@@ -1,0 +1,49 @@
+id: hooks-wrap-query-factories
+language: TypeScript
+severity: error
+message: >-
+  A hook wraps a query or mutation options factory from packages/sdk/src/query/.
+  Put the queryFn or mutationFn in the factory, and the logic in a Token or ZamaSDK method.
+note: >-
+  Three layers: SDK method, options factory, hook. Other frameworks reuse the factory.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/react-sdk/src/**/*.ts
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/test-fixtures/**"
+  # Predates the rule.
+  - packages/react-sdk/src/wrappers-registry/use-wrappers-registry-address.ts
+rule:
+  kind: pair
+  has:
+    field: key
+    regex: ^(queryFn|mutationFn)$
+---
+id: hooks-wrap-query-factories-tsx
+language: Tsx
+severity: error
+message: >-
+  A hook wraps a query or mutation options factory from packages/sdk/src/query/.
+  Put the queryFn or mutationFn in the factory, and the logic in a Token or ZamaSDK method.
+note: >-
+  Three layers: SDK method, options factory, hook. Other frameworks reuse the factory.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/react-sdk/src/**/*.tsx
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/test-fixtures/**"
+  # Predates the rule.
+  - packages/react-sdk/src/wrappers-registry/use-wrappers-registry-address.ts
+rule:
+  kind: pair
+  has:
+    field: key
+    regex: ^(queryFn|mutationFn)$

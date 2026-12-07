@@ -1,0 +1,62 @@
+id: query-keys-from-zama-query-keys
+language: TypeScript
+severity: error
+message: >-
+  Build the query key with zamaQueryKeys (packages/sdk/src/query/query-keys.ts), not an array literal.
+note: >-
+  zamaQueryKeys checksums every address. A hand-built key with different casing misses the cache.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/sdk/src/**/*.ts
+  - packages/react-sdk/src/**/*.ts
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/test-fixtures/**"
+  - packages/sdk/src/query/query-keys.ts
+rule:
+  kind: pair
+  all:
+    - has:
+        field: key
+        regex: ^queryKey$
+    - has:
+        field: value
+        any:
+          - kind: array
+          - kind: as_expression
+            has:
+              kind: array
+---
+id: query-keys-from-zama-query-keys-tsx
+language: Tsx
+severity: error
+message: >-
+  Build the query key with zamaQueryKeys (packages/sdk/src/query/query-keys.ts), not an array literal.
+note: >-
+  zamaQueryKeys checksums every address. A hand-built key with different casing misses the cache.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/react-sdk/src/**/*.tsx
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/test-fixtures/**"
+  - packages/sdk/src/query/query-keys.ts
+rule:
+  kind: pair
+  all:
+    - has:
+        field: key
+        regex: ^queryKey$
+    - has:
+        field: value
+        any:
+          - kind: array
+          - kind: as_expression
+            has:
+              kind: array

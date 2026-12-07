@@ -1,0 +1,17 @@
+id: contract-builders-are-pure
+language: TypeScript
+severity: error
+message: >-
+  A contract call builder returns { address, abi, functionName, args } and does nothing else.
+  Read the chain or send the transaction in the caller (Token, the /viem or /ethers subpath).
+note: >-
+  Builders are composed by the adapters and by host apps, so they can't read the chain or send.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/sdk/src/contracts/**/*.ts
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+rule:
+  kind: await_expression

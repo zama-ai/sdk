@@ -246,10 +246,6 @@ function useBlockNumber(parameters) {
 
 **Why:** The subscription already has the data — refetching via TanStack Query would be a redundant RPC call. `setQueryData` writes directly into the cache, TanStack Query handles re-rendering all subscribers. Users get real-time updates + cache deduplication + stale-while-revalidate, all in one hook.
 
-## Cache Invalidation Patterns
-
-See [references/invalidation-patterns.md](references/invalidation-patterns.md) for detailed patterns with code examples.
-
 ## Bridging External Stores with TanStack Query
 
 ### Why Two Systems
@@ -312,15 +308,6 @@ Layer 1:  Core Actions       (actions/*.test.ts) — raw async functions against
 ```
 
 **Key philosophy:** Test against real backends (not mocked RPC responses) for integration confidence. Mock only the wallet/auth connection layer — the data-fetching layer hits real services.
-
-See [references/testing-patterns.md](references/testing-patterns.md) for detailed patterns covering:
-
-- Test infrastructure setup (backend instances, mock connectors, worker isolation)
-- Query hook test pattern (render, wait, snapshot)
-- Mutation hook test pattern (connect, render, mutate, assert)
-- Watch/subscription test pattern (render, trigger event, verify reactive update)
-- Query options factory tests (synchronous output verification)
-- Type-level tests with `expectTypeOf` (generic inference, select transforms, callback types)
 
 ## Anti-Patterns
 

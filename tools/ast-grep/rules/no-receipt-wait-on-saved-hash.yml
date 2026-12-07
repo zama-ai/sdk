@@ -1,6 +1,7 @@
 id: no-receipt-wait-on-saved-hash
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/967
 message: >-
   waitForTransactionReceipt never returns on ethers for a dropped or replaced
   transaction. Wait only on a hash you just submitted (utils/submit-transaction.ts).

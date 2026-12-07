@@ -1,0 +1,16 @@
+id: react-root-entry-has-no-subpath-exports
+language: TypeScript
+severity: error
+message: >-
+  Hooks under ./vaults and ./wagmi are exported only from their subpath entry, not from the root entry.
+note: >-
+  The import path is the namespace: useDeposit comes from @zama-fhe/react-sdk/vaults.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/react-sdk/src/index.ts
+rule:
+  kind: export_statement
+  has:
+    field: source
+    regex: ^["']\./(vaults|wagmi)(/|["'])

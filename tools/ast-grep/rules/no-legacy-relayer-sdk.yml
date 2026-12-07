@@ -1,0 +1,43 @@
+id: no-legacy-relayer-sdk
+language: TypeScript
+severity: error
+message: >-
+  @zama-fhe/relayer-sdk (createInstance, initSDK) is the legacy SDK and is not used here.
+  Use ZamaSDK, Token / WrappedToken, or the React hooks. The FHE backend is @fhevm/sdk.
+note: >-
+  Older docs and model training data describe the legacy package.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/**/*.ts
+  - examples/**/*.ts
+  - test/**/*.ts
+ignores:
+  - "**/node_modules/**"
+rule:
+  any:
+    - kind: string
+    - kind: template_string
+  regex: ^["'`]@zama-fhe/relayer-sdk(/|["'`])
+---
+id: no-legacy-relayer-sdk-tsx
+language: Tsx
+severity: error
+message: >-
+  @zama-fhe/relayer-sdk (createInstance, initSDK) is the legacy SDK and is not used here.
+  Use ZamaSDK, Token / WrappedToken, or the React hooks. The FHE backend is @fhevm/sdk.
+note: >-
+  Older docs and model training data describe the legacy package.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/**/*.tsx
+  - examples/**/*.tsx
+  - test/**/*.tsx
+ignores:
+  - "**/node_modules/**"
+rule:
+  any:
+    - kind: string
+    - kind: template_string
+  regex: ^["'`]@zama-fhe/relayer-sdk(/|["'`])
