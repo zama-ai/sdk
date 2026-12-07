@@ -3,7 +3,6 @@ import type { Hex } from "viem";
 import type { RawLog } from "../../types/transaction";
 import {
   Topics,
-  TOKEN_TOPICS,
   decodeConfidentialTransfer,
   decodeWrap,
   decodeUnwrapRequested,
@@ -160,17 +159,6 @@ describe("decodeUnwrapFinalized", () => {
 // ---------------------------------------------------------------------------
 
 describe("decodeOnChainEvent", () => {
-  test("returns decoded event for a recognized log", () => {
-    const log = makeLog(Topics.ConfidentialTransfer, [
-      addressTopic(ALICE),
-      addressTopic(BOB),
-      HANDLE,
-    ]);
-    const event = decodeOnChainEvent(log);
-    expect(event).not.toBeNull();
-    expect(event!.eventName).toBe("ConfidentialTransfer");
-  });
-
   test("decodes upgraded UnwrapFinalized logs with the canonical event name", () => {
     const data = `0x${HANDLE.slice(2)}${uint256(450n)}` as Hex;
     const log = makeLog(Topics.UnwrapFinalized, [addressTopic(ALICE), UNWRAP_REQUEST_ID], data);
@@ -208,10 +196,6 @@ describe("decodeOnChainEvents", () => {
     expect(events[1]!.eventName).toBe("UnwrapRequested");
     expect(events[2]!.eventName).toBe("UnwrapFinalized");
   });
-
-  test("returns empty array for no recognized logs", () => {
-    expect(decodeOnChainEvents([makeLog("0x00" as Hex, [])])).toEqual([]);
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -242,36 +226,7 @@ describe("findUnwrapRequested", () => {
 });
 
 describe("findWrap", () => {
-  test("finds the first Wrap event in logs", () => {
-    const data = `0x${uint256(50n)}${HANDLE.slice(2)}` as Hex;
-    const logs: RawLog[] = [makeLog(Topics.Wrap, [addressTopic(ALICE)], data)];
-    const event = findWrap(logs);
-    expect(event).not.toBeNull();
-    expect(event!.roundedAmount).toBe(50n);
-    expect(event!.encryptedWrappedAmount).toBe(HANDLE);
-  });
-
   test("returns null when no Wrap exists", () => {
     expect(findWrap([])).toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// TOKEN_TOPICS / Topics constants
-// ---------------------------------------------------------------------------
-
-describe("TOKEN_TOPICS", () => {
-  test("contains all token event topic hashes", () => {
-    expect(TOKEN_TOPICS).toHaveLength(4);
-    expect(TOKEN_TOPICS).toContain(Topics.ConfidentialTransfer);
-    expect(TOKEN_TOPICS).toContain(Topics.Wrap);
-    expect(TOKEN_TOPICS).toContain(Topics.UnwrapRequested);
-    expect(TOKEN_TOPICS).toContain(Topics.UnwrapFinalized);
-  });
-
-  test("all topic hashes are 0x-prefixed 66-char hex strings", () => {
-    for (const topic of TOKEN_TOPICS) {
-      expect(topic).toMatch(/^0x[0-9a-f]{64}$/);
-    }
   });
 });

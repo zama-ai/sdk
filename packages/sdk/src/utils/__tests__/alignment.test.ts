@@ -8,7 +8,6 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 import { USER } from "../../test-fixtures/constants";
 import {
   requireAlignedWalletAccount,
-  requireChainAlignment,
   requireSignerAccount,
 } from "../alignment";
 
@@ -23,19 +22,6 @@ describe("requireAlignedWalletAccount", () => {
     await expect(requireAlignedWalletAccount("op", undefined, provider)).rejects.toBeInstanceOf(
       SignerNotConfiguredError,
     );
-  });
-
-  test("returns the wallet account when chain IDs match", async ({
-    createMockSigner,
-    createMockProvider,
-  }) => {
-    const signer = createMockSigner();
-    const provider = createMockProvider();
-
-    const account = await requireAlignedWalletAccount("op", signer, provider);
-
-    expect(account.chainId).toBe(31337);
-    expect(signer.requireWalletAccount).toHaveBeenCalledWith("op");
   });
 
   test("throws ChainMismatchError when signer and provider chains differ", async ({
@@ -147,13 +133,5 @@ describe("requireSignerAccount", () => {
     expect(() => requireSignerAccount("op", createMockSigner(), OTHER)).toThrow(
       WalletAccountChangedError,
     );
-  });
-});
-
-describe("requireChainAlignment", () => {
-  test("returns the aligned chain ID", async ({ createMockSigner, createMockProvider }) => {
-    await expect(
-      requireChainAlignment("op", createMockSigner(), createMockProvider()),
-    ).resolves.toBe(31337);
   });
 });

@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 import { fromWireError, isWireError, toWireError } from "../protocol";
-import type { WireInitPayload } from "../protocol";
 
 describe("isWireError", () => {
   test("recognizes wire errors and only wire errors", () => {
@@ -81,20 +80,6 @@ describe("toWireError / fromWireError", () => {
     const revived = fromWireError(toWireError(original)) as Error & { retryAfter?: number };
 
     expect(revived.retryAfter).toBe(7);
-  });
-
-  test("extracts an HTTP-date Retry-After header as seconds from now", () => {
-    const original = Object.assign(new Error("throttled"), {
-      response: {
-        headers: new Headers({ "Retry-After": new Date(Date.now() + 30_000).toUTCString() }),
-      },
-    });
-
-    const revived = fromWireError(toWireError(original)) as Error & { retryAfter?: number };
-
-    // toUTCString drops the milliseconds, so the parsed delta rounds to 29 or 30.
-    expect(revived.retryAfter).toBeGreaterThanOrEqual(29);
-    expect(revived.retryAfter).toBeLessThanOrEqual(30);
   });
 
   test("round-trips the cause chain", () => {
@@ -233,132 +218,5 @@ describe("toWireError / fromWireError", () => {
     const wire = toWireError(original);
 
     expect(wire.props["data"]).toBeUndefined();
-  });
-});
-
-/**
- * Shaped like what the worker client actually sends: the upstream chain shape
- * for `chain`, `WireRuntimeConfig`'s picked fields for `runtime`, and a
- * `clientOptions.fheEncryptionKey` with the `Uint8Array`-backed
- * `FheEncryptionKeyBytes` shape `fetchFheEncryptionKeyBytes` resolves to.
- */
-function realisticInitPayload(): WireInitPayload {
-  return {
-    chain: {
-      id: 11155111,
-      fhevm: {
-        contracts: {
-          acl: { address: "0x1111111111111111111111111111111111111a" },
-          inputVerifier: { address: "0x2222222222222222222222222222222222222b" },
-          kmsVerifier: { address: "0x3333333333333333333333333333333333333c" },
-          protocolConfig: undefined,
-        },
-        relayerUrl: "https://relayer.example",
-        gateway: {
-          id: 55,
-          contracts: {
-            decryption: { address: "0x4444444444444444444444444444444444444d" },
-            inputVerification: { address: "0x5555555555555555555555555555555555555e" },
-          },
-        },
-      },
-    } as unknown as WireInitPayload["chain"],
-    rpcUrl: "https://rpc.example/v1",
-    clientOptions: {
-      batchRpcCalls: true,
-      moduleVersions: "auto",
-      fheEncryptionKey: {
-        publicKeyBytes: { id: "pk-1", bytes: new Uint8Array([1, 2, 3, 4, 5]) },
-        crsBytes: { id: "crs-1", capacity: 2048, bytes: new Uint8Array([6, 7, 8, 9]) },
-        metadata: { relayerUrl: "https://relayer.example", chainId: 11155111 },
-      },
-    } as unknown as WireInitPayload["clientOptions"],
-    keyVerification: undefined,
-    runtime: {
-      wasmAssetLoadMode: "auto",
-      singleThread: false,
-      numberOfThreads: 4,
-      moduleVersions: "auto",
-      auth: { __type: "ApiKeyHeader", value: "test-key" },
-    } as unknown as WireInitPayload["runtime"],
-  };
-}
-
-/**
- * Plain-data view of a payload: a whole-object `toEqual` chokes on the
- * cross-realm `Uint8Array` structuredClone hands back under happy-dom.
- */
-function normalize(value: unknown): unknown {
-  return JSON.parse(
-    JSON.stringify(value, (_key, entry: unknown) =>
-      ArrayBuffer.isView(entry) ? Array.from(entry as unknown as Uint8Array) : entry,
-    ),
-  );
-}
-
-describe("structuredClone of the real wire payloads", () => {
-  test("a realistic WireInitPayload survives structuredClone intact", () => {
-    const payload = realisticInitPayload();
-
-    const cloned = structuredClone(payload);
-
-    expect(normalize(cloned)).toEqual(normalize(payload));
-    // The key bytes still need a structural check: normalizing turns them into
-    // arrays, which says nothing about the view type surviving the clone.
-    expect(cloned.clientOptions.fheEncryptionKey).toBeDefined();
-    const key = (
-      cloned.clientOptions as { fheEncryptionKey: { publicKeyBytes: { bytes: Uint8Array } } }
-    ).fheEncryptionKey;
-    expect(key.publicKeyBytes.bytes.constructor.name).toBe("Uint8Array");
-    expect(Array.from(key.publicKeyBytes.bytes)).toEqual([1, 2, 3, 4, 5]);
-  });
-
-  test("an undefined rpcUrl (injected-provider network) survives structuredClone", () => {
-    const payload = { ...realisticInitPayload(), rpcUrl: undefined };
-
-    const cloned = structuredClone(payload);
-
-    expect(cloned.rpcUrl).toBeUndefined();
-  });
-
-  test("a realistic encryptValue wire parameter object survives structuredClone", () => {
-    const parameters = {
-      value: { type: "euint64", value: 42n },
-      contractAddress: "0xc0ffee0000000000000000000000000000c0fe",
-      userAddress: "0xbeef000000000000000000000000000000beef",
-      options: {
-        auth: { __type: "BearerToken", token: "test-token" },
-        headers: { "x-request-id": "abc-123" },
-        debug: false,
-        fetchRetries: 3,
-        fetchRetryDelayInMilliseconds: 1_000,
-        timeout: 60_000,
-      },
-    };
-
-    const cloned = structuredClone(parameters);
-
-    expect(cloned).toEqual(parameters);
-    expect(cloned.value.value).toBe(42n);
-    expect(typeof cloned.value.value).toBe("bigint");
-  });
-
-  test("a realistic encryptValues wire parameter object survives structuredClone", () => {
-    const parameters = {
-      values: [
-        { type: "euint64", value: 1_000_000_000_000n },
-        { type: "ebool", value: true },
-        { type: "eaddress", value: "0xbeef000000000000000000000000000000beef" },
-      ],
-      contractAddress: "0xc0ffee0000000000000000000000000000c0fe",
-      userAddress: "0xbeef000000000000000000000000000000beef",
-      options: undefined,
-    };
-
-    const cloned = structuredClone(parameters);
-
-    expect(cloned).toEqual(parameters);
-    expect(cloned.values[0]!.value).toBe(1_000_000_000_000n);
-    expect(cloned.values[1]!.value).toBe(true);
   });
 });

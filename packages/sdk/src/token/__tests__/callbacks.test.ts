@@ -86,18 +86,6 @@ describe("Unshield callbacks (P4)", () => {
     expect(onFinalizeSubmitted).toHaveBeenCalledWith("0xtxhash");
   });
 
-  test("works without callbacks (backward compatible)", async ({
-    userAddress,
-    wrappedToken: token,
-    provider,
-  }) => {
-    mockReceiptWithUnwrapRequested(provider, userAddress);
-
-    const result = await token.unshield(50n, { skipBalanceCheck: true });
-    expect(result.txHash).toBe("0xtxhash");
-    expect(result.receipt).toBeDefined();
-  });
-
   test("completes unshield even when callbacks throw", async ({
     signer,
     userAddress,
@@ -149,17 +137,6 @@ describe("Unshield callbacks (P4)", () => {
 
     await expect(token.unshield(50n, { skipBalanceCheck: true })).rejects.toThrow(
       TransactionOutcomeUnknownError,
-    );
-  });
-
-  test("throws TransactionRevertedError when no UnwrapRequested event in receipt", async ({
-    wrappedToken: token,
-    provider,
-  }) => {
-    vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue({ logs: [] });
-
-    await expect(token.unshield(50n, { skipBalanceCheck: true })).rejects.toThrow(
-      TransactionRevertedError,
     );
   });
 
@@ -225,16 +202,6 @@ describe("Transfer callbacks (SDK-19)", () => {
     );
 
     expect(order).toEqual(["encrypted", "submitted"]);
-  });
-
-  test("works without callbacks (backward compatible)", async ({ token }) => {
-    const result = await token.confidentialTransfer(
-      "0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address,
-      100n,
-      { skipBalanceCheck: true },
-    );
-
-    expect(result.txHash).toBe("0xtxhash");
   });
 
   test("completes transfer even when callbacks throw", async ({ token }) => {

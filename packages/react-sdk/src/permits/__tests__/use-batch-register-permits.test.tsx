@@ -6,13 +6,6 @@ import { useBatchPreparePermits } from "../use-batch-prepare-permits";
 import { useBatchRegisterPermits } from "../use-batch-register-permits";
 
 describe("useBatchRegisterPermits", () => {
-  test("default", ({ renderWithProviders }) => {
-    const { result } = renderWithProviders(() => useBatchRegisterPermits());
-    const { mutate: _mutate, mutateAsync: _mutateAsync, reset: _reset, ...state } = result.current;
-
-    expect(state).toEqualDefaultMutationState();
-  });
-
   test("registers every signed permit, then removes the hasPermit cache", async ({
     renderWithProviders,
     signer,

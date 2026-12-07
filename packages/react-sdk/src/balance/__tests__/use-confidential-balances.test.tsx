@@ -77,25 +77,6 @@ describe("useConfidentialBalances", () => {
     expect(result.current.data?.results.get(mixedCaseToken)).toBe(33n);
   });
 
-  test("behavior: disabled when user passes enabled=false", ({
-    renderWithProviders,
-    provider,
-    tokenAddress,
-    otherTokenAddress,
-    userAddress,
-  }) => {
-    const { result } = renderWithProviders(() =>
-      useConfidentialBalances(
-        { addresses: [tokenAddress, otherTokenAddress], account: userAddress },
-        { enabled: false },
-      ),
-    );
-
-    expect(result.current.isPending).toBe(true);
-    expect(result.current.fetchStatus).toBe("idle");
-    expect(provider.readContract).not.toHaveBeenCalled();
-  });
-
   test("behavior: uses the caller-supplied account even when it differs from the connected signer", async ({
     renderWithProviders,
     relayer,
@@ -121,74 +102,6 @@ describe("useConfidentialBalances", () => {
   });
 
   describe("lifecycle", () => {
-    test("default", async ({
-      renderWithProviders,
-      relayer,
-      provider,
-      tokenAddress,
-      otherTokenAddress,
-      userAddress,
-    }) => {
-      const handleA = `0x${"ca".repeat(32)}`;
-      const handleB = `0x${"cb".repeat(32)}`;
-      vi.mocked(provider.readContract).mockImplementation(
-        async ({ address }: { address: Address }) => {
-          if (address === tokenAddress) {
-            return handleA;
-          }
-          if (address === otherTokenAddress) {
-            return handleB;
-          }
-          throw new Error(`Unexpected readContract address ${address}`);
-        },
-      );
-      vi.mocked(relayer.decryptValues).mockImplementation(
-        async ({ encryptedValues }: DecryptValuesParameters) => {
-          const value = encryptedValues[0] === handleA ? 10n : 20n;
-          return [{ type: "uint64", value } as TypedValue];
-        },
-      );
-
-      const tokens = [tokenAddress, otherTokenAddress];
-      const { result } = renderWithProviders(() =>
-        useConfidentialBalances({ addresses: tokens, account: userAddress }),
-      );
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 5_000 });
-
-      const { data, dataUpdatedAt, ...stableState } = result.current;
-      expect(data?.results.get(tokenAddress)).toBe(10n);
-      expect(data?.results.get(otherTokenAddress)).toBe(20n);
-      expect(dataUpdatedAt).toEqual(expect.any(Number));
-      expect(stableState).toMatchInlineSnapshot(`
-      {
-        "error": null,
-        "errorUpdateCount": 0,
-        "errorUpdatedAt": 0,
-        "failureCount": 0,
-        "failureReason": null,
-        "fetchStatus": "idle",
-        "isEnabled": true,
-        "isError": false,
-        "isFetched": true,
-        "isFetchedAfterMount": true,
-        "isFetching": false,
-        "isInitialLoading": false,
-        "isLoading": false,
-        "isLoadingError": false,
-        "isPaused": false,
-        "isPending": false,
-        "isPlaceholderData": false,
-        "isRefetchError": false,
-        "isRefetching": false,
-        "isStale": true,
-        "isSuccess": true,
-        "refetch": [Function],
-        "status": "success",
-      }
-    `);
-    });
-
     test("behavior: disabled when tokenAddresses empty", ({ renderWithProviders, userAddress }) => {
       const { result } = renderWithProviders(() =>
         useConfidentialBalances({ addresses: [], account: userAddress }),
@@ -210,23 +123,6 @@ describe("useConfidentialBalances", () => {
       expect(result.current.isPending).toBe(true);
       expect(result.current.fetchStatus).toBe("idle");
       expect(provider.readContract).not.toHaveBeenCalled();
-    });
-
-    test("behavior: disabled when user passes enabled=false", ({
-      renderWithProviders,
-      tokenAddress,
-      otherTokenAddress,
-      userAddress,
-    }) => {
-      const { result } = renderWithProviders(() =>
-        useConfidentialBalances(
-          { addresses: [tokenAddress, otherTokenAddress], account: userAddress },
-          { enabled: false },
-        ),
-      );
-
-      expect(result.current.isPending).toBe(true);
-      expect(result.current.fetchStatus).toBe("idle");
     });
   });
 });

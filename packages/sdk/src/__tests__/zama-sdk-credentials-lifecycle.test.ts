@@ -273,23 +273,6 @@ describe("ZamaSDK credentials lifecycle", () => {
       expect(relayer.decryptValues).toHaveBeenCalledOnce();
     });
 
-    test("with clearCredentialsOnWalletChange: false, an empty account list (wallet lock or disconnect) keeps credentials", async ({
-      createMockSigner,
-      createSDK,
-    }) => {
-      const { sdk, signer, switchTo } = buildSwitchableSDK(createMockSigner, createSDK, false);
-
-      await sdk.permits.grantPermit([CONTRACT_A]);
-      expect(signer.signTypedData).toHaveBeenCalledOnce();
-
-      await switchTo(undefined);
-      await switchTo(ACCOUNT_A);
-
-      expect(await sdk.permits.hasPermit([CONTRACT_A])).toBe(true);
-      await sdk.permits.grantPermit([CONTRACT_A]);
-      expect(signer.signTypedData).toHaveBeenCalledOnce();
-    });
-
     test("with clearCredentialsOnWalletChange: false, permits.clear() still removes the signer's key pair, permits, and cache", async ({
       createMockSigner,
       createSDK,

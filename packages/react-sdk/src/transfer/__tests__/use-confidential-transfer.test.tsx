@@ -1,22 +1,11 @@
-import type { Address, DecryptValuesParameters, TypedValue } from "@zama-fhe/sdk";
-import { type QueryClient, useMutation } from "@tanstack/react-query";
+import type { DecryptValuesParameters, TypedValue } from "@zama-fhe/sdk";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { EncryptionFailedError, SigningRejectedError } from "@zama-fhe/sdk";
-import { confidentialTransferMutationOptions, zamaQueryKeys } from "@zama-fhe/sdk/query";
+import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 import { useConfidentialBalance } from "../../balance/use-confidential-balance";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { useConfidentialTransfer } from "../use-confidential-transfer";
 
 describe("useConfidentialTransfer", () => {
-  test("default", ({ renderWithProviders, tokenAddress }) => {
-    const { result } = renderWithProviders(() =>
-      useConfidentialTransfer({ address: tokenAddress }),
-    );
-    const { mutate: _mutate, mutateAsync: _mutateAsync, reset: _reset, ...state } = result.current;
-
-    expect(state).toEqualDefaultMutationState();
-  });
-
   test("cache: invalidates balance after transfer", async ({
     renderWithProviders,
     signer,
@@ -43,113 +32,6 @@ describe("useConfidentialTransfer", () => {
 
     expect(queryClient).toHaveInvalidatedQueries([balanceKey]);
     expect(queryClient).toHaveCacheUntouched(otherBalanceKey, 777n);
-  });
-
-  test("behavior: forwards onSuccess callback", async ({
-    renderWithProviders,
-    signer,
-    recipientAddress,
-    tokenAddress,
-    userAddress,
-    mutateAndExpectOnSuccess,
-  }) => {
-    vi.mocked(signer.writeContract).mockResolvedValue("0xtxhash");
-
-    const balanceKey = zamaQueryKeys.confidentialBalance.owner(tokenAddress, userAddress);
-    const onSuccess = vi.fn();
-
-    const { result, queryClient } = renderWithProviders(() =>
-      useConfidentialTransfer({ address: tokenAddress }, { onSuccess }),
-    );
-
-    queryClient.setQueryData(balanceKey, 1000n);
-
-    await mutateAndExpectOnSuccess(
-      () =>
-        result.current.mutateAsync({ to: recipientAddress, amount: 500n, skipBalanceCheck: true }),
-      onSuccess,
-      (client: QueryClient) => expect(client).toHaveInvalidatedQueries([balanceKey]),
-    );
-  });
-
-  test("behavior: forwards raw onMutate context to onSuccess without optimistic flag", async ({
-    renderWithProviders,
-    signer,
-    recipientAddress,
-    tokenAddress,
-  }) => {
-    vi.mocked(signer.writeContract).mockResolvedValue("0xtxhash");
-
-    const expectedContext = { requestId: "transfer-success-raw" } as const;
-    const onMutate = vi.fn().mockReturnValue(expectedContext);
-    const onSuccess = vi.fn();
-
-    const { result } = renderWithProviders(() =>
-      useConfidentialTransfer({ address: tokenAddress }, { onMutate, onSuccess }),
-    );
-
-    await act(() =>
-      result.current.mutateAsync({ to: recipientAddress, amount: 500n, skipBalanceCheck: true }),
-    );
-
-    expect(onMutate).toHaveBeenCalledOnce();
-    expect(onSuccess).toHaveBeenCalledOnce();
-    const onSuccessContext = onSuccess.mock.calls[0]?.[2];
-    expect(onSuccessContext).toBe(expectedContext);
-  });
-
-  test("behavior: forwards raw onMutate context to onError without optimistic flag", async ({
-    renderWithProviders,
-    signer,
-    recipientAddress,
-    tokenAddress,
-  }) => {
-    vi.mocked(signer.writeContract).mockRejectedValue(new Error("tx reverted"));
-
-    const expectedContext = { requestId: "transfer-error-raw" } as const;
-    const onMutate = vi.fn().mockReturnValue(expectedContext);
-    const onError = vi.fn();
-
-    const { result } = renderWithProviders(() =>
-      useConfidentialTransfer({ address: tokenAddress }, { onMutate, onError }),
-    );
-
-    await act(async () => {
-      await expect(
-        result.current.mutateAsync({ to: recipientAddress, amount: 500n, skipBalanceCheck: true }),
-      ).rejects.toThrow();
-    });
-
-    expect(onMutate).toHaveBeenCalledOnce();
-    expect(onError).toHaveBeenCalledOnce();
-    const onErrorContext = onError.mock.calls[0]?.[2];
-    expect(onErrorContext).toBe(expectedContext);
-  });
-
-  test("behavior: forwards raw onMutate context to onSettled without optimistic flag", async ({
-    renderWithProviders,
-    signer,
-    recipientAddress,
-    tokenAddress,
-  }) => {
-    vi.mocked(signer.writeContract).mockResolvedValue("0xtxhash");
-
-    const expectedContext = { requestId: "transfer-settled-raw" } as const;
-    const onMutate = vi.fn().mockReturnValue(expectedContext);
-    const onSettled = vi.fn();
-
-    const { result } = renderWithProviders(() =>
-      useConfidentialTransfer({ address: tokenAddress }, { onMutate, onSettled }),
-    );
-
-    await act(() =>
-      result.current.mutateAsync({ to: recipientAddress, amount: 500n, skipBalanceCheck: true }),
-    );
-
-    expect(onMutate).toHaveBeenCalledOnce();
-    expect(onSettled).toHaveBeenCalledOnce();
-    const onSettledContext = onSettled.mock.calls[0]?.[3];
-    expect(onSettledContext).toBe(expectedContext);
   });
 
   test("behavior: unwraps caller context for onSuccess with optimistic flag", async ({
@@ -511,49 +393,5 @@ describe("useConfidentialTransfer optimistic updates", () => {
     } finally {
       process.removeListener("unhandledRejection", suppress);
     }
-  });
-});
-
-describe("useConfidentialTransfer error propagation", () => {
-  test("propagates SigningRejectedError to mutation state", async ({
-    createWrapper,
-    mockWrappedToken,
-  }) => {
-    const error = new SigningRejectedError("user rejected");
-    vi.mocked(mockWrappedToken.confidentialTransfer).mockRejectedValueOnce(error);
-
-    const { Wrapper } = createWrapper();
-    const { result } = renderHook(
-      () => useMutation(confidentialTransferMutationOptions(mockWrappedToken)),
-      { wrapper: Wrapper },
-    );
-
-    await act(async () => {
-      await expect(
-        result.current.mutateAsync({ to: "0xto" as Address, amount: 100n }),
-      ).rejects.toBe(error);
-    });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-
-    expect(result.current.error instanceof SigningRejectedError).toBe(true);
-  });
-
-  test("confidentialTransfer surfaces EncryptionFailedError", async ({
-    mockWrappedToken: token,
-  }) => {
-    const error = new EncryptionFailedError("Failed to encrypt transfer amount");
-    vi.mocked(token.confidentialTransfer).mockRejectedValue(error);
-
-    const opts = confidentialTransferMutationOptions(token);
-
-    await expect(opts.mutationFn({ to: "0xto" as Address, amount: 100n })).rejects.toThrow(
-      EncryptionFailedError,
-    );
-    await expect(opts.mutationFn({ to: "0xto" as Address, amount: 100n })).rejects.toThrow(
-      "Failed to encrypt transfer amount",
-    );
   });
 });

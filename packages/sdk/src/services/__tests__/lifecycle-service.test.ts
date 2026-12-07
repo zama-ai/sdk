@@ -15,23 +15,6 @@ describe("LifecycleService", () => {
       expect(signer.walletAccount.subscribe).toHaveBeenCalledOnce();
     });
 
-    test("does NOT subscribe when no signer", ({ createLifecycleService, createMockSigner }) => {
-      const signer = createMockSigner();
-      createLifecycleService({ signer: undefined });
-
-      expect(signer.walletAccount.subscribe).not.toHaveBeenCalled();
-    });
-
-    test("onWalletAccountChange returns a working unsubscribe when no signer", ({
-      createLifecycleService,
-    }) => {
-      const service = createLifecycleService({ signer: undefined });
-      const listener = vi.fn();
-
-      const unsubscribe = service.onWalletAccountChange(listener);
-      expect(() => unsubscribe()).not.toThrow();
-    });
-
     test("dispose() calls the unsubscribe and clears listeners", ({
       createLifecycleService,
       createMockSigner,

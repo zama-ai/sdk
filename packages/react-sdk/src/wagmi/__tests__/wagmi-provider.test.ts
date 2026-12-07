@@ -17,8 +17,6 @@ import {
   type ReplacementReason,
 } from "viem";
 import type { Config } from "wagmi";
-
-const UNSIGNED = "0xdeadbeef" as Hex;
 const FROM = "0x1111111111111111111111111111111111111111" as Address;
 const TO = "0x2222222222222222222222222222222222222222" as Address;
 const HASH = `0x${"ab".repeat(32)}` as Hex;
@@ -134,12 +132,6 @@ describe("WagmiProvider.prepareTransaction", () => {
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ConfigurationError);
     expect((err as Error).message).toContain("no public client configured");
-  });
-
-  test("treats UNSIGNED as opaque — the test only checks orchestration, not exact bytes", () => {
-    // Marker test so anyone reading this file knows the serialization contract
-    // is verified in viem-provider tests; here we cover wagmi-specific wiring.
-    expect(UNSIGNED).toMatch(/^0x[0-9a-f]+$/i);
   });
 });
 

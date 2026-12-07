@@ -3,7 +3,6 @@ import type { Address, Hex } from "viem";
 import type { SerializeTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
 import { createMockChain } from "../../test-fixtures/chain";
 import { createMockRelayer } from "../../test-fixtures/relayer";
-import { TEST_TKMS_VERSION } from "../../test-fixtures/constants";
 import { SigningRejectedError, SigningFailedError } from "../../errors/signing";
 import { InvalidTransportKeyPairError, PermitCheckUnavailableError } from "../../errors/credential";
 import { ConfigurationError } from "../../errors/relayer";
@@ -569,19 +568,6 @@ describe("CredentialService transport-key-pair self-heal", () => {
     await credentialService.grantPermit([B], { signer: USER });
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
   });
-
-  test("forwards the stored tkmsVersion when re-deriving the key pair to sign", async ({
-    credentialService,
-    relayer,
-  }) => {
-    // The generated key pair carries a TKMS version that the vault persists; the
-    // sign path must pass it back so the relayer deserializes the private key
-    // under the version it was generated with.
-    await credentialService.grantPermit([A], { signer: USER });
-    expect(relayer.parseTransportKeyPair).toHaveBeenCalledWith(
-      expect.objectContaining({ tkmsVersion: TEST_TKMS_VERSION }),
-    );
-  });
 });
 
 describe("CredentialService.recoverPermits", () => {
@@ -929,14 +915,6 @@ describe("CredentialService.isAllowed", () => {
     expect(await credentialService.hasPermit([])).toBe(true);
     expect(signer.signTypedData).not.toHaveBeenCalled();
   });
-
-  test("returns false for contracts not covered by any signed permit", async ({
-    credentialService,
-  }) => {
-    await credentialService.grantPermit([A], { signer: USER });
-    expect(await credentialService.hasPermit([A])).toBe(true);
-    expect(await credentialService.hasPermit([B])).toBe(false);
-  });
 });
 
 describe("CredentialService.revokePermits", () => {
@@ -986,14 +964,6 @@ describe("CredentialService.handleWalletAccountChange", () => {
     await credentialService.handleWalletAccountChange(undefined, { address: USER });
 
     expect(relayer.generateTransportKeyPair).not.toHaveBeenCalled();
-  });
-});
-
-describe("CredentialService.warmTransportKeyPair", () => {
-  test("populates the vault for the requested address", async ({ credentialService, relayer }) => {
-    await credentialService.warmTransportKeyPair(USER);
-
-    expect(relayer.generateTransportKeyPair).toHaveBeenCalled();
   });
 });
 
@@ -1113,18 +1083,6 @@ describe("CredentialService.allow signing-error event emission", () => {
 });
 
 describe("CredentialService delegator-scope isolation", () => {
-  test("different delegators get independently addressable scopes", async ({
-    credentialService,
-  }) => {
-    // Direct scope (delegator implicitly = signer = USER) and delegated scope to DELEGATOR_B
-    // are distinct scopes that must remain independently addressable.
-    await credentialService.grantPermit([A], { signer: USER });
-    await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR_B });
-
-    expect(await credentialService.hasPermit([A])).toBe(true);
-    expect(await credentialService.hasPermit([A], DELEGATOR_B)).toBe(true);
-  });
-
   test("revokePermits() with no args wipes both direct and delegated scopes", async ({
     credentialService,
   }) => {

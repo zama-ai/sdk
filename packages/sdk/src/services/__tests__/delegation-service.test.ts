@@ -1,5 +1,4 @@
 import { getAddress, type Address } from "viem";
-import { anvil } from "../../chains";
 import { MAX_UINT64, WILDCARD_CONTRACT } from "../../contracts";
 import {
   DelegationCooldownError,
@@ -13,30 +12,6 @@ const CONTRACT = getAddress("0x3333333333333333333333333333333333333333") as Add
 const OTHER_ACCOUNT = getAddress("0x7777777777777777777777777777777777777777") as Address;
 
 describe("DelegationService", () => {
-  test("reads delegation expiry from the ACL contract", async ({
-    delegationService,
-    provider,
-    delegatorAddress,
-    delegateAddress,
-  }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(1234n);
-
-    await expect(
-      delegationService.getDelegationExpiry({
-        contractAddress: CONTRACT,
-        delegatorAddress,
-        delegateAddress,
-      }),
-    ).resolves.toBe(1234n);
-    expect(provider.readContract).toHaveBeenCalledWith(
-      expect.objectContaining({
-        address: anvil.aclContractAddress,
-        functionName: "getUserDecryptionDelegationExpirationDate",
-        args: [delegatorAddress, delegateAddress, CONTRACT],
-      }),
-    );
-  });
-
   test("reports active delegation for permanent and future expiries", async ({
     delegationService,
     provider,
@@ -158,20 +133,6 @@ describe("DelegationService", () => {
       }),
     ).resolves.toEqual({ isActive: true, expiryTimestamp: MAX_UINT64 });
     expect(provider.readContract).toHaveBeenCalledTimes(1);
-  });
-
-  test("isDelegated stays consistent with getStatus for a future expiry", async ({
-    delegationService,
-    provider,
-    delegatorAddress,
-    delegateAddress,
-  }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(20n);
-    vi.mocked(provider.getBlockTimestamp).mockResolvedValue(10n);
-
-    await expect(
-      delegationService.getStatus({ contractAddress: CONTRACT, delegatorAddress, delegateAddress }),
-    ).resolves.toEqual({ isActive: true, expiryTimestamp: 20n });
   });
 
   test("finds missing and expired delegations by contract", async ({

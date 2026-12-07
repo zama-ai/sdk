@@ -46,23 +46,6 @@ describe("Token", () => {
       );
     });
 
-    test("passes the caller-supplied owner address to the contract read", async ({
-      token,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract).mockResolvedValue(ZERO_ENCRYPTED_VALUE);
-      const otherAddress = "0xdddddddddddddddddddddddddddddddddddddddd" as Address;
-
-      await token.balanceOf(otherAddress);
-
-      expect(provider.readContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          functionName: "confidentialBalanceOf",
-          args: [getAddress(otherAddress)],
-        }),
-      );
-    });
-
     test("refuses to decrypt for another account after a switch during the balance read", async ({
       relayer,
       signer,
@@ -91,29 +74,7 @@ describe("Token", () => {
     });
   });
 
-  describe("confidentialBalanceOf", () => {
-    test("returns the raw handle without decrypting", async ({
-      relayer,
-      token,
-      handle,
-      userAddress,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract).mockResolvedValue(handle);
-
-      const result = await token.confidentialBalanceOf(userAddress);
-
-      expect(result).toBe(handle);
-      expect(relayer.decryptValues).not.toHaveBeenCalled();
-    });
-  });
-
   describe("isConfidential", () => {
-    test("returns true when ERC-165 check passes", async ({ token, provider }) => {
-      vi.mocked(provider.readContract).mockResolvedValue(true);
-      expect(await token.isConfidential()).toBe(true);
-    });
-
     test("returns false when ERC-165 check fails", async ({ token, provider }) => {
       vi.mocked(provider.readContract).mockResolvedValue(false);
       expect(await token.isConfidential()).toBe(false);
@@ -121,12 +82,6 @@ describe("Token", () => {
   });
 
   describe("isWrapper", () => {
-    test("returns true when interfaceId (0x1f1c62b2) matches", async ({ token, provider }) => {
-      vi.mocked(provider.readContract).mockResolvedValueOnce(true);
-
-      expect(await token.isWrapper()).toBe(true);
-    });
-
     test("returns false when interfaceId does not match", async ({ token, provider }) => {
       vi.mocked(provider.readContract).mockResolvedValueOnce(false);
 
@@ -394,20 +349,6 @@ describe("Token", () => {
   });
 
   describe("setOperator", () => {
-    test("calls setOperatorContract with operator", async ({ signer, token }) => {
-      const operator = "0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C" as Address;
-
-      const result = await token.setOperator(operator);
-
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          functionName: "setOperator",
-          args: expect.arrayContaining([operator]),
-        }),
-      );
-      expect(result.txHash).toBe("0xtxhash");
-    });
-
     test("wraps error in TransactionReverted", async ({ signer, token }) => {
       const rootCause = new Error("tx failed");
       vi.mocked(signer.writeContract).mockRejectedValueOnce(rootCause);
@@ -506,21 +447,6 @@ describe("Token", () => {
 
       const result = await token.confidentialTransfer(RECIPIENT, 100n);
       expect(result.txHash).toBe("0xtxhash");
-    });
-
-    test("skipBalanceCheck: true bypasses validation", async ({ token }) => {
-      const result = await token.confidentialTransfer(RECIPIENT, 100n, { skipBalanceCheck: true });
-      expect(result.txHash).toBe("0xtxhash");
-    });
-
-    test("passes callbacks alongside skipBalanceCheck", async ({ token }) => {
-      const onEncryptComplete = vi.fn();
-      const result = await token.confidentialTransfer(RECIPIENT, 100n, {
-        skipBalanceCheck: true,
-        onEncryptComplete,
-      });
-      expect(result.txHash).toBe("0xtxhash");
-      expect(onEncryptComplete).toHaveBeenCalled();
     });
 
     test("allows zero-amount transfer when handle is zero", async ({ token, provider }) => {

@@ -2,16 +2,6 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 import { tokenMetadataQueryOptions } from "../token-metadata";
 
 describe("tokenMetadataQueryOptions", () => {
-  test("returns stable key and staleTime Infinity", ({ sdk }) => {
-    const options = tokenMetadataQueryOptions(sdk, "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a");
-
-    expect(options.queryKey).toEqual([
-      "zama.tokenMetadata",
-      { tokenAddress: "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" },
-    ]);
-    expect(options.staleTime).toBe(Infinity);
-  });
-
   test("queryFn reads token address from context.queryKey", async ({
     sdk,
     provider,

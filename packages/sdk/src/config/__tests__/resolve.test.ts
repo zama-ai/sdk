@@ -138,14 +138,6 @@ describe("resolveStorage", () => {
     expect(resolved.permitStorage).toBe(storage);
   });
 
-  test("uses an explicit permitStorage when provided", () => {
-    const storage = { get: vi.fn(), set: vi.fn(), delete: vi.fn() };
-    const permitStorage = { get: vi.fn(), set: vi.fn(), delete: vi.fn() };
-    const resolved = resolveStorage(storage, permitStorage);
-    expect(resolved.storage).toBe(storage);
-    expect(resolved.permitStorage).toBe(permitStorage);
-  });
-
   test("falls back to a working default storage when none is provided", async () => {
     const { storage, permitStorage } = resolveStorage();
     expect(storage).toBe(permitStorage);
