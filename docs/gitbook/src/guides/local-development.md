@@ -5,7 +5,7 @@ description: How to use the cleartext relayer from TypeScript, Go, and Rust for 
 
 # Local development
 
-The SDK ships a `cleartext()` relayer factory that creates a cleartext relayer, replacing FHE operations with cleartext operations. Values are stored as plaintext on-chain — no KMS, no gateway, no WASM. Use it for local Hardhat nodes, custom testnets, or any chain where you deploy FHEVM contracts in cleartext mode.
+The SDK ships a `cleartext()` relayer factory that creates a cleartext relayer, replacing FHE operations with cleartext operations. Values are stored as plaintext on-chain, with no KMS, gateway, or WASM. Use it for local Hardhat nodes, custom testnets, or any chain where you deploy FHEVM contracts in cleartext mode.
 
 The `cleartext()` relayer factory implements the same `RelayerSDK` interface as `web()` and `node()`, so the rest of your code stays unchanged.
 
@@ -61,14 +61,14 @@ import { hardhat } from "@zama-fhe/sdk/chains";
 
 ### 3. Create the config with a Hardhat chain
 
-For a local Hardhat network, use the built-in `hardhat` chain object. It matches the protocol v0.14 cleartext host stack used by the Hardhat plugin 0.14 and includes `ProtocolConfig`, so it signs V2 permits. If your local stack differs, pass a [custom chain config](#5-optional-create-a-custom-config-for-your-own-chain).
+For a local Hardhat network, use the built-in `hardhat` chain object. It matches the protocol v0.14 cleartext host stack used by the Hardhat plugin 0.14 and includes the `ProtocolConfig` address, so the SDK signs V2 permits. If your local stack differs, pass a [custom chain config](#5-optional-create-a-custom-config-for-your-own-chain).
 
 {% tabs %}
 {% tab title="Core SDK" %}
 
 ```ts
 const config = createConfig({
-  chains: [{ ...hardhat, executorAddress: "0xYourExecutorAddress" }],
+  chains: [hardhat],
   publicClient,
   walletClient,
   storage: memoryStorage,
@@ -85,12 +85,10 @@ The daemon container must reach your node: run it with `--network host` and `htt
 
 ```go
 rpcURL := "http://host.docker.internal:8545"
-executor := "0xYourExecutorAddress"
 config := zama.SDKConfig{
 	Chains: []zama.ChainConfig{{
-		ID:              31337, // Hardhat preset
-		Network:         &rpcURL,
-		ExecutorAddress: &executor,
+		ID:      31337, // Hardhat preset
+		Network: &rpcURL,
 	}},
 	Relayers: map[uint64]zama.RelayerConfig{
 		31337: {Transport: zama.RelayerCleartext},
@@ -105,7 +103,6 @@ The daemon container must reach your node: run it with `--network host` and `htt
 
 ```rust
 let mut chain = ChainConfig::new(31_337, "http://host.docker.internal:8545"); // Hardhat preset
-chain.executor_address = Some("0xYourExecutorAddress".into());
 let mut config = SdkConfig::from_chains(31_337, vec![chain]);
 config.relayers = Some(BTreeMap::from([(
     31_337,
@@ -119,7 +116,7 @@ config.relayers = Some(BTreeMap::from([(
 {% endtab %}
 {% endtabs %}
 
-The `hardhat` preset already sets `executorAddress`, the deployed `CleartextFHEVMExecutor` contract address. Override it only if your deployment uses a different address; `cleartext()` reads it from the chain definition.
+The `hardhat` preset already sets `executorAddress`, the deployed `CleartextFHEVMExecutor` contract address, and the daemon applies the same preset for chain ID 31337, so Go and Rust need no executor setting. Override it only if your deployment uses a different address; `cleartext()` reads it from the chain definition.
 
 ### 4. Use the SDK normally
 
@@ -226,21 +223,21 @@ config.relayers = Some(BTreeMap::from([(
 
 **Where to find these addresses:**
 
-| Field                                       | Source                                                                                                                              |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `aclContractAddress`                        | Deployed ACL contract address                                                                                                       |
-| `executorAddress`                           | Deployed CleartextFHEVMExecutor contract address                                                                                    |
-| `protocolConfigContractAddress`             | Deployed ProtocolConfig contract address (Core SDK only). Omit it and the SDK signs V1 permits and wildcard permits are unavailable |
-| `verifyingContractAddressDecryption`        | Decryption contract on the gateway chain                                                                                            |
-| `verifyingContractAddressInputVerification` | InputVerification contract on the gateway chain                                                                                     |
-| `gatewayChainId`                            | The chain ID where gateway contracts are deployed                                                                                   |
+| Field                                       | Source                                                                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aclContractAddress`                        | Deployed ACL contract address                                                                                                                     |
+| `executorAddress`                           | Deployed CleartextFHEVMExecutor contract address                                                                                                  |
+| `protocolConfigContractAddress`             | Deployed ProtocolConfig contract address. Not settable from Go or Rust. Omit it and the SDK signs V1 permits and wildcard permits are unavailable |
+| `verifyingContractAddressDecryption`        | Decryption contract on the gateway chain                                                                                                          |
+| `verifyingContractAddressInputVerification` | InputVerification contract on the gateway chain                                                                                                   |
+| `gatewayChainId`                            | The chain ID where gateway contracts are deployed                                                                                                 |
 
 {% hint style="info" %}
-Usually, you want the same `gatewayChainId` and verifying contract addresses as the `hardhat` preset, which match the protocol v0.14 cleartext host stack. You can also provide optional `kmsSignerPrivateKey` and `inputSignerPrivateKey` fields for custom EIP-712 verification signers.
+Usually, you want the same `gatewayChainId` and verifying contract addresses as the `hardhat` preset, which match the protocol v0.14 cleartext host stack.
 {% endhint %}
 
 ## Next steps
 
-- [RelayerCleartext reference](../reference/sdk/RelayerCleartext.md) — the cleartext relayer and its chain-definition fields
-- [Configuration](./configuration.md) — production setup with `web()` or `node()` relayer factories
-- [Chain Objects](../reference/sdk/network-presets.md) — pre-configured chain definitions for Mainnet, Sepolia, and more
+- [RelayerCleartext reference](../reference/sdk/RelayerCleartext.md): the cleartext relayer and its chain-definition fields
+- [Configuration](./configuration.md): production setup with `web()` or `node()` relayer factories
+- [Chain Objects](../reference/sdk/network-presets.md): pre-configured chain definitions for Mainnet, Sepolia, and more

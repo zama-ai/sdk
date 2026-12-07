@@ -82,7 +82,7 @@ acquire_lock() {
         continue
       fi
     else
-      # Lock dir exists but no pid file — stale from a hard kill. Clean up.
+      # Lock dir exists but no pid file: stale from a hard kill. Clean up.
       rm -rf "$LOCK_DIR" 2>/dev/null || true
       continue
     fi
@@ -104,11 +104,10 @@ deploy_contracts() {
 
   acquire_lock || return 1
 
-  # Clear broadcast caches — both anvils share chain-id 31337, so a second run
+  # Clear broadcast caches: both anvils share chain-id 31337, so a second run
   # would see stale artifacts from the first and fail with "nonce too low".
   rm -rf "$CONTRACTS_DIR/broadcast"
 
-  # Deploy under the lock: all anvils share the chain-id-31337 broadcast cache.
   if ! "$SCRIPT_DIR/deploy-cleartext-host.sh" "http://127.0.0.1:$PORT"; then
     echo "cleartext fhevm host stack deploy failed on port $PORT" >&2
     release_lock
@@ -119,11 +118,11 @@ deploy_contracts() {
   # storage (EIP-2929), but each broadcast tx runs cold, so the FHE-heavy wrap()
   # txs exceed the default 1.3x headroom and revert out-of-gas. --skip-simulation
   # sizes each tx from a live (cold) eth_estimateGas and --slow lets it see the
-  # prior tx — accurate gas, without padding the limit via --gas-estimate-multiplier.
+  # prior tx: accurate gas, without padding the limit via --gas-estimate-multiplier.
   local forge_args=(--broadcast --slow --skip-simulation)
   if [ "$attempt_num" -ge "$MAX_ATTEMPTS" ]; then
     # Last attempt: drop --silent so a persistent failure shows the forge trace.
-    echo "Final deploy attempt — running forge verbosely to surface the failure" >&2
+    echo "Final deploy attempt: running forge verbosely to surface the failure" >&2
   else
     forge_args+=(--silent)
   fi
@@ -152,12 +151,12 @@ while :; do
     echo "Contract deploy failed after $MAX_ATTEMPTS attempt(s) on port $PORT" >&2
     exit 1
   fi
-  echo "Deploy attempt $attempt/$MAX_ATTEMPTS failed on port $PORT — restarting anvil and retrying" >&2
+  echo "Deploy attempt $attempt/$MAX_ATTEMPTS failed on port $PORT, restarting anvil and retrying" >&2
   attempt=$((attempt + 1))
   sleep 1
 done
 
 echo "Anvil ready on port $PORT"
 
-# Keep the process alive — Playwright will kill it on teardown.
+# Keep the process alive: Playwright will kill it on teardown.
 wait "$ANVIL_PID"

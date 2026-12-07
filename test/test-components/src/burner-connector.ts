@@ -110,7 +110,7 @@ class BurnerWalletConnector {
       nonce: params.nonce ? hexToNumber(params.nonce) : undefined,
     };
 
-    // viem uses a discriminated union for gas pricing — legacy (gasPrice)
+    // viem uses a discriminated union for gas pricing: legacy (gasPrice)
     // and EIP-1559 (maxFeePerGas/maxPriorityFeePerGas) are mutually exclusive.
     if (params.gasPrice) {
       txParams.gasPrice = hexToBigInt(params.gasPrice);
