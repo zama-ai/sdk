@@ -228,7 +228,7 @@ matchZamaError(error, {
 
 **Code:** `SIGNING_REJECTED`
 
-Thrown when the user clicks "Reject" in their wallet popup during an EIP-712 signature request (transport key pair generation or session signing). The error carries `operation` (the SDK method that was signing, e.g. `"grantPermit"`), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
+Thrown when the user clicks "Reject" in their wallet popup, either on an EIP-712 signature request (transport key pair generation or session signing) or on a transaction such as `shield` or `confidentialTransfer`. The error carries `operation` (the SDK method that was signing, e.g. `"grantPermit"`), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
 
 ```ts
 try {

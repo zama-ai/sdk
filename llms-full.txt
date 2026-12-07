@@ -2324,6 +2324,8 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **`ViemProvider` and `WagmiProvider` now throw `TransactionReplacedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. The new error has code `TRANSACTION_REPLACED` and carries `txHash` and `reason` (`"cancelled"` or `"replaced"`). A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionReplacedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionreplacederror).
 
+**A transaction the user rejects in the wallet now throws `SigningRejectedError`.** Before, a rejected write such as `shield`, `unshield` or `confidentialTransfer` threw `TransactionRevertedError`, as if it had failed on chain. Nothing was sent, so you can offer to try again. See [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror).
+
 ## Unshield
 
 **A cancelled unwrap no longer leaves a resume prompt that never goes away.** When the unwrap of `unshield` or `unshieldAll` reverts while the SDK waits for it (or, with `ViemProvider` or `WagmiProvider`, is cancelled or replaced), the SDK now clears its saved entry, so `getPendingUnshield()` stops returning a hash that is never mined. See [Handle interrupted unshields](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/unshield-tokens.md#4-handle-interrupted-unshields).
@@ -12933,6 +12935,7 @@ Each send method prepares the same calls as its `prepare*` counterpart, signs th
 
 - [`SignerNotConfiguredError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signernotconfigurederror) when the SDK has no signer.
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror) when the wallet is not on the target's or batch's chain.
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror) when the user rejects a transaction in the wallet.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror) when a transaction reverts or fails to send.
 - [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror) when a transaction was sent but its receipt could not be read.
 
@@ -14491,7 +14494,7 @@ matchZamaError(error, {
 
 **Code:** `SIGNING_REJECTED`
 
-Thrown when the user clicks "Reject" in their wallet popup during an EIP-712 signature request (transport key pair generation or session signing). The error carries `operation` (the SDK method that was signing, e.g. `"grantPermit"`), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
+Thrown when the user clicks "Reject" in their wallet popup, either on an EIP-712 signature request (transport key pair generation or session signing) or on a transaction such as `shield` or `confidentialTransfer`. The error carries `operation` (the SDK method that was signing, e.g. `"grantPermit"`), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
 
 ```ts
 try {

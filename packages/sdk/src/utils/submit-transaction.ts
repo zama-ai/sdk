@@ -1,6 +1,12 @@
 import type { Hex } from "viem";
-import { TransactionOutcomeUnknownError, TransactionRevertedError, ZamaError } from "../errors";
+import {
+  SigningRejectedError,
+  TransactionOutcomeUnknownError,
+  TransactionRevertedError,
+  ZamaError,
+} from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
+import { wrapSigningError } from "../errors/signing";
 import type { TransactionOperation, ZamaSDKEventInput } from "../events/sdk-events";
 import { transactionOperationMetadata, ZamaSDKEvents } from "../events/sdk-events";
 import type {
@@ -77,6 +83,10 @@ function toTransactionFailure(
       sentHash,
       { cause: error },
     );
+  }
+  const signing = wrapSigningError(error, { operation });
+  if (signing instanceof SigningRejectedError) {
+    return signing;
   }
   return (
     matchHcuRevert(error, operation) ??
