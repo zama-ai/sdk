@@ -1,6 +1,7 @@
 id: react-uses-create-factories
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   Create the token with sdk.createToken or sdk.createWrappedToken, not with new.
 note: >-
@@ -21,6 +22,7 @@ rule:
 id: react-uses-create-factories-tsx
 language: Tsx
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   Create the token with sdk.createToken or sdk.createWrappedToken, not with new.
 note: >-

@@ -1,6 +1,7 @@
 id: react-root-entry-has-no-subpath-exports
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   Hooks under ./vaults and ./wagmi are exported only from their subpath entry, not from the root entry.
 note: >-

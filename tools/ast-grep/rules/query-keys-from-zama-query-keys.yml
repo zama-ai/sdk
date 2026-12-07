@@ -1,6 +1,7 @@
 id: query-keys-from-zama-query-keys
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   Build the query key with zamaQueryKeys (packages/sdk/src/query/query-keys.ts), not an array literal.
 note: >-
@@ -52,6 +53,7 @@ rule:
 id: query-keys-from-zama-query-keys-tsx
 language: Tsx
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   Build the query key with zamaQueryKeys (packages/sdk/src/query/query-keys.ts), not an array literal.
 note: >-

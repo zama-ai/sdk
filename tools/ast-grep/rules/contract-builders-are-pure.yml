@@ -1,6 +1,7 @@
 id: contract-builders-are-pure
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   A contract call builder returns { address, abi, functionName, args } and does nothing else.
   Read the chain or send the transaction in the caller (Token, the /viem or /ethers subpath).

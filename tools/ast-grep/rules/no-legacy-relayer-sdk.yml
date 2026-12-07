@@ -1,6 +1,7 @@
 id: no-legacy-relayer-sdk
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   @zama-fhe/relayer-sdk (createInstance, initSDK) is the legacy SDK and is not used here.
   Use ZamaSDK, Token / WrappedToken, or the React hooks. The FHE backend is @fhevm/sdk.
@@ -21,6 +22,7 @@ rule:
 id: no-legacy-relayer-sdk-tsx
 language: Tsx
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   @zama-fhe/relayer-sdk (createInstance, initSDK) is the legacy SDK and is not used here.
   Use ZamaSDK, Token / WrappedToken, or the React hooks. The FHE backend is @fhevm/sdk.

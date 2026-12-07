@@ -1,6 +1,7 @@
 id: hooks-wrap-query-factories
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   A hook wraps a query or mutation options factory from packages/sdk/src/query/.
   Put the queryFn or mutationFn in the factory, and the logic in a Token or ZamaSDK method.
@@ -32,6 +33,7 @@ rule:
 id: hooks-wrap-query-factories-tsx
 language: Tsx
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   A hook wraps a query or mutation options factory from packages/sdk/src/query/.
   Put the queryFn or mutationFn in the factory, and the logic in a Token or ZamaSDK method.
