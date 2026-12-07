@@ -1040,7 +1040,12 @@ const { clearValues } = await sdk.decryption.decryptPublicValues(["0xEncryptedVa
 
 `decryptPublicValues` also returns `decryptionProof` and `abiEncodedClearValues` alongside `clearValues`, so you can submit on-chain finalization transactions that verify the decryption.
 
-The SDK keeps each result in memory for up to 15 minutes, per chain and exact ordered list of encrypted values, so a repeat call returns the same result and proof without calling the relayer.
+To read clear values without a proof, for example to display them, call `decryptPublicClearValues`. It keeps each value in `storage`, so a later call asks the relayer only for the values it has not seen. These entries are shared by every account and nothing clears them: they stay through `permits.clear()`, `permits.revokePermits()`, and wallet account changes.
+
+```ts
+const values = await sdk.decryption.decryptPublicClearValues(["0xEncryptedValue..."]);
+// values: { "0xEncryptedValue...": 1000n }
+```
 
 {% endtab %}
 {% tab title="React SDK" %}

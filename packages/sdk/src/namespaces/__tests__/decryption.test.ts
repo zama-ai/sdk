@@ -2,6 +2,7 @@ import type { Address } from "viem";
 import { MAX_UINT64 } from "../../contracts";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { DecryptionFailedError, SignerNotConfiguredError } from "../../errors";
+import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
 
 const TOKEN = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
 const DELEGATOR = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" as Address;
@@ -170,70 +171,15 @@ describe("Decryption", () => {
       await expect(sdk.decryption.decryptPublicValues([handle])).rejects.toBe(original);
     });
 
-    test("a repeated call returns the same result without calling the relayer", async ({
+    test("calls the relayer again for a repeated call, for a fresh proof", async ({
       sdk,
       relayer,
       handle,
     }) => {
-      const first = await sdk.decryption.decryptPublicValues([handle]);
-      const second = await sdk.decryption.decryptPublicValues([
-        handle.toUpperCase().replace("0X", "0x") as typeof handle,
-      ]);
-
-      expect(second).toEqual(first);
-      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledOnce();
-    });
-
-    test("mutating a returned result does not change the next one", async ({ sdk, handle }) => {
-      const first = await sdk.decryption.decryptPublicValues([handle]);
-      first.clearValues[handle] = 1n;
-      first.decryptionProof = "0xdead";
-
-      const second = await sdk.decryption.decryptPublicValues([handle]);
-
-      expect(second.clearValues[handle]).toBe(500n);
-      expect(second.decryptionProof).toBe("0xproof");
-
-      second.clearValues[handle] = 2n;
-      const third = await sdk.decryption.decryptPublicValues([handle]);
-      expect(third.clearValues[handle]).toBe(500n);
-    });
-
-    test("the same encrypted values on another chain call that chain's relayer", async ({
-      createSDK,
-      createMockRouter,
-      createMockChain,
-      createMockRelayer,
-      relayer,
-      handle,
-    }) => {
-      const otherRelayer = createMockRelayer();
-      const router = createMockRouter({
-        chains: [createMockChain({ id: 31337 }), createMockChain({ id: 31338 })],
-        relayers: { 31337: relayer, 31338: otherRelayer },
-      });
-      const sdk = createSDK({ router, signer: undefined });
-
       await sdk.decryption.decryptPublicValues([handle]);
-      router.switchChain(31338);
-      await sdk.decryption.decryptPublicValues([handle]);
-      router.switchChain(31337);
       await sdk.decryption.decryptPublicValues([handle]);
 
-      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledOnce();
-      expect(otherRelayer.decryptPublicValuesWithSignatures).toHaveBeenCalledOnce();
-    });
-
-    test("a different order or subset of encrypted values is a separate request", async ({
-      sdk,
-      relayer,
-      handle,
-    }) => {
-      await sdk.decryption.decryptPublicValues([handle, OTHER_HANDLE]);
-      await sdk.decryption.decryptPublicValues([OTHER_HANDLE, handle]);
-      await sdk.decryption.decryptPublicValues([handle]);
-
-      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledTimes(3);
+      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledTimes(2);
     });
 
     test.for([
@@ -241,7 +187,7 @@ describe("Decryption", () => {
       { name: "extra encrypted values", handlesList: ["same", OTHER_HANDLE], values: 2 },
       { name: "too few clear values", handlesList: ["same"], values: 0 },
     ])(
-      "throws on a response with $name and does not keep it",
+      "throws on a response with $name and does not cache it",
       async ({ handlesList, values }, { sdk, relayer, handle }) => {
         vi.mocked(relayer.decryptPublicValuesWithSignatures).mockResolvedValueOnce({
           clearValues: Array.from({ length: values }, () => ({ type: "uint64", value: 1n })),
@@ -255,75 +201,112 @@ describe("Decryption", () => {
         await expect(sdk.decryption.decryptPublicValues([handle])).rejects.toBeInstanceOf(
           DecryptionFailedError,
         );
-        const retry = await sdk.decryption.decryptPublicValues([handle]);
+        await sdk.decryption.decryptPublicClearValues([handle]);
 
-        expect(retry.decryptionProof).toBe("0xproof");
-        expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledTimes(2);
+        expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
       },
     );
+  });
 
-    test("a result older than 15 minutes is fetched again", async ({ sdk, relayer, handle }) => {
-      vi.useFakeTimers();
-      try {
-        await sdk.decryption.decryptPublicValues([handle]);
-        vi.advanceTimersByTime(15 * 60_000 - 1);
-        await sdk.decryption.decryptPublicValues([handle]);
-        expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledOnce();
+  describe("decryptPublicClearValues", () => {
+    test("works without a signer", async ({ createSDK, handle, relayer }) => {
+      const sdk = createSDK({ signer: undefined });
+      const signal = new AbortController().signal;
 
-        vi.advanceTimersByTime(1);
-        await sdk.decryption.decryptPublicValues([handle]);
-        expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledTimes(2);
-      } finally {
-        vi.useRealTimers();
-      }
+      const result = await sdk.decryption.decryptPublicClearValues([handle], {
+        timeout: 1234,
+        signal,
+      });
+
+      expect(result).toEqual({ [handle]: 500n });
+      expect(relayer.decryptPublicValues).toHaveBeenCalledWith({
+        encryptedValues: [handle],
+        options: { timeout: 1234, signal, operation: "decrypt-public-values" },
+      });
     });
 
-    test("keeps at most 256 results, dropping the oldest", async ({ sdk, relayer, handle }) => {
-      await sdk.decryption.decryptPublicValues([handle]);
-      for (let i = 0; i < 256; i++) {
-        await sdk.decryption.decryptPublicValues([
-          `0x${i.toString(16).padStart(64, "0")}` as typeof handle,
-        ]);
-      }
-      vi.mocked(relayer.decryptPublicValuesWithSignatures).mockClear();
-
-      await sdk.decryption.decryptPublicValues([`0x${"0".repeat(61)}0ff` as typeof handle]);
-      expect(relayer.decryptPublicValuesWithSignatures).not.toHaveBeenCalled();
-      await sdk.decryption.decryptPublicValues([handle]);
-      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledOnce();
-    });
-
-    test("dispose drops the kept results", async ({ sdk, relayer, handle }) => {
-      await sdk.decryption.decryptPublicValues([handle]);
-      sdk.dispose();
-      await sdk.decryption.decryptPublicValues([handle]);
-
-      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledTimes(2);
-    });
-
-    test("an already aborted call rejects even when a result is kept", async ({ sdk, handle }) => {
-      await sdk.decryption.decryptPublicValues([handle]);
-      const controller = new AbortController();
-      controller.abort();
-
-      await expect(
-        sdk.decryption.decryptPublicValues([handle], { signal: controller.signal }),
-      ).rejects.toThrow();
-    });
-
-    test("a value containing a comma does not match a list of two values", async ({
+    test("asks the relayer only for encrypted values it has not seen", async ({
       sdk,
       relayer,
       handle,
     }) => {
-      await sdk.decryption.decryptPublicValues([handle, OTHER_HANDLE]);
-      vi.mocked(relayer.decryptPublicValuesWithSignatures).mockRejectedValueOnce(
-        new Error("invalid handle"),
+      vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce([
+        { type: "uint64", value: 1n },
+        { type: "uint64", value: 2n },
+      ] as never);
+      await sdk.decryption.decryptPublicClearValues([handle, OTHER_HANDLE]);
+
+      const third = `0x${"ef".repeat(32)}` as typeof handle;
+      vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce([
+        { type: "uint64", value: 3n },
+      ] as never);
+      const result = await sdk.decryption.decryptPublicClearValues([OTHER_HANDLE, third]);
+
+      expect(result).toEqual({ [OTHER_HANDLE]: 2n, [third]: 3n });
+      expect(relayer.decryptPublicValues).toHaveBeenLastCalledWith(
+        expect.objectContaining({ encryptedValues: [third] }),
+      );
+      expect(await sdk.decryption.decryptPublicClearValues([handle])).toEqual({ [handle]: 1n });
+      expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
+    });
+
+    test("reuses values decrypted by decryptPublicValues", async ({ sdk, relayer, handle }) => {
+      await sdk.decryption.decryptPublicValues([handle]);
+
+      expect(await sdk.decryption.decryptPublicClearValues([handle])).toEqual({ [handle]: 500n });
+      expect(relayer.decryptPublicValues).not.toHaveBeenCalled();
+    });
+
+    test("keeps values in storage across SDK instances", async ({ createSDK, relayer, handle }) => {
+      await createSDK().decryption.decryptPublicClearValues([handle]);
+      await createSDK().decryption.decryptPublicClearValues([handle]);
+
+      expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
+    });
+
+    test("maps zero encrypted values to 0n without calling the relayer", async ({
+      sdk,
+      relayer,
+    }) => {
+      expect(await sdk.decryption.decryptPublicClearValues([ZERO_ENCRYPTED_VALUE])).toEqual({
+        [ZERO_ENCRYPTED_VALUE]: 0n,
+      });
+      expect(relayer.decryptPublicValues).not.toHaveBeenCalled();
+    });
+
+    test("splits requests to stay under the relayer's bit budget", async ({ sdk, relayer }) => {
+      vi.mocked(relayer.decryptPublicValues).mockImplementation(
+        async ({ encryptedValues }) =>
+          encryptedValues.map(() => ({ type: "uint256", value: 7n })) as never,
+      );
+      // Unknown type bytes count as 256 bits, so 2048 bits fit 8 values.
+      const values = Array.from(
+        { length: 9 },
+        (_, i) => `0x${(i + 1).toString(16).padStart(64, "f")}` as const,
       );
 
-      await expect(
-        sdk.decryption.decryptPublicValues([`${handle},${OTHER_HANDLE}` as typeof handle]),
-      ).rejects.toThrow();
+      const result = await sdk.decryption.decryptPublicClearValues(values);
+
+      expect(Object.keys(result)).toHaveLength(9);
+      expect(
+        vi
+          .mocked(relayer.decryptPublicValues)
+          .mock.calls.map(([call]) => call.encryptedValues.length),
+      ).toEqual([8, 1]);
+    });
+
+    test("throws when the relayer returns too few clear values, and caches nothing", async ({
+      sdk,
+      relayer,
+      handle,
+    }) => {
+      vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce([] as never);
+
+      await expect(sdk.decryption.decryptPublicClearValues([handle])).rejects.toBeInstanceOf(
+        DecryptionFailedError,
+      );
+      await sdk.decryption.decryptPublicClearValues([handle]);
+      expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
     });
   });
 });

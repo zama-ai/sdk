@@ -23,7 +23,6 @@ import { DelegationService } from "./services/delegation-service";
 import { EncryptionService } from "./services/encryption-service";
 import { LifecycleService } from "./services/lifecycle-service";
 import { OfflineService } from "./services/offline-service";
-import { PublicDecryptCache } from "./services/public-decrypt-cache";
 import { Token } from "./token/token";
 import { WrappedToken } from "./token/wrapped-token";
 import type {
@@ -140,7 +139,6 @@ export class ZamaSDK {
   readonly #onEvent: ZamaSDKEventListener;
   readonly #logger: GenericLogger;
   readonly #cachingService: CachingService;
-  readonly #publicDecryptCache = new PublicDecryptCache();
   readonly #lifecycleService: LifecycleService;
   readonly #encryptionService: EncryptionService;
   readonly #decryptionService: DecryptionService | undefined;
@@ -243,7 +241,7 @@ export class ZamaSDK {
       provider: this.provider,
       router: config.router,
       decryptionService: this.#decryptionService,
-      publicDecryptCache: this.#publicDecryptCache,
+      cache: this.#cachingService,
     });
     this.offline = new Offline(this.#offlineService, this.#credentialService);
   }
@@ -392,17 +390,15 @@ export class ZamaSDK {
   }
 
   /**
-   * Release the SDK-owned resources: signer lifecycle subscriptions, kept public
-   * decryption results, and the relayer backend's resources, an encrypt worker
-   * included. Call this when the SDK instance is being replaced (e.g. React
-   * provider unmount or a Strict Mode remount). Work already in flight runs to
-   * completion, and the instance stays usable: the next encryption spawns a
-   * fresh worker.
+   * Release the SDK-owned resources: signer lifecycle subscriptions and the
+   * relayer backend's resources, an encrypt worker included. Call this when the
+   * SDK instance is being replaced (e.g. React provider unmount or a Strict Mode
+   * remount). Work already in flight runs to completion, and the instance stays
+   * usable: the next encryption spawns a fresh worker.
    */
   dispose(): void {
     this.#lifecycleService.dispose();
     this.#router.dispose();
-    this.#publicDecryptCache.clear();
   }
 
   /**
