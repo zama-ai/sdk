@@ -20,3 +20,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 ## Errors
 
 **`ViemProvider` and `WagmiProvider` now throw `TransactionRevertedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionRevertedError`](../reference/sdk/errors.md#transactionrevertederror).
+
+## Unshield
+
+**A cancelled unwrap no longer leaves a resume prompt that never goes away.** When the unwrap of `unshield` or `unshieldAll` reverts while the SDK waits for it (or, with `ViemProvider` or `WagmiProvider`, is cancelled or replaced), the SDK now clears its saved entry, so `getPendingUnshield()` stops returning a hash that is never mined. See [Handle interrupted unshields](../guides/unshield-tokens.md#4-handle-interrupted-unshields).
