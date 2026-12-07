@@ -22,6 +22,7 @@ import type {
   WriteFunctionName,
 } from "../types";
 import { requireReadChain } from "../utils/alignment";
+import { waitForReceiptUnlessReplaced } from "./wait-for-receipt";
 
 /** Configuration for {@link ViemProvider}. */
 export interface ViemProviderConfig {
@@ -84,9 +85,13 @@ export class ViemProvider implements GenericProvider {
     return results as MulticallReturnType<TCalls>;
   }
 
-  /** Wait for a transaction to be mined and return its receipt. */
+  /**
+   * Wait for a transaction to be mined and return its receipt.
+   *
+   * @throws if the transaction was cancelled or replaced. {@link TransactionReplacedError}
+   */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {
-    return this.#publicClient.waitForTransactionReceipt({ hash });
+    return waitForReceiptUnlessReplaced(this.#publicClient, hash);
   }
 
   /** Return the receipt of a mined transaction, or `null` when it is not mined. */

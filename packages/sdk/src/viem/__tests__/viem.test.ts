@@ -5,7 +5,15 @@ import {
   parseTransaction,
   TransactionReceiptNotFoundError,
 } from "viem";
-import type { PublicClient, WalletClient, Address, Hex } from "viem";
+import type {
+  PublicClient,
+  WalletClient,
+  Address,
+  Hex,
+  ReplacementReason,
+  ReplacementReturnType,
+  TransactionReceipt,
+} from "viem";
 import type { EIP712TypedData } from "../../relayer/types";
 import { test as base, describe, expect, vi } from "../../test-fixtures";
 
@@ -22,7 +30,7 @@ import {
 } from "../contracts";
 import { ViemSigner } from "../viem-signer";
 import { ViemProvider } from "../viem-provider";
-import { ConfigurationError } from "../../errors";
+import { ConfigurationError, TransactionReplacedError } from "../../errors";
 
 // ── Constants ────────────────────────────────────────────
 
@@ -518,7 +526,38 @@ describe("ViemProvider", () => {
       const viemProvider = new ViemProvider({ publicClient });
       const receipt = await viemProvider.waitForTransactionReceipt(TX_HASH);
       expect(receipt).toEqual({ logs: [] });
-      expect(publicClient.waitForTransactionReceipt).toHaveBeenCalledWith({ hash: TX_HASH });
+      expect(publicClient.waitForTransactionReceipt).toHaveBeenCalledWith({
+        hash: TX_HASH,
+        onReplaced: expect.any(Function),
+      });
+    });
+
+    function replacedWith(publicClient: PublicClient, reason: ReplacementReason) {
+      vi.mocked(publicClient.waitForTransactionReceipt).mockImplementation(
+        async ({ onReplaced }) => {
+          onReplaced?.({ reason } as ReplacementReturnType);
+          return { logs: [], status: "success" } as unknown as TransactionReceipt;
+        },
+      );
+    }
+
+    vit.for(["cancelled", "replaced"] as const)(
+      "fails when the sender %s the transaction",
+      async (reason, { publicClient }) => {
+        replacedWith(publicClient, reason);
+        const error = await new ViemProvider({ publicClient })
+          .waitForTransactionReceipt(TX_HASH)
+          .catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(TransactionReplacedError);
+        expect(error).toMatchObject({ txHash: TX_HASH, reason });
+      },
+    );
+
+    vit("accepts a repriced transaction", async ({ publicClient }) => {
+      replacedWith(publicClient, "repriced");
+      await expect(
+        new ViemProvider({ publicClient }).waitForTransactionReceipt(TX_HASH),
+      ).resolves.toEqual({ logs: [], status: "success" });
     });
   });
 

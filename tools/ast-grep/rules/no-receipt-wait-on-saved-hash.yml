@@ -18,9 +18,12 @@ ignores:
   - packages/sdk/src/test-fixtures/**
   - packages/sdk/src/utils/submit-transaction.ts
   - packages/sdk/src/utils/receipt-lookup.ts
-  # Provider adapters implement the method itself.
+  # Provider adapters and their shared wait helper implement the method itself.
   - packages/sdk/src/viem/viem-provider.ts
+  - packages/sdk/src/viem/wait-for-receipt.ts
   - packages/sdk/src/ethers/ethers-provider.ts
   - packages/react-sdk/src/wagmi/wagmi-provider.ts
 rule:
-  pattern: $X.waitForTransactionReceipt($$$)
+  any:
+    - pattern: $X.waitForTransactionReceipt($$$)
+    - pattern: waitForReceiptUnlessReplaced($$$)

@@ -19,6 +19,7 @@ import {
   TransactionOutcomeUnknownError,
   TransactionRevertedError,
 } from "@zama-fhe/sdk";
+import { waitForReceiptUnlessReplaced } from "@zama-fhe/sdk/internal";
 import {
   encodeFunctionData,
   serializeTransaction,
@@ -115,6 +116,7 @@ export class WagmiProvider implements GenericProvider {
    * the mined receipt. A reverted transaction fails from either source.
    *
    * @throws if the transaction reverted. {@link TransactionRevertedError}
+   * @throws if the transaction was cancelled or replaced. {@link TransactionReplacedError}
    * @throws if no receipt arrived within the timeout. {@link TransactionOutcomeUnknownError}
    */
   async waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt> {
@@ -129,7 +131,7 @@ export class WagmiProvider implements GenericProvider {
       // Use viem's action, not wagmi's. wagmi's throws a plain Error when the
       // receipt is reverted, so the SDK cannot tell a revert from a failed wait.
       const receipt = await Promise.race([
-        publicClient.waitForTransactionReceipt({ hash, timeout: RECEIPT_TIMEOUT_MS }),
+        waitForReceiptUnlessReplaced(publicClient, hash, RECEIPT_TIMEOUT_MS),
         this.#pollWalletReceipt(hash, () => settled),
       ]);
       if (receipt.status === "reverted") {

@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.10.0-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.3-beta.1...v3.10.0-beta.1) (2026-12-07)
+
+### Features
+
+- **vaults:** add prepareRecover to the vault client ([#1082](https://github.com/zama-ai/sdk/issues/1082)) ([4b07783]()), closes [zama-ai/super-app#1062]()
+
+### Bug Fixes
+
+- **sdk:** fail the receipt wait when the wallet cancels or replaces the transaction ([#1057](https://github.com/zama-ai/sdk/issues/1057)) ([c5bea1f]()), closes [zama-ai/sdk-internal#21]()
+
 ## [3.9.3-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.2...v3.9.3-beta.1) (2026-12-04)
 
 ### Bug Fixes

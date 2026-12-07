@@ -100,6 +100,21 @@ test("restores batch-fatal callback classes without overriding SDK retryability"
   ).toBeInstanceOf(SigningRejectedError);
 });
 
+test.each(["TRANSACTION_OUTCOME_UNKNOWN", "TRANSACTION_REPLACED"])(
+  "keeps callback code %s, which needs a transaction hash, as a daemon error",
+  async (code) => {
+    const { callbackError } = await import("../src/callback-errors.js");
+    const error = callbackError({
+      code,
+      message: "Wallet report",
+      retryable: false,
+      retryAfterSeconds: undefined,
+    });
+    expect(error).toBeInstanceOf(DaemonError);
+    expect(serviceError(error).metadata.get("zama-error-code")).toEqual([code]);
+  },
+);
+
 test.each([0, -1, 0.5, Infinity, 4294967296])(
   "invalid retry hint %s is omitted without hiding the original failure",
   (retryAfterSeconds) => {

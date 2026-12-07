@@ -52,6 +52,7 @@ import {
   fromTokenContract,
   pausedContract,
   quitContract,
+  recoverContract,
   routerJoinContract,
   unwrapRequestIdContract,
 } from "./contracts";
@@ -251,6 +252,14 @@ export class VaultClient {
    */
   prepareClaim(batch: BatchRef, account: Address): Call {
     return toCall(claimContract(getAddress(batch.batcher), batch.batchId, getAddress(account)));
+  }
+
+  /**
+   * Pay `account`'s deposit in a canceled batch back to it. Anyone may send it; the deposit
+   * always goes to `account` and then reads as an encrypted zero, so a second recover pays zero.
+   */
+  prepareRecover(batch: BatchRef, account: Address): Call {
+    return toCall(recoverContract(getAddress(batch.batcher), batch.batchId, getAddress(account)));
   }
 
   /**
