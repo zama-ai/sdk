@@ -7714,7 +7714,7 @@ import { hardhat } from "@zama-fhe/sdk/chains";
 
 ### 3. Create the config with a Hardhat chain
 
-For a local Hardhat network, use the built-in `hardhat` chain object:
+For a local Hardhat network, use the built-in `hardhat` chain object. It matches the protocol v0.14 cleartext host stack used by the Hardhat plugin 0.14 and includes `ProtocolConfig`, so it signs V2 permits. If your local stack differs, pass a [custom chain config](#5-optional-create-a-custom-config-for-your-own-chain).
 
 
 ### Tab: Core SDK
@@ -7768,7 +7768,7 @@ config.relayers = Some(BTreeMap::from([(
 ```
 
 
-The `executorAddress` is the deployed `CleartextFHEVMExecutor` contract address from your Hardhat setup. It must be set on the chain definition — `cleartext()` picks it up automatically.
+The `hardhat` preset already sets `executorAddress`, the deployed `CleartextFHEVMExecutor` contract address. Override it only if your deployment uses a different address; `cleartext()` reads it from the chain definition.
 
 ### 4. Use the SDK normally
 
@@ -7808,6 +7808,7 @@ const myHardhat = {
   verifyingContractAddressDecryption: "0x...",
   verifyingContractAddressInputVerification: "0x...",
   executorAddress: "0x...",
+  protocolConfigContractAddress: "0x...",
   registryAddress: undefined,
   relayerUrl: "",
 } as const satisfies FheChain;
@@ -7871,17 +7872,18 @@ config.relayers = Some(BTreeMap::from([(
 
 **Where to find these addresses:**
 
-| Field                                       | Source                                            |
-| ------------------------------------------- | ------------------------------------------------- |
-| `aclContractAddress`                        | Deployed ACL contract address                     |
-| `executorAddress`                           | Deployed CleartextFHEVMExecutor contract address  |
-| `verifyingContractAddressDecryption`        | Decryption contract on the gateway chain          |
-| `verifyingContractAddressInputVerification` | InputVerification contract on the gateway chain   |
-| `gatewayChainId`                            | The chain ID where gateway contracts are deployed |
+| Field                                       | Source                                                                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `aclContractAddress`                        | Deployed ACL contract address                                                                                                       |
+| `executorAddress`                           | Deployed CleartextFHEVMExecutor contract address                                                                                    |
+| `protocolConfigContractAddress`             | Deployed ProtocolConfig contract address (Core SDK only). Omit it and the SDK signs V1 permits and wildcard permits are unavailable |
+| `verifyingContractAddressDecryption`        | Decryption contract on the gateway chain                                                                                            |
+| `verifyingContractAddressInputVerification` | InputVerification contract on the gateway chain                                                                                     |
+| `gatewayChainId`                            | The chain ID where gateway contracts are deployed                                                                                   |
 
 
 > [!INFO]
-> Usually, you want to use the same `gatewayChainId` and verifying contract addresses as the Hardhat defaults. You can also provide optional `kmsSignerPrivateKey` and `inputSignerPrivateKey` fields for custom EIP-712 verification signers.
+> Usually, you want the same `gatewayChainId` and verifying contract addresses as the `hardhat` preset, which match the protocol v0.14 cleartext host stack. You can also provide optional `kmsSignerPrivateKey` and `inputSignerPrivateKey` fields for custom EIP-712 verification signers.
 
 
 ## Next steps

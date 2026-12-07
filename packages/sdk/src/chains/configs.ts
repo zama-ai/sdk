@@ -1,9 +1,5 @@
 import type { FheChain } from "./types";
 
-// V2 (unified) permits, wildcard ones included, need `protocolConfigContractAddress`.
-// The `hoodi` preset has no deployed `ProtocolConfig` and omits it: address-list permits
-// fall back to V1 there and wildcard permits are unavailable.
-
 /**
  * Mainnet network configuration (chainId 1).
  */
@@ -85,7 +81,8 @@ export const polygonAmoy = Object.freeze({
  * Hoodi testnet configuration (chainId 560048).
  *
  * Hoodi does not have full FHE infrastructure — use with `cleartext()` transport.
- * Contract addresses match the cleartext deployment.
+ * Contract addresses match the cleartext deployment. No deployed `ProtocolConfig`: permits fall
+ * back to V1 and wildcard permits are unavailable.
  */
 export const hoodi = Object.freeze({
   id: 560048,
@@ -122,8 +119,8 @@ export const bscTestnet = Object.freeze({
 /**
  * Hardhat local network configuration (chainId 31337).
  *
- * Matches the protocol v0.14 cleartext host stack, which includes `ProtocolConfig`, so it signs
- * V2 permits. The addresses in this configuration must match those of your deployment.
+ * Local cleartext host stack (Hardhat plugin 0.14), `ProtocolConfig` included, so permits are V2.
+ * The addresses must match your deployment.
  */
 export const hardhat = Object.freeze({
   id: 31337,

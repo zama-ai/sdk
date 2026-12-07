@@ -19,7 +19,7 @@ interface IEntryPointV08 is IEntryPoint {
     function getUserOpHash(PackedUserOperation calldata userOp) external view returns (bytes32);
 }
 
-// Runs on Osaka for the P-256 precompile that anvil has; compilation stays on the profile's EVM version.
+// Osaka provides the P-256 precompile that P256.verify uses.
 /// forge-config: default.evm_version = "osaka"
 contract SmartAccountsTest is Test {
     bytes32 private constant BATCH_MODE = bytes32(uint256(1) << 248);
