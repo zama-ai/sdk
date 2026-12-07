@@ -20,6 +20,7 @@ import {
   DecryptionFailedError,
   TransactionRevertedError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -128,6 +129,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                     |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                            |
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
+| `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                  |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
@@ -306,6 +308,8 @@ matchZamaError(error, {
 
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
 
+A transaction that the sender cancelled or replaced throws `TransactionReplacedError` instead.
+
 **How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
 ### TransactionOutcomeUnknownError
@@ -319,6 +323,18 @@ matchZamaError(error, { TRANSACTION_OUTCOME_UNKNOWN: (e) => markPending(e.txHash
 ```
 
 **How to handle:** Do not send the operation again until you know the outcome: a retry can move funds twice. Look up `txHash` on the chain or a block explorer. If it was mined, read its `status`. If it was never mined, check the account's pending nonce before you send again. In a flow with two transactions, such as `shield()` through `approve` and `wrap`, `txHash` is the transaction that failed.
+
+### TransactionReplacedError
+
+**Code:** `TRANSACTION_REPLACED`
+
+Thrown by `ViemProvider` and `WagmiProvider` when the sender cancelled the transaction, or replaced it with a different one at the same nonce, usually from the wallet. The original call never ran. `reason` is `"cancelled"` when the replacement is an empty transfer to the sender's own address, the usual way wallets cancel, and `"replaced"` otherwise. The error carries `txHash`, the hash that never ran. A speed-up that keeps the recipient, value and calldata is not a replacement: it succeeds with the new receipt.
+
+```ts
+matchZamaError(error, { TRANSACTION_REPLACED: () => showNotice("Transaction cancelled.") });
+```
+
+**How to handle:** Treat it like a rejected signature: the user chose to stop the operation. Nothing was sent to the contract, so send the operation again only if the user asks. An unwrap that `unshield` or `unshieldAll` was waiting for leaves no pending entry.
 
 ### HcuBlockLimitExceededError
 

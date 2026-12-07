@@ -21,6 +21,7 @@ import {
   InsufficientERC20BalanceError,
   SignerNotConfiguredError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
   UnshieldAlreadyFinalizedError,
   UnwrapNotMinedError,
@@ -39,6 +40,7 @@ import type {
   UnshieldOptions,
   UnwrapResult,
   WrapOptions,
+  WriteContractConfig,
 } from "../types";
 import { decryptPublicUint } from "../relayer/public-decrypt";
 import type { RawLog } from "../types/transaction";
@@ -390,9 +392,7 @@ export class WrappedToken extends Token {
 
     const callbacks: UnshieldCallbacks = { onFinalizing, onFinalizeSubmitted };
     const operationId = crypto.randomUUID();
-    const unwrapResult = await this.#unwrap(amount, "unshield", (txHash) =>
-      this.#savePendingUnshield(txHash),
-    );
+    const unwrapResult = await this.#unwrap(amount, "unshield", "unshield");
     void swallow(
       "unshield: onUnwrapSubmitted",
       () => onUnwrapSubmitted?.(unwrapResult.txHash),
@@ -425,7 +425,7 @@ export class WrappedToken extends Token {
    */
   async unshieldAll(callbacks?: UnshieldCallbacks): Promise<TransactionResult> {
     const operationId = crypto.randomUUID();
-    const unwrapResult = await this.#unwrapAll((txHash) => this.#savePendingUnshield(txHash));
+    const unwrapResult = await this.#unwrapAll("unshieldAll");
     void swallow(
       "unshieldAll: onUnwrapSubmitted",
       () => callbacks?.onUnwrapSubmitted?.(unwrapResult.txHash),
@@ -579,7 +579,7 @@ export class WrappedToken extends Token {
   async #unwrap(
     amount: bigint,
     telemetryOperation: TelemetryOperation,
-    beforeReceipt?: (txHash: Hex) => Promise<void>,
+    pendingOperation?: string,
   ): Promise<UnwrapResult> {
     this.#requireSigner("unwrap");
     const account = await requireAlignedWalletAccount("unwrap", this.sdk.signer, this.sdk.provider);
@@ -595,13 +595,11 @@ export class WrappedToken extends Token {
       throw new EncryptionFailedError("Encryption returned no encrypted values");
     }
 
-    const result = await this.submitTransaction({
-      operation: "unwrap",
-      config: unwrapContract(this.address, userAddress, userAddress, encryptedAmount, inputProof),
-      beforeReceipt,
-    });
-
-    return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
+    return this.#submitUnwrap(
+      "unwrap",
+      unwrapContract(this.address, userAddress, userAddress, encryptedAmount, inputProof),
+      pendingOperation,
+    );
   }
 
   /**
@@ -622,7 +620,7 @@ export class WrappedToken extends Token {
     return this.#unwrapAll();
   }
 
-  async #unwrapAll(beforeReceipt?: (txHash: Hex) => Promise<void>): Promise<UnwrapResult> {
+  async #unwrapAll(pendingOperation?: string): Promise<UnwrapResult> {
     this.#requireSigner("unwrapAll");
     const account = await requireAlignedWalletAccount(
       "unwrapAll",
@@ -636,13 +634,11 @@ export class WrappedToken extends Token {
       throw new DecryptionFailedError("Cannot unshield: balance is zero");
     }
 
-    const result = await this.submitTransaction({
-      operation: "unwrapAll",
-      config: unwrapFromBalanceContract(this.address, userAddress, userAddress, encryptedValue),
-      beforeReceipt,
-    });
-
-    return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
+    return this.#submitUnwrap(
+      "unwrapAll",
+      unwrapFromBalanceContract(this.address, userAddress, userAddress, encryptedValue),
+      pendingOperation,
+    );
   }
 
   /**
@@ -764,6 +760,40 @@ export class WrappedToken extends Token {
       return requester === zeroAddress ? "settled" : "open";
     } catch {
       return "unknown";
+    }
+  }
+
+  /**
+   * With `pendingOperation`, saves the unwrap hash as a pending unshield before
+   * the receipt wait, and drops it when the unwrap never opens a request:
+   * {@link TransactionRevertedError} (reverted, or no request opened) or
+   * {@link TransactionReplacedError} (cancelled or replaced).
+   */
+  async #submitUnwrap(
+    operation: "unwrap" | "unwrapAll",
+    config: WriteContractConfig,
+    pendingOperation: string | undefined,
+  ): Promise<UnwrapResult> {
+    let savedTxHash: Hex | undefined;
+    const beforeReceipt =
+      pendingOperation === undefined
+        ? undefined
+        : (txHash: Hex) => {
+            savedTxHash = txHash;
+            return this.#savePendingUnshield(txHash);
+          };
+    try {
+      const result = await this.submitTransaction({ operation, config, beforeReceipt });
+      return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
+    } catch (error) {
+      if (
+        pendingOperation !== undefined &&
+        savedTxHash !== undefined &&
+        (error instanceof TransactionRevertedError || error instanceof TransactionReplacedError)
+      ) {
+        await this.#clearStoredPendingUnshield(pendingOperation, savedTxHash);
+      }
+      throw error;
     }
   }
 

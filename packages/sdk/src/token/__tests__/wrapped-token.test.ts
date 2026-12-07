@@ -4,6 +4,7 @@ import { zeroAddress, type Address, type Hex } from "viem";
 import {
   DecryptionFailedError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
   ZamaError,
   ZamaErrorCode,
@@ -734,6 +735,88 @@ describe("WrappedToken", () => {
       await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toThrow();
 
       expect(await wrappedToken.getPendingUnshield()).toBe(UNWRAP_TX);
+    });
+
+    test.for([
+      new TransactionRevertedError("reverted"),
+      new TransactionReplacedError("cancelled by the sender", UNWRAP_TX, "cancelled"),
+    ])(
+      "unshield clears the pending entry when the unwrap receipt wait fails with $name",
+      async (error, { signer, wrappedToken, wrapperAddress, storage, provider }) => {
+        vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
+        vi.mocked(provider.waitForTransactionReceipt).mockRejectedValue(error);
+
+        await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBe(error);
+        expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([]);
+      },
+    );
+
+    test("unshieldAll clears the pending entry when the unwrap receipt wait fails with a revert", async ({
+      signer,
+      wrappedToken,
+      wrapperAddress,
+      storage,
+      provider,
+      handle,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValue(handle);
+      vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
+      vi.mocked(provider.waitForTransactionReceipt).mockRejectedValue(
+        new TransactionRevertedError("reverted"),
+      );
+
+      await expect(wrappedToken.unshieldAll()).rejects.toBeInstanceOf(TransactionRevertedError);
+      expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([]);
+    });
+
+    test("unshield keeps the pending entry when the unwrap outcome is unknown", async ({
+      signer,
+      wrappedToken,
+      wrapperAddress,
+      storage,
+      provider,
+    }) => {
+      vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
+      vi.mocked(provider.waitForTransactionReceipt).mockRejectedValue(
+        new TransactionOutcomeUnknownError("no receipt", UNWRAP_TX),
+      );
+
+      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(
+        TransactionOutcomeUnknownError,
+      );
+      expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([UNWRAP_TX]);
+    });
+
+    test("unshield keeps an earlier pending entry when the wallet rejects the unwrap", async ({
+      signer,
+      wrappedToken,
+      wrapperAddress,
+      storage,
+    }) => {
+      const earlierUnwrapTx = `0x${"ab".repeat(32)}` as const;
+      await savePendingUnshield(storage, wrapperAddress, earlierUnwrapTx);
+      vi.mocked(signer.writeContract).mockRejectedValue(new Error("User rejected the request."));
+
+      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(
+        TransactionRevertedError,
+      );
+      expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([earlierUnwrapTx]);
+    });
+
+    test("unshield clears the pending entry when the unwrap receipt has no UnwrapRequested event", async ({
+      signer,
+      wrappedToken,
+      wrapperAddress,
+      storage,
+      provider,
+    }) => {
+      vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
+      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue({ logs: [] });
+
+      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(
+        TransactionRevertedError,
+      );
+      expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([]);
     });
 
     test("unshield clears persisted state once finalize succeeds", async ({

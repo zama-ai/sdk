@@ -8169,6 +8169,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.SigningFailed]: SigningFailedError;
     [ZamaErrorCode.SigningRejected]: SigningRejectedError;
     [ZamaErrorCode.TransactionOutcomeUnknown]: TransactionOutcomeUnknownError;
+    [ZamaErrorCode.TransactionReplaced]: TransactionReplacedError;
     [ZamaErrorCode.TransactionReverted]: TransactionRevertedError;
     [ZamaErrorCode.TransportKeyPairChanged]: TransportKeyPairChangedError;
     [ZamaErrorCode.UnshieldAlreadyFinalized]: UnshieldAlreadyFinalizedError;
@@ -17121,6 +17122,13 @@ export interface TransactionReceipt {
 }
 
 // @public
+export class TransactionReplacedError extends ZamaError {
+    constructor(message: string, txHash: Hex, reason: "cancelled" | "replaced", options?: ErrorOptions);
+    readonly reason: "cancelled" | "replaced";
+    readonly txHash: Hex;
+}
+
+// @public
 export interface TransactionResult {
     receipt: TransactionReceipt;
     txHash: Hex;
@@ -24658,6 +24666,7 @@ export const ZamaErrorCode: {
     readonly EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE";
     readonly TransactionReverted: "TRANSACTION_REVERTED";
     readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
+    readonly TransactionReplaced: "TRANSACTION_REPLACED";
     readonly HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED";
     readonly HcuTransactionLimitExceeded: "HCU_TRANSACTION_LIMIT_EXCEEDED";
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";

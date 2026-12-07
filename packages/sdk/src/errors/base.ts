@@ -30,6 +30,8 @@ export const ZamaErrorCode = {
   TransactionReverted: "TRANSACTION_REVERTED",
   /** A transaction was sent, but its receipt could not be read. It may have been mined. */
   TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN",
+  /** The transaction was cancelled or replaced by another at the same nonce, so it never ran. */
+  TransactionReplaced: "TRANSACTION_REPLACED",
   /** The block's FHE compute budget (HCU) is spent. Retryable: it resets every block. */
   HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED",
   /** The transaction needs more FHE compute (HCU) than one transaction may use. */
@@ -139,6 +141,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.EncryptOffloadUnavailable]: false, // the worker realm is unusable for this page; a retry hits the same environment
   [ZamaErrorCode.TransactionReverted]: false,
   [ZamaErrorCode.TransactionOutcomeUnknown]: false, // the transaction may be mined; a retry could submit it twice
+  [ZamaErrorCode.TransactionReplaced]: false, // the sender chose to cancel or replace it
   [ZamaErrorCode.HcuBlockLimitExceeded]: true, // the block budget resets every block
   [ZamaErrorCode.HcuTransactionLimitExceeded]: false, // the same transaction costs the same HCU on every retry
   [ZamaErrorCode.TransportKeyPairExpired]: false,
