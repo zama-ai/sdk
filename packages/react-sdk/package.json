@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@zama-fhe/sdk": "workspace:*",
-    "viem": "^2.58.8"
+    "viem": "^2.58.10"
   },
   "peerDependencies": {
     "@tanstack/react-query": ">=5",
