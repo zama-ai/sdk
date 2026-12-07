@@ -1,6 +1,6 @@
 # Pulling from dhi.io needs `docker login dhi.io` with a Docker Hub account. The build stage is the same Debian
 # release as the runtime stage, so the pruned node_modules link against the same glibc.
-FROM dhi.io/node:24-debian13-dev@sha256:a864b11df83017bd39efafe5b7df9af6c55ba2db598292b71f9c5719bc560f7f AS build
+FROM dhi.io/node:24-debian13-dev@sha256:a89b0c42962dcb7359bfd76dfeb3bbcd101b1652661ba20b602fe538925b746e AS build
 # The dev image ships bash; don't depend on /bin/sh being present.
 SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 RUN npm install --global pnpm@11.1.2
