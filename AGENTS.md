@@ -31,14 +31,14 @@ pnpm docs:check-links # after editing docs/gitbook
 
 ## Read before you change
 
-| You're changing                                                          | Read first                                                                       |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Public API names, docs wording, contract call builders, factories        | [`docs/agents/conventions.md`](docs/agents/conventions.md)                       |
-| Query keys, storage, signers, code that relies on deployed contracts     | [`docs/agents/gotchas.md`](docs/agents/gotchas.md)                               |
-| `packages/react-sdk/`                                                    | [`packages/react-sdk/AGENTS.md`](packages/react-sdk/AGENTS.md)                   |
-| `packages/sdk-daemon/`, `clients/`, `proto/`, `docs/gitbook/src/native/` | [`docs/agents/daemon.md`](docs/agents/daemon.md)                                 |
-| `docs/gitbook/src/changelog/`                                            | [Changelog pages in `CONTRIBUTING.md`](CONTRIBUTING.md#changelog-pages)          |
-| Tests (`*.test.ts`, `*.test.tsx`, `*.spec.ts`)                           | [`test/PRUNE-RULE.md`](test/PRUNE-RULE.md), [`test/STORIES.md`](test/STORIES.md) |
+| You're changing                                                          | Read first                                                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Public API names, docs wording, contract call builders, factories        | [`docs/agents/conventions.md`](docs/agents/conventions.md)                           |
+| Query keys, storage, signers, code that relies on deployed contracts     | [`docs/agents/gotchas.md`](docs/agents/gotchas.md)                                   |
+| `packages/react-sdk/`                                                    | [`packages/react-sdk/AGENTS.md`](packages/react-sdk/AGENTS.md)                       |
+| `packages/sdk-daemon/`, `clients/`, `proto/`, `docs/gitbook/src/native/` | [`docs/agents/daemon.md`](docs/agents/daemon.md)                                     |
+| `docs/gitbook/src/changelog/`                                            | [Changelog pages in `CONTRIBUTING.md`](CONTRIBUTING.md#changelog-pages)              |
+| Tests (`*.test.ts`, `*.test.tsx`, `*.spec.ts`)                           | [`claude-setup/skills/test-audit/SKILL.md`](claude-setup/skills/test-audit/SKILL.md) |
 
 ## Rules and what enforces them
 
