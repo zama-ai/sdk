@@ -19,11 +19,9 @@ import { createWebAuthnCredential, toWebAuthnAccount } from "viem/account-abstra
 import { privateKeyToAccount } from "viem/accounts";
 import { getHttpRpcClient, hexToBigInt } from "viem/utils";
 import { type TestSmartAccount, sendTestUserOperation, toTestSmartAccount } from "./smart-account";
-import {
-  BURNER_PK_KEY,
-  PASSKEY_CREDENTIAL_KEY as CREDENTIAL_KEY,
-  PASSKEY_MODE_KEY,
-} from "./storage-keys";
+import { BURNER_PK_KEY, PASSKEY_CREDENTIAL_KEY } from "./storage-keys";
+
+export const PASSKEY_CONNECTOR_ID = "passkeyWallet";
 
 interface PasskeyConnectorOptions {
   /** Address of the deployed `TestAccountFactory`. */
@@ -32,12 +30,12 @@ interface PasskeyConnectorOptions {
 }
 
 async function loadCredential() {
-  const stored = localStorage.getItem(CREDENTIAL_KEY);
+  const stored = localStorage.getItem(PASSKEY_CREDENTIAL_KEY);
   if (stored) {
     return JSON.parse(stored) as { id: string; publicKey: Hex };
   }
   const { id, publicKey } = await createWebAuthnCredential({ name: "Zama SDK test account" });
-  localStorage.setItem(CREDENTIAL_KEY, JSON.stringify({ id, publicKey }));
+  localStorage.setItem(PASSKEY_CREDENTIAL_KEY, JSON.stringify({ id, publicKey }));
   return { id, publicKey };
 }
 
@@ -95,11 +93,8 @@ export function passkey(options: PasskeyConnectorOptions) {
         case "personal_sign":
           return (await getAccount()).signMessage({ message: { raw: (params as [Hex])[0] } });
 
-        case "eth_signTypedData_v4": {
-          const { types, ...typedData } = JSON.parse((params as [string, string])[1]);
-          const { EIP712Domain: _, ...rest } = types;
-          return (await getAccount()).signTypedData({ ...typedData, types: rest });
-        }
+        case "eth_signTypedData_v4":
+          return (await getAccount()).signTypedData(JSON.parse((params as [string, string])[1]));
 
         default: {
           const body = { method, params };
@@ -113,9 +108,9 @@ export function passkey(options: PasskeyConnectorOptions) {
     }
 
     return {
-      id: "passkeyWallet",
+      id: PASSKEY_CONNECTOR_ID,
       name: "Passkey Wallet",
-      type: "passkeyWallet",
+      type: PASSKEY_CONNECTOR_ID,
       async connect() {
         const accounts = [getAddress((await getAccount()).address)];
         return { accounts, chainId: chain().id } as never;
@@ -131,9 +126,7 @@ export function passkey(options: PasskeyConnectorOptions) {
         return custom({ request })({ retryCount: 0 });
       },
       async isAuthorized() {
-        return Boolean(
-          localStorage.getItem(PASSKEY_MODE_KEY) && localStorage.getItem(CREDENTIAL_KEY),
-        );
+        return Boolean(localStorage.getItem(PASSKEY_CREDENTIAL_KEY));
       },
       async switchChain({ chainId }: { chainId: number }) {
         const target = config.chains.find((c) => c.id === chainId);

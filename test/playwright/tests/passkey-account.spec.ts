@@ -1,19 +1,10 @@
-import { getAddress, type Hex, slice } from "viem";
+import { PASSKEY_CREDENTIAL_KEY } from "@zama-fhe/test-components/storage-keys";
+import { toTestSmartAccount } from "@zama-fhe/test-components/smart-account";
+import { getAddress, type Hex } from "viem";
+import { toWebAuthnAccount } from "viem/account-abstraction";
 import deployments from "../../../contracts/deployments.json" with { type: "json" };
 import { test, expect } from "../fixtures";
-
-const factoryAbi = [
-  {
-    type: "function",
-    name: "getAccountWebAuthn",
-    stateMutability: "view",
-    inputs: [
-      { name: "qx", type: "bytes32" },
-      { name: "qy", type: "bytes32" },
-    ],
-    outputs: [{ name: "", type: "address" }],
-  },
-] as const;
+import { MINTED, mintAbi } from "../fixtures/constants";
 
 test("passkey smart account shields and reveals its balance", async ({
   page,
@@ -38,23 +29,28 @@ test("passkey smart account shields and reveals its balance", async ({
   await page.getByRole("button", { name: "Connect Passkey" }).click();
   await expect(page.getByTestId("wallet-address")).toBeVisible();
 
-  const { publicKey } = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("passkeyWallet.credential")!) as { publicKey: Hex },
+  const credential = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!) as { id: string; publicKey: Hex },
+    PASSKEY_CREDENTIAL_KEY,
   );
-  const account = await viemClient.readContract({
-    address: getAddress(deployments.smartAccountFactory),
-    abi: factoryAbi,
-    functionName: "getAccountWebAuthn",
-    args: [slice(publicKey, -64, -32), slice(publicKey, -32)],
+  const { address: account } = await toTestSmartAccount({
+    client: viemClient,
+    factory: getAddress(deployments.smartAccountFactory),
+    owner: toWebAuthnAccount({ credential }),
   });
   await expect(page.getByTestId("wallet-address")).toHaveText(
     `${account.slice(0, 6)}...${account.slice(-4)}`,
   );
 
+  const mintHash = await viemClient.writeContract({
+    address: contracts.USDT,
+    abi: mintAbi,
+    functionName: "mint",
+    args: [account, MINTED],
+  });
+  await viemClient.waitForTransactionReceipt({ hash: mintHash });
   await page.goto("/wallet");
-  const usdtRow = page.getByTestId("token-row-USDT");
-  await usdtRow.getByTestId("mint-button").click();
-  await expect(usdtRow.getByTestId("balance")).toHaveText("1000");
+  await expect(page.getByTestId("token-row-USDT").getByTestId("balance")).toHaveText("1000");
 
   await page.goto(`/shield?token=${contracts.USDT}&wrapper=${contracts.cUSDT}`);
   await page.getByTestId("amount-input").fill("1000000");

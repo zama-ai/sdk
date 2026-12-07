@@ -10,6 +10,10 @@
     "./smart-account": {
       "types": "./src/smart-account.ts",
       "import": "./src/smart-account.ts"
+    },
+    "./storage-keys": {
+      "types": "./src/storage-keys.ts",
+      "import": "./src/storage-keys.ts"
     }
   },
   "scripts": {

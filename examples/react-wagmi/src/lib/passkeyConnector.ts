@@ -84,11 +84,8 @@ export function passkey(options: { chain: Chain; factory: Address }) {
         case "personal_sign":
           return (await getAccount()).signMessage({ message: { raw: (params as [Hex])[0] } });
 
-        case "eth_signTypedData_v4": {
-          const { types, ...typedData } = JSON.parse((params as [string, string])[1]);
-          const { EIP712Domain: _, ...rest } = types;
-          return (await getAccount()).signTypedData({ ...typedData, types: rest });
-        }
+        case "eth_signTypedData_v4":
+          return (await getAccount()).signTypedData(JSON.parse((params as [string, string])[1]));
 
         default: {
           const body = { method, params };

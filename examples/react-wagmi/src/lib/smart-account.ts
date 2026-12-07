@@ -1,3 +1,4 @@
+// Identical to its twin in the other package, enforced by `pnpm lint:twins`.
 import {
   type Account,
   type Address,
@@ -27,6 +28,7 @@ import {
 } from "viem/account-abstraction";
 import { readContract, waitForTransactionReceipt, writeContract } from "viem/actions";
 import { hashMessage, hashTypedData, wrapTypedDataSignature } from "viem/experimental/erc7739";
+import { encodeExecuteData } from "viem/experimental/erc7821";
 
 const factoryAbi = [
   {
@@ -65,20 +67,6 @@ const factoryAbi = [
   },
 ] as const;
 
-const erc7821Abi = [
-  {
-    type: "function",
-    name: "execute",
-    stateMutability: "payable",
-    inputs: [
-      { name: "mode", type: "bytes32" },
-      { name: "executionData", type: "bytes" },
-    ],
-    outputs: [],
-  },
-] as const;
-
-const ERC7821_BATCH_MODE = "0x0100000000000000000000000000000000000000000000000000000000000000";
 const STUB_ECDSA_SIGNATURE =
   "0xfffffffffffffffffffffffffffffff0000000000000000000000000000000007aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1c";
 
@@ -166,30 +154,7 @@ export async function toTestSmartAccount(parameters: {
     },
 
     async encodeCalls(calls) {
-      const executionData = encodeAbiParameters(
-        [
-          {
-            type: "tuple[]",
-            components: [
-              { name: "target", type: "address" },
-              { name: "value", type: "uint256" },
-              { name: "callData", type: "bytes" },
-            ],
-          },
-        ],
-        [
-          calls.map((call) => ({
-            target: call.to,
-            value: call.value ?? 0n,
-            callData: call.data ?? "0x",
-          })),
-        ],
-      );
-      return encodeFunctionData({
-        abi: erc7821Abi,
-        functionName: "execute",
-        args: [ERC7821_BATCH_MODE, executionData],
-      });
+      return encodeExecuteData({ calls });
     },
 
     async getStubSignature() {
@@ -201,7 +166,9 @@ export async function toTestSmartAccount(parameters: {
     },
 
     async signTypedData(typedData) {
-      const definition = typedData as TypedDataDefinition<TypedData, string>;
+      // Strip `types.EIP712Domain`: viem's hash would use it, but the ERC-7739 wrapper always derives the domain type from `domain`, so the hashes could disagree.
+      const { EIP712Domain: _, ...types } = typedData.types as TypedData;
+      const definition = { ...typedData, types } as TypedDataDefinition<TypedData, string>;
       const signature = await signHash(hashTypedData({ ...definition, verifierDomain }));
       return wrapTypedDataSignature({ ...definition, signature });
     },
@@ -223,7 +190,6 @@ export async function toTestSmartAccount(parameters: {
  * Sends a UserOperation without a bundler: `payer` submits `EntryPoint.handleOps` and pays the gas.
  * Deploys the account through its factory on first use.
  *
- * @returns The `handleOps` transaction hash.
  * @throws if the account's call reverts (the EntryPoint reports it in `UserOperationEvent` instead of reverting).
  */
 export async function sendTestUserOperation(parameters: {
@@ -238,7 +204,7 @@ export async function sendTestUserOperation(parameters: {
     ...(await account.getFactoryArgs()),
     callData: await account.encodeCalls(calls),
     callGasLimit: 2_000_000n,
-    // Deploying the WebAuthn account costs about 2.3M gas.
+    // Headroom for deploying the account through its factory on first use.
     verificationGasLimit: 5_000_000n,
     preVerificationGas: 100_000n,
     // Zero fees make the EntryPoint ask the account for no prefund, so it needs no ETH or deposit.

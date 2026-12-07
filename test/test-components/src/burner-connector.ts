@@ -20,7 +20,7 @@ import {
 } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { getHttpRpcClient, hexToBigInt, hexToNumber } from "viem/utils";
-import { BURNER_PK_KEY, PASSKEY_MODE_KEY } from "./storage-keys";
+import { BURNER_PK_KEY } from "./storage-keys";
 
 interface BurnerConnectorOptions {
   rpcUrls?: Record<number, string>;
@@ -51,10 +51,12 @@ class ChainNotConfiguredError extends BaseError {
 type ConnectorConfig = Parameters<CreateConnectorFn>[0];
 type ConnectorReturn = ReturnType<CreateConnectorFn>;
 
+export const BURNER_CONNECTOR_ID = "burnerWallet";
+
 class BurnerWalletConnector {
-  readonly id = "burnerWallet" as const;
+  readonly id = BURNER_CONNECTOR_ID;
   readonly name = "Burner Wallet" as const;
-  readonly type = "burnerWallet" as const;
+  readonly type = BURNER_CONNECTOR_ID;
 
   private connected = true;
   private connectedChainId: number | undefined;
@@ -213,9 +215,7 @@ class BurnerWalletConnector {
   }
 
   async isAuthorized(): Promise<boolean> {
-    // In passkey mode the burner only pays for the passkey account; reconnecting it too would
-    // leave wagmi with two connections and make it the current one after a disconnect.
-    if (!this.connected || localStorage.getItem(PASSKEY_MODE_KEY)) {
+    if (!this.connected) {
       return false;
     }
     const accounts = await this.getAccounts();

@@ -10,6 +10,7 @@ import {
 import { type Address, encodeFunctionData, getAddress } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import deployments from "../../../../contracts/deployments.json" with { type: "json" };
+import { mintAbi } from "../../fixtures/constants";
 import { softwarePasskey } from "../../fixtures/software-passkey";
 import { expect, nodeTest as test } from "../../fixtures/node-test";
 
@@ -28,9 +29,12 @@ class SmartAccountSigner extends BaseSigner {
   }
 
   async signTypedData(typedData: EIP712TypedData): Promise<Hex> {
-    const { EIP712Domain: _, ...types } = typedData.types as Record<string, unknown>;
-    const signature = await this.account.signTypedData({ ...typedData, types } as never);
-    return this.tamper ? `${signature.slice(0, -2)}00` : signature;
+    const signature = await this.account.signTypedData(
+      typedData as Parameters<TestSmartAccount["signTypedData"]>[0],
+    );
+    // Corrupts r but keeps the ERC-7739 envelope decodable, so verification reaches the signature check.
+    const flipped = (parseInt(signature.slice(2, 4), 16) ^ 0xff).toString(16).padStart(2, "0");
+    return this.tamper ? `0x${flipped}${signature.slice(4)}` : signature;
   }
 
   async writeContract(config: never): Promise<Hex> {
@@ -62,18 +66,7 @@ for (const [label, makeOwner] of owners) {
     });
     await viemClient.writeContract({
       address: contracts.USDT,
-      abi: [
-        {
-          type: "function",
-          name: "mint",
-          stateMutability: "nonpayable",
-          inputs: [
-            { name: "to", type: "address" },
-            { name: "amount", type: "uint256" },
-          ],
-          outputs: [],
-        },
-      ],
+      abi: mintAbi,
       functionName: "mint",
       args: [account.address, AMOUNT],
     });

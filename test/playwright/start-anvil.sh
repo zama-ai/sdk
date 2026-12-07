@@ -108,8 +108,7 @@ deploy_contracts() {
   # would see stale artifacts from the first and fail with "nonce too low".
   rm -rf "$CONTRACTS_DIR/broadcast"
 
-  # Cleartext FHEVM host stack. Serialized under the lock with the project deploy
-  # because both anvils broadcast into the shared chain-id-31337 cache dir.
+  # Deploy under the lock: all anvils share the chain-id-31337 broadcast cache.
   if ! "$SCRIPT_DIR/deploy-cleartext-host.sh" "http://127.0.0.1:$PORT"; then
     echo "cleartext fhevm host stack deploy failed on port $PORT" >&2
     release_lock
