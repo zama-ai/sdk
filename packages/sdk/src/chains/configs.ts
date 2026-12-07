@@ -80,9 +80,9 @@ export const polygonAmoy = Object.freeze({
 /**
  * Hoodi testnet configuration (chainId 560048).
  *
- * Hoodi does not have full FHE infrastructure — use with `cleartext()` transport.
- * Contract addresses match the cleartext deployment. No deployed `ProtocolConfig`: permits fall
- * back to V1 and wildcard permits are unavailable.
+ * Hoodi does not have full FHE infrastructure: use it with `cleartext()` transport.
+ * Contract addresses match the cleartext deployment. No deployed `ProtocolConfig`: address-list permits
+ * fall back to V1 and wildcard permits are unavailable.
  */
 export const hoodi = Object.freeze({
   id: 560048,
@@ -119,8 +119,8 @@ export const bscTestnet = Object.freeze({
 /**
  * Hardhat local network configuration (chainId 31337).
  *
- * Local cleartext host stack (Hardhat plugin 0.14), `ProtocolConfig` included, so permits are V2.
- * The addresses must match your deployment.
+ * Local cleartext host stack (Hardhat plugin 0.14). It includes the `ProtocolConfig` address, so
+ * the SDK signs V2 permits. Pass a custom chain if your deployment uses other addresses.
  */
 export const hardhat = Object.freeze({
   id: 31337,
