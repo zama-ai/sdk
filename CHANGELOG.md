@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-alpha.14](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.13...v4.0.0-alpha.14) (2026-12-07)
+
+### Bug Fixes
+
+- **sdk:** match the hardhat preset to the v0.14 stack and add smart-account e2e tests ([#1060](https://github.com/zama-ai/sdk/issues/1060)) ([870add4]())
+
 ## [4.0.0-alpha.13](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.12...v4.0.0-alpha.13) (2026-12-02)
 
 ### Bug Fixes
