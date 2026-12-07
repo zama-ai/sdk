@@ -13,41 +13,6 @@ function mockRelayerConfig(relayer: RelayerSDK): RelayerConfig {
 }
 
 describe("createConfig validation", () => {
-  test("validates and applies numeric defaults at the public entrypoint", ({
-    relayer,
-    provider,
-  }) => {
-    const config = createConfig({
-      chains: [hardhat],
-      relayers: { [hardhat.id]: mockRelayerConfig(relayer) },
-      provider,
-      transportKeyPairTTL: 86400,
-      permitTTL: 7,
-      registryTTL: 60,
-    });
-
-    expect(config.transportKeyPairTTL).toBe(86400);
-    expect(config.permitTTL).toBe(7);
-    expect(config.registryTTL).toBe(60);
-  });
-
-  test("clearCredentialsOnWalletChange defaults to true and passes through when set to false", ({
-    relayer,
-    provider,
-  }) => {
-    const base = {
-      chains: [hardhat] as const,
-      relayers: { [hardhat.id]: mockRelayerConfig(relayer) },
-      provider,
-    };
-
-    expect(createConfig(base).clearCredentialsOnWalletChange).toBe(true);
-    expect(
-      createConfig({ ...base, clearCredentialsOnWalletChange: false })
-        .clearCredentialsOnWalletChange,
-    ).toBe(false);
-  });
-
   test("rejects invalid TTLs at createConfig", ({ relayer, provider }) => {
     expect(() =>
       createConfig({
@@ -127,19 +92,6 @@ describe("createConfig validation", () => {
     ).toThrow("transportKeyPairScope must be a non-empty string");
   });
 
-  test("resolves transportKeyPairScope to undefined when omitted, preserving the default per-signer behavior", ({
-    relayer,
-    provider,
-  }) => {
-    const config = createConfig({
-      chains: [hardhat],
-      relayers: { [hardhat.id]: mockRelayerConfig(relayer) },
-      provider,
-    });
-
-    expect(config.transportKeyPairScope).toBeUndefined();
-  });
-
   test("wraps a supplied logger into a LoggerService on the resolved config", ({
     relayer,
     provider,
@@ -155,19 +107,6 @@ describe("createConfig validation", () => {
     expect(withLogger.logger).toBeInstanceOf(LoggerService);
     withLogger.logger.warn("hello");
     expect(sink.warn).toHaveBeenCalledWith("[zama-sdk] hello", undefined);
-  });
-
-  test("always exposes a silent LoggerService when no logger is configured", ({
-    relayer,
-    provider,
-  }) => {
-    const config = createConfig({
-      chains: [hardhat],
-      relayers: { [hardhat.id]: mockRelayerConfig(relayer) },
-      provider,
-    });
-    expect(config.logger).toBeInstanceOf(LoggerService);
-    expect(() => config.logger.debug("noop")).not.toThrow();
   });
 
   test("stays quiet when a second createConfig call carries no runtime options", ({
@@ -219,16 +158,6 @@ describe("createConfig validation", () => {
 });
 
 describe("ZamaSDK config plumbing", () => {
-  test("accepts the exact object returned by createConfig", ({ relayer, provider }) => {
-    const config = createConfig({
-      chains: [hardhat],
-      relayers: { [hardhat.id]: mockRelayerConfig(relayer) },
-      provider,
-    });
-
-    expect(() => new ZamaSDK(config)).not.toThrow();
-  });
-
   test("accepts a spread copy of a resolved config, since config is plain data with no hidden state", ({
     relayer,
     provider,

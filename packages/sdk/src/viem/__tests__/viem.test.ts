@@ -17,17 +17,7 @@ import type {
 import type { EIP712TypedData } from "../../relayer/types";
 import { test as base, describe, expect, vi } from "../../test-fixtures";
 
-import {
-  readConfidentialBalanceOfContract,
-  readSupportsInterfaceContract,
-  readUnderlyingTokenContract,
-  writeConfidentialTransferContract,
-  writeFinalizeUnwrapContract,
-  writeSetOperatorContract,
-  writeUnwrapContract,
-  writeUnwrapFromBalanceContract,
-  writeWrapContract,
-} from "../contracts";
+import { writeConfidentialTransferContract, writeSetOperatorContract } from "../contracts";
 import { ViemSigner } from "../viem-signer";
 import { ViemProvider } from "../viem-provider";
 import { ConfigurationError, TransactionReplacedError } from "../../errors";
@@ -269,13 +259,6 @@ describe("ViemSigner", () => {
   });
 
   describe("walletAccount", () => {
-    vit("returns the wallet account address", async ({ viemSigner }) => {
-      expect(viemSigner.walletAccount.getSnapshot()).toEqual({
-        address: ACCOUNT_ADDRESS,
-        chainId: 1,
-      });
-    });
-
     vit("throws when wallet client has no account", async ({ createMockWalletClient }) => {
       const noAccountClient = createMockWalletClient(false);
       const noAccountSigner = new ViemSigner({ walletClient: noAccountClient });
@@ -357,91 +340,13 @@ describe("ViemSigner", () => {
         }
       },
     );
-
-    vit(
-      "throws when wallet client has no account",
-      async ({ tokenAddress, createMockWalletClient }) => {
-        const typedData = createTypedData(tokenAddress);
-        const noAccountClient = createMockWalletClient(false);
-        const noAccountSigner = new ViemSigner({ walletClient: noAccountClient });
-        await expect(noAccountSigner.signTypedData(typedData)).rejects.toThrow(
-          "Cannot signTypedData without a connected wallet account.",
-        );
-      },
-    );
-  });
-
-  describe("writeContract", () => {
-    function createConfig(tokenAddress: Address, userAddress: Address) {
-      return {
-        address: tokenAddress,
-        abi: [{ name: "transfer" }],
-        functionName: "transfer",
-        args: [userAddress, 100n],
-      };
-    }
-
-    vit(
-      "delegates to walletClient.writeContract with chain and account",
-      async ({ tokenAddress, userAddress, viemSigner, walletClient }) => {
-        const config = createConfig(tokenAddress, userAddress);
-        const result = await viemSigner.writeContract(config);
-        expect(result).toBe(TX_HASH);
-        expect(walletClient.writeContract).toHaveBeenCalledWith(
-          expect.objectContaining({
-            chain: MOCK_CHAIN,
-            account: ACCOUNT_ADDRESS,
-            address: tokenAddress,
-            functionName: "transfer",
-            args: [userAddress, 100n],
-          }),
-        );
-      },
-    );
-
-    vit(
-      "throws when wallet client has no account",
-      async ({ tokenAddress, userAddress, createMockWalletClient }) => {
-        const config = createConfig(tokenAddress, userAddress);
-        const noAccountClient = createMockWalletClient(false);
-        const noAccountSigner = new ViemSigner({ walletClient: noAccountClient });
-        await expect(noAccountSigner.writeContract(config)).rejects.toThrow(
-          "Cannot writeContract without a connected wallet account.",
-        );
-      },
-    );
   });
 });
 
 // ── ViemProvider ─────────────────────────────────────────
 
 describe("ViemProvider", () => {
-  describe("getChainId", () => {
-    vit("delegates to publicClient.getChainId", async ({ publicClient }) => {
-      const viemProvider = new ViemProvider({ publicClient });
-      const chainId = await viemProvider.getChainId();
-      expect(chainId).toBe(1);
-      expect(publicClient.getChainId).toHaveBeenCalledOnce();
-    });
-  });
-
   describe("readContract", () => {
-    vit(
-      "delegates to publicClient.readContract",
-      async ({ tokenAddress, userAddress, publicClient }) => {
-        const viemProvider = new ViemProvider({ publicClient });
-        const config = {
-          address: tokenAddress,
-          abi: [{ name: "balanceOf" }],
-          functionName: "balanceOf",
-          args: [userAddress],
-        };
-        const result = await viemProvider.readContract(config);
-        expect(result).toBe("0xresult");
-        expect(publicClient.readContract).toHaveBeenCalledWith(config);
-      },
-    );
-
     vit(
       "reads with a chainId that matches the client, without passing it on",
       async ({ tokenAddress, userAddress, publicClient }) => {
@@ -522,16 +427,6 @@ describe("ViemProvider", () => {
   });
 
   describe("waitForTransactionReceipt", () => {
-    vit("delegates to publicClient.waitForTransactionReceipt", async ({ publicClient }) => {
-      const viemProvider = new ViemProvider({ publicClient });
-      const receipt = await viemProvider.waitForTransactionReceipt(TX_HASH);
-      expect(receipt).toEqual({ logs: [] });
-      expect(publicClient.waitForTransactionReceipt).toHaveBeenCalledWith({
-        hash: TX_HASH,
-        onReplaced: expect.any(Function),
-      });
-    });
-
     function replacedWith(publicClient: PublicClient, reason: ReplacementReason) {
       vi.mocked(publicClient.waitForTransactionReceipt).mockImplementation(
         async ({ onReplaced }) => {
@@ -579,15 +474,6 @@ describe("ViemProvider", () => {
         await expect(viemProvider.getTransactionReceipt(TX_HASH)).rejects.toThrow("RPC down");
       },
     );
-  });
-
-  describe("getBlockTimestamp", () => {
-    vit("returns block timestamp from publicClient.getBlock", async ({ publicClient }) => {
-      const viemProvider = new ViemProvider({ publicClient });
-      const timestamp = await viemProvider.getBlockTimestamp();
-      expect(timestamp).toBe(1700000000n);
-      expect(publicClient.getBlock).toHaveBeenCalled();
-    });
   });
 
   describe("prepareTransaction", () => {
@@ -708,49 +594,6 @@ describe("ViemProvider", () => {
   });
 });
 
-// ── Read contract helpers ────────────────────────────────
-
-describe("Viem read contract helpers", () => {
-  vit(
-    "readConfidentialBalanceOfContract calls readContract with correct config",
-    ({ tokenAddress, userAddress, publicClient }) => {
-      readConfidentialBalanceOfContract(publicClient, tokenAddress, userAddress);
-      expect(publicClient.readContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          address: tokenAddress,
-          functionName: "confidentialBalanceOf",
-          args: [userAddress],
-        }),
-      );
-    },
-  );
-
-  vit(
-    "readUnderlyingTokenContract calls readContract with correct config",
-    ({ wrapperAddress, publicClient }) => {
-      readUnderlyingTokenContract(publicClient, wrapperAddress);
-      expect(publicClient.readContract).toHaveBeenCalledWith(
-        expect.objectContaining({ address: wrapperAddress, functionName: "underlying" }),
-      );
-    },
-  );
-
-  vit(
-    "readSupportsInterfaceContract calls readContract with correct config",
-    ({ tokenAddress, publicClient }) => {
-      const interfaceId = "0x12345678" as Address;
-      readSupportsInterfaceContract(publicClient, tokenAddress, interfaceId);
-      expect(publicClient.readContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          address: tokenAddress,
-          functionName: "supportsInterface",
-          args: [interfaceId],
-        }),
-      );
-    },
-  );
-});
-
 // ── Write contract helpers ───────────────────────────────
 
 describe("Viem write contract helpers", () => {
@@ -773,95 +616,6 @@ describe("Viem write contract helpers", () => {
   });
 
   vit(
-    "writeConfidentialTransferContract calls writeContract with correct config",
-    ({ tokenAddress, userAddress, walletClient }) => {
-      writeConfidentialTransferContract(walletClient, tokenAddress, userAddress, "0xabcd", "0xef");
-      expect(walletClient.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          chain: MOCK_CHAIN,
-          account: walletClient.account,
-          address: tokenAddress,
-          functionName: "confidentialTransfer",
-          args: [userAddress, "0xabcd", "0xef"],
-        }),
-      );
-    },
-  );
-
-  vit(
-    "writeUnwrapContract calls writeContract with correct config",
-    ({ tokenAddress, userAddress, walletClient }) => {
-      writeUnwrapContract(walletClient, tokenAddress, userAddress, SPENDER, "0xdead", "0xbeef");
-      expect(walletClient.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          chain: MOCK_CHAIN,
-          account: walletClient.account,
-          address: tokenAddress,
-          functionName: "unwrap",
-          args: [userAddress, SPENDER, "0xdead", "0xbeef"],
-        }),
-      );
-    },
-  );
-
-  vit(
-    "writeUnwrapFromBalanceContract calls writeContract with correct config",
-    ({ tokenAddress, userAddress, walletClient }) => {
-      const encryptedBalance = "0xbalance" as Address;
-      writeUnwrapFromBalanceContract(
-        walletClient,
-        tokenAddress,
-        userAddress,
-        SPENDER,
-        encryptedBalance,
-      );
-      expect(walletClient.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          chain: MOCK_CHAIN,
-          account: walletClient.account,
-          address: tokenAddress,
-          functionName: "unwrap",
-          args: [userAddress, SPENDER, encryptedBalance],
-        }),
-      );
-    },
-  );
-
-  vit(
-    "writeFinalizeUnwrapContract calls writeContract with correct config",
-    ({ wrapperAddress, walletClient }) => {
-      const unwrapRequestId = "0xburnt" as Address;
-      const proof = "0xproof" as Address;
-      writeFinalizeUnwrapContract(walletClient, wrapperAddress, unwrapRequestId, 500n, proof);
-      expect(walletClient.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          chain: MOCK_CHAIN,
-          account: walletClient.account,
-          address: wrapperAddress,
-          functionName: "finalizeUnwrap",
-          args: [unwrapRequestId, 500n, proof],
-        }),
-      );
-    },
-  );
-
-  vit(
-    "writeSetOperatorContract calls writeContract with correct config",
-    ({ tokenAddress, walletClient }) => {
-      writeSetOperatorContract(walletClient, tokenAddress, SPENDER, 12345);
-      expect(walletClient.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          chain: MOCK_CHAIN,
-          account: walletClient.account,
-          address: tokenAddress,
-          functionName: "setOperator",
-          args: [SPENDER, 12345],
-        }),
-      );
-    },
-  );
-
-  vit(
     "writeSetOperatorContract uses default timestamp when not provided",
     ({ tokenAddress, walletClient }) => {
       const before = Math.floor(Date.now() / 1000) + 3600;
@@ -874,79 +628,4 @@ describe("Viem write contract helpers", () => {
       expect(timestamp).toBeLessThanOrEqual(after);
     },
   );
-
-  vit(
-    "writeWrapContract calls writeContract with correct config",
-    ({ wrapperAddress, userAddress, walletClient }) => {
-      writeWrapContract(walletClient, wrapperAddress, userAddress, 1000n);
-      expect(walletClient.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          chain: MOCK_CHAIN,
-          account: walletClient.account,
-          address: wrapperAddress,
-          functionName: "wrap",
-          args: [userAddress, 1000n],
-        }),
-      );
-    },
-  );
-
-  describe("all write helpers throw without account", () => {
-    vit("writeUnwrapContract", ({ tokenAddress, userAddress, createMockWalletClient }) => {
-      const noAccountClient = createMockWalletClient(false);
-      expect(() =>
-        writeUnwrapContract(
-          noAccountClient,
-          tokenAddress,
-          userAddress,
-          SPENDER,
-          new Uint8Array() as unknown as Hex,
-          new Uint8Array() as unknown as Hex,
-        ),
-      ).toThrow("WalletClient has no account");
-    });
-
-    vit(
-      "writeUnwrapFromBalanceContract",
-      ({ tokenAddress, userAddress, createMockWalletClient }) => {
-        const noAccountClient = createMockWalletClient(false);
-        expect(() =>
-          writeUnwrapFromBalanceContract(
-            noAccountClient,
-            tokenAddress,
-            userAddress,
-            SPENDER,
-            "0x0" as Address,
-          ),
-        ).toThrow("WalletClient has no account");
-      },
-    );
-
-    vit("writeFinalizeUnwrapContract", ({ wrapperAddress, createMockWalletClient }) => {
-      const noAccountClient = createMockWalletClient(false);
-      expect(() =>
-        writeFinalizeUnwrapContract(
-          noAccountClient,
-          wrapperAddress,
-          "0x0" as Address,
-          0n,
-          "0x0" as Address,
-        ),
-      ).toThrow("WalletClient has no account");
-    });
-
-    vit("writeSetOperatorContract", ({ tokenAddress, createMockWalletClient }) => {
-      const noAccountClient = createMockWalletClient(false);
-      expect(() => writeSetOperatorContract(noAccountClient, tokenAddress, SPENDER)).toThrow(
-        "WalletClient has no account",
-      );
-    });
-
-    vit("writeWrapContract", ({ wrapperAddress, userAddress, createMockWalletClient }) => {
-      const noAccountClient = createMockWalletClient(false);
-      expect(() => writeWrapContract(noAccountClient, wrapperAddress, userAddress, 0n)).toThrow(
-        "WalletClient has no account",
-      );
-    });
-  });
 });

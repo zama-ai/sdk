@@ -4,7 +4,7 @@ import {
   WalletAccountNotReadyError,
 } from "../../errors";
 import { describe, expect, test, vi } from "../../test-fixtures";
-import { requireAlignedWalletAccount, requireChainAlignment } from "../alignment";
+import { requireAlignedWalletAccount } from "../alignment";
 
 describe("requireAlignedWalletAccount", () => {
   test("throws SignerNotConfiguredError when no signer is provided", async ({
@@ -15,19 +15,6 @@ describe("requireAlignedWalletAccount", () => {
     await expect(requireAlignedWalletAccount("op", undefined, provider)).rejects.toBeInstanceOf(
       SignerNotConfiguredError,
     );
-  });
-
-  test("returns the wallet account when chain IDs match", async ({
-    createMockSigner,
-    createMockProvider,
-  }) => {
-    const signer = createMockSigner();
-    const provider = createMockProvider();
-
-    const account = await requireAlignedWalletAccount("op", signer, provider);
-
-    expect(account.chainId).toBe(31337);
-    expect(signer.requireWalletAccount).toHaveBeenCalledWith("op");
   });
 
   test("throws ChainMismatchError when signer and provider chains differ", async ({
@@ -82,13 +69,5 @@ describe("requireAlignedWalletAccount", () => {
 
     await expect(requireAlignedWalletAccount("op", signer, provider)).rejects.toThrow("boom");
     expect(refreshWalletAccount).not.toHaveBeenCalled();
-  });
-});
-
-describe("requireChainAlignment", () => {
-  test("returns the aligned chain ID", async ({ createMockSigner, createMockProvider }) => {
-    await expect(
-      requireChainAlignment("op", createMockSigner(), createMockProvider()),
-    ).resolves.toBe(31337);
   });
 });

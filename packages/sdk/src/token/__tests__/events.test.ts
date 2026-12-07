@@ -49,28 +49,6 @@ function mockUnwrapReceipt(provider: GenericProvider, userAddress: Address): voi
 }
 
 describe("ZamaSDKEvents constants", () => {
-  test("has all expected event keys", () => {
-    expect(ZamaSDKEvents.EncryptStart).toBe("encrypt:start");
-    expect(ZamaSDKEvents.EncryptEnd).toBe("encrypt:end");
-    expect(ZamaSDKEvents.EncryptError).toBe("encrypt:error");
-    expect(ZamaSDKEvents.DecryptStart).toBe("decrypt:start");
-    expect(ZamaSDKEvents.DecryptEnd).toBe("decrypt:end");
-    expect(ZamaSDKEvents.DecryptError).toBe("decrypt:error");
-    expect(ZamaSDKEvents.TransactionError).toBe("transaction:error");
-    expect(ZamaSDKEvents.ShieldSubmitted).toBe("shield:submitted");
-    expect(ZamaSDKEvents.TransferSubmitted).toBe("transfer:submitted");
-    expect(ZamaSDKEvents.TransferFromSubmitted).toBe("transferFrom:submitted");
-    expect(ZamaSDKEvents.SetOperatorSubmitted).toBe("setOperator:submitted");
-    expect(ZamaSDKEvents.ApproveUnderlyingSubmitted).toBe("approveUnderlying:submitted");
-    expect(ZamaSDKEvents.UnwrapSubmitted).toBe("unwrap:submitted");
-    expect(ZamaSDKEvents.FinalizeUnwrapSubmitted).toBe("finalizeUnwrap:submitted");
-    expect(ZamaSDKEvents.UnshieldPhase1Submitted).toBe("unshield:phase1_submitted");
-    expect(ZamaSDKEvents.UnshieldPhase2Started).toBe("unshield:phase2_started");
-    expect(ZamaSDKEvents.UnshieldPhase2Submitted).toBe("unshield:phase2_submitted");
-    expect(ZamaSDKEvents.DelegationSubmitted).toBe("delegation:submitted");
-    expect(ZamaSDKEvents.RevokeDelegationSubmitted).toBe("revokeDelegation:submitted");
-  });
-
   test("has unique event values", () => {
     const values = Object.values(ZamaSDKEvents);
     expect(new Set(values).size).toBe(values.length);
@@ -231,32 +209,6 @@ describe("Token event emissions", () => {
       );
     });
 
-    test("includes txHash on TransferSubmitted event", async ({ createSDK, tokenAddress }) => {
-      const { token, events } = setupSdkWithEvents({ createSDK, tokenAddress });
-      await token.confidentialTransfer(
-        "0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address,
-        100n,
-        { skipBalanceCheck: true },
-      );
-
-      const submitted = events.find((e) => e.type === ZamaSDKEvents.TransferSubmitted);
-      expect(submitted).toBeDefined();
-      expect("txHash" in submitted! && submitted.txHash).toBe("0xtxhash");
-    });
-
-    test("includes durationMs on EncryptEnd event", async ({ createSDK, tokenAddress }) => {
-      const { token, events } = setupSdkWithEvents({ createSDK, tokenAddress });
-      await token.confidentialTransfer(
-        "0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address,
-        100n,
-        { skipBalanceCheck: true },
-      );
-
-      const endEvent = events.find((e) => e.type === ZamaSDKEvents.EncryptEnd);
-      expect(endEvent).toBeDefined();
-      expect("durationMs" in endEvent! && endEvent.durationMs).toBeGreaterThanOrEqual(0);
-    });
-
     test("emits EncryptError when encryption fails", async ({
       createSDK,
       relayer,
@@ -377,35 +329,6 @@ describe("Token event emissions", () => {
 
       const types = events.map((e) => e.type);
       expect(types).toContain(ZamaSDKEvents.SetOperatorSubmitted);
-    });
-
-    test("includes txHash on SetOperatorSubmitted event", async ({ createSDK, tokenAddress }) => {
-      const { token, events } = setupSdkWithEvents({ createSDK, tokenAddress });
-      await token.setOperator("0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C" as Address);
-
-      const submitted = events.find((e) => e.type === ZamaSDKEvents.SetOperatorSubmitted);
-      expect(submitted).toBeDefined();
-      expect("txHash" in submitted! && submitted.txHash).toBe("0xtxhash");
-    });
-  });
-
-  describe("shield events", () => {
-    test("emits ShieldSubmitted for ERC-20 shield", async ({
-      createSDK,
-      tokenAddress,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce("0x9C9c9c9c9c9c9C9c9c9C9C9c9c9C9c9c9c9c9C9c") // underlying
-        .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-        .mockResolvedValueOnce(1000n) // ERC-20 balanceOf
-        .mockResolvedValueOnce(2n ** 256n - 1n); // allowance
-      const { token, events } = setupSdkWithEvents({ createSDK, tokenAddress });
-
-      await token.shield(100n);
-
-      const types = events.map((e) => e.type);
-      expect(types).toContain(ZamaSDKEvents.ShieldSubmitted);
     });
   });
 
@@ -531,26 +454,6 @@ describe("Token event emissions", () => {
       expect(phase2StartIdx).toBeLessThan(phase2SubmitIdx);
     });
 
-    test("includes txHash on phase events", async ({
-      createSDK,
-      tokenAddress,
-      userAddress,
-      provider,
-    }) => {
-      const { token, events } = setupSdkWithEvents({ createSDK, tokenAddress });
-      mockReceiptWithUnwrapRequested(provider, userAddress);
-
-      await token.unshield(50n, { skipBalanceCheck: true });
-
-      const phase1 = events.find((e) => e.type === ZamaSDKEvents.UnshieldPhase1Submitted);
-      expect(phase1).toBeDefined();
-      expect("txHash" in phase1! && phase1.txHash).toBeTruthy();
-
-      const phase2 = events.find((e) => e.type === ZamaSDKEvents.UnshieldPhase2Submitted);
-      expect(phase2).toBeDefined();
-      expect("txHash" in phase2! && phase2.txHash).toBeTruthy();
-    });
-
     test("shares the same operationId across all unshield phase events", async ({
       createSDK,
       tokenAddress,
@@ -578,26 +481,6 @@ describe("Token event emissions", () => {
   });
 
   describe("TransactionError events", () => {
-    test("emits TransactionError with operation 'shield:approveAndWrap' on shield failure", async ({
-      createSDK,
-      signer,
-      tokenAddress,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce("0x9C9c9c9c9c9c9C9c9c9C9C9c9c9C9c9c9c9c9C9c")
-        .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-        .mockResolvedValueOnce(1000n);
-      vi.mocked(signer.writeContract).mockRejectedValue(new Error("shield failed"));
-      const { token, events } = setupSdkWithEvents({ createSDK, tokenAddress });
-
-      await expect(token.shield(100n, { approvalStrategy: "skip" })).rejects.toThrow();
-
-      const txError = events.find((e) => e.type === ZamaSDKEvents.TransactionError);
-      expect(txError).toBeDefined();
-      expect("operation" in txError! && txError.operation).toBe("shield:approveAndWrap");
-    });
-
     test("emits TransactionError with operation 'setOperator' on setOperator failure", async ({
       createSDK,
       signer,

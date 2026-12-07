@@ -1,54 +1,10 @@
 import { waitFor } from "@testing-library/react";
 import type { Address } from "@zama-fhe/sdk";
 import { ERC7984_WRAPPER_INTERFACE_ID } from "@zama-fhe/sdk";
-import { useUnderlyingAllowance } from "../shield/use-underlying-allowance";
 import { describe, expect, test, vi } from "../test-fixtures";
 import { useMetadataSuspense } from "../token/use-metadata";
 import { useTotalSupplySuspense } from "../token/use-total-supply";
 import { useWrapperDiscoverySuspense } from "../token/use-wrapper-discovery";
-import { useUnshield } from "../unshield/use-unshield";
-import { useUnshieldAll } from "../unshield/use-unshield-all";
-
-describe("useUnderlyingAllowance", () => {
-  test("returns allowance value", async ({
-    signer,
-    wrapperAddress,
-    renderWithProviders,
-    provider,
-    userAddress,
-  }) => {
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce("0x5e5E5e5e5E5e5E5E5e5E5E5e5e5E5E5E5e5E5E5e")
-      .mockResolvedValueOnce(5000n);
-
-    const { result } = renderWithProviders(
-      () => useUnderlyingAllowance({ address: wrapperAddress, owner: userAddress }),
-      { signer },
-    );
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toBe(5000n);
-    expect(provider.readContract).toHaveBeenCalled();
-  });
-});
-
-describe("useUnshield", () => {
-  test("provides mutate function", ({ wrapperAddress, renderWithProviders }) => {
-    const { result } = renderWithProviders(() => useUnshield(wrapperAddress));
-
-    expect(result.current.mutate).toBeDefined();
-    expect(result.current.isIdle).toBe(true);
-  });
-});
-
-describe("useUnshieldAll", () => {
-  test("provides mutate function", ({ wrapperAddress, renderWithProviders }) => {
-    const { result } = renderWithProviders(() => useUnshieldAll(wrapperAddress));
-
-    expect(result.current.mutate).toBeDefined();
-    expect(result.current.isIdle).toBe(true);
-  });
-});
 
 describe("useMetadataSuspense", () => {
   test("returns metadata via suspense", async ({

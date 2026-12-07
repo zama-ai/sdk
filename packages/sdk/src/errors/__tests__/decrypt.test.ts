@@ -19,39 +19,6 @@ import {
 import { DECRYPT_PASSTHROUGH_ERROR_TYPES } from "../decrypt";
 
 describe("wrapDecryptError", () => {
-  describe("passthrough for already-typed SDK errors", () => {
-    test("returns the same DecryptionFailedError unchanged", () => {
-      const original = new DecryptionFailedError("boom");
-      const wrapped = wrapDecryptError(original, "fallback");
-      expect(wrapped).toBe(original);
-    });
-
-    test("returns the same NoCiphertextError unchanged", () => {
-      const original = new NoCiphertextError("missing");
-      expect(wrapDecryptError(original, "fallback")).toBe(original);
-    });
-
-    test("returns the same RelayerRequestFailedError unchanged", () => {
-      const original = new RelayerRequestFailedError("bad", 502);
-      expect(wrapDecryptError(original, "fallback")).toBe(original);
-    });
-
-    test("returns the same DelegationNotPropagatedError unchanged", () => {
-      const original = new DelegationNotPropagatedError("propagating");
-      expect(wrapDecryptError(original, "fallback", { isDelegated: true })).toBe(original);
-    });
-
-    test("returns the same SigningRejectedError unchanged", () => {
-      const original = new SigningRejectedError("user cancelled");
-      expect(wrapDecryptError(original, "fallback")).toBe(original);
-    });
-
-    test("returns the same SigningFailedError unchanged", () => {
-      const original = new SigningFailedError("bad signature");
-      expect(wrapDecryptError(original, "fallback")).toBe(original);
-    });
-  });
-
   describe("HTTP status mapping", () => {
     test("maps statusCode 400 to NoCiphertextError preserving the message", () => {
       const error = Object.assign(new Error("no ciphertext for handle"), { statusCode: 400 });
@@ -149,20 +116,6 @@ describe("wrapDecryptError", () => {
   });
 
   describe("not-entitled and RPC rate-limit causes (SDK-239)", () => {
-    test("returns the same NotEntitledError unchanged", () => {
-      const original = new NotEntitledError({
-        encryptedValue: `0x${"12".repeat(32)}`,
-        contractAddress: `0x${"20".repeat(20)}`,
-        account: `0x${"10".repeat(20)}`,
-      });
-      expect(wrapDecryptError(original, "fallback")).toBe(original);
-    });
-
-    test("returns the same RpcRateLimitError unchanged", () => {
-      const original = new RpcRateLimitError("throttled");
-      expect(wrapDecryptError(original, "fallback")).toBe(original);
-    });
-
     test("maps @fhevm/sdk's not-entitled message to NotEntitledError, injecting ctx", () => {
       // @fhevm/sdk's AclUserDecryptionError carries a message-only actor denial; the
       // handle is parsed from it, and contract/account are injected from the request

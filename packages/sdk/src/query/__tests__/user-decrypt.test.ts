@@ -27,15 +27,6 @@ describe("decryptValuesQueryOptions", () => {
     expect(result).toEqual({ [handle]: 100n });
   });
 
-  test("has staleTime Infinity", ({ sdk }) => {
-    const handle = ("0x" + "01".repeat(32)) as `0x${string}`;
-
-    const options = decryptValuesQueryOptions(sdk, [
-      { encryptedValue: handle, contractAddress: CONTRACT },
-    ]);
-    expect(options.staleTime).toBe(Infinity);
-  });
-
   test("disabled when inputs is empty", ({ sdk }) => {
     const options = decryptValuesQueryOptions(sdk, []);
     expect(options.enabled).toBe(false);

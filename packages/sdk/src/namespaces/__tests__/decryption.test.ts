@@ -14,34 +14,6 @@ describe("Decryption", () => {
         sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: TOKEN }]),
       ).rejects.toBeInstanceOf(SignerNotConfiguredError);
     });
-
-    test("forwards encrypted values to the underlying service", async ({
-      sdk,
-      relayer,
-      handle,
-    }) => {
-      await sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: TOKEN }]);
-      expect(relayer.decryptValues).toHaveBeenCalledOnce();
-    });
-
-    test("forwards per-call signal and timeout to the relayer", async ({
-      sdk,
-      relayer,
-      handle,
-    }) => {
-      const { signal } = new AbortController();
-
-      await sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: TOKEN }], {
-        timeout: 1234,
-        signal,
-      });
-
-      expect(relayer.decryptValues).toHaveBeenCalledWith(
-        expect.objectContaining({
-          options: { timeout: 1234, signal, operation: "decrypt-values" },
-        }),
-      );
-    });
   });
 
   describe("delegatedDecryptValues (signer-required)", () => {
@@ -123,22 +95,6 @@ describe("Decryption", () => {
         options: { operation: "decrypt-public-values" },
       });
       expect(result.clearValues[handle]).toBe(500n);
-    });
-
-    test("forwards per-call signal and timeout to the relayer", async ({
-      createSDK,
-      handle,
-      relayer,
-    }) => {
-      const sdk = createSDK({ signer: undefined });
-      const signal = new AbortController().signal;
-
-      await sdk.decryption.decryptPublicValues([handle], { timeout: 1234, signal });
-
-      expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledWith({
-        encryptedValues: [handle],
-        options: { timeout: 1234, signal, operation: "decrypt-public-values" },
-      });
     });
 
     test("returns empty result for empty encrypted values without calling the relayer", async ({

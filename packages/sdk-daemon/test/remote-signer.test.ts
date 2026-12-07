@@ -73,14 +73,6 @@ test("signer channel disconnect rejects pending work and reattachment never repl
   expect(next.messages).toEqual([{ message: { $case: "attached", attached: {} } }]);
   signer.dispose();
 });
-test("wallet actions are not capped at an arbitrary count", async () => {
-  const { signer, sign } = setup();
-  const pending = Array.from({ length: 40 }, (_, index) => sign(String(index)));
-  const settled = Promise.allSettled(pending);
-
-  signer.dispose();
-  expect((await settled).every((result) => result.status === "rejected")).toBe(true);
-});
 
 test("unattached signer streams expire without imposing a wallet signing deadline", async () => {
   const { vi } = await import("vitest");

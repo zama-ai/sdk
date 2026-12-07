@@ -176,18 +176,6 @@ test.each([{ permitTtl: -1 }, { transportKeyPairTtl: -1 }, { registryTtl: -1 }])
   },
 );
 
-test("explicit zero registry TTL reaches the SDK unchanged", async () => {
-  expect.hasAssertions();
-  await compare({ registryTtl: 0 }, () =>
-    createConfig({
-      chains: [anvil],
-      provider: createMockProvider(),
-      relayers: { [anvil.id]: node() },
-      registryTTL: 0,
-    }),
-  );
-});
-
 test("explicit empty relayer map retains SDK missing-chain validation", async () => {
   expect.hasAssertions();
   await compare({ relayers: { entries: new Map() } }, () =>

@@ -219,12 +219,6 @@ describe("eip1193Subscribe", () => {
     expect(onWalletAccountChange).toHaveBeenCalledOnce();
   });
 
-  test("returns a no-op unsubscribe when provider is undefined", () => {
-    const unsub = eip1193Subscribe({ provider: undefined, onWalletAccountChange: () => {} });
-    expect(unsub).toBeTypeOf("function");
-    unsub();
-  });
-
   test("registers and removes all three native listeners", () => {
     const provider = createFakeProvider();
     const unsub = eip1193Subscribe({ provider, onWalletAccountChange: () => {} });

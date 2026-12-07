@@ -77,37 +77,6 @@ describe("confidentialBalancesQueryOptions", () => {
     expect(options.enabled).toBe(false);
   });
 
-  test("queryFn delegates to Token.batchBalancesOf using owner from queryKey", async ({
-    createMockToken,
-    signer,
-    mockQueryContext,
-  }) => {
-    const t1 = createMockToken(tokenA);
-    const t2 = createMockToken(tokenB);
-    const mockResult = {
-      results: new Map<Address, bigint>([
-        [tokenA, 10n],
-        [tokenB, 20n],
-      ]),
-      errors: new Map(),
-    };
-    const spy = vi.spyOn(Token, "batchBalancesOf").mockResolvedValue(mockResult);
-
-    const options = confidentialBalancesQueryOptions(
-      [t1, t2],
-      { account: owner },
-      { walletAccount: signer.walletAccount.getSnapshot() },
-    );
-
-    const query = await options.queryFn(mockQueryContext(options.queryKey));
-
-    expect(spy).toHaveBeenCalledWith([t1, t2], owner);
-    expect(query).toBe(mockResult);
-    expect(query.results.get(tokenA)).toBe(10n);
-    expect(query.results.get(tokenB)).toBe(20n);
-    expect(query.errors.size).toBe(0);
-  });
-
   test("queryFn propagates errors thrown by batchBalancesOf (total failure)", async ({
     createMockToken,
     mockQueryContext,

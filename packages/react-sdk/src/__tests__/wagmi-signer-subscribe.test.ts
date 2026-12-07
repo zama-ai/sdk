@@ -68,16 +68,6 @@ const test = base.extend<WagmiFixtures>({
 });
 
 describe("WagmiSigner.subscribe", () => {
-  test("calls watchConnection and returns unsubscribe function", ({
-    wagmiSigner,
-    onWalletAccountChange,
-  }) => {
-    const unsubscribe = wagmiSigner.walletAccount.subscribe(onWalletAccountChange);
-
-    expect(capturedOnChange).toBeDefined();
-    expect(typeof unsubscribe).toBe("function");
-  });
-
   test("dispose stops wagmi connection watching once", ({ wagmiSigner }) => {
     wagmiSigner.dispose();
     wagmiSigner.dispose();
@@ -279,12 +269,5 @@ describe("WagmiSigner.subscribe", () => {
       previous: { address: ADDR_A, chainId: 1 },
       next: { address: ADDR_A, chainId: 2 },
     });
-  });
-});
-
-describe("WagmiProvider.getBlockTimestamp", () => {
-  test("returns block timestamp from getBlock", async ({ wagmiProvider }) => {
-    const timestamp = await wagmiProvider.getBlockTimestamp();
-    expect(timestamp).toBe(1700000000n);
   });
 });

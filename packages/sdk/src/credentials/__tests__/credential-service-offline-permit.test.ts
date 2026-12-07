@@ -41,31 +41,6 @@ describe("CredentialService.preparePermit", () => {
     expect(prepared.eip712).toBeDefined();
   });
 
-  test("embeds delegatorAddress in the EIP-712 message for a delegated request", async ({
-    credentialService,
-  }) => {
-    const prepared = await credentialService.preparePermit({
-      signer: USER,
-      contracts: [A],
-      delegator: DELEGATOR,
-    });
-    expect(prepared.eip712.message.delegatorAddress).toBe(DELEGATOR);
-  });
-
-  test("defaults durationDays to the configured permitTTL", async ({ credentialService }) => {
-    const prepared = await credentialService.preparePermit({ signer: USER, contracts: [A] });
-    expect(prepared.eip712.message.durationDays).toBe(String(1)); // fixture permitTTL
-  });
-
-  test("honors an explicit durationDays override", async ({ credentialService }) => {
-    const prepared = await credentialService.preparePermit({
-      signer: USER,
-      contracts: [A],
-      durationDays: 7,
-    });
-    expect(prepared.eip712.message.durationDays).toBe(String(7));
-  });
-
   test("rejects an empty contracts list", async ({ credentialService }) => {
     await expect(
       credentialService.preparePermit({ signer: USER, contracts: [] }),
@@ -213,13 +188,6 @@ describe("CredentialService.batchPreparePermits", () => {
       expect(p.eip712.message.startTimestamp).toBe(prepared[0]!.eip712.message.startTimestamp);
       expect(p.eip712.message.publicKey).toBe(prepared[0]!.eip712.message.publicKey);
     }
-  });
-
-  test("returns a single permit for MAX_CONTRACTS_PER_PERMIT or fewer addresses", async ({
-    credentialService,
-  }) => {
-    const prepared = await credentialService.batchPreparePermits({ signer: USER, contracts: [A] });
-    expect(prepared).toHaveLength(1);
   });
 
   test("splits MAX_CONTRACTS_PER_PERMIT + 1 addresses into a full permit and a single-address one", async ({

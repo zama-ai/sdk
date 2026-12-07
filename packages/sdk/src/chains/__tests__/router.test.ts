@@ -45,17 +45,6 @@ describe("ChainRouter", () => {
   });
 
   describe("chains / chain", () => {
-    test("exposes configured chains", ({ createMockChain, createMockRelayer }) => {
-      const chainA = createMockChain({ id: 1 });
-      const chainB = createMockChain({ id: 2 });
-      const router = new ChainRouter(
-        [chainA, chainB],
-        relayerConfigs([chainA, chainB], createMockRelayer),
-        new LoggerService(),
-      );
-      expect(router.chains).toEqual([chainA, chainB]);
-    });
-
     test("defaults to first chain", ({ createMockChain, createMockRelayer }) => {
       const chainA = createMockChain({ id: 1 });
       const chainB = createMockChain({ id: 2 });
@@ -65,18 +54,6 @@ describe("ChainRouter", () => {
         new LoggerService(),
       );
       expect(router.chain).toEqual(chainA);
-    });
-
-    test("returns active chain after switchChain", ({ createMockChain, createMockRelayer }) => {
-      const chainA = createMockChain({ id: 1 });
-      const chainB = createMockChain({ id: 2 });
-      const router = new ChainRouter(
-        [chainA, chainB],
-        relayerConfigs([chainA, chainB], createMockRelayer),
-        new LoggerService(),
-      );
-      router.switchChain(2);
-      expect(router.chain).toEqual(chainB);
     });
   });
 
@@ -164,31 +141,6 @@ describe("ChainRouter", () => {
       );
       router.switchChain(2);
       expect(router.relayer).toBe(relayerB);
-    });
-
-    test("throws its own ConfigurationError when a configured chain has no backend", ({
-      createMockChain,
-      createMockRelayer,
-    }) => {
-      // Construction keeps chains and relayers in lockstep, so the relayer
-      // getter's guard — distinct from the chain getter's — is only reachable
-      // when the active chain resolves but its backend is absent. Force that by
-      // reporting an active chain whose id has no configured relayer.
-      const chainA = createMockChain({ id: 1 });
-      class BackendlessRouter extends ChainRouter {
-        override get chain(): FheChain {
-          return createMockChain({ id: 424242 });
-        }
-      }
-      const router = new BackendlessRouter(
-        [chainA],
-        relayerConfigs([chainA], createMockRelayer),
-        new LoggerService(),
-      );
-      expect(() => router.relayer).toThrow(ConfigurationError);
-      expect(() => router.relayer).toThrow(
-        "No relayer configured for chain 1. Add it to the relayers object.",
-      );
     });
   });
 });

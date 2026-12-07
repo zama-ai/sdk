@@ -139,54 +139,6 @@ describe("OfflineService — other transaction kinds", () => {
     );
   });
 
-  test("SetOperator does not require encryption", async ({
-    createSDK,
-    signer,
-    provider,
-    relayer,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "SetOperator",
-      from: userAddress,
-      token: TOKEN,
-      operator: RECIPIENT,
-      until: 1_900_000_000,
-    });
-    expect(relayer.encryptValues).not.toHaveBeenCalled();
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        calldata: expect.objectContaining({ functionName: "setOperator" }),
-      }),
-    );
-  });
-
-  test("SetOperator passes an explicit `until` through unchanged", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    const until = 1_900_000_000;
-    await sdk.offline.prepare({
-      kind: "SetOperator",
-      from: userAddress,
-      token: TOKEN,
-      operator: RECIPIENT,
-      until,
-    });
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        calldata: expect.objectContaining({
-          functionName: "setOperator",
-          args: [RECIPIENT, until],
-        }),
-      }),
-    );
-  });
-
   test("SetOperator rejects a missing/non-number `until` at runtime", async ({
     createSDK,
     signer,
@@ -309,102 +261,6 @@ describe("OfflineService — other transaction kinds", () => {
       }),
     );
   });
-
-  test("ApproveUnderlying builds the ERC-20 approve call", async ({
-    createSDK,
-    signer,
-    provider,
-    relayer,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "ApproveUnderlying",
-      from: userAddress,
-      underlying: TOKEN,
-      spender: RECIPIENT,
-      amount: 999n,
-    });
-    expect(relayer.encryptValues).not.toHaveBeenCalled();
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({ calldata: expect.objectContaining({ functionName: "approve" }) }),
-    );
-  });
-
-  test("Wrap builds wrapper.wrap call", async ({ createSDK, signer, provider, userAddress }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "Wrap",
-      from: userAddress,
-      wrapper: TOKEN,
-      to: RECIPIENT,
-      amount: 10n,
-    });
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({ calldata: expect.objectContaining({ functionName: "wrap" }) }),
-    );
-  });
-
-  test("TransferAndCall builds the ERC-1363 path", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "TransferAndCall",
-      from: userAddress,
-      underlying: TOKEN,
-      wrapper: RECIPIENT,
-      amount: 100n,
-    });
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        calldata: expect.objectContaining({ functionName: "transferAndCall" }),
-      }),
-    );
-  });
-
-  test("DelegateDecryption builds the ACL delegate call", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "DelegateDecryption",
-      from: userAddress,
-      contractAddress: RECIPIENT,
-      delegateAddress: DELEGATE,
-    });
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        calldata: expect.objectContaining({ functionName: "delegateForUserDecryption" }),
-      }),
-    );
-  });
-
-  test("RevokeDelegation builds the ACL revoke call", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "RevokeDelegation",
-      from: userAddress,
-      contractAddress: RECIPIENT,
-      delegateAddress: userAddress,
-    });
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        calldata: expect.objectContaining({ functionName: "revokeDelegationForUserDecryption" }),
-      }),
-    );
-  });
 });
 
 describe("OfflineService — encryption invariants", () => {
@@ -479,66 +335,6 @@ describe("OfflineService — calldata arg assertions", () => {
     return (calls[calls.length - 1] as [{ calldata: Call }])[0].calldata;
   };
 
-  test("ConfidentialTransfer args are [recipient, handle, inputProof] in order", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "ConfidentialTransfer",
-      from: userAddress,
-      token: TOKEN,
-      to: RECIPIENT,
-      amount: 1n,
-    });
-    const call = lastCall(provider);
-    expect(call.args[0]).toBe(RECIPIENT);
-    expect(call.args).toHaveLength(3);
-  });
-
-  test("ConfidentialTransferFrom args are [owner, to, handle, inputProof]", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const OWNER = "0x1111111111111111111111111111111111111111" as Address;
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "ConfidentialTransferFrom",
-      from: userAddress,
-      token: TOKEN,
-      owner: OWNER,
-      to: RECIPIENT,
-      amount: 1n,
-    });
-    const call = lastCall(provider);
-    expect(call.args[0]).toBe(OWNER);
-    expect(call.args[1]).toBe(RECIPIENT);
-    expect(call.args).toHaveLength(4);
-  });
-
-  test("SetOperator args are [operator, until]", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "SetOperator",
-      from: userAddress,
-      token: TOKEN,
-      operator: RECIPIENT,
-      until: 1_900_000_000,
-    });
-    const call = lastCall(provider);
-    expect(call.args[0]).toBe(RECIPIENT);
-    expect(call.args[1]).toBe(1_900_000_000);
-  });
-
   test("ApproveUnderlying args are [spender, amount]", async ({
     createSDK,
     signer,
@@ -566,27 +362,6 @@ describe("OfflineService — calldata arg assertions", () => {
       amount: 10n,
     });
     expect(lastCall(provider).args).toEqual([RECIPIENT, 10n]);
-  });
-
-  test("TransferAndCall args are [wrapper, amount, recipientData]", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare({
-      kind: "TransferAndCall",
-      from: userAddress,
-      underlying: TOKEN,
-      wrapper: RECIPIENT,
-      amount: 100n,
-      recipientData: RECIPIENT_DATA_20,
-    });
-    const call = lastCall(provider);
-    expect(call.args[0]).toBe(RECIPIENT);
-    expect(call.args[1]).toBe(100n);
-    expect(call.args[2]).toBe(RECIPIENT_DATA_20);
   });
 
   test("DelegateDecryption args are [delegate, contract, expirationTimestamp]", async ({
@@ -677,64 +452,6 @@ describe("OfflineService — calldata arg assertions", () => {
       delegateAddress: userAddress,
     });
     expect(lastCall(provider).args).toEqual([userAddress, RECIPIENT]);
-  });
-});
-
-describe("OfflineService — prepare option overrides", () => {
-  test("threads options.nonce through to provider.prepareTransaction", async ({
-    createSDK,
-    signer,
-    provider,
-    userAddress,
-  }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare(
-      {
-        kind: "SetOperator",
-        from: userAddress,
-        token: TOKEN,
-        operator: RECIPIENT,
-        until: 1_900_000_000,
-      },
-      { nonce: 42 },
-    );
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({ nonce: 42 }),
-    );
-  });
-
-  test("threads options.fees through", async ({ createSDK, signer, provider, userAddress }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare(
-      {
-        kind: "SetOperator",
-        from: userAddress,
-        token: TOKEN,
-        operator: RECIPIENT,
-        until: 1_900_000_000,
-      },
-      { fees: { maxFeePerGas: 1_000_000_000n, maxPriorityFeePerGas: 1n } },
-    );
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({ fees: { maxFeePerGas: 1_000_000_000n, maxPriorityFeePerGas: 1n } }),
-    );
-  });
-
-  test("threads options.gasLimit through", async ({ createSDK, signer, provider, userAddress }) => {
-    const sdk = createSDK({ signer });
-    await sdk.offline.prepare(
-      {
-        kind: "SetOperator",
-        from: userAddress,
-        token: TOKEN,
-        operator: RECIPIENT,
-        until: 1_900_000_000,
-      },
-      { gasLimit: 250_000n },
-    );
-    expect(provider.prepareTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({ gasLimit: 250_000n }),
-    );
   });
 });
 

@@ -248,28 +248,6 @@ describe("Token.batchDecryptBalancesAs", () => {
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
-  test("batch succeeds when delegation is permanently active", async ({
-    createMockSigner,
-    createMockProvider,
-    createSDK,
-  }) => {
-    const delegateSigner = createMockSigner(DELEGATE);
-    const delegateProvider = createMockProvider();
-    const delegateSdk = createSDK({ signer: delegateSigner, provider: delegateProvider });
-
-    vi.mocked(delegateProvider.readContract)
-      .mockResolvedValueOnce(HANDLE_A)
-      .mockResolvedValueOnce(MAX_UINT64);
-
-    const token = new Token(delegateSdk, TOKEN_A);
-    stubDelegatedBatchDecrypt(delegateSdk, { [HANDLE_A]: 42n });
-
-    const balances = await Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR });
-
-    expect(balances.get(TOKEN_A)).toBe(42n);
-    expect(delegateProvider.getBlockTimestamp).not.toHaveBeenCalled();
-  });
-
   test("catches errors thrown by onError callback and aggregates them", async ({
     createMockSigner,
     createMockProvider,

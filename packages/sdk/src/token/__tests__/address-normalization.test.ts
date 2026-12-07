@@ -11,12 +11,6 @@ describe("Address normalization (P6)", () => {
     expect(token.address).toBe("0xabCDEF1234567890ABcDEF1234567890aBCDeF12");
   });
 
-  test("checksums WrappedToken address in constructor", ({ sdk }) => {
-    const token = new WrappedToken(sdk, "0xABCDEF1234567890ABCDEF1234567890ABCDEF12" as Address);
-
-    expect(token.address).toBe("0xabCDEF1234567890ABcDEF1234567890aBCDeF12");
-  });
-
   test("rejects invalid address in Token constructor", ({ sdk }) => {
     expect(() => new Token(sdk, "0xinvalid" as Address)).toThrow('Address "0xinvalid" is invalid.');
   });

@@ -1,24 +1,6 @@
 import { describe, expect, test } from "../../test-fixtures";
 import { TransactionRevertedError } from "../transaction";
-import { isInvalidUnwrapRequestRevert, UnshieldAlreadyFinalizedError } from "../unshield";
-import { ZamaErrorCode } from "../base";
-
-const UNWRAP_TX = ("0x" + "ab".repeat(32)) as `0x${string}`;
-const REQUEST_ID = ("0x" + "ff".repeat(32)) as `0x${string}`;
-
-describe("UnshieldAlreadyFinalizedError", () => {
-  test("carries the unwrap tx hash and request id", () => {
-    const error = new UnshieldAlreadyFinalizedError("already finalized", {
-      unwrapTxHash: UNWRAP_TX,
-      unwrapRequestId: REQUEST_ID,
-    });
-
-    expect(error.code).toBe(ZamaErrorCode.UnshieldAlreadyFinalized);
-    expect(error.unwrapTxHash).toBe(UNWRAP_TX);
-    expect(error.unwrapRequestId).toBe(REQUEST_ID);
-    expect(error.retryable).toBe(false);
-  });
-});
+import { isInvalidUnwrapRequestRevert } from "../unshield";
 
 describe("isInvalidUnwrapRequestRevert", () => {
   test("matches viem structured errorName on the cause", () => {

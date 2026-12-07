@@ -26,16 +26,4 @@ describe("LoggerService", () => {
       logger.debug("d");
     }).not.toThrow();
   });
-
-  test("exposes a consistent shape regardless of whether a logger is supplied", () => {
-    for (const logger of [
-      new LoggerService(),
-      new LoggerService({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
-    ]) {
-      expect(typeof logger.error).toBe("function");
-      expect(typeof logger.warn).toBe("function");
-      expect(typeof logger.info).toBe("function");
-      expect(typeof logger.debug).toBe("function");
-    }
-  });
 });

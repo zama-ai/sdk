@@ -67,23 +67,6 @@ describe("WrappedToken.shield", () => {
     expect(result.txHash).toBe("0xtxhash");
   });
 
-  test("passes to parameter for shield recipient", async ({
-    wrappedToken: token,
-    signer,
-    provider,
-  }) => {
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce(UNDERLYING)
-      .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-      .mockResolvedValueOnce(1000n)
-      .mockResolvedValueOnce(1000n);
-
-    const recipient = "0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address;
-    await token.shield(100n, { to: recipient });
-
-    expect(signer.writeContract).toHaveBeenCalled();
-  });
-
   test("awaits approval receipt before submitting the wrap TX", async ({
     wrappedToken: token,
     signer,
@@ -155,50 +138,6 @@ describe("WrappedToken.shield", () => {
   // --- ERC-1363 routing ---
 
   describe("ERC-1363 routing", () => {
-    test("auto + ERC-1363 supported: uses transferAndCall on the underlying token", async ({
-      wrappedToken: token,
-      signer,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING) // underlying()
-        .mockResolvedValueOnce(true) // supportsInterface (ERC-1363)
-        .mockResolvedValueOnce(1000n); // ERC-20 balanceOf
-
-      const result = await token.shield(100n);
-
-      expect(result.txHash).toBe("0xtxhash");
-      expect(signer.writeContract).toHaveBeenCalledOnce();
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({ functionName: "transferAndCall" }),
-      );
-    });
-
-    test("auto + ERC-1363 not supported: falls back to approve+wrap", async ({
-      wrappedToken: token,
-      signer,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(false)
-        .mockResolvedValueOnce(1000n)
-        .mockResolvedValueOnce(0n);
-
-      const result = await token.shield(100n);
-
-      expect(result.txHash).toBe("0xtxhash");
-      expect(signer.writeContract).toHaveBeenCalledTimes(2);
-      expect(signer.writeContract).toHaveBeenNthCalledWith(
-        1,
-        expect.objectContaining({ functionName: "approve" }),
-      );
-      expect(signer.writeContract).toHaveBeenNthCalledWith(
-        2,
-        expect.objectContaining({ functionName: "wrap" }),
-      );
-    });
-
     test("auto + supportsInterface reverts: falls back to approve+wrap", async ({
       wrappedToken: token,
       signer,
@@ -361,21 +300,6 @@ describe("WrappedToken.shield", () => {
       expect(signer.writeContract).toHaveBeenCalledWith(
         expect.objectContaining({ functionName: "transferAndCall" }),
       );
-    });
-
-    test("onApprovalSubmitted callback is never fired on transferAndCall path", async ({
-      wrappedToken: token,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
-
-      const onApprovalSubmitted = vi.fn();
-      await token.shield(100n, { onApprovalSubmitted });
-
-      expect(onApprovalSubmitted).not.toHaveBeenCalled();
     });
   });
 

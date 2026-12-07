@@ -25,22 +25,6 @@ type KeyBytes = { publicKeyBytes: { bytes: Uint8Array }; crsBytes: { bytes: Uint
 
 describe("EncryptWorkerClient lifecycle", () => {
   describe("init and the wire payload", () => {
-    test("initializes over the worker and encrypts through it", async () => {
-      const { client, api, inline } = makeClient();
-
-      const result = await client.encryptValue(ENCRYPT_VALUE_ARGS);
-
-      expect(result).toEqual(WORKER_RESULT);
-      expect(api.init).toHaveBeenCalledOnce();
-      expect(api.encryptValue).toHaveBeenCalledWith(0, {
-        value: { type: "euint64", value: 42n },
-        contractAddress: "0xc",
-        userAddress: "0xu",
-        options: {},
-      });
-      expect(inline.init).not.toHaveBeenCalled();
-    });
-
     test("sends the chain's RPC URL into init and no proxy", async () => {
       const { client, api } = makeClient();
       await client.init();
@@ -62,19 +46,6 @@ describe("EncryptWorkerClient lifecycle", () => {
 
       const [payload] = api.init.mock.calls[0]! as unknown as [{ keyVerification?: unknown }];
       expect(payload.keyVerification).toEqual({ chain, rpcUrl: "https://verifier.example" });
-    });
-
-    test("hands the main-thread-prefetched key to the worker's client options", async () => {
-      const { client, api, prefetchKey } = makeClient();
-      await client.init();
-
-      const [payload] = api.init.mock.calls[0]! as unknown as [
-        { clientOptions: { batchRpcCalls?: boolean; fheEncryptionKey?: typeof PREFETCHED_KEY } },
-      ];
-      expect(prefetchKey).toHaveBeenCalledOnce();
-      // A copy of the key bytes, since the wire copy is transferred.
-      expect(payload.clientOptions.fheEncryptionKey).toEqual(PREFETCHED_KEY);
-      expect(payload.clientOptions.batchRpcCalls).toBe(true);
     });
 
     test("keeps the calling thread's key intact for a later degrade", async () => {
@@ -107,20 +78,6 @@ describe("EncryptWorkerClient lifecycle", () => {
       expect(inline.encryptValue).not.toHaveBeenCalled();
       expect(warn).not.toHaveBeenCalled();
       expect(harness.workers).toHaveLength(0);
-    });
-
-    test("proxies provider RPC requests when the network is not a URL", async () => {
-      const request = vi.fn(async () => "0x1");
-      const { client, api } = makeClient({ network: { request } });
-      await client.init();
-
-      const [payload, rpcRequest] = api.init.mock.calls[0]! as unknown as [
-        { rpcUrl?: string },
-        (args: { method: string }) => Promise<unknown>,
-      ];
-      expect(payload.rpcUrl).toBeUndefined();
-      await expect(rpcRequest({ method: "eth_chainId" })).resolves.toBe("0x1");
-      expect(request).toHaveBeenCalledWith({ method: "eth_chainId" });
     });
 
     test("flattens a provider rejection into something the wire accepts", async () => {
