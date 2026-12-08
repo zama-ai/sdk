@@ -212,7 +212,7 @@ Each send method prepares the same calls as its `prepare*` counterpart, signs th
 - [`SignerNotConfiguredError`](errors.md#signernotconfigurederror) when the SDK has no signer.
 - [`ChainMismatchError`](errors.md#chainmismatcherror) when the wallet is not on the target's or batch's chain.
 - [`SigningRejectedError`](errors.md#signingrejectederror) when the user rejects a transaction in the wallet.
-- [`WalletAccountChangedError`](errors.md#walletaccountchangederror) when `deposit`, `withdraw`, `quit`, or `claim` without an `account`, finds the wallet on another account than the one it checked.
+- [`WalletAccountChangedError`](errors.md#walletaccountchangederror) when the wallet switches to another account after the checks ran, in `deposit`, `redeem`, `quit`, or `claim` without an `account`.
 - [`TransactionRevertedError`](errors.md#transactionrevertederror) when a transaction reverts or fails to send.
 - [`TransactionOutcomeUnknownError`](errors.md#transactionoutcomeunknownerror) when a transaction was sent but its receipt could not be read.
 

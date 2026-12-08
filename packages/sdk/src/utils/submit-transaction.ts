@@ -79,7 +79,7 @@ export async function submitTransaction(params: {
   }
 }
 
-/** A write that anyone may send (for example a finalize) checks only the chain. */
+/** A write that anyone may send, such as a finalize, gives only the chain. */
 export type CheckedSender = Pick<WalletAccount, "chainId"> &
   Partial<Pick<WalletAccount, "address">>;
 

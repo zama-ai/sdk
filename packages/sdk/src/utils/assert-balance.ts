@@ -5,37 +5,30 @@ import {
   InsufficientConfidentialBalanceError,
   ZamaError,
 } from "../errors";
-import type { GenericProvider, GenericSigner } from "../types";
-import { requireAlignedWalletAccount } from "./alignment";
 
 /**
  * Pre-flight for a write that would silently move zero on a short balance:
- * decrypt `account`'s balance on `tokenAddress`, or the connected account's
- * when none is given, and throw if it is below `amount`. Decrypting can
+ * decrypt `account`'s balance on `tokenAddress` and throw if it is below
+ * `amount`. Decrypting can
  * prompt for a permit signature when none is cached. A failure that is not
  * already a typed SDK error surfaces as {@link BalanceCheckUnavailableError}.
  *
  * @internal
  */
 export async function assertConfidentialBalance(params: {
-  operation: string;
   tokenAddress: Address;
   amount: bigint;
-  account?: Address;
-  signer: GenericSigner | undefined;
-  provider: GenericProvider;
+  account: Address;
   readBalance: (owner: Address) => Promise<bigint>;
 }): Promise<void> {
-  const { operation, tokenAddress, amount, signer, provider, readBalance } = params;
+  const { tokenAddress, amount, account, readBalance } = params;
   if (amount === 0n) {
     return;
   }
 
   let balance: bigint;
   try {
-    const owner =
-      params.account ?? (await requireAlignedWalletAccount(operation, signer, provider)).address;
-    balance = await readBalance(getAddress(owner));
+    balance = await readBalance(getAddress(account));
   } catch (error) {
     if (error instanceof ZamaError) {
       throw error;

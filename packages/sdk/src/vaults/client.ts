@@ -403,16 +403,16 @@ export class VaultClient {
    * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async claim(batch: BatchRef, account?: Address): Promise<TransactionResult> {
-    const signer = await this.#writeAccount(batch.chainId, "claim");
+    const checked = await this.#writeAccount(batch.chainId, "claim");
     const call = claimContract(
       getAddress(batch.batcher),
       batch.batchId,
-      getAddress(account ?? signer.address),
+      getAddress(account ?? checked.address),
     );
     return this.#send(
       call,
       "vault:claim",
-      account === undefined ? signer : { chainId: signer.chainId },
+      account === undefined ? checked : { chainId: checked.chainId },
     );
   }
 
@@ -428,8 +428,12 @@ export class VaultClient {
    * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async quit(batch: BatchRef): Promise<TransactionResult> {
-    const signer = await this.#writeAccount(batch.chainId, "quit");
-    return this.#send(quitContract(getAddress(batch.batcher), batch.batchId), "vault:quit", signer);
+    const checked = await this.#writeAccount(batch.chainId, "quit");
+    return this.#send(
+      quitContract(getAddress(batch.batcher), batch.batchId),
+      "vault:quit",
+      checked,
+    );
   }
 
   /**
@@ -784,12 +788,9 @@ export class VaultClient {
       );
     }
     await assertConfidentialBalance({
-      operation: direction,
       tokenAddress: target.token,
       amount: target.amount,
       account,
-      signer: this.#sdk.signer,
-      provider: this.#sdk.provider,
       // Every leg's token is decrypted, not only the chosen one's: a lone decrypt would tell the relayer which vault was picked.
       readBalance: async (owner) => {
         const tokens = [...new Set(legs.map((leg) => leg.token))].map(

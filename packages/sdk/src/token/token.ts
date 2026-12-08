@@ -859,11 +859,15 @@ export class Token {
    */
   async setOperator(operator: Address, until?: number): Promise<TransactionResult> {
     this.#requireSigner("setOperator");
-    const chainId = await requireChainAlignment("setOperator", this.sdk.signer, this.sdk.provider);
+    const account = await requireAlignedWalletAccount(
+      "setOperator",
+      this.sdk.signer,
+      this.sdk.provider,
+    );
     const normalizedOperator = getAddress(operator);
     return this.submitTransaction({
       operation: "setOperator",
-      checked: { chainId },
+      checked: account,
       config: setOperatorContract(this.address, normalizedOperator, until),
     });
   }
@@ -900,7 +904,7 @@ export class Token {
   }
 
   /**
-   * Pre-flight the connected account's balance on this token before a write
+   * Pre-flight `account`'s balance on this token before a write
    * that would otherwise move zero on a short balance.
    *
    * @internal
@@ -911,12 +915,9 @@ export class Token {
     telemetryOperation: TelemetryOperation,
   ): Promise<void> {
     return assertConfidentialBalance({
-      operation: "assertConfidentialBalance",
       tokenAddress: this.address,
       amount,
       account,
-      signer: this.sdk.signer,
-      provider: this.sdk.provider,
       readBalance: (owner) => this.decryptBalance(owner, telemetryOperation),
     });
   }

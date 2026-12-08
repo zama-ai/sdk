@@ -1,11 +1,16 @@
 import { getAddress, type Address } from "viem";
 import { anvil } from "../../chains";
 import { MAX_UINT64, WILDCARD_CONTRACT } from "../../contracts";
-import { DelegationCooldownError, TransactionRevertedError } from "../../errors";
+import {
+  DelegationCooldownError,
+  TransactionRevertedError,
+  WalletAccountChangedError,
+} from "../../errors";
 import { LoggerService } from "../logger-service";
 import { describe, expect, test, vi } from "../../test-fixtures";
 
 const CONTRACT = getAddress("0x3333333333333333333333333333333333333333") as Address;
+const OTHER_ACCOUNT = getAddress("0x7777777777777777777777777777777777777777") as Address;
 
 describe("DelegationService", () => {
   test("reads delegation expiry from the ACL contract", async ({
@@ -253,6 +258,24 @@ describe("DelegationService", () => {
         args: [delegateAddress, CONTRACT, BigInt(Math.floor(expirationDate.getTime() / 1000))],
       }),
     );
+  });
+
+  test("delegateDecryption does not send once the wallet is on another account", async ({
+    delegationService,
+    provider,
+    signer,
+    delegateAddress,
+  }) => {
+    vi.mocked(provider.readContract).mockResolvedValue(0n);
+
+    await expect(
+      delegationService.delegateDecryption(signer, {
+        contractAddress: CONTRACT,
+        delegator: { address: OTHER_ACCOUNT, chainId: 31337 },
+        delegateAddress,
+      }),
+    ).rejects.toBeInstanceOf(WalletAccountChangedError);
+    expect(signer.writeContract).not.toHaveBeenCalled();
   });
 
   test("delegateDecryption emits submitted event after broadcast before receipt wait", async ({
