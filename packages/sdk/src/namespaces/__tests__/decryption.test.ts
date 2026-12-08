@@ -225,7 +225,7 @@ describe("Decryption", () => {
 
       const result = await sdk.decryption.decryptPublicValuesWithProof([upper]);
 
-      // The proof form keys clear values by the relayer's casing.
+      // decryptPublicValuesWithProof keys clear values by the relayer's casing.
       expect(Object.values(result.clearValues)).toEqual([5n]);
     });
 

@@ -13,7 +13,7 @@ import { useZamaSDK } from "../provider";
  * The SDK caches each clear value in `storage`, so a later call asks the relayer
  * only for the values it has not seen.
  *
- * @returns A mutation whose `mutate` accepts an array of encrypted values.
+ * @returns A mutation whose `mutate` accepts an array of encrypted values and whose `data` maps each encrypted value to its clear value.
  *
  * @example
  * ```tsx
@@ -31,9 +31,9 @@ export function useDecryptPublicValues() {
 
 /**
  * Decrypt FHE encrypted values using the network public key, with the decryption
- * proof to send to a contract. Calls the relayer every time.
+ * proof to send to a contract. Ignores cached values.
  *
- * @returns A mutation whose `mutate` accepts an array of encrypted values.
+ * @returns A mutation whose `mutate` accepts an array of encrypted values and whose `data` holds `clearValues`, `decryptionProof` and `abiEncodedClearValues`.
  *
  * @example
  * ```tsx

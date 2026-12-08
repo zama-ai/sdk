@@ -78,7 +78,7 @@ type DaemonServiceClient interface {
 	DelegatedDecryptValues(ctx context.Context, in *DelegatedDecryptValuesRequest, opts ...grpc.CallOption) (*DelegatedDecryptValuesResponse, error)
 	// Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value.
 	DecryptPublicValues(ctx context.Context, in *DecryptPublicValuesRequest, opts ...grpc.CallOption) (*DecryptPublicValuesResponse, error)
-	// Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer.
+	// Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values.
 	DecryptPublicValuesWithProof(ctx context.Context, in *DecryptPublicValuesRequest, opts ...grpc.CallOption) (*DecryptPublicValuesWithProofResponse, error)
 	// Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC.
 	DelegatedBatchDecryptValues(ctx context.Context, in *DelegatedBatchDecryptValuesRequest, opts ...grpc.CallOption) (*DelegatedBatchDecryptValuesResponse, error)
@@ -464,7 +464,7 @@ type DaemonServiceServer interface {
 	DelegatedDecryptValues(context.Context, *DelegatedDecryptValuesRequest) (*DelegatedDecryptValuesResponse, error)
 	// Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value.
 	DecryptPublicValues(context.Context, *DecryptPublicValuesRequest) (*DecryptPublicValuesResponse, error)
-	// Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer.
+	// Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values.
 	DecryptPublicValuesWithProof(context.Context, *DecryptPublicValuesRequest) (*DecryptPublicValuesWithProofResponse, error)
 	// Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC.
 	DelegatedBatchDecryptValues(context.Context, *DelegatedBatchDecryptValuesRequest) (*DelegatedBatchDecryptValuesResponse, error)

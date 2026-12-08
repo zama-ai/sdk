@@ -111,7 +111,7 @@ function PublicDecryptSection({ wrapperAddress }: { wrapperAddress: Address }) {
       </button>
       {decryptPublic.isSuccess && encryptedAmount && (
         <p className="text-zama-success" data-testid="public-decrypt-result">
-          Clear value: {decryptPublic.data.clearValues[encryptedAmount]?.toString()}
+          Clear value: {decryptPublic.data[encryptedAmount]?.toString()}
         </p>
       )}
       {decryptPublic.isError && (

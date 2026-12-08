@@ -25,7 +25,7 @@ service DaemonService {
   rpc DelegatedDecryptValues(DelegatedDecryptValuesRequest) returns (DelegatedDecryptValuesResponse);
   // Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value.
   rpc DecryptPublicValues(DecryptPublicValuesRequest) returns (DecryptPublicValuesResponse);
-  // Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer.
+  // Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values.
   rpc DecryptPublicValuesWithProof(DecryptPublicValuesRequest) returns (DecryptPublicValuesWithProofResponse);
   // Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC.
   rpc DelegatedBatchDecryptValues(DelegatedBatchDecryptValuesRequest) returns (DelegatedBatchDecryptValuesResponse);
