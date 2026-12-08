@@ -2,7 +2,7 @@ import type { EncryptValuesReturnType } from "@fhevm/sdk/actions/encrypt";
 import type { TypedValue } from "@fhevm/sdk/types";
 import { getAddress, type Address } from "viem";
 import { TransactionRevertedError, ZamaError, ZamaErrorCode } from "../../errors";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import { describe, expect, test, userOperationLog, vi } from "../../test-fixtures";
 import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
 
 describe("Token", () => {
@@ -396,6 +396,37 @@ describe("Token", () => {
       await expect(
         token.setOperator("0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C" as Address),
       ).rejects.toBe(original);
+    });
+
+    describe("receipt with a UserOperationEvent", () => {
+      const OPERATOR = "0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C" as Address;
+      const OTHER_ACCOUNT = "0x7777777777777777777777777777777777777777" as Address;
+
+      test("throws TransactionRevertedError when the signer's operation failed", async ({
+        provider,
+        token,
+        userAddress,
+      }) => {
+        vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+          status: "success",
+          logs: [userOperationLog(OTHER_ACCOUNT, true), userOperationLog(userAddress, false)],
+        });
+
+        await expect(token.setOperator(OPERATOR)).rejects.toBeInstanceOf(TransactionRevertedError);
+      });
+
+      test("succeeds when only another account's operation failed", async ({
+        provider,
+        token,
+        userAddress,
+      }) => {
+        vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+          status: "success",
+          logs: [userOperationLog(OTHER_ACCOUNT, false), userOperationLog(userAddress, true)],
+        });
+
+        await expect(token.setOperator(OPERATOR)).resolves.toMatchObject({ txHash: "0xtxhash" });
+      });
     });
   });
 
