@@ -75,7 +75,7 @@ export class CachingService {
   readonly #decryptNamespace = "zama:decrypt";
   readonly #decryptKeysNamespace = `${this.#decryptNamespace}:keys`;
   readonly #codec: CacheEntryCodec;
-  #indexWriteQueue: Promise<void> = Promise.resolve();
+  #writeQueue: Promise<void> = Promise.resolve();
   #clearCount = 0;
 
   constructor(
@@ -116,14 +116,12 @@ export class CachingService {
     try {
       const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
       const entry = await this.#codec.encode(key, CacheValueSchema.parse(value));
-      this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-        clearCount === this.#clearCount
-          ? this.#doSet(key, entry).catch((error) => {
-              this.#logger.warn("CachingService.set failed", { error });
-            })
-          : undefined,
-      );
-      await this.#indexWriteQueue;
+      await this.#enqueue("CachingService.set", async () => {
+        if (clearCount !== this.#clearCount) {
+          return;
+        }
+        await this.#doSet(key, entry);
+      });
     } catch (error) {
       this.#logger.warn("CachingService.set failed", { error });
     }
@@ -146,7 +144,12 @@ export class CachingService {
 
   /** Unindexed, so index-driven clears never remove it and the index does not grow with every public value. */
   async setPublic(encryptedValue: EncryptedValue, value: ClearValue): Promise<void> {
-    await this.#write(this.#buildPublicStorageKey(encryptedValue), value);
+    try {
+      const key = this.#buildPublicStorageKey(encryptedValue);
+      await this.#storage.set(key, await this.#codec.encode(key, CacheValueSchema.parse(value)));
+    } catch (error) {
+      this.#logger.warn("CachingService.setPublic failed", { error });
+    }
   }
 
   async #get(key: string): Promise<ClearValue | null> {
@@ -166,44 +169,29 @@ export class CachingService {
     }
   }
 
-  /** Returns whether the entry was stored; failures are logged, never thrown. */
-  async #write(key: string, value: ClearValue): Promise<boolean> {
-    try {
-      await this.#storage.set(key, await this.#codec.encode(key, CacheValueSchema.parse(value)));
-      return true;
-    } catch (error) {
-      this.#logger.warn("CachingService.set failed", { error });
-      return false;
-    }
-  }
-
   async #delete(key: string): Promise<void> {
-    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-      this.#doDelete(key).catch((error) => {
-        this.#logger.warn("CachingService.delete failed", { error });
-      }),
-    );
-    await this.#indexWriteQueue;
+    await this.#enqueue("CachingService.delete", () => this.#doDelete(key));
   }
 
   async clearForRequester(requester: Address): Promise<void> {
     this.#clearCount++;
-    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-      this.#doClearForRequester(requester).catch((error) => {
-        this.#logger.warn("CachingService.clearForRequester failed", { error });
-      }),
+    await this.#enqueue("CachingService.clearForRequester", () =>
+      this.#doClearForRequester(requester),
     );
-    await this.#indexWriteQueue;
   }
 
   async clearAll(): Promise<void> {
     this.#clearCount++;
-    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-      this.#doClearAll().catch((error) => {
-        this.#logger.warn("CachingService.clearAll failed", { error });
+    await this.#enqueue("CachingService.clearAll", () => this.#doClearAll());
+  }
+
+  async #enqueue(label: string, fn: () => Promise<void>): Promise<void> {
+    this.#writeQueue = this.#writeQueue.then(() =>
+      fn().catch((error) => {
+        this.#logger.warn(`${label} failed`, { error });
       }),
     );
-    await this.#indexWriteQueue;
+    await this.#writeQueue;
   }
 
   async #doSet(key: string, entry: CacheEntry): Promise<void> {
