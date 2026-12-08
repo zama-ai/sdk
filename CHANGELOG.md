@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.0.0-alpha.15](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.14...v4.0.0-alpha.15) (2026-12-08)
+
+### Features
+
+- **sdk:** cache public clear values with decryptPublicValues({ proof: false }) ([#1072](https://github.com/zama-ai/sdk/issues/1072)) ([ef0c576]())
+- **vaults:** add prepareRecover to the vault client ([#1082](https://github.com/zama-ai/sdk/issues/1082)) ([4b07783]()), closes [zama-ai/super-app#1062]()
+
+### Bug Fixes
+
+- **react-sdk:** reset delegated decrypt hooks when the wallet account changes ([#1056](https://github.com/zama-ai/sdk/issues/1056)) ([52c3ffb]()), closes [zama-ai/sdk-internal#19]()
+- **sdk:** cache decrypted euint8/16/32 values ([#1055](https://github.com/zama-ai/sdk/issues/1055)) ([5b13ce7]())
+- **sdk:** evict the transport key pair only when parsing rejects it ([#1059](https://github.com/zama-ai/sdk/issues/1059)) ([a2459a2]()), closes [zama-ai/sdk-internal#23]()
+- **sdk:** fail the receipt wait when the wallet cancels or replaces the transaction ([#1057](https://github.com/zama-ai/sdk/issues/1057)) ([c5bea1f]()), closes [zama-ai/sdk-internal#21]()
+- **sdk:** report a concurrent finalize in finalizeUnwrap as UnshieldAlreadyFinalizedError ([#1035](https://github.com/zama-ai/sdk/issues/1035)) ([92a4cd2]()), closes [#1034]()
+- **sdk:** sign and send with the account ViemSigner reports ([#1058](https://github.com/zama-ai/sdk/issues/1058)) ([b78d3fa]()), closes [zama-ai/sdk-internal#18]()
+
+### Build System
+
+- **sdk:** raise the zod floor to 4.6.6 ([#1089](https://github.com/zama-ai/sdk/issues/1089)) ([0b620dc]())
+
 ## [4.0.0-alpha.14](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.13...v4.0.0-alpha.14) (2026-12-07)
 
 ### Bug Fixes

@@ -7,7 +7,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 ## Installation
 
 ```sh
-go get github.com/zama-ai/sdk/clients/go/v4@v4.0.0-alpha.14
+go get github.com/zama-ai/sdk/clients/go/v4@v4.0.0-alpha.15
 ```
 
 Run the `zamafhe/sdk-daemon` image at exactly the same version as the client.
