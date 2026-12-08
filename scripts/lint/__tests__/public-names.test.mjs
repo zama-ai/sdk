@@ -16,6 +16,8 @@ const reports = ["sdk", "react-sdk"].flatMap((pkg) => {
 const LEGACY = /\w*(?:[uU]serDecrypt(?!ion)|[pP]ublicDecrypt(?!ion)|[kK]eypair|getPublicKey)\w*/g;
 const EXPORTED_HANDLE =
   /^export (?:declare )?(?:abstract )?(?:function|const|class|interface|type|enum) (\w*[hH]andle\w*)/gm;
+// api-extractor writes each re-export on its own line as `export { Name }` or `export { local as Name }`.
+const REEXPORTED_HANDLE = /^export \{ (?:\w+ as )?(\w*[hH]andle\w*) \}$/gm;
 const ALLOWED = new Set([
   // Field of the stored permit format.
   "keypairPublicKey",
@@ -30,6 +32,7 @@ describe.each(reports)("%s", (report) => {
     const names = [
       ...(source.match(LEGACY) ?? []),
       ...Array.from(source.matchAll(EXPORTED_HANDLE), ([, name]) => name),
+      ...Array.from(source.matchAll(REEXPORTED_HANDLE), ([, name]) => name),
     ];
     expect([...new Set(names)].filter((name) => !ALLOWED.has(name))).toEqual([]);
   });
