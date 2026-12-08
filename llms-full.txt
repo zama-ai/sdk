@@ -2324,7 +2324,7 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **`ViemProvider` and `WagmiProvider` now throw `TransactionReplacedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. The new error has code `TRANSACTION_REPLACED` and carries `txHash` and `reason` (`"cancelled"` or `"replaced"`). A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionReplacedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionreplacederror).
 
-**A transaction the user rejects in the wallet now throws `SigningRejectedError`.** Before, a rejected write such as `shield`, `unshield` or `confidentialTransfer` threw `TransactionRevertedError`, as if it had failed on chain. Nothing was sent, so you can offer to try again. See [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror).
+**A transaction the user rejects in the wallet now throws `SigningRejectedError`.** Before, a rejected write such as `shield`, `unshield` or `confidentialTransfer` threw `TransactionRevertedError`, as if it had failed on chain. Nothing was sent, so you can offer to try again. If you match `TRANSACTION_REVERTED` to detect a rejection, match `SIGNING_REJECTED` instead. See [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror).
 
 ## Unshield
 
@@ -6343,7 +6343,7 @@ Here is a quick reference for the most common errors and how to respond:
 
 | Code                                | Error class                            | Recommended action                                                                                                                                                                                                                                                                                                            |
 | ----------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SIGNING_REJECTED`                  | `SigningRejectedError`                 | Show a retry prompt. The user needs to approve the wallet signature.                                                                                                                                                                                                                                                          |
+| `SIGNING_REJECTED`                  | `SigningRejectedError`                 | Show a retry prompt. The user needs to approve the wallet signature or transaction.                                                                                                                                                                                                                                           |
 | `SIGNING_FAILED`                    | `SigningFailedError`                   | Check wallet connectivity. Hardware wallets may need a firmware update.                                                                                                                                                                                                                                                       |
 | `ENCRYPTION_FAILED`                 | `EncryptionFailedError`                | Check your CSP headers -- WASM execution needs `wasm-unsafe-eval`.                                                                                                                                                                                                                                                            |
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
@@ -11542,7 +11542,7 @@ Every event extends a common shape (an optional `tokenAddress`, a `timestamp`, a
 | `EncryptStart` / `EncryptEnd` / `EncryptError`                                                                                                                                       | An FHE encryption begins, succeeds, or fails.                                                                                                                                                                                                                                                                                                                                                  |
 | `DecryptStart` / `DecryptEnd` / `DecryptError`                                                                                                                                       | A decryption begins, succeeds, or fails: `DecryptEnd`/`DecryptError` carry decrypted cleartext values; see [`decryption.decryptValues`](#decryption-decryptvalues) for the full walkthrough and code samples.                                                                                                                                                                                  |
 | `PermitError`                                                                                                                                                                        | `grantPermit`, `grantDelegationPermit`, or `registerPermit` fails, but not every failure of these methods: transport-key-pair issues (`TransportKeyPairChangedError`, `KeyWrappingError`) are deliberately excluded from this event.                                                                                                                                                           |
-| `TransactionError`                                                                                                                                                                   | `submitTransaction` itself rejects: before broadcast (estimation/validation), while waiting for the receipt, or when the mined receipt reports a revert (`receipt.status === "reverted"`).                                                                                                                                                                                                     |
+| `TransactionError`                                                                                                                                                                   | `submitTransaction` itself rejects: before broadcast (estimation/validation), while waiting for the receipt, or when the mined receipt reports a revert (`receipt.status === "reverted"`). `error` is a `SigningRejectedError` when the user rejects the transaction in the wallet.                                                                                                            |
 | `ShieldSubmitted`, `TransferSubmitted`, `TransferFromSubmitted`, `SetOperatorSubmitted`, `ApproveUnderlyingSubmitted`, `WrapSubmitted`, `UnwrapSubmitted`, `FinalizeUnwrapSubmitted` | The corresponding write transaction is submitted: each carries the transaction's `txHash`.                                                                                                                                                                                                                                                                                                     |
 | `VaultSubmitted`                                                                                                                                                                     | A vault write is submitted: carries the `txHash`, the address of the contract the transaction calls as `tokenAddress` (the batcher, the router, or the token for a join sent as a token transfer), and `vaultOperation` (`join`, `quit`, `claim`, `dispatchBatch`, `finalize`, or `routerJoin` for a multi-vault join). See [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md). |
 | `DelegationSubmitted` / `RevokeDelegationSubmitted`                                                                                                                                  | A delegation grant or revoke transaction is submitted: see [Delegation events](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/delegation.md#events).                                                                                                                                                                                                                                                                                        |
@@ -14388,7 +14388,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 
 | Error class                               | Code                                     | Description                                                                                                                               |
 | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `SigningRejectedError`                    | `SIGNING_REJECTED`                       | User rejected the wallet signature                                                                                                        |
+| `SigningRejectedError`                    | `SIGNING_REJECTED`                       | User rejected a wallet signature or transaction                                                                                           |
 | `SigningFailedError`                      | `SIGNING_FAILED`                         | Wallet signature failed (connectivity, firmware)                                                                                          |
 | `EncryptionFailedError`                   | `ENCRYPTION_FAILED`                      | FHE encryption failed in the WASM runtime                                                                                                 |
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                  |
@@ -14494,7 +14494,7 @@ matchZamaError(error, {
 
 **Code:** `SIGNING_REJECTED`
 
-Thrown when the user clicks "Reject" in their wallet popup, either on an EIP-712 signature request (transport key pair generation or session signing) or on a transaction such as `shield` or `confidentialTransfer`. The error carries `operation` (the SDK method that was signing, e.g. `"grantPermit"`), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
+Thrown when the user clicks "Reject" in their wallet popup, either on an EIP-712 signature request (transport key pair generation or session signing) or on a transaction such as `shield` or `confidentialTransfer`. The error carries `operation` (the SDK operation that was signing, e.g. `"grantPermit"` for a signature or `"transfer"` for a transaction), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
 
 ```ts
 try {
@@ -14575,6 +14575,8 @@ matchZamaError(error, {
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
 
 A transaction that the sender cancelled or replaced throws `TransactionReplacedError` instead.
+
+A transaction the user rejects in the wallet throws [`SigningRejectedError`](#signingrejectederror) instead.
 
 **How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
@@ -15733,6 +15735,7 @@ When no `expirationDate` is provided, the SDK uses `MAX_UINT64` (`2^64 - 1`, eff
 - [`DelegationExpiryUnchangedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#delegationexpiryunchangederror): new expiry matches the current on-chain expiry
 - [`DelegationCooldownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#delegationcooldownerror): only one delegate/revoke per `(delegator, delegate, contract)` per block
 - [`AclPausedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#aclpausederror): the ACL contract is paused
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): on-chain revert for an unmapped reason
 
 ### revokeDelegation
@@ -15759,6 +15762,7 @@ Returns `{ txHash: Hex; receipt: TransactionReceipt }`.
 - [`DelegationNotFoundError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#delegationnotfounderror): no delegation exists for this `(delegator, delegate, contract)` tuple
 - [`DelegationCooldownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#delegationcooldownerror): only one delegate/revoke per tuple per block
 - [`AclPausedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#aclpausederror): the ACL contract is paused
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): on-chain revert for an unmapped reason
 
 ### isActive
@@ -25288,6 +25292,7 @@ The account to claim for. Defaults to the signer.
 **Throws:**
 
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror): the wallet is not on the batch's chain.
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): the claim reverted, for example because the batch is not finalized yet.
 
 ## Return Type
@@ -25457,6 +25462,7 @@ The batch to quit.
 **Throws:**
 
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror): the wallet is not on the batch's chain.
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): the quit reverted, for example because the batch was dispatched in the meantime.
 
 ## Return Type
@@ -25619,6 +25625,7 @@ dispatch.mutate({ chainId: batchRef.chainId, batcher: batchRef.batcher });
 **Throws:**
 
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror): the wallet is not on the batcher's chain.
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): the dispatch reverted, for example because the batch is too young, the batcher is paused, or a keeper dispatched it first.
 
 ## Return Type

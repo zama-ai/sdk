@@ -75,6 +75,7 @@ dispatch.mutate({ chainId: batchRef.chainId, batcher: batchRef.batcher });
 **Throws:**
 
 - [`ChainMismatchError`](../sdk/errors.md#chainmismatcherror): the wallet is not on the batcher's chain.
+- [`SigningRejectedError`](../sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet.
 - [`TransactionRevertedError`](../sdk/errors.md#transactionrevertederror): the dispatch reverted, for example because the batch is too young, the batcher is paused, or a keeper dispatched it first.
 
 ## Return Type
