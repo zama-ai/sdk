@@ -1,7 +1,6 @@
 ---
 name: pre-push-review
-description: Review the current branch before it is pushed, the way a teammate would review the PR, fix what the review finds, and record the result in the PR description. Fans out one subagent per review lane (correctness, code quality, comments, docs), verifies each finding, fixes it, and commits. Proposes a lint rule or type change only when a mistake class passes a strict filter. Use for /pre-push-review, before opening a PR or pushing a new round of changes.
-disable-model-invocation: true
+description: Review the current branch before it is pushed, the way a teammate would review the PR, fix what the review finds, and record the result in the PR description. Fans out one subagent per review lane (correctness, code quality, comments, docs), verifies each finding, fixes it, and commits. Proposes a lint rule or type change only when a mistake class passes a strict filter. Use as the last step before pushing a branch or opening a PR, or when the user types /pre-push-review.
 ---
 
 # Pre-push review

@@ -25,4 +25,4 @@ pnpm docs:check-links # after editing docs/gitbook
 
 - Read [`docs/agents/daemon.md`](docs/agents/daemon.md) before changing `packages/sdk-daemon/`, `clients/`, `proto/`, or `docs/gitbook/src/native/`.
 - Dependabot version-update PRs open against `beta`; security-update PRs open against `main`, so merge them there and backmerge `main` into `beta`.
-- The author runs `/pre-push-review` before opening a PR and puts its result in the PR description. Don't start a review while implementing.
+- Run the `pre-push-review` skill as the last step before you push or open a PR, not while implementing, and put its result in the PR description.
