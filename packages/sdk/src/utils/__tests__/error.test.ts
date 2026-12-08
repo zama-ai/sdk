@@ -534,6 +534,14 @@ describe("isRevokedKmsContextError", () => {
     expect(isRevokedKmsContextError(undefined)).toBe(false);
   });
 
+  test("does NOT match a relayer error that names the revert", () => {
+    const error = Object.assign(new Error("InvalidKmsContext"), {
+      name: "RelayerResponseApiError",
+      cause: new Error(`execution reverted: ${revertData}`),
+    });
+    expect(isRevokedKmsContextError(error)).toBe(false);
+  });
+
   // Drift guard: the hardcoded selector must stay the keccak of the Solidity
   // signature ProtocolConfig reverts with. A silent selector change would turn
   // the typed self-heal signal back into an opaque DecryptionFailedError.
