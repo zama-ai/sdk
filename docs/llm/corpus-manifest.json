@@ -1533,7 +1533,19 @@
       "source_type": "official-doc",
       "category": "reference-react",
       "logical_path": "reference/react/useDecryptPublicValues",
-      "description": "Mutation hook that decrypts publicly-decryptable FHE values using the network public key — no credential required.",
+      "description": "Mutation hook that decrypts publicly-decryptable FHE values using the network public key, with no credential required.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
+      "id": "doc:reference/react/useDecryptPublicValuesWithProof",
+      "title": "useDecryptPublicValuesWithProof",
+      "source_path": "docs/gitbook/src/reference/react/useDecryptPublicValuesWithProof.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptPublicValuesWithProof.md",
+      "source_type": "official-doc",
+      "category": "reference-react",
+      "logical_path": "reference/react/useDecryptPublicValuesWithProof",
+      "description": "Mutation hook that publicly decrypts FHE values and returns the KMS decryption proof for on-chain verification.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },

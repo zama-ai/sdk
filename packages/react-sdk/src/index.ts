@@ -14,7 +14,10 @@ export { ZamaProvider, useZamaSDK, type ZamaProviderProps } from "./provider";
 export { useEncrypt } from "./relayer/use-encrypt";
 export { useDecryptValues, type UseDecryptValuesResult } from "./decrypt/use-user-decrypt";
 
-export { useDecryptPublicValues } from "./decrypt/use-public-decrypt";
+export {
+  useDecryptPublicValues,
+  useDecryptPublicValuesWithProof,
+} from "./decrypt/use-public-decrypt";
 export { useDelegatedDecryptValues } from "./decrypt/use-delegated-decrypt";
 
 // Authorization hooks (generic — any contract with encrypted state)

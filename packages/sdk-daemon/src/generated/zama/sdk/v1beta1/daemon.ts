@@ -941,6 +941,10 @@ export interface DecryptPublicValuesRequest {
 
 export interface DecryptPublicValuesResponse {
   values: ClearEntry[];
+}
+
+export interface DecryptPublicValuesWithProofResponse {
+  values: ClearEntry[];
   abiEncodedClearValues: Buffer;
   decryptionProof: Buffer;
 }
@@ -3411,19 +3415,13 @@ export const DecryptPublicValuesRequest: MessageFns<DecryptPublicValuesRequest> 
 };
 
 function createBaseDecryptPublicValuesResponse(): DecryptPublicValuesResponse {
-  return { values: [], abiEncodedClearValues: Buffer.alloc(0), decryptionProof: Buffer.alloc(0) };
+  return { values: [] };
 }
 
 export const DecryptPublicValuesResponse: MessageFns<DecryptPublicValuesResponse> = {
   encode(message: DecryptPublicValuesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.values) {
       ClearEntry.encode(v!, writer.uint32(10).fork()).join();
-    }
-    if (message.abiEncodedClearValues.length !== 0) {
-      writer.uint32(18).bytes(message.abiEncodedClearValues);
-    }
-    if (message.decryptionProof.length !== 0) {
-      writer.uint32(26).bytes(message.decryptionProof);
     }
     return writer;
   },
@@ -3438,6 +3436,81 @@ export const DecryptPublicValuesResponse: MessageFns<DecryptPublicValuesResponse
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
       const message = createBaseDecryptPublicValuesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.values.push(ClearEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DecryptPublicValuesResponse {
+    return {
+      values: globalThis.Array.isArray(object?.values) ? object.values.map((e: any) => ClearEntry.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: DecryptPublicValuesResponse): unknown {
+    const obj: any = {};
+    if (message.values?.length) {
+      obj.values = message.values.map((e) => ClearEntry.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DecryptPublicValuesResponse>): DecryptPublicValuesResponse {
+    return DecryptPublicValuesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DecryptPublicValuesResponse>): DecryptPublicValuesResponse {
+    const message = createBaseDecryptPublicValuesResponse();
+    message.values = object.values?.map((e) => ClearEntry.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDecryptPublicValuesWithProofResponse(): DecryptPublicValuesWithProofResponse {
+  return { values: [], abiEncodedClearValues: Buffer.alloc(0), decryptionProof: Buffer.alloc(0) };
+}
+
+export const DecryptPublicValuesWithProofResponse: MessageFns<DecryptPublicValuesWithProofResponse> = {
+  encode(message: DecryptPublicValuesWithProofResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.values) {
+      ClearEntry.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.abiEncodedClearValues.length !== 0) {
+      writer.uint32(18).bytes(message.abiEncodedClearValues);
+    }
+    if (message.decryptionProof.length !== 0) {
+      writer.uint32(26).bytes(message.decryptionProof);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DecryptPublicValuesWithProofResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDecryptPublicValuesWithProofResponse();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -3477,7 +3550,7 @@ export const DecryptPublicValuesResponse: MessageFns<DecryptPublicValuesResponse
     }
   },
 
-  fromJSON(object: any): DecryptPublicValuesResponse {
+  fromJSON(object: any): DecryptPublicValuesWithProofResponse {
     return {
       values: globalThis.Array.isArray(object?.values) ? object.values.map((e: any) => ClearEntry.fromJSON(e)) : [],
       abiEncodedClearValues: isSet(object.abiEncodedClearValues)
@@ -3493,7 +3566,7 @@ export const DecryptPublicValuesResponse: MessageFns<DecryptPublicValuesResponse
     };
   },
 
-  toJSON(message: DecryptPublicValuesResponse): unknown {
+  toJSON(message: DecryptPublicValuesWithProofResponse): unknown {
     const obj: any = {};
     if (message.values?.length) {
       obj.values = message.values.map((e) => ClearEntry.toJSON(e));
@@ -3507,11 +3580,11 @@ export const DecryptPublicValuesResponse: MessageFns<DecryptPublicValuesResponse
     return obj;
   },
 
-  create(base?: DeepPartial<DecryptPublicValuesResponse>): DecryptPublicValuesResponse {
-    return DecryptPublicValuesResponse.fromPartial(base ?? {});
+  create(base?: DeepPartial<DecryptPublicValuesWithProofResponse>): DecryptPublicValuesWithProofResponse {
+    return DecryptPublicValuesWithProofResponse.fromPartial(base ?? {});
   },
-  fromPartial(object: DeepPartial<DecryptPublicValuesResponse>): DecryptPublicValuesResponse {
-    const message = createBaseDecryptPublicValuesResponse();
+  fromPartial(object: DeepPartial<DecryptPublicValuesWithProofResponse>): DecryptPublicValuesWithProofResponse {
+    const message = createBaseDecryptPublicValuesWithProofResponse();
     message.values = object.values?.map((e) => ClearEntry.fromPartial(e)) || [];
     message.abiEncodedClearValues = object.abiEncodedClearValues ?? Buffer.alloc(0);
     message.decryptionProof = object.decryptionProof ?? Buffer.alloc(0);
@@ -14564,7 +14637,7 @@ export const DaemonServiceService = {
     responseDeserialize: (value: Buffer): DelegatedDecryptValuesResponse =>
       DelegatedDecryptValuesResponse.decode(value),
   },
-  /** Calls decryption.decryptPublicValues without requiring a signer. */
+  /** Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value. */
   decryptPublicValues: {
     path: "/zama.sdk.v1beta1.DaemonService/DecryptPublicValues" as const,
     requestStream: false as const,
@@ -14575,6 +14648,19 @@ export const DaemonServiceService = {
     responseSerialize: (value: DecryptPublicValuesResponse): Buffer =>
       Buffer.from(DecryptPublicValuesResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): DecryptPublicValuesResponse => DecryptPublicValuesResponse.decode(value),
+  },
+  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values. */
+  decryptPublicValuesWithProof: {
+    path: "/zama.sdk.v1beta1.DaemonService/DecryptPublicValuesWithProof" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DecryptPublicValuesRequest): Buffer =>
+      Buffer.from(DecryptPublicValuesRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DecryptPublicValuesRequest => DecryptPublicValuesRequest.decode(value),
+    responseSerialize: (value: DecryptPublicValuesWithProofResponse): Buffer =>
+      Buffer.from(DecryptPublicValuesWithProofResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DecryptPublicValuesWithProofResponse =>
+      DecryptPublicValuesWithProofResponse.decode(value),
   },
   /** Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC. */
   delegatedBatchDecryptValues: {
@@ -14817,8 +14903,10 @@ export interface DaemonServiceServer extends UntypedServiceImplementation {
   decryptValues: handleUnaryCall<DecryptValuesRequest, DecryptValuesResponse>;
   /** Calls decryption.delegatedDecryptValues. */
   delegatedDecryptValues: handleUnaryCall<DelegatedDecryptValuesRequest, DelegatedDecryptValuesResponse>;
-  /** Calls decryption.decryptPublicValues without requiring a signer. */
+  /** Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value. */
   decryptPublicValues: handleUnaryCall<DecryptPublicValuesRequest, DecryptPublicValuesResponse>;
+  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values. */
+  decryptPublicValuesWithProof: handleUnaryCall<DecryptPublicValuesRequest, DecryptPublicValuesWithProofResponse>;
   /** Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC. */
   delegatedBatchDecryptValues: handleUnaryCall<DelegatedBatchDecryptValuesRequest, DelegatedBatchDecryptValuesResponse>;
   /** Calls offline.prepare; the caller signs and broadcasts the returned unsigned transaction. */
@@ -14977,7 +15065,7 @@ export interface DaemonServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DelegatedDecryptValuesResponse) => void,
   ): ClientUnaryCall;
-  /** Calls decryption.decryptPublicValues without requiring a signer. */
+  /** Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value. */
   decryptPublicValues(
     request: DecryptPublicValuesRequest,
     callback: (error: ServiceError | null, response: DecryptPublicValuesResponse) => void,
@@ -14992,6 +15080,22 @@ export interface DaemonServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DecryptPublicValuesResponse) => void,
+  ): ClientUnaryCall;
+  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values. */
+  decryptPublicValuesWithProof(
+    request: DecryptPublicValuesRequest,
+    callback: (error: ServiceError | null, response: DecryptPublicValuesWithProofResponse) => void,
+  ): ClientUnaryCall;
+  decryptPublicValuesWithProof(
+    request: DecryptPublicValuesRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DecryptPublicValuesWithProofResponse) => void,
+  ): ClientUnaryCall;
+  decryptPublicValuesWithProof(
+    request: DecryptPublicValuesRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DecryptPublicValuesWithProofResponse) => void,
   ): ClientUnaryCall;
   /** Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC. */
   delegatedBatchDecryptValues(

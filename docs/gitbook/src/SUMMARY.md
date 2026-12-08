@@ -148,6 +148,7 @@
   - [useEncrypt](reference/react/useEncrypt.md)
   - [useDecryptValues](reference/react/useDecryptValues.md)
   - [useDecryptPublicValues](reference/react/useDecryptPublicValues.md)
+  - [useDecryptPublicValuesWithProof](reference/react/useDecryptPublicValuesWithProof.md)
   - [useDelegateDecryption](reference/react/useDelegateDecryption.md)
   - [useDelegatedDecryptValues](reference/react/useDelegatedDecryptValues.md)
   - [useRevokeDelegation](reference/react/useRevokeDelegation.md)

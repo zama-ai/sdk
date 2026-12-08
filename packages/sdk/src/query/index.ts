@@ -116,7 +116,10 @@ export {
   delegatedDecryptValuesMutationOptions,
   type DelegatedDecryptValuesMutationParams,
 } from "./delegated-decrypt";
-export { decryptPublicValuesMutationOptions } from "./public-decrypt";
+export {
+  decryptPublicValuesMutationOptions,
+  decryptPublicValuesWithProofMutationOptions,
+} from "./public-decrypt";
 export { grantPermitMutationOptions } from "./grant-permit";
 export { preparePermitMutationOptions } from "./prepare-permit";
 export { batchPreparePermitsMutationOptions } from "./batch-prepare-permits";

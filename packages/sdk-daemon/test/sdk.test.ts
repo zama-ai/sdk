@@ -61,7 +61,8 @@ test("context factory preserves signerless public decryption and zero-value lazy
   );
   const zero = `0x${"00".repeat(32)}` as const;
   try {
-    await expect(publicContext.sdk.decryption.decryptPublicValues([])).resolves.toEqual({
+    await expect(publicContext.sdk.decryption.decryptPublicValues([])).resolves.toEqual({});
+    await expect(publicContext.sdk.decryption.decryptPublicValuesWithProof([])).resolves.toEqual({
       clearValues: {},
       decryptionProof: "0x",
       abiEncodedClearValues: "0x",
