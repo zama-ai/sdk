@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.10.0-beta.5](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.4...v3.10.0-beta.5) (2026-12-08)
+
+### Features
+
+- **sdk:** refuse a write when the wallet switches account after its checks ([#1092](https://github.com/zama-ai/sdk/issues/1092)) ([6f23045]())
+
 ## [3.10.0-beta.4](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.3...v3.10.0-beta.4) (2026-12-08)
 
 ### Bug Fixes
