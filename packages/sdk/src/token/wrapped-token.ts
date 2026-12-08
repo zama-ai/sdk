@@ -813,7 +813,9 @@ export class WrappedToken extends Token {
       if (
         pendingOperation !== undefined &&
         savedTxHash !== undefined &&
-        (error instanceof TransactionRevertedError || error instanceof TransactionReplacedError)
+        (error instanceof TransactionReplacedError ||
+          (error instanceof TransactionRevertedError &&
+            !(await this.#unwrapOpenedRequest(savedTxHash))))
       ) {
         await this.#clearStoredPendingUnshield(pendingOperation, savedTxHash);
       }
@@ -837,6 +839,19 @@ export class WrappedToken extends Token {
     return typeof verdict === "string"
       ? verdict
       : this.#unwrapRequestState(verdict.unwrapRequestId);
+  }
+
+  /**
+   * Whether the receipt of an unwrap shows this wrapper's request. A smart
+   * account's bundle can fail on another operation after the unwrap opened it.
+   */
+  async #unwrapOpenedRequest(unwrapTxHash: Hex): Promise<boolean> {
+    try {
+      const receipt = await lookUpReceipt(this.sdk.provider, unwrapTxHash);
+      return typeof judgeUnwrapReceipt(receipt, this.address) !== "string";
+    } catch {
+      return false;
+    }
   }
 
   async #clearStoredPendingUnshield(operation: string, unwrapTxHash: Hex): Promise<void> {
