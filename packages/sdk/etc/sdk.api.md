@@ -14227,6 +14227,16 @@ export function persistAllowedContract(aclAddress: Address, handle: `0x${string}
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "invalidateDecryptionSignaturesBefore";
+        readonly inputs: readonly [{
+            readonly name: "timestamp";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
         readonly name: "isAccountDenied";
         readonly inputs: readonly [{
             readonly name: "account";
