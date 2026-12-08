@@ -32,3 +32,20 @@ Each invariant and each refusal has one result-level test that checks it through
 | R-TRANSFER-BALANCE | A confidential transfer above the balance fails with `InsufficientConfidentialBalanceError` before any transaction. | no     | `refusals.node.spec.ts` "a confidential transfer above the balance is refused before any transaction"                                      |
 | R-OPERATOR-ENDED   | An operator approval past its expiry, or revoked by the holder, no longer counts.                                   | no     | `refusals.node.spec.ts` "an operator approval ends at its expiry or when the holder revokes it"                                            |
 | R-RELAYER-FAILURE  | A relayer failure while encrypting moves nothing: a timeout is retryable, a server error is terminal.               | no     | `faults.node.spec.ts` "a relayer timeout while encrypting a transfer is retryable, a relayer server error is not, and neither moves funds" |
+
+## Unit tests
+
+Write or keep a unit test only when it pins one of these:
+
+- an invariant or a refusal in the tables above,
+- a guard: a check that refuses bad input or state before it does harm,
+- a bug that a past pull request fixed,
+- a pure model, such as the unshield recovery model.
+
+Don't write, and delete, a unit test that:
+
+- asserts a constant or literal from the source, or recomputes the expected value with the source's own formula,
+- asserts what a mock returns, or that a mock was called with exactly what the code passes it,
+- checks behavior that another test already checks at the same or a higher layer.
+
+Assert the result the caller sees, not private functions, call order or internal state.
