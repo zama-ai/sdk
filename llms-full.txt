@@ -2330,7 +2330,7 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Decryption
 
-**`sdk.decryption.decryptPublicValues` takes `{ proof: false }` to return clear values only, cached per encrypted value.** Use it to display values: the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen. Without the option, the call still returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. It now also writes its clear values to the cache, and throws [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. See [Decrypt public values](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
+**`sdk.decryption.decryptPublicValues` takes `{ proof: false }` to return clear values only, cached per encrypted value.** Use it to display values: the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen. Without the option, the call still returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. The default form now also writes its clear values to the cache, and throws [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. See [Decrypt public values](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
 
 ## 3.x
 
@@ -9694,6 +9694,8 @@ Decrypted values are stored through the SDK's internal CachingService, scoped by
 
 The cache is cleared on `permits.revokePermits()`, `permits.clear()`, and, by default, on wallet account changes and disconnects. Set `clearCredentialsOnWalletChange: false` on `createConfig` to keep it across account changes: entries are keyed per signer, so switching back to an account serves its cached values again.
 
+Public decryptions are cached separately and never cleared: see [Decrypt public values](#4-decrypt-public-values-advanced).
+
 
 > [!INFO]
 > **Decryption fails with an invalid or expired transport key pair?** The transport key pair has a TTL (default: 30 days). If the key pair was generated more than `transportKeyPairTTL` seconds ago, the relayer rejects it. Grant a fresh permit again (`sdk.permits.grantPermit` / `useGrantPermit`) to generate a new transport key pair and permits.
@@ -9720,10 +9722,6 @@ const { clearValues, decryptionProof, abiEncodedClearValues } =
   await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
 // clearValues: { "0xEncryptedValue...": 1000n }
 ```
-
-Only the first form reads from the cache. The proof in the second form is a set of signatures from the KMS (the Zama network's key management service, which performs the decryption) over exactly the list you asked for, in that order, so a contract can check that you did not make the values up. A proof cannot prove a different list, and it stops verifying once the KMS signer set changes, so the second form always calls the relayer. A clear value never changes, so the SDK can reuse it for any later list. The second form also writes its clear values to the cache.
-
-Cached public values are shared by every account and nothing clears them: they stay through `permits.clear()`, `permits.revokePermits()`, and wallet account changes.
 
 ### Tab: React SDK
 
@@ -9770,6 +9768,12 @@ let result = sdk
 // result.decryption_proof and result.abi_encoded_clear_values support on-chain finalization
 ```
 
+
+A proof is a set of signatures from the KMS (the Zama network's key management service) over exactly the list you asked for, in that order. It can't prove a different list and stops verifying once its KMS context is revoked on-chain, so the proof form calls the relayer every time. Its clear values still go to the cache, where `{ proof: false }` reuses them for any later list.
+
+`{ proof: false }` is not available in the Go and Rust clients: they always return the proof.
+
+Cached public values are keyed by encrypted value alone, so every account shares them. They have no TTL and no SDK call removes them: `permits.clear()`, `permits.revokePermits()` and account changes leave them in place, and `storage` gains one entry per distinct value. Without `transportKeyPairDerivationSecret`, entries carry no integrity tag, so anything that can write to `storage` can change the values `{ proof: false }` returns.
 
 ## Next steps
 
@@ -23113,7 +23117,9 @@ This means users only see a wallet signature prompt once per TTL window, even if
 
 # useDecryptPublicValues
 
-Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues` and written to the persistent decrypt cache. The hook always returns the proof and always calls the relayer; to display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from `useZamaSDK()`.
+Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues`, and the SDK caches each clear value in `storage` for later `{ proof: false }` calls.
+
+The hook always returns the proof and calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from [`useZamaSDK()`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useZamaSDK.md).
 
 ## Import
 
