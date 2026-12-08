@@ -8,6 +8,7 @@ import {
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
   TransactionRevertedError,
+  WalletAccountChangedError,
   ZamaError,
   ZamaErrorCode,
 } from "../../errors";
@@ -127,7 +128,7 @@ describe("WrappedToken", () => {
     });
 
     test.for([
-      ["account", { address: UNDERLYING, chainId: 31337 }, TransactionRevertedError],
+      ["account", { address: UNDERLYING, chainId: 31337 }, WalletAccountChangedError],
       ["chain", { chainId: 1 }, ChainMismatchError],
     ] as const)(
       "sends nothing more once the wallet switches %s mid-flow",

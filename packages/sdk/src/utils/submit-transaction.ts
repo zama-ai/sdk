@@ -3,6 +3,7 @@ import {
   ChainMismatchError,
   TransactionOutcomeUnknownError,
   TransactionRevertedError,
+  WalletAccountChangedError,
   ZamaError,
 } from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
@@ -93,10 +94,11 @@ function requireSameWalletAccount(
     });
   }
   if (!isAddressEqual(current.address, expected.address)) {
-    throw new TransactionRevertedError(
-      `The wallet switched from ${expected.address} to ${current.address} during ${operation}, ` +
-        "so the transaction was not sent",
-    );
+    throw new WalletAccountChangedError({
+      operation,
+      expectedAddress: expected.address,
+      actualAddress: current.address,
+    });
   }
 }
 
