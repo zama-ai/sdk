@@ -30,12 +30,6 @@ import { withOperation } from "../telemetry";
  * cache results, and wrap relayer errors. Reach for `sdk.relayer.*` only when
  * you must control credential assembly by hand.
  *
- * Owns the SDK-level guards (signer requirement on
- * `decryptValues` and `delegatedDecryptValues`, empty-array
- * short-circuit on `decryptPublicValues`, relayer error wrapping) and delegates
- * user decryption to the internal {@link DecryptionService}. Public decryption
- * calls the relayer directly and caches clear values in `storage`.
- *
  * **Mixed signer requirement:** `decryptValues` and
  * `delegatedDecryptValues` need a configured signer; `decryptPublicValues`
  * does not. Each method documents its requirement in its JSDoc.
@@ -182,9 +176,10 @@ export class Decryption {
    * mapped to `0n` without hitting the relayer.
    *
    * @param encryptedValues - FHE encrypted values to decrypt publicly.
-   * @param options - `proof: false`, plus per-call `signal` and `timeout` forwarded to the relayer.
+   * @param options - Per-call `signal` and `timeout` forwarded to the relayer.
    * @returns A record mapping each encrypted value to its decrypted clear-text value.
-   * @throws if the relayer returns a different number of clear values than requested. {@link DecryptionFailedError}
+   * @throws if the relayer rejects the request. {@link RelayerRequestFailedError}
+   * @throws if decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested. {@link DecryptionFailedError}
    *
    * @example
    * ```ts
@@ -207,9 +202,10 @@ export class Decryption {
    * values are cached for later `proof: false` calls.
    *
    * @param encryptedValues - FHE encrypted values to decrypt publicly.
-   * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip; `proof` defaults to `true`.
+   * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip.
    * @returns Clear-text values, ABI-encoded values, and the decryption proof.
-   * @throws if the relayer's response does not match the requested encrypted values. {@link DecryptionFailedError}
+   * @throws if the relayer rejects the request. {@link RelayerRequestFailedError}
+   * @throws if decryption fails or the relayer's response does not match the requested encrypted values. {@link DecryptionFailedError}
    *
    * @example
    * ```ts
@@ -278,48 +274,73 @@ export class Decryption {
     encryptedValues: EncryptedValue[],
     options: RelayerRequestOptions,
   ): Promise<Record<EncryptedValue, ClearValue>> {
-    // A full cache hit never reaches the relayer, which would otherwise reject
-    // an aborted signal.
-    options.signal?.throwIfAborted();
-    const result: Record<EncryptedValue, ClearValue> = {};
-    const missing: EncryptedValue[] = [];
-    for (const encryptedValue of new Set(encryptedValues)) {
-      if (isEncryptedValueZero(encryptedValue)) {
-        result[encryptedValue] = 0n;
-        continue;
-      }
-      const cached = await this.#cache.getPublic(encryptedValue);
-      if (cached === null) {
-        missing.push(encryptedValue);
-      } else {
-        result[encryptedValue] = cached;
+    // Keyed by lowercase so mixed-case duplicates share one cache read and one relayer slot.
+    const unique = new Map<string, EncryptedValue>();
+    for (const encryptedValue of encryptedValues) {
+      const key = encryptedValue.toLowerCase();
+      if (!unique.has(key)) {
+        unique.set(key, encryptedValue);
       }
     }
+    const clearByKey = new Map<string, ClearValue>();
     try {
-      await pLimit(
-        chunkHandlesByBitBudget(missing).map((chunk) => async () => {
-          const values = await this.#router.relayer.decryptPublicValues({
-            encryptedValues: chunk,
-            options,
-          });
-          if (values.length !== chunk.length) {
-            throw new DecryptionFailedError(
-              `Public decryption returned ${values.length} clear values for ${chunk.length} encrypted values`,
+      // A full cache hit never reaches the relayer, which would otherwise reject an aborted signal.
+      options.signal?.throwIfAborted();
+      const entries = [...unique];
+      const cached = await Promise.all(
+        entries.map(async ([, encryptedValue]) =>
+          isEncryptedValueZero(encryptedValue) ? 0n : this.#cache.getPublic(encryptedValue),
+        ),
+      );
+      const missing: EncryptedValue[] = [];
+      entries.forEach(([key, encryptedValue], i) => {
+        const clear = cached[i];
+        if (clear === null) {
+          missing.push(encryptedValue);
+        } else {
+          clearByKey.set(key, clear);
+        }
+      });
+      const outcomes = await pLimit(
+        chunkHandlesByBitBudget(missing).map((chunk) => async (): Promise<unknown> => {
+          try {
+            const values = await this.#router.relayer.decryptPublicValues({
+              encryptedValues: chunk,
+              options,
+            });
+            if (values.length !== chunk.length) {
+              throw new DecryptionFailedError(
+                `Public decryption returned ${values.length} clear values for ${chunk.length} encrypted values`,
+              );
+            }
+            await Promise.all(
+              chunk.map(async (encryptedValue, i) => {
+                const decrypted = values[i];
+                assertNonNullable(decrypted, `values[${i}]`);
+                clearByKey.set(encryptedValue.toLowerCase(), decrypted.value);
+                await this.#cache.setPublic(encryptedValue, decrypted.value);
+              }),
             );
+            return undefined;
+          } catch (error) {
+            return error;
           }
-          await Promise.all(
-            chunk.map(async (encryptedValue, i) => {
-              const decrypted = values[i];
-              assertNonNullable(decrypted, `values[${i}]`);
-              result[encryptedValue] = decrypted.value;
-              await this.#cache.setPublic(encryptedValue, decrypted.value);
-            }),
-          );
         }),
         5,
       );
+      // Settle every chunk first so a failure does not leave sibling requests running unobserved.
+      const failure = outcomes.find((outcome) => outcome !== undefined);
+      if (failure !== undefined) {
+        throw failure;
+      }
     } catch (error) {
       throw wrapDecryptError(error, "Public decryption failed");
+    }
+    const result: Record<EncryptedValue, ClearValue> = {};
+    for (const encryptedValue of encryptedValues) {
+      const clear = clearByKey.get(encryptedValue.toLowerCase());
+      assertNonNullable(clear, `clear value for ${encryptedValue}`);
+      result[encryptedValue] = clear;
     }
     return result;
   }

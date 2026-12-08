@@ -202,10 +202,41 @@ describe("Decryption", () => {
           DecryptionFailedError,
         );
         await sdk.decryption.decryptPublicValues([handle], { proof: false });
-
         expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
+
+        await sdk.decryption.decryptPublicValues([OTHER_HANDLE], { proof: false });
+        expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
       },
     );
+
+    test("accepts a response whose encrypted values differ only in hex casing", async ({
+      sdk,
+      relayer,
+    }) => {
+      const upper = `0x${"AB".repeat(32)}` as typeof OTHER_HANDLE;
+      vi.mocked(relayer.decryptPublicValuesWithSignatures).mockResolvedValueOnce({
+        clearValues: [{ type: "uint64", value: 5n }],
+        checkSignaturesArgs: {
+          handlesList: [upper.toLowerCase()],
+          abiEncodedCleartexts: "0x01",
+          decryptionProof: "0x02",
+        },
+      } as never);
+
+      const result = await sdk.decryption.decryptPublicValues([upper]);
+
+      // The proof form keys clear values by the relayer's casing.
+      expect(Object.values(result.clearValues)).toEqual([5n]);
+    });
+
+    test("resolves an empty list even when the signal is aborted", async ({ sdk }) => {
+      const controller = new AbortController();
+      controller.abort();
+
+      await expect(
+        sdk.decryption.decryptPublicValues([], { signal: controller.signal }),
+      ).resolves.toEqual({ clearValues: {}, decryptionProof: "0x", abiEncodedClearValues: "0x" });
+    });
   });
 
   describe("decryptPublicValues with proof: false", () => {
@@ -271,20 +302,39 @@ describe("Decryption", () => {
       expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
     });
 
-    test("rejects an already aborted signal even when every value is cached", async ({
+    test("rejects an already aborted signal with DecryptionFailedError even when every value is cached", async ({
       sdk,
+      relayer,
       handle,
     }) => {
       await sdk.decryption.decryptPublicValues([handle], { proof: false });
+      vi.mocked(relayer.decryptPublicValues).mockClear();
       const controller = new AbortController();
       controller.abort();
 
       await expect(
         sdk.decryption.decryptPublicValues([handle], { proof: false, signal: controller.signal }),
-      ).rejects.toThrow();
-      await expect(
-        sdk.decryption.decryptPublicValues([], { signal: controller.signal }),
-      ).resolves.toEqual({ clearValues: {}, decryptionProof: "0x", abiEncodedClearValues: "0x" });
+      ).rejects.toBeInstanceOf(DecryptionFailedError);
+      expect(relayer.decryptPublicValues).not.toHaveBeenCalled();
+    });
+
+    test("requests a value once and answers every casing the caller passed", async ({
+      sdk,
+      relayer,
+    }) => {
+      const lower = `0x${"ab".repeat(32)}` as typeof OTHER_HANDLE;
+      const upper = `0x${"AB".repeat(32)}` as typeof OTHER_HANDLE;
+      vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce([
+        { type: "uint64", value: 4n },
+      ] as never);
+
+      const result = await sdk.decryption.decryptPublicValues([lower, upper], { proof: false });
+
+      expect(result).toEqual({ [lower]: 4n, [upper]: 4n });
+      expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
+      expect(vi.mocked(relayer.decryptPublicValues).mock.calls[0]![0].encryptedValues).toHaveLength(
+        1,
+      );
     });
 
     test("maps zero encrypted values to 0n without calling the relayer", async ({
@@ -318,6 +368,38 @@ describe("Decryption", () => {
       ).toEqual([8, 1]);
     });
 
+    test("waits for every chunk before rejecting, and caches the successful ones", async ({
+      sdk,
+      relayer,
+    }) => {
+      const values = Array.from(
+        { length: 9 },
+        (_, i) => `0x${(i + 1).toString(16).padStart(64, "f")}` as const,
+      );
+      let releaseSlowChunk = () => {};
+      const slowChunk = new Promise<void>((resolve) => (releaseSlowChunk = resolve));
+      vi.mocked(relayer.decryptPublicValues).mockImplementation(async ({ encryptedValues }) => {
+        if (encryptedValues.includes(values[8]!)) {
+          throw new Error("relayer down");
+        }
+        await slowChunk;
+        return encryptedValues.map(() => ({ type: "uint256", value: 7n })) as never;
+      });
+
+      let settled = false;
+      const call = sdk.decryption.decryptPublicValues(values, { proof: false });
+      call.catch(() => {}).finally(() => (settled = true));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(settled).toBe(false);
+
+      releaseSlowChunk();
+      await expect(call).rejects.toBeInstanceOf(DecryptionFailedError);
+
+      vi.mocked(relayer.decryptPublicValues).mockClear();
+      await sdk.decryption.decryptPublicValues(values.slice(0, 8), { proof: false });
+      expect(relayer.decryptPublicValues).not.toHaveBeenCalled();
+    });
+
     test("throws when the relayer returns too few clear values, and caches nothing", async ({
       sdk,
       relayer,
@@ -329,6 +411,24 @@ describe("Decryption", () => {
         sdk.decryption.decryptPublicValues([handle], { proof: false }),
       ).rejects.toBeInstanceOf(DecryptionFailedError);
       await sdk.decryption.decryptPublicValues([handle], { proof: false });
+      expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
+    });
+
+    test("does not cache values it did not request when the relayer answers with too many", async ({
+      sdk,
+      relayer,
+      handle,
+    }) => {
+      vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce([
+        { type: "uint64", value: 1n },
+        { type: "uint64", value: 2n },
+      ] as never);
+      await expect(
+        sdk.decryption.decryptPublicValues([handle], { proof: false }),
+      ).rejects.toBeInstanceOf(DecryptionFailedError);
+
+      await sdk.decryption.decryptPublicValues([OTHER_HANDLE], { proof: false });
+
       expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
     });
   });
