@@ -14649,7 +14649,7 @@ export const DaemonServiceService = {
       Buffer.from(DecryptPublicValuesResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): DecryptPublicValuesResponse => DecryptPublicValuesResponse.decode(value),
   },
-  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer. */
+  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values. */
   decryptPublicValuesWithProof: {
     path: "/zama.sdk.v1beta1.DaemonService/DecryptPublicValuesWithProof" as const,
     requestStream: false as const,
@@ -14905,7 +14905,7 @@ export interface DaemonServiceServer extends UntypedServiceImplementation {
   delegatedDecryptValues: handleUnaryCall<DelegatedDecryptValuesRequest, DelegatedDecryptValuesResponse>;
   /** Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value. */
   decryptPublicValues: handleUnaryCall<DecryptPublicValuesRequest, DecryptPublicValuesResponse>;
-  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer. */
+  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values. */
   decryptPublicValuesWithProof: handleUnaryCall<DecryptPublicValuesRequest, DecryptPublicValuesWithProofResponse>;
   /** Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC. */
   delegatedBatchDecryptValues: handleUnaryCall<DelegatedBatchDecryptValuesRequest, DelegatedBatchDecryptValuesResponse>;
@@ -15081,7 +15081,7 @@ export interface DaemonServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: DecryptPublicValuesResponse) => void,
   ): ClientUnaryCall;
-  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer. */
+  /** Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values. */
   decryptPublicValuesWithProof(
     request: DecryptPublicValuesRequest,
     callback: (error: ServiceError | null, response: DecryptPublicValuesWithProofResponse) => void,

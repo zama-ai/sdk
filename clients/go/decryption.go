@@ -152,8 +152,8 @@ func (s *SDKContext) DecryptPublicValues(ctx context.Context, handles []common.H
 	return clearEntries(response.Values)
 }
 
-// DecryptPublicValuesWithProof also returns the decryption proof to send to a
-// contract. It calls the relayer every time.
+// DecryptPublicValuesWithProof returns clear values and the decryption proof to send to a
+// contract. It ignores cached values.
 func (s *SDKContext) DecryptPublicValuesWithProof(ctx context.Context, handles []common.Hash, options DecryptOptions) (*PublicDecryption, error) {
 	response, err := call(ctx, s, func(ctx context.Context, op *pb.Operation, trailer grpc.CallOption) (*pb.DecryptPublicValuesWithProofResponse, error) {
 		return s.client.rpc.DecryptPublicValuesWithProof(ctx, publicDecryptRequest(op, handles, options), trailer)

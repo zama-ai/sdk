@@ -31,7 +31,7 @@ function RevealResult({ encryptedValues }: { encryptedValues: string[] }) {
       <button onClick={() => decryptPublicValues(encryptedValues)} disabled={isPending}>
         {isPending ? "Decrypting..." : "Reveal"}
       </button>
-      {data && <output>{JSON.stringify(data)}</output>}
+      {data && <output>{Object.values(data).map(String).join(", ")}</output>}
     </div>
   );
 }

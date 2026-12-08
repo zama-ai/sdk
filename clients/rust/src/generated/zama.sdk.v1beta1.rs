@@ -2295,7 +2295,7 @@ pub mod daemon_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer.
+        /// Calls decryption.decryptPublicValuesWithProof without requiring a signer; ignores cached values.
         pub async fn decrypt_public_values_with_proof(
             &mut self,
             request: impl tonic::IntoRequest<super::DecryptPublicValuesRequest>,
