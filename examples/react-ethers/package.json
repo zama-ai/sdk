@@ -22,5 +22,8 @@
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "typescript": "7.0.2"
+  },
+  "overrides": {
+    "ws@^8": ">=8.23.0 <9"
   }
 }
