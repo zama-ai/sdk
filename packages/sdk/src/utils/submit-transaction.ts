@@ -1,4 +1,4 @@
-import { isAddressEqual, type Hex } from "viem";
+import { isAddressEqual, parseAbi, parseEventLogs, type Hex, type Log } from "viem";
 import {
   ChainMismatchError,
   TransactionOutcomeUnknownError,
@@ -14,6 +14,7 @@ import type {
   GenericLogger,
   GenericProvider,
   GenericSigner,
+  TransactionReceipt,
   TransactionResult,
   WalletAccount,
   WriteContractConfig,
@@ -35,6 +36,9 @@ import { swallow } from "./swallow";
  * A failure before the signer returns a hash becomes `SigningRejectedError` if
  * the user rejected it in the wallet, else the matching HCU-limit error, else
  * `TransactionRevertedError`. The original error is the `cause`.
+ *
+ * A receipt from a smart-account wallet also counts as reverted when the
+ * ERC-4337 EntryPoint reports that the signer's user operation failed.
  */
 export async function submitTransaction(params: {
   operation: TransactionOperation;
@@ -67,7 +71,7 @@ export async function submitTransaction(params: {
     void swallow(`${operation}: onSubmitted`, () => onSubmitted?.(txHash), logger);
     await swallow(`${operation}: beforeReceipt`, () => beforeReceipt?.(txHash), logger);
     const receipt = await provider.waitForTransactionReceipt(txHash);
-    if (receipt.status === "reverted") {
+    if (receipt.status === "reverted" || userOperationFailed(receipt, signer)) {
       throw new TransactionRevertedError(`Transaction ${txHash} reverted during ${operation}`);
     }
     return { txHash, receipt };
@@ -105,6 +109,24 @@ function requireCheckedSender(
       actualAddress: current.address,
     });
   }
+}
+
+// Same signature in EntryPoint v0.6, v0.7 and v0.8.
+const userOperationEventAbi = parseAbi([
+  "event UserOperationEvent(bytes32 indexed userOpHash, address indexed sender, address indexed paymaster, uint256 nonce, bool success, uint256 actualGasCost, uint256 actualGasUsed)",
+]);
+
+function userOperationFailed(receipt: TransactionReceipt, signer: GenericSigner): boolean {
+  const sender = signer.walletAccount.getSnapshot()?.address;
+  if (sender === undefined) {
+    return false;
+  }
+  // A bundle can carry other accounts' operations, so only the signer's own count.
+  return parseEventLogs({
+    abi: userOperationEventAbi,
+    logs: receipt.logs as Log[],
+    args: { sender },
+  }).some((log) => !log.args.success);
 }
 
 function toTransactionFailure(
