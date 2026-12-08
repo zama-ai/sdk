@@ -61,6 +61,7 @@ import {
   SignerNotConfiguredError,
   WalletNotConnectedError,
   WalletAccountNotReadyError,
+  WalletAccountChangedError,
   ChainMismatchError,
   AclPausedError,
 } from "@zama-fhe/sdk";
@@ -169,6 +170,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `SignerNotConfiguredError`                | `SIGNER_NOT_CONFIGURED`                  | SDK operation needs a signer but none is configured                                                                                       |
 | `WalletNotConnectedError`                 | `WALLET_NOT_CONNECTED`                   | Signer exists but has no connected wallet account                                                                                         |
 | `WalletAccountNotReadyError`              | `WALLET_ACCOUNT_NOT_READY`               | Async signer adapter has not resolved its account yet                                                                                     |
+| `WalletAccountChangedError`               | `WALLET_ACCOUNT_CHANGED`                 | The wallet switched accounts after a write's checks ran; the SDK did not send the next transaction                                        |
 | `ChainMismatchError`                      | `CHAIN_MISMATCH`                         | Signer and provider are on different chains, or the signer is not on the vault group's or batch's `chainId`                               |
 | `AclPausedError`                          | `ACL_PAUSED`                             | ACL contract is paused                                                                                                                    |
 
@@ -210,11 +212,25 @@ Thrown when an async signer adapter has not resolved its wallet account yet. The
 
 **How to handle:** Retry once the account resolves. The error is retryable, so `isRetryable(error)` is `true`.
 
+### WalletAccountChangedError
+
+**Code:** `WALLET_ACCOUNT_CHANGED`
+
+Thrown when the wallet switches to another account during a write, after the SDK checked balances and allowances for the previous one. The SDK does not send the next transaction; transactions it already sent in the same call, such as an approval, stay on chain. The error carries `operation`, `expectedAddress` (the account that was checked) and `actualAddress` (the wallet's account when the transaction was about to be sent). A chain switch during a write throws [`ChainMismatchError`](#chainmismatcherror) instead.
+
+```ts
+matchZamaError(error, {
+  WALLET_ACCOUNT_CHANGED: (e) => showError(`Switch back to ${e.expectedAddress} and retry.`),
+});
+```
+
+**How to handle:** Ask the user to switch back to `expectedAddress`, or start the operation again from the new account.
+
 ### ChainMismatchError
 
 **Code:** `CHAIN_MISMATCH`
 
-Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
+Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. It is also thrown when the wallet switches chains during a write, after the SDK's checks ran; `providerChainId` and `targetChainId` are then both the chain the checks ran on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
 
 ```ts
 matchZamaError(error, {

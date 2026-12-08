@@ -9,6 +9,7 @@ import {
   VaultBatcherReadFailedError,
   type VaultBatchNotDispatchedError,
   type VaultJoinUnconfirmedError,
+  WalletAccountChangedError,
 } from "../../errors";
 import type { RelayerSDK } from "../../relayer/types";
 import { USER } from "../../test-fixtures/constants";
@@ -1377,6 +1378,29 @@ describe("chain checks", () => {
       }),
     ).rejects.toBeInstanceOf(ConfigurationError);
   });
+
+  test.for([
+    ["for the signer", undefined, true],
+    ["for an explicit account", USER, false],
+  ] as const)(
+    "claim %s after an account switch",
+    async ([, account, refused], { sdk, provider, signer }) => {
+      mockChain(provider);
+      vi.mocked(signer.requireWalletAccount)
+        .mockReturnValueOnce({ address: USER, chainId: CHAIN_ID })
+        .mockReturnValue({ address: ALPHA.depositBatcher, chainId: CHAIN_ID });
+      const claim = createVaultClient(sdk).claim(
+        { chainId: CHAIN_ID, batcher: ALPHA.depositBatcher, batchId: 3n },
+        account,
+      );
+      if (refused) {
+        await expect(claim).rejects.toBeInstanceOf(WalletAccountChangedError);
+        expect(signer.writeContract).not.toHaveBeenCalled();
+      } else {
+        await expect(claim).resolves.toMatchObject({ txHash: "0xtxhash" });
+      }
+    },
+  );
 
   test("refuses to send while the wallet is on another chain", async ({ sdk, signer }) => {
     await expect(

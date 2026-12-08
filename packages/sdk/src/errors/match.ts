@@ -42,6 +42,7 @@ import type { NotEntitledError } from "./entitlement";
 import type { RpcRateLimitError } from "./rpc";
 import type {
   SignerNotConfiguredError,
+  WalletAccountChangedError,
   WalletAccountNotReadyError,
   WalletNotConnectedError,
 } from "./signer";
@@ -143,6 +144,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.WalletNotConnected]: WalletNotConnectedError;
   /** Thrown for {@link ZamaErrorCode.WalletAccountNotReady}. */
   [ZamaErrorCode.WalletAccountNotReady]: WalletAccountNotReadyError;
+  /** Thrown for {@link ZamaErrorCode.WalletAccountChanged}. */
+  [ZamaErrorCode.WalletAccountChanged]: WalletAccountChangedError;
   /** Thrown for {@link ZamaErrorCode.KeyWrappingFailed}. */
   [ZamaErrorCode.KeyWrappingFailed]: KeyWrappingError;
   /** Thrown for {@link ZamaErrorCode.TransportKeyPairChanged}. */

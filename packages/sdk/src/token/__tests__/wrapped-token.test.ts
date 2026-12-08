@@ -2,11 +2,13 @@ import type { EncryptValuesReturnType } from "@fhevm/sdk/actions/encrypt";
 import type { TypedValue } from "@fhevm/sdk/types";
 import { zeroAddress, type Address, type Hex } from "viem";
 import {
+  ChainMismatchError,
   DecryptionFailedError,
   SigningRejectedError,
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
   TransactionRevertedError,
+  WalletAccountChangedError,
   ZamaError,
   ZamaErrorCode,
 } from "../../errors";
@@ -124,6 +126,33 @@ describe("WrappedToken", () => {
       );
       expect(result.txHash).toBe("0xtxhash");
     });
+
+    test.for([
+      ["account", { address: UNDERLYING, chainId: 31337 }, WalletAccountChangedError],
+      ["chain", { chainId: 1 }, ChainMismatchError],
+    ] as const)(
+      "sends nothing more once the wallet switches %s mid-flow",
+      async ([, change, ErrorType], { signer, wrappedToken, provider, userAddress }) => {
+        vi.mocked(provider.readContract)
+          .mockResolvedValueOnce(UNDERLYING)
+          .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
+          .mockResolvedValueOnce(1000n)
+          .mockResolvedValueOnce(0n);
+        vi.mocked(signer.writeContract).mockImplementationOnce(async () => {
+          vi.mocked(signer.requireWalletAccount).mockReturnValue({
+            address: userAddress,
+            ...change,
+          });
+          return "0xtxhash";
+        });
+
+        await expect(wrappedToken.shield(100n)).rejects.toBeInstanceOf(ErrorType);
+        expect(signer.writeContract).toHaveBeenCalledOnce();
+        expect(signer.writeContract).toHaveBeenCalledWith(
+          expect.objectContaining({ functionName: "approve" }),
+        );
+      },
+    );
 
     test("skips approval when allowance is sufficient", async ({
       signer,
@@ -1304,6 +1333,31 @@ describe("WrappedToken", () => {
 
       const result = await wrappedToken.unshield(100n);
       expect(result.txHash).toBe("0xtxhash");
+    });
+
+    test("does not send the unwrap after a switch during the balance check", async ({
+      relayer,
+      signer,
+      wrappedToken,
+      handle,
+      userAddress,
+      provider,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValueOnce(handle);
+      vi.mocked(relayer.decryptValues).mockImplementationOnce(async () => {
+        vi.mocked(signer.requireWalletAccount).mockReturnValue({
+          address: UNDERLYING,
+          chainId: 31337,
+        });
+        return [{ type: "uint64", value: 100n } as TypedValue];
+      });
+
+      await expect(wrappedToken.unshield(100n)).rejects.toMatchObject({
+        constructor: WalletAccountChangedError,
+        expectedAddress: userAddress,
+        actualAddress: UNDERLYING,
+      });
+      expect(signer.writeContract).not.toHaveBeenCalled();
     });
 
     test("skipBalanceCheck: true bypasses confidential validation", async ({

@@ -131,6 +131,7 @@ export {
   VaultBatcherReadFailedError,
   VaultBatchNotDispatchedError,
   VaultJoinUnconfirmedError,
+  WalletAccountChangedError,
   WalletAccountNotReadyError,
   WalletNotConnectedError,
   ZamaError,

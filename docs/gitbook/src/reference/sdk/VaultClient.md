@@ -215,6 +215,8 @@ Each send method prepares the same calls as its `prepare*` counterpart, signs th
 - [`TransactionRevertedError`](errors.md#transactionrevertederror) when a transaction reverts or fails to send.
 - [`TransactionOutcomeUnknownError`](errors.md#transactionoutcomeunknownerror) when a transaction was sent but its receipt could not be read.
 
+`deposit`, `redeem`, `quit`, and `claim` (when `account` is not passed) also throw [`WalletAccountChangedError`](errors.md#walletaccountchangederror) when the wallet switches to another account after the checks ran.
+
 ### deposit
 
 `deposit(target, input, options?) => Promise<JoinOutcome>`

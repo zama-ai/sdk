@@ -1,3 +1,4 @@
+import type { Address } from "viem";
 import { ZamaError, ZamaErrorCode } from "./base";
 
 /**
@@ -66,6 +67,38 @@ export class WalletAccountNotReadyError extends SignerRequiredError {
       options,
     );
     this.name = "WalletAccountNotReadyError";
+  }
+}
+
+/**
+ * Thrown when the wallet switched to another account after a write's checks
+ * ran for the previous one. That transaction was not sent; transactions an
+ * operation sent before it, such as an approval, stay on chain.
+ */
+export class WalletAccountChangedError extends SignerRequiredError {
+  /** The account the checks ran for. */
+  readonly expectedAddress: Address;
+  /** The wallet's account when the transaction was about to be sent. */
+  readonly actualAddress: Address;
+
+  constructor(
+    {
+      operation,
+      expectedAddress,
+      actualAddress,
+    }: { operation: string; expectedAddress: Address; actualAddress: Address },
+    options?: ErrorOptions,
+  ) {
+    super(
+      ZamaErrorCode.WalletAccountChanged,
+      operation,
+      `The wallet switched from ${expectedAddress} to ${actualAddress} during ${operation}, ` +
+        "so the transaction was not sent.",
+      options,
+    );
+    this.name = "WalletAccountChangedError";
+    this.expectedAddress = expectedAddress;
+    this.actualAddress = actualAddress;
   }
 }
 

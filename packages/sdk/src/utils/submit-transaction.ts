@@ -1,5 +1,11 @@
-import type { Hex } from "viem";
-import { TransactionOutcomeUnknownError, TransactionRevertedError, ZamaError } from "../errors";
+import { isAddressEqual, type Hex } from "viem";
+import {
+  ChainMismatchError,
+  TransactionOutcomeUnknownError,
+  TransactionRevertedError,
+  WalletAccountChangedError,
+  ZamaError,
+} from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
 import { isUserRejection, wrapSigningError } from "../errors/signing";
 import type { TransactionOperation, ZamaSDKEventInput } from "../events/sdk-events";
@@ -9,6 +15,7 @@ import type {
   GenericProvider,
   GenericSigner,
   TransactionResult,
+  WalletAccount,
   WriteContractConfig,
 } from "../types";
 import { swallow } from "./swallow";
@@ -34,6 +41,12 @@ export async function submitTransaction(params: {
   signer: GenericSigner;
   provider: GenericProvider;
   config: WriteContractConfig;
+  /**
+   * The chain the operation's checks ran on, and the account they ran for when
+   * the write depends on it. The transaction is not sent if the wallet has
+   * since switched.
+   */
+  checked: CheckedSender;
   emit: (input: ZamaSDKEventInput) => void;
   /** Not awaited. Use `beforeReceipt` for work that must finish before the receipt wait. */
   onSubmitted?: (txHash: Hex) => void;
@@ -41,11 +54,13 @@ export async function submitTransaction(params: {
   beforeReceipt?: (txHash: Hex) => Promise<void>;
   logger: GenericLogger;
 }): Promise<TransactionResult> {
-  const { operation, signer, provider, config, emit, onSubmitted, beforeReceipt, logger } = params;
+  const { operation, signer, provider, config, checked, emit, onSubmitted, beforeReceipt, logger } =
+    params;
   const metadata = transactionOperationMetadata[operation];
 
   let sentHash: Hex | undefined;
   try {
+    requireCheckedSender(operation, signer, checked);
     const txHash = await signer.writeContract(config);
     sentHash = txHash;
     emit(metadata.submittedEvent(txHash));
@@ -61,6 +76,34 @@ export async function submitTransaction(params: {
 
     emit({ type: ZamaSDKEvents.TransactionError, operation, error: failure });
     throw failure;
+  }
+}
+
+/** A write that anyone may send, such as a finalize, gives only the chain. */
+export type CheckedSender = Pick<WalletAccount, "chainId"> &
+  Partial<Pick<WalletAccount, "address">>;
+
+function requireCheckedSender(
+  operation: TransactionOperation,
+  signer: GenericSigner,
+  expected: CheckedSender,
+): void {
+  const current = signer.requireWalletAccount(operation);
+  if (current.chainId !== expected.chainId) {
+    throw new ChainMismatchError({
+      operation,
+      signerChainId: current.chainId,
+      // The checks that produced `expected` ran with the provider on this chain.
+      providerChainId: expected.chainId,
+      targetChainId: expected.chainId,
+    });
+  }
+  if (expected.address !== undefined && !isAddressEqual(current.address, expected.address)) {
+    throw new WalletAccountChangedError({
+      operation,
+      expectedAddress: expected.address,
+      actualAddress: current.address,
+    });
   }
 }
 
