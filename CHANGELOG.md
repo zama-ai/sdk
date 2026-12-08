@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.10.0-beta.2](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.1...v3.10.0-beta.2) (2026-12-08)
+
+### Features
+
+- **sdk:** cache public clear values with decryptPublicValues({ proof: false }) ([#1072](https://github.com/zama-ai/sdk/issues/1072)) ([ef0c576]())
+
+### Build System
+
+- **sdk:** raise the zod floor to 4.6.6 ([#1089](https://github.com/zama-ai/sdk/issues/1089)) ([0b620dc]())
+
 ## [3.10.0-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.3-beta.1...v3.10.0-beta.1) (2026-12-07)
 
 ### Features
