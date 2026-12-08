@@ -19,35 +19,36 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DaemonService_GetInfo_FullMethodName                     = "/zama.sdk.v1beta1.DaemonService/GetInfo"
-	DaemonService_CreateContext_FullMethodName               = "/zama.sdk.v1beta1.DaemonService/CreateContext"
-	DaemonService_CloseContext_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/CloseContext"
-	DaemonService_UpdateAccount_FullMethodName               = "/zama.sdk.v1beta1.DaemonService/UpdateAccount"
-	DaemonService_SignerChannel_FullMethodName               = "/zama.sdk.v1beta1.DaemonService/SignerChannel"
-	DaemonService_StorageChannel_FullMethodName              = "/zama.sdk.v1beta1.DaemonService/StorageChannel"
-	DaemonService_EventChannel_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/EventChannel"
-	DaemonService_DecryptValues_FullMethodName               = "/zama.sdk.v1beta1.DaemonService/DecryptValues"
-	DaemonService_DelegatedDecryptValues_FullMethodName      = "/zama.sdk.v1beta1.DaemonService/DelegatedDecryptValues"
-	DaemonService_DecryptPublicValues_FullMethodName         = "/zama.sdk.v1beta1.DaemonService/DecryptPublicValues"
-	DaemonService_DelegatedBatchDecryptValues_FullMethodName = "/zama.sdk.v1beta1.DaemonService/DelegatedBatchDecryptValues"
-	DaemonService_PrepareTransaction_FullMethodName          = "/zama.sdk.v1beta1.DaemonService/PrepareTransaction"
-	DaemonService_PreparePermit_FullMethodName               = "/zama.sdk.v1beta1.DaemonService/PreparePermit"
-	DaemonService_RegisterPermit_FullMethodName              = "/zama.sdk.v1beta1.DaemonService/RegisterPermit"
-	DaemonService_GrantPermit_FullMethodName                 = "/zama.sdk.v1beta1.DaemonService/GrantPermit"
-	DaemonService_GrantDelegationPermit_FullMethodName       = "/zama.sdk.v1beta1.DaemonService/GrantDelegationPermit"
-	DaemonService_HasPermit_FullMethodName                   = "/zama.sdk.v1beta1.DaemonService/HasPermit"
-	DaemonService_HasDelegationPermit_FullMethodName         = "/zama.sdk.v1beta1.DaemonService/HasDelegationPermit"
-	DaemonService_RevokePermits_FullMethodName               = "/zama.sdk.v1beta1.DaemonService/RevokePermits"
-	DaemonService_ClearPermits_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/ClearPermits"
-	DaemonService_WarmTransportKeyPair_FullMethodName        = "/zama.sdk.v1beta1.DaemonService/WarmTransportKeyPair"
-	DaemonService_WarmTransportKeyPairScope_FullMethodName   = "/zama.sdk.v1beta1.DaemonService/WarmTransportKeyPairScope"
-	DaemonService_RevokeTransportKeyPair_FullMethodName      = "/zama.sdk.v1beta1.DaemonService/RevokeTransportKeyPair"
-	DaemonService_Encrypt_FullMethodName                     = "/zama.sdk.v1beta1.DaemonService/Encrypt"
-	DaemonService_DelegateDecryption_FullMethodName          = "/zama.sdk.v1beta1.DaemonService/DelegateDecryption"
-	DaemonService_RevokeDelegation_FullMethodName            = "/zama.sdk.v1beta1.DaemonService/RevokeDelegation"
-	DaemonService_IsDelegationActive_FullMethodName          = "/zama.sdk.v1beta1.DaemonService/IsDelegationActive"
-	DaemonService_GetDelegationExpiry_FullMethodName         = "/zama.sdk.v1beta1.DaemonService/GetDelegationExpiry"
-	DaemonService_GetDelegationStatus_FullMethodName         = "/zama.sdk.v1beta1.DaemonService/GetDelegationStatus"
+	DaemonService_GetInfo_FullMethodName                      = "/zama.sdk.v1beta1.DaemonService/GetInfo"
+	DaemonService_CreateContext_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/CreateContext"
+	DaemonService_CloseContext_FullMethodName                 = "/zama.sdk.v1beta1.DaemonService/CloseContext"
+	DaemonService_UpdateAccount_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/UpdateAccount"
+	DaemonService_SignerChannel_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/SignerChannel"
+	DaemonService_StorageChannel_FullMethodName               = "/zama.sdk.v1beta1.DaemonService/StorageChannel"
+	DaemonService_EventChannel_FullMethodName                 = "/zama.sdk.v1beta1.DaemonService/EventChannel"
+	DaemonService_DecryptValues_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/DecryptValues"
+	DaemonService_DelegatedDecryptValues_FullMethodName       = "/zama.sdk.v1beta1.DaemonService/DelegatedDecryptValues"
+	DaemonService_DecryptPublicValues_FullMethodName          = "/zama.sdk.v1beta1.DaemonService/DecryptPublicValues"
+	DaemonService_DecryptPublicValuesWithProof_FullMethodName = "/zama.sdk.v1beta1.DaemonService/DecryptPublicValuesWithProof"
+	DaemonService_DelegatedBatchDecryptValues_FullMethodName  = "/zama.sdk.v1beta1.DaemonService/DelegatedBatchDecryptValues"
+	DaemonService_PrepareTransaction_FullMethodName           = "/zama.sdk.v1beta1.DaemonService/PrepareTransaction"
+	DaemonService_PreparePermit_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/PreparePermit"
+	DaemonService_RegisterPermit_FullMethodName               = "/zama.sdk.v1beta1.DaemonService/RegisterPermit"
+	DaemonService_GrantPermit_FullMethodName                  = "/zama.sdk.v1beta1.DaemonService/GrantPermit"
+	DaemonService_GrantDelegationPermit_FullMethodName        = "/zama.sdk.v1beta1.DaemonService/GrantDelegationPermit"
+	DaemonService_HasPermit_FullMethodName                    = "/zama.sdk.v1beta1.DaemonService/HasPermit"
+	DaemonService_HasDelegationPermit_FullMethodName          = "/zama.sdk.v1beta1.DaemonService/HasDelegationPermit"
+	DaemonService_RevokePermits_FullMethodName                = "/zama.sdk.v1beta1.DaemonService/RevokePermits"
+	DaemonService_ClearPermits_FullMethodName                 = "/zama.sdk.v1beta1.DaemonService/ClearPermits"
+	DaemonService_WarmTransportKeyPair_FullMethodName         = "/zama.sdk.v1beta1.DaemonService/WarmTransportKeyPair"
+	DaemonService_WarmTransportKeyPairScope_FullMethodName    = "/zama.sdk.v1beta1.DaemonService/WarmTransportKeyPairScope"
+	DaemonService_RevokeTransportKeyPair_FullMethodName       = "/zama.sdk.v1beta1.DaemonService/RevokeTransportKeyPair"
+	DaemonService_Encrypt_FullMethodName                      = "/zama.sdk.v1beta1.DaemonService/Encrypt"
+	DaemonService_DelegateDecryption_FullMethodName           = "/zama.sdk.v1beta1.DaemonService/DelegateDecryption"
+	DaemonService_RevokeDelegation_FullMethodName             = "/zama.sdk.v1beta1.DaemonService/RevokeDelegation"
+	DaemonService_IsDelegationActive_FullMethodName           = "/zama.sdk.v1beta1.DaemonService/IsDelegationActive"
+	DaemonService_GetDelegationExpiry_FullMethodName          = "/zama.sdk.v1beta1.DaemonService/GetDelegationExpiry"
+	DaemonService_GetDelegationStatus_FullMethodName          = "/zama.sdk.v1beta1.DaemonService/GetDelegationStatus"
 )
 
 // DaemonServiceClient is the client API for DaemonService service.
@@ -75,8 +76,10 @@ type DaemonServiceClient interface {
 	DecryptValues(ctx context.Context, in *DecryptValuesRequest, opts ...grpc.CallOption) (*DecryptValuesResponse, error)
 	// Calls decryption.delegatedDecryptValues.
 	DelegatedDecryptValues(ctx context.Context, in *DelegatedDecryptValuesRequest, opts ...grpc.CallOption) (*DelegatedDecryptValuesResponse, error)
-	// Calls decryption.decryptPublicValues without requiring a signer.
+	// Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value.
 	DecryptPublicValues(ctx context.Context, in *DecryptPublicValuesRequest, opts ...grpc.CallOption) (*DecryptPublicValuesResponse, error)
+	// Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer.
+	DecryptPublicValuesWithProof(ctx context.Context, in *DecryptPublicValuesRequest, opts ...grpc.CallOption) (*DecryptPublicValuesWithProofResponse, error)
 	// Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC.
 	DelegatedBatchDecryptValues(ctx context.Context, in *DelegatedBatchDecryptValuesRequest, opts ...grpc.CallOption) (*DelegatedBatchDecryptValuesResponse, error)
 	// Calls offline.prepare; the caller signs and broadcasts the returned unsigned transaction.
@@ -228,6 +231,16 @@ func (c *daemonServiceClient) DecryptPublicValues(ctx context.Context, in *Decry
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DecryptPublicValuesResponse)
 	err := c.cc.Invoke(ctx, DaemonService_DecryptPublicValues_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *daemonServiceClient) DecryptPublicValuesWithProof(ctx context.Context, in *DecryptPublicValuesRequest, opts ...grpc.CallOption) (*DecryptPublicValuesWithProofResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DecryptPublicValuesWithProofResponse)
+	err := c.cc.Invoke(ctx, DaemonService_DecryptPublicValuesWithProof_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -449,8 +462,10 @@ type DaemonServiceServer interface {
 	DecryptValues(context.Context, *DecryptValuesRequest) (*DecryptValuesResponse, error)
 	// Calls decryption.delegatedDecryptValues.
 	DelegatedDecryptValues(context.Context, *DelegatedDecryptValuesRequest) (*DelegatedDecryptValuesResponse, error)
-	// Calls decryption.decryptPublicValues without requiring a signer.
+	// Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value.
 	DecryptPublicValues(context.Context, *DecryptPublicValuesRequest) (*DecryptPublicValuesResponse, error)
+	// Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer.
+	DecryptPublicValuesWithProof(context.Context, *DecryptPublicValuesRequest) (*DecryptPublicValuesWithProofResponse, error)
 	// Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC.
 	DelegatedBatchDecryptValues(context.Context, *DelegatedBatchDecryptValuesRequest) (*DelegatedBatchDecryptValuesResponse, error)
 	// Calls offline.prepare; the caller signs and broadcasts the returned unsigned transaction.
@@ -528,6 +543,9 @@ func (UnimplementedDaemonServiceServer) DelegatedDecryptValues(context.Context, 
 }
 func (UnimplementedDaemonServiceServer) DecryptPublicValues(context.Context, *DecryptPublicValuesRequest) (*DecryptPublicValuesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DecryptPublicValues not implemented")
+}
+func (UnimplementedDaemonServiceServer) DecryptPublicValuesWithProof(context.Context, *DecryptPublicValuesRequest) (*DecryptPublicValuesWithProofResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DecryptPublicValuesWithProof not implemented")
 }
 func (UnimplementedDaemonServiceServer) DelegatedBatchDecryptValues(context.Context, *DelegatedBatchDecryptValuesRequest) (*DelegatedBatchDecryptValuesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DelegatedBatchDecryptValues not implemented")
@@ -750,6 +768,24 @@ func _DaemonService_DecryptPublicValues_Handler(srv interface{}, ctx context.Con
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(DaemonServiceServer).DecryptPublicValues(ctx, req.(*DecryptPublicValuesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DaemonService_DecryptPublicValuesWithProof_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DecryptPublicValuesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DaemonServiceServer).DecryptPublicValuesWithProof(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DaemonService_DecryptPublicValuesWithProof_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DaemonServiceServer).DecryptPublicValuesWithProof(ctx, req.(*DecryptPublicValuesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1130,6 +1166,10 @@ var DaemonService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DecryptPublicValues",
 			Handler:    _DaemonService_DecryptPublicValues_Handler,
+		},
+		{
+			MethodName: "DecryptPublicValuesWithProof",
+			Handler:    _DaemonService_DecryptPublicValuesWithProof_Handler,
 		},
 		{
 			MethodName: "DelegatedBatchDecryptValues",

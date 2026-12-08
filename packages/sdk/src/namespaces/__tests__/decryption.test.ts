@@ -87,14 +87,14 @@ describe("Decryption", () => {
     });
   });
 
-  describe("public (signer-independent)", () => {
+  describe("decryptPublicValuesWithProof", () => {
     test("works without a signer", async ({ createSDK, handle, relayer }) => {
       const sdk = createSDK({ signer: undefined });
-      const result = await sdk.decryption.decryptPublicValues([handle]);
+      const result = await sdk.decryption.decryptPublicValuesWithProof([handle]);
 
       expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledWith({
         encryptedValues: [handle],
-        options: { operation: "decrypt-public-values" },
+        options: { operation: "decrypt-public-values-with-proof" },
       });
       expect(result.clearValues[handle]).toBe(500n);
     });
@@ -103,7 +103,7 @@ describe("Decryption", () => {
       sdk,
       relayer,
     }) => {
-      const result = await sdk.decryption.decryptPublicValues([]);
+      const result = await sdk.decryption.decryptPublicValuesWithProof([]);
       expect(result).toEqual({
         clearValues: {},
         decryptionProof: "0x",
@@ -116,7 +116,7 @@ describe("Decryption", () => {
       vi.mocked(relayer.decryptPublicValuesWithSignatures).mockRejectedValueOnce(
         new Error("relayer down"),
       );
-      await expect(sdk.decryption.decryptPublicValues([handle])).rejects.toBeInstanceOf(
+      await expect(sdk.decryption.decryptPublicValuesWithProof([handle])).rejects.toBeInstanceOf(
         DecryptionFailedError,
       );
     });
@@ -124,7 +124,7 @@ describe("Decryption", () => {
     test("re-throws typed SDK errors as-is (no double-wrap)", async ({ sdk, relayer, handle }) => {
       const original = new DecryptionFailedError("already typed");
       vi.mocked(relayer.decryptPublicValuesWithSignatures).mockRejectedValueOnce(original);
-      await expect(sdk.decryption.decryptPublicValues([handle])).rejects.toBe(original);
+      await expect(sdk.decryption.decryptPublicValuesWithProof([handle])).rejects.toBe(original);
     });
 
     test("calls the relayer again for a repeated call, for a fresh proof", async ({
@@ -132,8 +132,8 @@ describe("Decryption", () => {
       relayer,
       handle,
     }) => {
-      await sdk.decryption.decryptPublicValues([handle]);
-      await sdk.decryption.decryptPublicValues([handle]);
+      await sdk.decryption.decryptPublicValuesWithProof([handle]);
+      await sdk.decryption.decryptPublicValuesWithProof([handle]);
 
       expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledTimes(2);
     });
@@ -154,13 +154,13 @@ describe("Decryption", () => {
           },
         } as never);
 
-        await expect(sdk.decryption.decryptPublicValues([handle])).rejects.toBeInstanceOf(
+        await expect(sdk.decryption.decryptPublicValuesWithProof([handle])).rejects.toBeInstanceOf(
           DecryptionFailedError,
         );
-        await sdk.decryption.decryptPublicValues([handle], { proof: false });
+        await sdk.decryption.decryptPublicValues([handle]);
         expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
 
-        await sdk.decryption.decryptPublicValues([OTHER_HANDLE], { proof: false });
+        await sdk.decryption.decryptPublicValues([OTHER_HANDLE]);
         expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
       },
     );
@@ -179,7 +179,7 @@ describe("Decryption", () => {
         },
       } as never);
 
-      const result = await sdk.decryption.decryptPublicValues([upper]);
+      const result = await sdk.decryption.decryptPublicValuesWithProof([upper]);
 
       // The proof form keys clear values by the relayer's casing.
       expect(Object.values(result.clearValues)).toEqual([5n]);
@@ -190,21 +190,17 @@ describe("Decryption", () => {
       controller.abort();
 
       await expect(
-        sdk.decryption.decryptPublicValues([], { signal: controller.signal }),
+        sdk.decryption.decryptPublicValuesWithProof([], { signal: controller.signal }),
       ).resolves.toEqual({ clearValues: {}, decryptionProof: "0x", abiEncodedClearValues: "0x" });
     });
   });
 
-  describe("decryptPublicValues with proof: false", () => {
+  describe("decryptPublicValues", () => {
     test("works without a signer", async ({ createSDK, handle, relayer }) => {
       const sdk = createSDK({ signer: undefined });
       const signal = new AbortController().signal;
 
-      const result = await sdk.decryption.decryptPublicValues([handle], {
-        proof: false,
-        timeout: 1234,
-        signal,
-      });
+      const result = await sdk.decryption.decryptPublicValues([handle], { timeout: 1234, signal });
 
       expect(result).toEqual({ [handle]: 500n });
       expect(relayer.decryptPublicValues).toHaveBeenCalledWith({
@@ -222,38 +218,32 @@ describe("Decryption", () => {
         { type: "uint64", value: 1n },
         { type: "uint64", value: 2n },
       ] as never);
-      await sdk.decryption.decryptPublicValues([handle, OTHER_HANDLE], { proof: false });
+      await sdk.decryption.decryptPublicValues([handle, OTHER_HANDLE]);
 
       const third = `0x${"ef".repeat(32)}` as typeof handle;
       vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce([
         { type: "uint64", value: 3n },
       ] as never);
-      const result = await sdk.decryption.decryptPublicValues([OTHER_HANDLE, third], {
-        proof: false,
-      });
+      const result = await sdk.decryption.decryptPublicValues([OTHER_HANDLE, third]);
 
       expect(result).toEqual({ [OTHER_HANDLE]: 2n, [third]: 3n });
       expect(relayer.decryptPublicValues).toHaveBeenLastCalledWith(
         expect.objectContaining({ encryptedValues: [third] }),
       );
-      expect(await sdk.decryption.decryptPublicValues([handle], { proof: false })).toEqual({
-        [handle]: 1n,
-      });
+      expect(await sdk.decryption.decryptPublicValues([handle])).toEqual({ [handle]: 1n });
       expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
     });
 
     test("reuses values decrypted with a proof", async ({ sdk, relayer, handle }) => {
-      await sdk.decryption.decryptPublicValues([handle]);
+      await sdk.decryption.decryptPublicValuesWithProof([handle]);
 
-      expect(await sdk.decryption.decryptPublicValues([handle], { proof: false })).toEqual({
-        [handle]: 500n,
-      });
+      expect(await sdk.decryption.decryptPublicValues([handle])).toEqual({ [handle]: 500n });
       expect(relayer.decryptPublicValues).not.toHaveBeenCalled();
     });
 
     test("keeps values in storage across SDK instances", async ({ createSDK, relayer, handle }) => {
-      await createSDK().decryption.decryptPublicValues([handle], { proof: false });
-      await createSDK().decryption.decryptPublicValues([handle], { proof: false });
+      await createSDK().decryption.decryptPublicValues([handle]);
+      await createSDK().decryption.decryptPublicValues([handle]);
 
       expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
     });
@@ -263,13 +253,13 @@ describe("Decryption", () => {
       relayer,
       handle,
     }) => {
-      await sdk.decryption.decryptPublicValues([handle], { proof: false });
+      await sdk.decryption.decryptPublicValues([handle]);
       vi.mocked(relayer.decryptPublicValues).mockClear();
       const controller = new AbortController();
       controller.abort();
 
       await expect(
-        sdk.decryption.decryptPublicValues([handle], { proof: false, signal: controller.signal }),
+        sdk.decryption.decryptPublicValues([handle], { signal: controller.signal }),
       ).rejects.toBeInstanceOf(DecryptionFailedError);
       expect(relayer.decryptPublicValues).not.toHaveBeenCalled();
     });
@@ -284,7 +274,7 @@ describe("Decryption", () => {
         { type: "uint64", value: 4n },
       ] as never);
 
-      const result = await sdk.decryption.decryptPublicValues([lower, upper], { proof: false });
+      const result = await sdk.decryption.decryptPublicValues([lower, upper]);
 
       expect(result).toEqual({ [lower]: 4n, [upper]: 4n });
       expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
@@ -297,9 +287,9 @@ describe("Decryption", () => {
       sdk,
       relayer,
     }) => {
-      expect(
-        await sdk.decryption.decryptPublicValues([ZERO_ENCRYPTED_VALUE], { proof: false }),
-      ).toEqual({ [ZERO_ENCRYPTED_VALUE]: 0n });
+      expect(await sdk.decryption.decryptPublicValues([ZERO_ENCRYPTED_VALUE])).toEqual({
+        [ZERO_ENCRYPTED_VALUE]: 0n,
+      });
       expect(relayer.decryptPublicValues).not.toHaveBeenCalled();
     });
 
@@ -314,7 +304,7 @@ describe("Decryption", () => {
         (_, i) => `0x${(i + 1).toString(16).padStart(64, "f")}` as const,
       );
 
-      const result = await sdk.decryption.decryptPublicValues(values, { proof: false });
+      const result = await sdk.decryption.decryptPublicValues(values);
 
       expect(Object.keys(result)).toHaveLength(9);
       expect(
@@ -343,7 +333,7 @@ describe("Decryption", () => {
       });
 
       let settled = false;
-      const call = sdk.decryption.decryptPublicValues(values, { proof: false });
+      const call = sdk.decryption.decryptPublicValues(values);
       call.catch(() => {}).finally(() => (settled = true));
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(settled).toBe(false);
@@ -352,7 +342,7 @@ describe("Decryption", () => {
       await expect(call).rejects.toBeInstanceOf(DecryptionFailedError);
 
       vi.mocked(relayer.decryptPublicValues).mockClear();
-      await sdk.decryption.decryptPublicValues(values.slice(0, 8), { proof: false });
+      await sdk.decryption.decryptPublicValues(values.slice(0, 8));
       expect(relayer.decryptPublicValues).not.toHaveBeenCalled();
     });
 
@@ -363,10 +353,10 @@ describe("Decryption", () => {
     }) => {
       vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce([] as never);
 
-      await expect(
-        sdk.decryption.decryptPublicValues([handle], { proof: false }),
-      ).rejects.toBeInstanceOf(DecryptionFailedError);
-      await sdk.decryption.decryptPublicValues([handle], { proof: false });
+      await expect(sdk.decryption.decryptPublicValues([handle])).rejects.toBeInstanceOf(
+        DecryptionFailedError,
+      );
+      await sdk.decryption.decryptPublicValues([handle]);
       expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
     });
 
@@ -379,11 +369,11 @@ describe("Decryption", () => {
         { type: "uint64", value: 1n },
         { type: "uint64", value: 2n },
       ] as never);
-      await expect(
-        sdk.decryption.decryptPublicValues([handle], { proof: false }),
-      ).rejects.toBeInstanceOf(DecryptionFailedError);
+      await expect(sdk.decryption.decryptPublicValues([handle])).rejects.toBeInstanceOf(
+        DecryptionFailedError,
+      );
 
-      await sdk.decryption.decryptPublicValues([OTHER_HANDLE], { proof: false });
+      await sdk.decryption.decryptPublicValues([OTHER_HANDLE]);
 
       expect(relayer.decryptPublicValues).toHaveBeenCalledTimes(2);
     });

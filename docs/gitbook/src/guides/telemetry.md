@@ -52,6 +52,7 @@ Each public method that reaches the relayer sends its own value. When a method m
 | `delegated-decrypt-values`            | `sdk.decryption.delegatedDecryptValues`               |
 | `delegated-batch-decrypt-values`      | `sdk.decryption.delegatedBatchDecryptValues`          |
 | `decrypt-public-values`               | `sdk.decryption.decryptPublicValues`                  |
+| `decrypt-public-values-with-proof`    | `sdk.decryption.decryptPublicValuesWithProof`         |
 | `offline-confidential-transfer`       | `sdk.offline.prepare`, `ConfidentialTransfer`         |
 | `offline-confidential-transfer-from`  | `sdk.offline.prepare`, `ConfidentialTransferFrom`     |
 | `offline-unwrap`                      | `sdk.offline.prepare`, `Unwrap`                       |

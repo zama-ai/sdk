@@ -132,13 +132,31 @@ func (s *SDKContext) DelegatedDecryptValues(ctx context.Context, inputs []Encryp
 	}
 	return clearEntries(response.Values)
 }
-func (s *SDKContext) DecryptPublicValues(ctx context.Context, handles []common.Hash, options DecryptOptions) (*PublicDecryption, error) {
+func publicDecryptRequest(op *pb.Operation, handles []common.Hash, options DecryptOptions) *pb.DecryptPublicValuesRequest {
 	values := make([][]byte, len(handles))
 	for i, h := range handles {
 		values[i] = h.Bytes()
 	}
+	return &pb.DecryptPublicValuesRequest{Operation: op, EncryptedValues: values, TimeoutMs: options.TimeoutMS}
+}
+
+// DecryptPublicValues returns clear values only. The SDK caches each value, so a
+// later call asks the relayer only for the values it has not seen.
+func (s *SDKContext) DecryptPublicValues(ctx context.Context, handles []common.Hash, options DecryptOptions) (map[common.Hash]ClearValue, error) {
 	response, err := call(ctx, s, func(ctx context.Context, op *pb.Operation, trailer grpc.CallOption) (*pb.DecryptPublicValuesResponse, error) {
-		return s.client.rpc.DecryptPublicValues(ctx, &pb.DecryptPublicValuesRequest{Operation: op, EncryptedValues: values, TimeoutMs: options.TimeoutMS}, trailer)
+		return s.client.rpc.DecryptPublicValues(ctx, publicDecryptRequest(op, handles, options), trailer)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return clearEntries(response.Values)
+}
+
+// DecryptPublicValuesWithProof also returns the decryption proof to send to a
+// contract. It calls the relayer every time.
+func (s *SDKContext) DecryptPublicValuesWithProof(ctx context.Context, handles []common.Hash, options DecryptOptions) (*PublicDecryption, error) {
+	response, err := call(ctx, s, func(ctx context.Context, op *pb.Operation, trailer grpc.CallOption) (*pb.DecryptPublicValuesWithProofResponse, error) {
+		return s.client.rpc.DecryptPublicValuesWithProof(ctx, publicDecryptRequest(op, handles, options), trailer)
 	})
 	if err != nil {
 		return nil, err

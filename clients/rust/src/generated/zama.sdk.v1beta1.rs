@@ -187,6 +187,12 @@ pub struct DecryptPublicValuesRequest {
 pub struct DecryptPublicValuesResponse {
     #[prost(message, repeated, tag = "1")]
     pub values: ::prost::alloc::vec::Vec<ClearEntry>,
+}
+#[allow(clippy::all)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DecryptPublicValuesWithProofResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub values: ::prost::alloc::vec::Vec<ClearEntry>,
     #[prost(bytes = "vec", tag = "2")]
     pub abi_encoded_clear_values: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "3")]
@@ -2259,7 +2265,7 @@ pub mod daemon_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Calls decryption.decryptPublicValues without requiring a signer.
+        /// Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value.
         pub async fn decrypt_public_values(
             &mut self,
             request: impl tonic::IntoRequest<super::DecryptPublicValuesRequest>,
@@ -2285,6 +2291,36 @@ pub mod daemon_service_client {
                     GrpcMethod::new(
                         "zama.sdk.v1beta1.DaemonService",
                         "DecryptPublicValues",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer.
+        pub async fn decrypt_public_values_with_proof(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DecryptPublicValuesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::DecryptPublicValuesWithProofResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/zama.sdk.v1beta1.DaemonService/DecryptPublicValuesWithProof",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "zama.sdk.v1beta1.DaemonService",
+                        "DecryptPublicValuesWithProof",
                     ),
                 );
             self.inner.unary(req, path, codec).await
