@@ -3,6 +3,7 @@ import type { TypedValue } from "@fhevm/sdk/types";
 import { zeroAddress, type Address, type Hex } from "viem";
 import {
   DecryptionFailedError,
+  SigningRejectedError,
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
   TransactionRevertedError,
@@ -798,7 +799,7 @@ describe("WrappedToken", () => {
       vi.mocked(signer.writeContract).mockRejectedValue(new Error("User rejected the request."));
 
       await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(
-        TransactionRevertedError,
+        SigningRejectedError,
       );
       expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([earlierUnwrapTx]);
     });

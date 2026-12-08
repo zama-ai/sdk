@@ -253,7 +253,7 @@ describe("WrappedToken.shield", () => {
       vi.mocked(signer.writeContract).mockRejectedValueOnce(new Error("User rejected the request"));
 
       await expect(token.shield(100n)).rejects.toMatchObject({
-        code: ZamaErrorCode.TransactionReverted,
+        code: ZamaErrorCode.SigningRejected,
       });
       expect(signer.writeContract).toHaveBeenCalledOnce();
     });

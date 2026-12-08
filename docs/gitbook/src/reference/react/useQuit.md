@@ -81,6 +81,7 @@ The batch to quit.
 **Throws:**
 
 - [`ChainMismatchError`](../sdk/errors.md#chainmismatcherror): the wallet is not on the batch's chain.
+- [`SigningRejectedError`](../sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet.
 - [`TransactionRevertedError`](../sdk/errors.md#transactionrevertederror): the quit reverted, for example because the batch was dispatched in the meantime.
 
 ## Return Type

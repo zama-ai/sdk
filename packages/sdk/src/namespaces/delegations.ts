@@ -59,6 +59,7 @@ export class Delegations {
    * @throws if the delegate equals the contract address. {@link DelegationDelegateEqualsContractError}
    * @throws if the new expiry equals the current one. {@link DelegationExpiryUnchangedError}
    * @throws if the delegation transaction reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async delegateDecryption({
     contractAddress,
@@ -94,6 +95,7 @@ export class Delegations {
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
    * @throws if no delegation exists for this (delegator, delegate, contract) tuple. {@link DelegationNotFoundError}
    * @throws if the revocation transaction reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async revokeDelegation({
     contractAddress,

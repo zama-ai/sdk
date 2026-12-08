@@ -30,7 +30,7 @@ import {
   WalletAccountNotReadyError,
 } from "..";
 import { matchAclRevert } from "../acl-revert";
-import { wrapSigningError } from "../signing";
+import { isUserRejection, wrapSigningError } from "../signing";
 
 describe("InvalidTransportKeyPairError", () => {
   test("is instanceof ZamaError", () => {
@@ -269,6 +269,31 @@ describe("matchZamaError", () => {
     const result = matchZamaError(error, { _: (e) => `caught: ${(e as Error).message}` });
     expect(result).toBe("caught: random");
   });
+});
+
+describe("isUserRejection", () => {
+  test("matches an EIP-1193 4001 error object", () => {
+    expect(isUserRejection({ code: 4001 })).toBe(true);
+  });
+
+  test.each([
+    "User rejected the request.",
+    "user denied transaction signature",
+    "String: User Denied",
+  ])("matches the message %j", (message) => {
+    expect(isUserRejection(new Error(message))).toBe(true);
+  });
+
+  test("matches a rejection message thrown as a string", () => {
+    expect(isUserRejection("user rejected")).toBe(true);
+  });
+
+  test.each([new Error("network"), { code: 4100 }, null, undefined])(
+    "does not match %j",
+    (value) => {
+      expect(isUserRejection(value)).toBe(false);
+    },
+  );
 });
 
 // --- wrapSigningError ---
