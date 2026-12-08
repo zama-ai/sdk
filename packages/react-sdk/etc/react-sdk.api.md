@@ -156,7 +156,10 @@ export function useConfidentialTransferFromAndCall(address: Address, options?: U
 export function useDecryptBalanceAs(address: Address, options?: UseMutationOptions<bigint, Error, DecryptBalanceAsParams>): UseMutationResult<bigint, Error, DecryptBalanceAsParams, unknown>;
 
 // @public
-export function useDecryptPublicValues(): UseMutationResult<DecryptPublicValuesResult, Error, `0x${string}`[], unknown>;
+export function useDecryptPublicValues(): UseMutationResult<Record<`0x${string}`, ClearValue>, Error, `0x${string}`[], unknown>;
+
+// @public
+export function useDecryptPublicValuesWithProof(): UseMutationResult<DecryptPublicValuesResult, Error, `0x${string}`[], unknown>;
 
 // @public
 export function useDecryptValues(inputs: DecryptInput[], options?: Omit<UseQueryOptions<DecryptResult>, "queryKey" | "queryFn">): UseQueryResult<Readonly<Record<`0x${string}`, ClearValue>>, Error>;

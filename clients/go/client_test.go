@@ -124,7 +124,10 @@ func TestSDKContextParametersAndOptionalDefaults(t *testing.T) {
 		case *pb.DecryptValuesRequest, *pb.DelegatedDecryptValuesRequest:
 			return &pb.DecryptValuesResponse{}, nil
 		case *pb.DecryptPublicValuesRequest:
-			return &pb.DecryptPublicValuesResponse{AbiEncodedClearValues: []byte{1}, DecryptionProof: []byte{2}}, nil
+			if strings.HasSuffix(info.FullMethod, "/DecryptPublicValuesWithProof") {
+				return &pb.DecryptPublicValuesWithProofResponse{AbiEncodedClearValues: []byte{1}, DecryptionProof: []byte{2}}, nil
+			}
+			return &pb.DecryptPublicValuesResponse{}, nil
 		case *pb.DelegatedBatchDecryptValuesRequest:
 			return &pb.DelegatedBatchDecryptValuesResponse{}, nil
 		case *pb.ContractsRequest, *pb.DelegationContractsRequest:
@@ -196,7 +199,13 @@ func TestSDKContextParametersAndOptionalDefaults(t *testing.T) {
 	if direct.TimeoutMs == nil || *direct.TimeoutMs != 0 {
 		t.Fatal("explicit zero timeout lost")
 	}
-	public, err := second.DecryptPublicValues(ctx, nil, DecryptOptions{})
+	if _, err := second.DecryptPublicValues(ctx, nil, DecryptOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if (<-requests).(*pb.DecryptPublicValuesRequest).TimeoutMs != nil {
+		t.Fatal("public default lost")
+	}
+	public, err := second.DecryptPublicValuesWithProof(ctx, nil, DecryptOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}

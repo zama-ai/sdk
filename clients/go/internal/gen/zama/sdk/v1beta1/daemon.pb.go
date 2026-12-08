@@ -1785,12 +1785,10 @@ func (x *DecryptPublicValuesRequest) GetTimeoutMs() uint32 {
 }
 
 type DecryptPublicValuesResponse struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	Values                []*ClearEntry          `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty"`
-	AbiEncodedClearValues []byte                 `protobuf:"bytes,2,opt,name=abi_encoded_clear_values,json=abiEncodedClearValues,proto3" json:"abi_encoded_clear_values,omitempty"`
-	DecryptionProof       []byte                 `protobuf:"bytes,3,opt,name=decryption_proof,json=decryptionProof,proto3" json:"decryption_proof,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Values        []*ClearEntry          `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DecryptPublicValuesResponse) Reset() {
@@ -1830,14 +1828,60 @@ func (x *DecryptPublicValuesResponse) GetValues() []*ClearEntry {
 	return nil
 }
 
-func (x *DecryptPublicValuesResponse) GetAbiEncodedClearValues() []byte {
+type DecryptPublicValuesWithProofResponse struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Values                []*ClearEntry          `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty"`
+	AbiEncodedClearValues []byte                 `protobuf:"bytes,2,opt,name=abi_encoded_clear_values,json=abiEncodedClearValues,proto3" json:"abi_encoded_clear_values,omitempty"`
+	DecryptionProof       []byte                 `protobuf:"bytes,3,opt,name=decryption_proof,json=decryptionProof,proto3" json:"decryption_proof,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *DecryptPublicValuesWithProofResponse) Reset() {
+	*x = DecryptPublicValuesWithProofResponse{}
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DecryptPublicValuesWithProofResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DecryptPublicValuesWithProofResponse) ProtoMessage() {}
+
+func (x *DecryptPublicValuesWithProofResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DecryptPublicValuesWithProofResponse.ProtoReflect.Descriptor instead.
+func (*DecryptPublicValuesWithProofResponse) Descriptor() ([]byte, []int) {
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *DecryptPublicValuesWithProofResponse) GetValues() []*ClearEntry {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+func (x *DecryptPublicValuesWithProofResponse) GetAbiEncodedClearValues() []byte {
 	if x != nil {
 		return x.AbiEncodedClearValues
 	}
 	return nil
 }
 
-func (x *DecryptPublicValuesResponse) GetDecryptionProof() []byte {
+func (x *DecryptPublicValuesWithProofResponse) GetDecryptionProof() []byte {
 	if x != nil {
 		return x.DecryptionProof
 	}
@@ -1862,7 +1906,7 @@ type DelegatedBatchDecryptValuesRequest struct {
 
 func (x *DelegatedBatchDecryptValuesRequest) Reset() {
 	*x = DelegatedBatchDecryptValuesRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[19]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1874,7 +1918,7 @@ func (x *DelegatedBatchDecryptValuesRequest) String() string {
 func (*DelegatedBatchDecryptValuesRequest) ProtoMessage() {}
 
 func (x *DelegatedBatchDecryptValuesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[19]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1887,7 +1931,7 @@ func (x *DelegatedBatchDecryptValuesRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use DelegatedBatchDecryptValuesRequest.ProtoReflect.Descriptor instead.
 func (*DelegatedBatchDecryptValuesRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{19}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DelegatedBatchDecryptValuesRequest) GetOperation() *Operation {
@@ -1946,7 +1990,7 @@ type SdkError struct {
 
 func (x *SdkError) Reset() {
 	*x = SdkError{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[20]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1958,7 +2002,7 @@ func (x *SdkError) String() string {
 func (*SdkError) ProtoMessage() {}
 
 func (x *SdkError) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[20]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1971,7 +2015,7 @@ func (x *SdkError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SdkError.ProtoReflect.Descriptor instead.
 func (*SdkError) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{20}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SdkError) GetCode() string {
@@ -2017,7 +2061,7 @@ type BatchItem struct {
 
 func (x *BatchItem) Reset() {
 	*x = BatchItem{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[21]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2029,7 +2073,7 @@ func (x *BatchItem) String() string {
 func (*BatchItem) ProtoMessage() {}
 
 func (x *BatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[21]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2042,7 +2086,7 @@ func (x *BatchItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchItem.ProtoReflect.Descriptor instead.
 func (*BatchItem) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{21}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *BatchItem) GetEncryptedValue() []byte {
@@ -2109,7 +2153,7 @@ type DelegatedBatchDecryptValuesResponse struct {
 
 func (x *DelegatedBatchDecryptValuesResponse) Reset() {
 	*x = DelegatedBatchDecryptValuesResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[22]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2121,7 +2165,7 @@ func (x *DelegatedBatchDecryptValuesResponse) String() string {
 func (*DelegatedBatchDecryptValuesResponse) ProtoMessage() {}
 
 func (x *DelegatedBatchDecryptValuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[22]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2134,7 +2178,7 @@ func (x *DelegatedBatchDecryptValuesResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use DelegatedBatchDecryptValuesResponse.ProtoReflect.Descriptor instead.
 func (*DelegatedBatchDecryptValuesResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{22}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DelegatedBatchDecryptValuesResponse) GetItems() []*BatchItem {
@@ -2158,7 +2202,7 @@ type PreparePermitRequest struct {
 
 func (x *PreparePermitRequest) Reset() {
 	*x = PreparePermitRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[23]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2170,7 +2214,7 @@ func (x *PreparePermitRequest) String() string {
 func (*PreparePermitRequest) ProtoMessage() {}
 
 func (x *PreparePermitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[23]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2183,7 +2227,7 @@ func (x *PreparePermitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreparePermitRequest.ProtoReflect.Descriptor instead.
 func (*PreparePermitRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{23}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PreparePermitRequest) GetOperation() *Operation {
@@ -2233,7 +2277,7 @@ type PreparePermitResponse struct {
 
 func (x *PreparePermitResponse) Reset() {
 	*x = PreparePermitResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[24]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2245,7 +2289,7 @@ func (x *PreparePermitResponse) String() string {
 func (*PreparePermitResponse) ProtoMessage() {}
 
 func (x *PreparePermitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[24]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2258,7 +2302,7 @@ func (x *PreparePermitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreparePermitResponse.ProtoReflect.Descriptor instead.
 func (*PreparePermitResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{24}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PreparePermitResponse) GetPreparedPermit() []byte {
@@ -2286,7 +2330,7 @@ type RegisterPermitRequest struct {
 
 func (x *RegisterPermitRequest) Reset() {
 	*x = RegisterPermitRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[25]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2298,7 +2342,7 @@ func (x *RegisterPermitRequest) String() string {
 func (*RegisterPermitRequest) ProtoMessage() {}
 
 func (x *RegisterPermitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[25]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2311,7 +2355,7 @@ func (x *RegisterPermitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterPermitRequest.ProtoReflect.Descriptor instead.
 func (*RegisterPermitRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{25}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RegisterPermitRequest) GetOperation() *Operation {
@@ -2345,7 +2389,7 @@ type ContractsRequest struct {
 
 func (x *ContractsRequest) Reset() {
 	*x = ContractsRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[26]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2357,7 +2401,7 @@ func (x *ContractsRequest) String() string {
 func (*ContractsRequest) ProtoMessage() {}
 
 func (x *ContractsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[26]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2370,7 +2414,7 @@ func (x *ContractsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContractsRequest.ProtoReflect.Descriptor instead.
 func (*ContractsRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{26}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ContractsRequest) GetOperation() *Operation {
@@ -2398,7 +2442,7 @@ type DelegationContractsRequest struct {
 
 func (x *DelegationContractsRequest) Reset() {
 	*x = DelegationContractsRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[27]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2410,7 +2454,7 @@ func (x *DelegationContractsRequest) String() string {
 func (*DelegationContractsRequest) ProtoMessage() {}
 
 func (x *DelegationContractsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[27]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2423,7 +2467,7 @@ func (x *DelegationContractsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DelegationContractsRequest.ProtoReflect.Descriptor instead.
 func (*DelegationContractsRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{27}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *DelegationContractsRequest) GetOperation() *Operation {
@@ -2456,7 +2500,7 @@ type HasPermitResponse struct {
 
 func (x *HasPermitResponse) Reset() {
 	*x = HasPermitResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[28]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2468,7 +2512,7 @@ func (x *HasPermitResponse) String() string {
 func (*HasPermitResponse) ProtoMessage() {}
 
 func (x *HasPermitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[28]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2481,7 +2525,7 @@ func (x *HasPermitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasPermitResponse.ProtoReflect.Descriptor instead.
 func (*HasPermitResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{28}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *HasPermitResponse) GetHasPermit() bool {
@@ -2500,7 +2544,7 @@ type ContractList struct {
 
 func (x *ContractList) Reset() {
 	*x = ContractList{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[29]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2512,7 +2556,7 @@ func (x *ContractList) String() string {
 func (*ContractList) ProtoMessage() {}
 
 func (x *ContractList) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[29]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2525,7 +2569,7 @@ func (x *ContractList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContractList.ProtoReflect.Descriptor instead.
 func (*ContractList) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{29}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ContractList) GetAddresses() [][]byte {
@@ -2545,7 +2589,7 @@ type RevokePermitsRequest struct {
 
 func (x *RevokePermitsRequest) Reset() {
 	*x = RevokePermitsRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[30]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2557,7 +2601,7 @@ func (x *RevokePermitsRequest) String() string {
 func (*RevokePermitsRequest) ProtoMessage() {}
 
 func (x *RevokePermitsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[30]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2570,7 +2614,7 @@ func (x *RevokePermitsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokePermitsRequest.ProtoReflect.Descriptor instead.
 func (*RevokePermitsRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{30}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *RevokePermitsRequest) GetOperation() *Operation {
@@ -2597,7 +2641,7 @@ type ScopeRequest struct {
 
 func (x *ScopeRequest) Reset() {
 	*x = ScopeRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[31]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2609,7 +2653,7 @@ func (x *ScopeRequest) String() string {
 func (*ScopeRequest) ProtoMessage() {}
 
 func (x *ScopeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[31]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2622,7 +2666,7 @@ func (x *ScopeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScopeRequest.ProtoReflect.Descriptor instead.
 func (*ScopeRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{31}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ScopeRequest) GetOperation() *Operation {
@@ -2657,7 +2701,7 @@ type SignerReply struct {
 
 func (x *SignerReply) Reset() {
 	*x = SignerReply{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[32]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2669,7 +2713,7 @@ func (x *SignerReply) String() string {
 func (*SignerReply) ProtoMessage() {}
 
 func (x *SignerReply) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[32]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2682,7 +2726,7 @@ func (x *SignerReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignerReply.ProtoReflect.Descriptor instead.
 func (*SignerReply) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{32}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SignerReply) GetOperationId() string {
@@ -2783,7 +2827,7 @@ type ExecutionRevert struct {
 
 func (x *ExecutionRevert) Reset() {
 	*x = ExecutionRevert{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[33]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2795,7 +2839,7 @@ func (x *ExecutionRevert) String() string {
 func (*ExecutionRevert) ProtoMessage() {}
 
 func (x *ExecutionRevert) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[33]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2808,7 +2852,7 @@ func (x *ExecutionRevert) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionRevert.ProtoReflect.Descriptor instead.
 func (*ExecutionRevert) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{33}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ExecutionRevert) GetData() []byte {
@@ -2838,7 +2882,7 @@ type SignerClientMessage struct {
 
 func (x *SignerClientMessage) Reset() {
 	*x = SignerClientMessage{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[34]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2850,7 +2894,7 @@ func (x *SignerClientMessage) String() string {
 func (*SignerClientMessage) ProtoMessage() {}
 
 func (x *SignerClientMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[34]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2863,7 +2907,7 @@ func (x *SignerClientMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignerClientMessage.ProtoReflect.Descriptor instead.
 func (*SignerClientMessage) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{34}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SignerClientMessage) GetMessage() isSignerClientMessage_Message {
@@ -2925,7 +2969,7 @@ type SignerAction struct {
 
 func (x *SignerAction) Reset() {
 	*x = SignerAction{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[35]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2937,7 +2981,7 @@ func (x *SignerAction) String() string {
 func (*SignerAction) ProtoMessage() {}
 
 func (x *SignerAction) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[35]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2950,7 +2994,7 @@ func (x *SignerAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignerAction.ProtoReflect.Descriptor instead.
 func (*SignerAction) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{35}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SignerAction) GetOperationId() string {
@@ -3034,7 +3078,7 @@ type ContractWriteRequest struct {
 
 func (x *ContractWriteRequest) Reset() {
 	*x = ContractWriteRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[36]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3046,7 +3090,7 @@ func (x *ContractWriteRequest) String() string {
 func (*ContractWriteRequest) ProtoMessage() {}
 
 func (x *ContractWriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[36]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3059,7 +3103,7 @@ func (x *ContractWriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContractWriteRequest.ProtoReflect.Descriptor instead.
 func (*ContractWriteRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{36}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ContractWriteRequest) GetAddress() []byte {
@@ -3122,7 +3166,7 @@ type SignerReplyError struct {
 
 func (x *SignerReplyError) Reset() {
 	*x = SignerReplyError{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[37]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3134,7 +3178,7 @@ func (x *SignerReplyError) String() string {
 func (*SignerReplyError) ProtoMessage() {}
 
 func (x *SignerReplyError) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[37]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3147,7 +3191,7 @@ func (x *SignerReplyError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignerReplyError.ProtoReflect.Descriptor instead.
 func (*SignerReplyError) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{37}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SignerReplyError) GetOperationId() string {
@@ -3181,7 +3225,7 @@ type SignerActionCancelled struct {
 
 func (x *SignerActionCancelled) Reset() {
 	*x = SignerActionCancelled{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[38]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3193,7 +3237,7 @@ func (x *SignerActionCancelled) String() string {
 func (*SignerActionCancelled) ProtoMessage() {}
 
 func (x *SignerActionCancelled) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[38]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3206,7 +3250,7 @@ func (x *SignerActionCancelled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignerActionCancelled.ProtoReflect.Descriptor instead.
 func (*SignerActionCancelled) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{38}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *SignerActionCancelled) GetOperationId() string {
@@ -3238,7 +3282,7 @@ type SignerServerMessage struct {
 
 func (x *SignerServerMessage) Reset() {
 	*x = SignerServerMessage{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[39]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3250,7 +3294,7 @@ func (x *SignerServerMessage) String() string {
 func (*SignerServerMessage) ProtoMessage() {}
 
 func (x *SignerServerMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[39]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3263,7 +3307,7 @@ func (x *SignerServerMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignerServerMessage.ProtoReflect.Descriptor instead.
 func (*SignerServerMessage) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{39}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SignerServerMessage) GetMessage() isSignerServerMessage_Message {
@@ -3351,7 +3395,7 @@ type StorageBinding struct {
 
 func (x *StorageBinding) Reset() {
 	*x = StorageBinding{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[40]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3363,7 +3407,7 @@ func (x *StorageBinding) String() string {
 func (*StorageBinding) ProtoMessage() {}
 
 func (x *StorageBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[40]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3376,7 +3420,7 @@ func (x *StorageBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageBinding.ProtoReflect.Descriptor instead.
 func (*StorageBinding) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{40}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *StorageBinding) GetBackend() isStorageBinding_Backend {
@@ -3448,7 +3492,7 @@ type StorageAction struct {
 
 func (x *StorageAction) Reset() {
 	*x = StorageAction{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[41]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3460,7 +3504,7 @@ func (x *StorageAction) String() string {
 func (*StorageAction) ProtoMessage() {}
 
 func (x *StorageAction) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[41]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3473,7 +3517,7 @@ func (x *StorageAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageAction.ProtoReflect.Descriptor instead.
 func (*StorageAction) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{41}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *StorageAction) GetRequestId() string {
@@ -3529,7 +3573,7 @@ type StorageReply struct {
 
 func (x *StorageReply) Reset() {
 	*x = StorageReply{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[42]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3541,7 +3585,7 @@ func (x *StorageReply) String() string {
 func (*StorageReply) ProtoMessage() {}
 
 func (x *StorageReply) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[42]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3554,7 +3598,7 @@ func (x *StorageReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageReply.ProtoReflect.Descriptor instead.
 func (*StorageReply) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{42}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *StorageReply) GetRequestId() string {
@@ -3648,7 +3692,7 @@ type StorageClientMessage struct {
 
 func (x *StorageClientMessage) Reset() {
 	*x = StorageClientMessage{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[43]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3660,7 +3704,7 @@ func (x *StorageClientMessage) String() string {
 func (*StorageClientMessage) ProtoMessage() {}
 
 func (x *StorageClientMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[43]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3673,7 +3717,7 @@ func (x *StorageClientMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageClientMessage.ProtoReflect.Descriptor instead.
 func (*StorageClientMessage) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{43}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *StorageClientMessage) GetMessage() isStorageClientMessage_Message {
@@ -3727,7 +3771,7 @@ type StorageReplyError struct {
 
 func (x *StorageReplyError) Reset() {
 	*x = StorageReplyError{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[44]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3739,7 +3783,7 @@ func (x *StorageReplyError) String() string {
 func (*StorageReplyError) ProtoMessage() {}
 
 func (x *StorageReplyError) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[44]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3752,7 +3796,7 @@ func (x *StorageReplyError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageReplyError.ProtoReflect.Descriptor instead.
 func (*StorageReplyError) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{44}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *StorageReplyError) GetRequestId() string {
@@ -3783,7 +3827,7 @@ type StorageServerMessage struct {
 
 func (x *StorageServerMessage) Reset() {
 	*x = StorageServerMessage{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[45]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3795,7 +3839,7 @@ func (x *StorageServerMessage) String() string {
 func (*StorageServerMessage) ProtoMessage() {}
 
 func (x *StorageServerMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[45]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3808,7 +3852,7 @@ func (x *StorageServerMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageServerMessage.ProtoReflect.Descriptor instead.
 func (*StorageServerMessage) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{45}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *StorageServerMessage) GetMessage() isStorageServerMessage_Message {
@@ -3875,7 +3919,7 @@ type CloseContextResponse struct {
 
 func (x *CloseContextResponse) Reset() {
 	*x = CloseContextResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[46]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3887,7 +3931,7 @@ func (x *CloseContextResponse) String() string {
 func (*CloseContextResponse) ProtoMessage() {}
 
 func (x *CloseContextResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[46]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3900,7 +3944,7 @@ func (x *CloseContextResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseContextResponse.ProtoReflect.Descriptor instead.
 func (*CloseContextResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{46}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{47}
 }
 
 type UpdateAccountResponse struct {
@@ -3911,7 +3955,7 @@ type UpdateAccountResponse struct {
 
 func (x *UpdateAccountResponse) Reset() {
 	*x = UpdateAccountResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[47]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3923,7 +3967,7 @@ func (x *UpdateAccountResponse) String() string {
 func (*UpdateAccountResponse) ProtoMessage() {}
 
 func (x *UpdateAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[47]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3936,7 +3980,7 @@ func (x *UpdateAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAccountResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAccountResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{47}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{48}
 }
 
 type RegisterPermitResponse struct {
@@ -3947,7 +3991,7 @@ type RegisterPermitResponse struct {
 
 func (x *RegisterPermitResponse) Reset() {
 	*x = RegisterPermitResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[48]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3959,7 +4003,7 @@ func (x *RegisterPermitResponse) String() string {
 func (*RegisterPermitResponse) ProtoMessage() {}
 
 func (x *RegisterPermitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[48]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3972,7 +4016,7 @@ func (x *RegisterPermitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterPermitResponse.ProtoReflect.Descriptor instead.
 func (*RegisterPermitResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{48}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{49}
 }
 
 type GrantPermitResponse struct {
@@ -3983,7 +4027,7 @@ type GrantPermitResponse struct {
 
 func (x *GrantPermitResponse) Reset() {
 	*x = GrantPermitResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[49]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3995,7 +4039,7 @@ func (x *GrantPermitResponse) String() string {
 func (*GrantPermitResponse) ProtoMessage() {}
 
 func (x *GrantPermitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[49]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4008,7 +4052,7 @@ func (x *GrantPermitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantPermitResponse.ProtoReflect.Descriptor instead.
 func (*GrantPermitResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{49}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{50}
 }
 
 type GrantDelegationPermitResponse struct {
@@ -4019,7 +4063,7 @@ type GrantDelegationPermitResponse struct {
 
 func (x *GrantDelegationPermitResponse) Reset() {
 	*x = GrantDelegationPermitResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[50]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4031,7 +4075,7 @@ func (x *GrantDelegationPermitResponse) String() string {
 func (*GrantDelegationPermitResponse) ProtoMessage() {}
 
 func (x *GrantDelegationPermitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[50]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4044,7 +4088,7 @@ func (x *GrantDelegationPermitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantDelegationPermitResponse.ProtoReflect.Descriptor instead.
 func (*GrantDelegationPermitResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{50}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{51}
 }
 
 type RevokePermitsResponse struct {
@@ -4055,7 +4099,7 @@ type RevokePermitsResponse struct {
 
 func (x *RevokePermitsResponse) Reset() {
 	*x = RevokePermitsResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[51]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4067,7 +4111,7 @@ func (x *RevokePermitsResponse) String() string {
 func (*RevokePermitsResponse) ProtoMessage() {}
 
 func (x *RevokePermitsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[51]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4080,7 +4124,7 @@ func (x *RevokePermitsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokePermitsResponse.ProtoReflect.Descriptor instead.
 func (*RevokePermitsResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{51}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{52}
 }
 
 type ClearPermitsResponse struct {
@@ -4091,7 +4135,7 @@ type ClearPermitsResponse struct {
 
 func (x *ClearPermitsResponse) Reset() {
 	*x = ClearPermitsResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[52]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4103,7 +4147,7 @@ func (x *ClearPermitsResponse) String() string {
 func (*ClearPermitsResponse) ProtoMessage() {}
 
 func (x *ClearPermitsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[52]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4116,7 +4160,7 @@ func (x *ClearPermitsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearPermitsResponse.ProtoReflect.Descriptor instead.
 func (*ClearPermitsResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{52}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{53}
 }
 
 type WarmTransportKeyPairResponse struct {
@@ -4127,7 +4171,7 @@ type WarmTransportKeyPairResponse struct {
 
 func (x *WarmTransportKeyPairResponse) Reset() {
 	*x = WarmTransportKeyPairResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[53]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4139,7 +4183,7 @@ func (x *WarmTransportKeyPairResponse) String() string {
 func (*WarmTransportKeyPairResponse) ProtoMessage() {}
 
 func (x *WarmTransportKeyPairResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[53]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4152,7 +4196,7 @@ func (x *WarmTransportKeyPairResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WarmTransportKeyPairResponse.ProtoReflect.Descriptor instead.
 func (*WarmTransportKeyPairResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{53}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{54}
 }
 
 type WarmTransportKeyPairScopeResponse struct {
@@ -4163,7 +4207,7 @@ type WarmTransportKeyPairScopeResponse struct {
 
 func (x *WarmTransportKeyPairScopeResponse) Reset() {
 	*x = WarmTransportKeyPairScopeResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[54]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4175,7 +4219,7 @@ func (x *WarmTransportKeyPairScopeResponse) String() string {
 func (*WarmTransportKeyPairScopeResponse) ProtoMessage() {}
 
 func (x *WarmTransportKeyPairScopeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[54]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4188,7 +4232,7 @@ func (x *WarmTransportKeyPairScopeResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use WarmTransportKeyPairScopeResponse.ProtoReflect.Descriptor instead.
 func (*WarmTransportKeyPairScopeResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{54}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{55}
 }
 
 type RevokeTransportKeyPairResponse struct {
@@ -4199,7 +4243,7 @@ type RevokeTransportKeyPairResponse struct {
 
 func (x *RevokeTransportKeyPairResponse) Reset() {
 	*x = RevokeTransportKeyPairResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[55]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4211,7 +4255,7 @@ func (x *RevokeTransportKeyPairResponse) String() string {
 func (*RevokeTransportKeyPairResponse) ProtoMessage() {}
 
 func (x *RevokeTransportKeyPairResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[55]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4224,7 +4268,7 @@ func (x *RevokeTransportKeyPairResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeTransportKeyPairResponse.ProtoReflect.Descriptor instead.
 func (*RevokeTransportKeyPairResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{55}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{56}
 }
 
 type DelegatedDecryptValuesResponse struct {
@@ -4236,7 +4280,7 @@ type DelegatedDecryptValuesResponse struct {
 
 func (x *DelegatedDecryptValuesResponse) Reset() {
 	*x = DelegatedDecryptValuesResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[56]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4248,7 +4292,7 @@ func (x *DelegatedDecryptValuesResponse) String() string {
 func (*DelegatedDecryptValuesResponse) ProtoMessage() {}
 
 func (x *DelegatedDecryptValuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[56]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4261,7 +4305,7 @@ func (x *DelegatedDecryptValuesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DelegatedDecryptValuesResponse.ProtoReflect.Descriptor instead.
 func (*DelegatedDecryptValuesResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{56}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *DelegatedDecryptValuesResponse) GetValues() []*ClearEntry {
@@ -4280,7 +4324,7 @@ type HasDelegationPermitResponse struct {
 
 func (x *HasDelegationPermitResponse) Reset() {
 	*x = HasDelegationPermitResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[57]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4292,7 +4336,7 @@ func (x *HasDelegationPermitResponse) String() string {
 func (*HasDelegationPermitResponse) ProtoMessage() {}
 
 func (x *HasDelegationPermitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[57]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4305,7 +4349,7 @@ func (x *HasDelegationPermitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasDelegationPermitResponse.ProtoReflect.Descriptor instead.
 func (*HasDelegationPermitResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{57}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *HasDelegationPermitResponse) GetHasPermit() bool {
@@ -4337,7 +4381,7 @@ type ContextConfig struct {
 
 func (x *ContextConfig) Reset() {
 	*x = ContextConfig{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[58]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4349,7 +4393,7 @@ func (x *ContextConfig) String() string {
 func (*ContextConfig) ProtoMessage() {}
 
 func (x *ContextConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[58]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4362,7 +4406,7 @@ func (x *ContextConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextConfig.ProtoReflect.Descriptor instead.
 func (*ContextConfig) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{58}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ContextConfig) GetChains() []*ChainConfig {
@@ -4449,7 +4493,7 @@ type ChainConfig struct {
 
 func (x *ChainConfig) Reset() {
 	*x = ChainConfig{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[59]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4461,7 +4505,7 @@ func (x *ChainConfig) String() string {
 func (*ChainConfig) ProtoMessage() {}
 
 func (x *ChainConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[59]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4474,7 +4518,7 @@ func (x *ChainConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChainConfig.ProtoReflect.Descriptor instead.
 func (*ChainConfig) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{59}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ChainConfig) GetId() uint64 {
@@ -4588,7 +4632,7 @@ type KeyVerification struct {
 
 func (x *KeyVerification) Reset() {
 	*x = KeyVerification{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[60]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4600,7 +4644,7 @@ func (x *KeyVerification) String() string {
 func (*KeyVerification) ProtoMessage() {}
 
 func (x *KeyVerification) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[60]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4613,7 +4657,7 @@ func (x *KeyVerification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyVerification.ProtoReflect.Descriptor instead.
 func (*KeyVerification) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{60}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *KeyVerification) GetTarget() isKeyVerification_Target {
@@ -4671,7 +4715,7 @@ type KeyVerificationChain struct {
 
 func (x *KeyVerificationChain) Reset() {
 	*x = KeyVerificationChain{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[61]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4683,7 +4727,7 @@ func (x *KeyVerificationChain) String() string {
 func (*KeyVerificationChain) ProtoMessage() {}
 
 func (x *KeyVerificationChain) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[61]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4696,7 +4740,7 @@ func (x *KeyVerificationChain) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyVerificationChain.ProtoReflect.Descriptor instead.
 func (*KeyVerificationChain) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{61}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *KeyVerificationChain) GetId() uint64 {
@@ -4733,7 +4777,7 @@ type ChainAuth struct {
 
 func (x *ChainAuth) Reset() {
 	*x = ChainAuth{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[62]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4745,7 +4789,7 @@ func (x *ChainAuth) String() string {
 func (*ChainAuth) ProtoMessage() {}
 
 func (x *ChainAuth) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[62]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4758,7 +4802,7 @@ func (x *ChainAuth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChainAuth.ProtoReflect.Descriptor instead.
 func (*ChainAuth) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{62}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ChainAuth) GetCredential() isChainAuth_Credential {
@@ -4813,7 +4857,7 @@ type NamedCredential struct {
 
 func (x *NamedCredential) Reset() {
 	*x = NamedCredential{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[63]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4825,7 +4869,7 @@ func (x *NamedCredential) String() string {
 func (*NamedCredential) ProtoMessage() {}
 
 func (x *NamedCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[63]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4838,7 +4882,7 @@ func (x *NamedCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NamedCredential.ProtoReflect.Descriptor instead.
 func (*NamedCredential) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{63}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *NamedCredential) GetName() string {
@@ -4869,7 +4913,7 @@ type ProcessRuntimeConfig struct {
 
 func (x *ProcessRuntimeConfig) Reset() {
 	*x = ProcessRuntimeConfig{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[64]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4881,7 +4925,7 @@ func (x *ProcessRuntimeConfig) String() string {
 func (*ProcessRuntimeConfig) ProtoMessage() {}
 
 func (x *ProcessRuntimeConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[64]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4894,7 +4938,7 @@ func (x *ProcessRuntimeConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessRuntimeConfig.ProtoReflect.Descriptor instead.
 func (*ProcessRuntimeConfig) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{64}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *ProcessRuntimeConfig) GetWasmAssetLoadMode() string {
@@ -4945,7 +4989,7 @@ type ModuleVersions struct {
 
 func (x *ModuleVersions) Reset() {
 	*x = ModuleVersions{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[65]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4957,7 +5001,7 @@ func (x *ModuleVersions) String() string {
 func (*ModuleVersions) ProtoMessage() {}
 
 func (x *ModuleVersions) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[65]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4970,7 +5014,7 @@ func (x *ModuleVersions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModuleVersions.ProtoReflect.Descriptor instead.
 func (*ModuleVersions) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{65}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *ModuleVersions) GetSelection() isModuleVersions_Selection {
@@ -5025,7 +5069,7 @@ type PinnedModuleVersions struct {
 
 func (x *PinnedModuleVersions) Reset() {
 	*x = PinnedModuleVersions{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[66]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5037,7 +5081,7 @@ func (x *PinnedModuleVersions) String() string {
 func (*PinnedModuleVersions) ProtoMessage() {}
 
 func (x *PinnedModuleVersions) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[66]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5050,7 +5094,7 @@ func (x *PinnedModuleVersions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinnedModuleVersions.ProtoReflect.Descriptor instead.
 func (*PinnedModuleVersions) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{66}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *PinnedModuleVersions) GetTfhe() string {
@@ -5084,7 +5128,7 @@ type RelayerMap struct {
 
 func (x *RelayerMap) Reset() {
 	*x = RelayerMap{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[67]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5096,7 +5140,7 @@ func (x *RelayerMap) String() string {
 func (*RelayerMap) ProtoMessage() {}
 
 func (x *RelayerMap) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[67]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5109,7 +5153,7 @@ func (x *RelayerMap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayerMap.ProtoReflect.Descriptor instead.
 func (*RelayerMap) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{67}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *RelayerMap) GetEntries() map[uint64]*RelayerConfig {
@@ -5129,7 +5173,7 @@ type RelayerConfig struct {
 
 func (x *RelayerConfig) Reset() {
 	*x = RelayerConfig{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[68]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5141,7 +5185,7 @@ func (x *RelayerConfig) String() string {
 func (*RelayerConfig) ProtoMessage() {}
 
 func (x *RelayerConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[68]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5154,7 +5198,7 @@ func (x *RelayerConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayerConfig.ProtoReflect.Descriptor instead.
 func (*RelayerConfig) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{68}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *RelayerConfig) GetTransport() RelayerTransport {
@@ -5185,7 +5229,7 @@ type RelayerOptions struct {
 
 func (x *RelayerOptions) Reset() {
 	*x = RelayerOptions{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[69]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5197,7 +5241,7 @@ func (x *RelayerOptions) String() string {
 func (*RelayerOptions) ProtoMessage() {}
 
 func (x *RelayerOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[69]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5210,7 +5254,7 @@ func (x *RelayerOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayerOptions.ProtoReflect.Descriptor instead.
 func (*RelayerOptions) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{69}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *RelayerOptions) GetTimeout() uint32 {
@@ -5259,7 +5303,7 @@ type FheEncryptionKey struct {
 
 func (x *FheEncryptionKey) Reset() {
 	*x = FheEncryptionKey{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[70]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5271,7 +5315,7 @@ func (x *FheEncryptionKey) String() string {
 func (*FheEncryptionKey) ProtoMessage() {}
 
 func (x *FheEncryptionKey) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[70]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5284,7 +5328,7 @@ func (x *FheEncryptionKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FheEncryptionKey.ProtoReflect.Descriptor instead.
 func (*FheEncryptionKey) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{70}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *FheEncryptionKey) GetPublicKeyBytes() *FhePublicKeyBytes {
@@ -5318,7 +5362,7 @@ type FhePublicKeyBytes struct {
 
 func (x *FhePublicKeyBytes) Reset() {
 	*x = FhePublicKeyBytes{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[71]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5330,7 +5374,7 @@ func (x *FhePublicKeyBytes) String() string {
 func (*FhePublicKeyBytes) ProtoMessage() {}
 
 func (x *FhePublicKeyBytes) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[71]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5343,7 +5387,7 @@ func (x *FhePublicKeyBytes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FhePublicKeyBytes.ProtoReflect.Descriptor instead.
 func (*FhePublicKeyBytes) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{71}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *FhePublicKeyBytes) GetId() string {
@@ -5371,7 +5415,7 @@ type FheCrsBytes struct {
 
 func (x *FheCrsBytes) Reset() {
 	*x = FheCrsBytes{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[72]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5383,7 +5427,7 @@ func (x *FheCrsBytes) String() string {
 func (*FheCrsBytes) ProtoMessage() {}
 
 func (x *FheCrsBytes) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[72]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5396,7 +5440,7 @@ func (x *FheCrsBytes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FheCrsBytes.ProtoReflect.Descriptor instead.
 func (*FheCrsBytes) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{72}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *FheCrsBytes) GetId() string {
@@ -5430,7 +5474,7 @@ type FheEncryptionKeyMetadata struct {
 
 func (x *FheEncryptionKeyMetadata) Reset() {
 	*x = FheEncryptionKeyMetadata{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[73]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5442,7 +5486,7 @@ func (x *FheEncryptionKeyMetadata) String() string {
 func (*FheEncryptionKeyMetadata) ProtoMessage() {}
 
 func (x *FheEncryptionKeyMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[73]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5455,7 +5499,7 @@ func (x *FheEncryptionKeyMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FheEncryptionKeyMetadata.ProtoReflect.Descriptor instead.
 func (*FheEncryptionKeyMetadata) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{73}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *FheEncryptionKeyMetadata) GetRelayerUrl() string {
@@ -5487,7 +5531,7 @@ type HttpProviderConfig struct {
 
 func (x *HttpProviderConfig) Reset() {
 	*x = HttpProviderConfig{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[74]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5499,7 +5543,7 @@ func (x *HttpProviderConfig) String() string {
 func (*HttpProviderConfig) ProtoMessage() {}
 
 func (x *HttpProviderConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[74]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5512,7 +5556,7 @@ func (x *HttpProviderConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HttpProviderConfig.ProtoReflect.Descriptor instead.
 func (*HttpProviderConfig) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{74}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *HttpProviderConfig) GetHeaders() *HttpHeaders {
@@ -5566,7 +5610,7 @@ type HttpHeaders struct {
 
 func (x *HttpHeaders) Reset() {
 	*x = HttpHeaders{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[75]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5578,7 +5622,7 @@ func (x *HttpHeaders) String() string {
 func (*HttpHeaders) ProtoMessage() {}
 
 func (x *HttpHeaders) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[75]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5591,7 +5635,7 @@ func (x *HttpHeaders) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HttpHeaders.ProtoReflect.Descriptor instead.
 func (*HttpHeaders) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{75}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *HttpHeaders) GetEntries() map[string]string {
@@ -5614,7 +5658,7 @@ type ProviderBatch struct {
 
 func (x *ProviderBatch) Reset() {
 	*x = ProviderBatch{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[76]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5626,7 +5670,7 @@ func (x *ProviderBatch) String() string {
 func (*ProviderBatch) ProtoMessage() {}
 
 func (x *ProviderBatch) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[76]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5639,7 +5683,7 @@ func (x *ProviderBatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderBatch.ProtoReflect.Descriptor instead.
 func (*ProviderBatch) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{76}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ProviderBatch) GetSelection() isProviderBatch_Selection {
@@ -5694,7 +5738,7 @@ type ProviderBatchOptions struct {
 
 func (x *ProviderBatchOptions) Reset() {
 	*x = ProviderBatchOptions{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[77]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5706,7 +5750,7 @@ func (x *ProviderBatchOptions) String() string {
 func (*ProviderBatchOptions) ProtoMessage() {}
 
 func (x *ProviderBatchOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[77]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5719,7 +5763,7 @@ func (x *ProviderBatchOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderBatchOptions.ProtoReflect.Descriptor instead.
 func (*ProviderBatchOptions) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{77}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ProviderBatchOptions) GetBatchSize() uint32 {
@@ -5756,7 +5800,7 @@ type EncryptInput struct {
 
 func (x *EncryptInput) Reset() {
 	*x = EncryptInput{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[78]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5768,7 +5812,7 @@ func (x *EncryptInput) String() string {
 func (*EncryptInput) ProtoMessage() {}
 
 func (x *EncryptInput) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[78]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5781,7 +5825,7 @@ func (x *EncryptInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EncryptInput.ProtoReflect.Descriptor instead.
 func (*EncryptInput) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{78}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *EncryptInput) GetValue() isEncryptInput_Value {
@@ -5946,7 +5990,7 @@ type EncryptRequest struct {
 
 func (x *EncryptRequest) Reset() {
 	*x = EncryptRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[79]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5958,7 +6002,7 @@ func (x *EncryptRequest) String() string {
 func (*EncryptRequest) ProtoMessage() {}
 
 func (x *EncryptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[79]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5971,7 +6015,7 @@ func (x *EncryptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EncryptRequest.ProtoReflect.Descriptor instead.
 func (*EncryptRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{79}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *EncryptRequest) GetOperation() *Operation {
@@ -6019,7 +6063,7 @@ type EncryptResponse struct {
 
 func (x *EncryptResponse) Reset() {
 	*x = EncryptResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[80]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6031,7 +6075,7 @@ func (x *EncryptResponse) String() string {
 func (*EncryptResponse) ProtoMessage() {}
 
 func (x *EncryptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[80]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6044,7 +6088,7 @@ func (x *EncryptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EncryptResponse.ProtoReflect.Descriptor instead.
 func (*EncryptResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{80}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *EncryptResponse) GetEncryptedValues() [][]byte {
@@ -6088,7 +6132,7 @@ type PrepareTransactionRequest struct {
 
 func (x *PrepareTransactionRequest) Reset() {
 	*x = PrepareTransactionRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[81]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6100,7 +6144,7 @@ func (x *PrepareTransactionRequest) String() string {
 func (*PrepareTransactionRequest) ProtoMessage() {}
 
 func (x *PrepareTransactionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[81]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6113,7 +6157,7 @@ func (x *PrepareTransactionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareTransactionRequest.ProtoReflect.Descriptor instead.
 func (*PrepareTransactionRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{81}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *PrepareTransactionRequest) GetOperation() *Operation {
@@ -6327,7 +6371,7 @@ type PrepareOptions struct {
 
 func (x *PrepareOptions) Reset() {
 	*x = PrepareOptions{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[82]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6339,7 +6383,7 @@ func (x *PrepareOptions) String() string {
 func (*PrepareOptions) ProtoMessage() {}
 
 func (x *PrepareOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[82]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6352,7 +6396,7 @@ func (x *PrepareOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareOptions.ProtoReflect.Descriptor instead.
 func (*PrepareOptions) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{82}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *PrepareOptions) GetNonce() uint64 {
@@ -6386,7 +6430,7 @@ type PrepareFees struct {
 
 func (x *PrepareFees) Reset() {
 	*x = PrepareFees{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[83]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6398,7 +6442,7 @@ func (x *PrepareFees) String() string {
 func (*PrepareFees) ProtoMessage() {}
 
 func (x *PrepareFees) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[83]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6411,7 +6455,7 @@ func (x *PrepareFees) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareFees.ProtoReflect.Descriptor instead.
 func (*PrepareFees) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{83}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *PrepareFees) GetMaxFeePerGas() string {
@@ -6439,7 +6483,7 @@ type ConfidentialTransfer struct {
 
 func (x *ConfidentialTransfer) Reset() {
 	*x = ConfidentialTransfer{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[84]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6451,7 +6495,7 @@ func (x *ConfidentialTransfer) String() string {
 func (*ConfidentialTransfer) ProtoMessage() {}
 
 func (x *ConfidentialTransfer) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[84]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6464,7 +6508,7 @@ func (x *ConfidentialTransfer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfidentialTransfer.ProtoReflect.Descriptor instead.
 func (*ConfidentialTransfer) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{84}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ConfidentialTransfer) GetToken() []byte {
@@ -6500,7 +6544,7 @@ type ConfidentialTransferFrom struct {
 
 func (x *ConfidentialTransferFrom) Reset() {
 	*x = ConfidentialTransferFrom{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[85]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6512,7 +6556,7 @@ func (x *ConfidentialTransferFrom) String() string {
 func (*ConfidentialTransferFrom) ProtoMessage() {}
 
 func (x *ConfidentialTransferFrom) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[85]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6525,7 +6569,7 @@ func (x *ConfidentialTransferFrom) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfidentialTransferFrom.ProtoReflect.Descriptor instead.
 func (*ConfidentialTransferFrom) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{85}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *ConfidentialTransferFrom) GetToken() []byte {
@@ -6568,7 +6612,7 @@ type SetOperator struct {
 
 func (x *SetOperator) Reset() {
 	*x = SetOperator{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[86]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6580,7 +6624,7 @@ func (x *SetOperator) String() string {
 func (*SetOperator) ProtoMessage() {}
 
 func (x *SetOperator) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[86]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6593,7 +6637,7 @@ func (x *SetOperator) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetOperator.ProtoReflect.Descriptor instead.
 func (*SetOperator) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{86}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *SetOperator) GetToken() []byte {
@@ -6628,7 +6672,7 @@ type Unwrap struct {
 
 func (x *Unwrap) Reset() {
 	*x = Unwrap{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[87]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6640,7 +6684,7 @@ func (x *Unwrap) String() string {
 func (*Unwrap) ProtoMessage() {}
 
 func (x *Unwrap) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[87]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6653,7 +6697,7 @@ func (x *Unwrap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Unwrap.ProtoReflect.Descriptor instead.
 func (*Unwrap) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{87}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *Unwrap) GetToken() []byte {
@@ -6687,7 +6731,7 @@ type UnwrapAll struct {
 
 func (x *UnwrapAll) Reset() {
 	*x = UnwrapAll{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[88]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6699,7 +6743,7 @@ func (x *UnwrapAll) String() string {
 func (*UnwrapAll) ProtoMessage() {}
 
 func (x *UnwrapAll) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[88]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6712,7 +6756,7 @@ func (x *UnwrapAll) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnwrapAll.ProtoReflect.Descriptor instead.
 func (*UnwrapAll) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{88}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *UnwrapAll) GetToken() []byte {
@@ -6740,7 +6784,7 @@ type FinalizeUnwrap struct {
 
 func (x *FinalizeUnwrap) Reset() {
 	*x = FinalizeUnwrap{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[89]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6752,7 +6796,7 @@ func (x *FinalizeUnwrap) String() string {
 func (*FinalizeUnwrap) ProtoMessage() {}
 
 func (x *FinalizeUnwrap) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[89]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6765,7 +6809,7 @@ func (x *FinalizeUnwrap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinalizeUnwrap.ProtoReflect.Descriptor instead.
 func (*FinalizeUnwrap) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{89}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *FinalizeUnwrap) GetWrapper() []byte {
@@ -6793,7 +6837,7 @@ type ApproveUnderlying struct {
 
 func (x *ApproveUnderlying) Reset() {
 	*x = ApproveUnderlying{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[90]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6805,7 +6849,7 @@ func (x *ApproveUnderlying) String() string {
 func (*ApproveUnderlying) ProtoMessage() {}
 
 func (x *ApproveUnderlying) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[90]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6818,7 +6862,7 @@ func (x *ApproveUnderlying) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveUnderlying.ProtoReflect.Descriptor instead.
 func (*ApproveUnderlying) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{90}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *ApproveUnderlying) GetUnderlying() []byte {
@@ -6853,7 +6897,7 @@ type Wrap struct {
 
 func (x *Wrap) Reset() {
 	*x = Wrap{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[91]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6865,7 +6909,7 @@ func (x *Wrap) String() string {
 func (*Wrap) ProtoMessage() {}
 
 func (x *Wrap) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[91]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6878,7 +6922,7 @@ func (x *Wrap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Wrap.ProtoReflect.Descriptor instead.
 func (*Wrap) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{91}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *Wrap) GetWrapper() []byte {
@@ -6915,7 +6959,7 @@ type TransferAndCall struct {
 
 func (x *TransferAndCall) Reset() {
 	*x = TransferAndCall{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[92]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6927,7 +6971,7 @@ func (x *TransferAndCall) String() string {
 func (*TransferAndCall) ProtoMessage() {}
 
 func (x *TransferAndCall) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[92]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6940,7 +6984,7 @@ func (x *TransferAndCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferAndCall.ProtoReflect.Descriptor instead.
 func (*TransferAndCall) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{92}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *TransferAndCall) GetUnderlying() []byte {
@@ -6984,7 +7028,7 @@ type DelegateDecryption struct {
 
 func (x *DelegateDecryption) Reset() {
 	*x = DelegateDecryption{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[93]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6996,7 +7040,7 @@ func (x *DelegateDecryption) String() string {
 func (*DelegateDecryption) ProtoMessage() {}
 
 func (x *DelegateDecryption) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[93]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7009,7 +7053,7 @@ func (x *DelegateDecryption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DelegateDecryption.ProtoReflect.Descriptor instead.
 func (*DelegateDecryption) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{93}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *DelegateDecryption) GetContractAddress() []byte {
@@ -7044,7 +7088,7 @@ type RevokeDelegation struct {
 
 func (x *RevokeDelegation) Reset() {
 	*x = RevokeDelegation{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[94]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7056,7 +7100,7 @@ func (x *RevokeDelegation) String() string {
 func (*RevokeDelegation) ProtoMessage() {}
 
 func (x *RevokeDelegation) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[94]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7069,7 +7113,7 @@ func (x *RevokeDelegation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDelegation.ProtoReflect.Descriptor instead.
 func (*RevokeDelegation) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{94}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *RevokeDelegation) GetContractAddress() []byte {
@@ -7099,7 +7143,7 @@ type PrepareTransactionResponse struct {
 
 func (x *PrepareTransactionResponse) Reset() {
 	*x = PrepareTransactionResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[95]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7111,7 +7155,7 @@ func (x *PrepareTransactionResponse) String() string {
 func (*PrepareTransactionResponse) ProtoMessage() {}
 
 func (x *PrepareTransactionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[95]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7124,7 +7168,7 @@ func (x *PrepareTransactionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareTransactionResponse.ProtoReflect.Descriptor instead.
 func (*PrepareTransactionResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{95}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *PrepareTransactionResponse) GetKind() TransactionKind {
@@ -7159,7 +7203,7 @@ type DelegateDecryptionRequest struct {
 
 func (x *DelegateDecryptionRequest) Reset() {
 	*x = DelegateDecryptionRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[96]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7171,7 +7215,7 @@ func (x *DelegateDecryptionRequest) String() string {
 func (*DelegateDecryptionRequest) ProtoMessage() {}
 
 func (x *DelegateDecryptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[96]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7184,7 +7228,7 @@ func (x *DelegateDecryptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DelegateDecryptionRequest.ProtoReflect.Descriptor instead.
 func (*DelegateDecryptionRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{96}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *DelegateDecryptionRequest) GetOperation() *Operation {
@@ -7211,7 +7255,7 @@ type RevokeDelegationRequest struct {
 
 func (x *RevokeDelegationRequest) Reset() {
 	*x = RevokeDelegationRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[97]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7223,7 +7267,7 @@ func (x *RevokeDelegationRequest) String() string {
 func (*RevokeDelegationRequest) ProtoMessage() {}
 
 func (x *RevokeDelegationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[97]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7236,7 +7280,7 @@ func (x *RevokeDelegationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDelegationRequest.ProtoReflect.Descriptor instead.
 func (*RevokeDelegationRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{97}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *RevokeDelegationRequest) GetOperation() *Operation {
@@ -7266,7 +7310,7 @@ type DelegationQueryRequest struct {
 
 func (x *DelegationQueryRequest) Reset() {
 	*x = DelegationQueryRequest{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[98]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7278,7 +7322,7 @@ func (x *DelegationQueryRequest) String() string {
 func (*DelegationQueryRequest) ProtoMessage() {}
 
 func (x *DelegationQueryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[98]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7291,7 +7335,7 @@ func (x *DelegationQueryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DelegationQueryRequest.ProtoReflect.Descriptor instead.
 func (*DelegationQueryRequest) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{98}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *DelegationQueryRequest) GetOperation() *Operation {
@@ -7333,7 +7377,7 @@ type TransactionResult struct {
 
 func (x *TransactionResult) Reset() {
 	*x = TransactionResult{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[99]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7345,7 +7389,7 @@ func (x *TransactionResult) String() string {
 func (*TransactionResult) ProtoMessage() {}
 
 func (x *TransactionResult) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[99]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7358,7 +7402,7 @@ func (x *TransactionResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionResult.ProtoReflect.Descriptor instead.
 func (*TransactionResult) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{99}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *TransactionResult) GetTransactionHash() []byte {
@@ -7387,7 +7431,7 @@ type TransactionLog struct {
 
 func (x *TransactionLog) Reset() {
 	*x = TransactionLog{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[100]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7399,7 +7443,7 @@ func (x *TransactionLog) String() string {
 func (*TransactionLog) ProtoMessage() {}
 
 func (x *TransactionLog) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[100]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7412,7 +7456,7 @@ func (x *TransactionLog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionLog.ProtoReflect.Descriptor instead.
 func (*TransactionLog) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{100}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *TransactionLog) GetAddress() []byte {
@@ -7445,7 +7489,7 @@ type DelegateDecryptionResponse struct {
 
 func (x *DelegateDecryptionResponse) Reset() {
 	*x = DelegateDecryptionResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[101]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7457,7 +7501,7 @@ func (x *DelegateDecryptionResponse) String() string {
 func (*DelegateDecryptionResponse) ProtoMessage() {}
 
 func (x *DelegateDecryptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[101]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7470,7 +7514,7 @@ func (x *DelegateDecryptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DelegateDecryptionResponse.ProtoReflect.Descriptor instead.
 func (*DelegateDecryptionResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{101}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *DelegateDecryptionResponse) GetTransaction() *TransactionResult {
@@ -7489,7 +7533,7 @@ type RevokeDelegationResponse struct {
 
 func (x *RevokeDelegationResponse) Reset() {
 	*x = RevokeDelegationResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[102]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7501,7 +7545,7 @@ func (x *RevokeDelegationResponse) String() string {
 func (*RevokeDelegationResponse) ProtoMessage() {}
 
 func (x *RevokeDelegationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[102]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7514,7 +7558,7 @@ func (x *RevokeDelegationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDelegationResponse.ProtoReflect.Descriptor instead.
 func (*RevokeDelegationResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{102}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *RevokeDelegationResponse) GetTransaction() *TransactionResult {
@@ -7533,7 +7577,7 @@ type IsDelegationActiveResponse struct {
 
 func (x *IsDelegationActiveResponse) Reset() {
 	*x = IsDelegationActiveResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[103]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7545,7 +7589,7 @@ func (x *IsDelegationActiveResponse) String() string {
 func (*IsDelegationActiveResponse) ProtoMessage() {}
 
 func (x *IsDelegationActiveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[103]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7558,7 +7602,7 @@ func (x *IsDelegationActiveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IsDelegationActiveResponse.ProtoReflect.Descriptor instead.
 func (*IsDelegationActiveResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{103}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *IsDelegationActiveResponse) GetIsActive() bool {
@@ -7578,7 +7622,7 @@ type GetDelegationExpiryResponse struct {
 
 func (x *GetDelegationExpiryResponse) Reset() {
 	*x = GetDelegationExpiryResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[104]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7590,7 +7634,7 @@ func (x *GetDelegationExpiryResponse) String() string {
 func (*GetDelegationExpiryResponse) ProtoMessage() {}
 
 func (x *GetDelegationExpiryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[104]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7603,7 +7647,7 @@ func (x *GetDelegationExpiryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDelegationExpiryResponse.ProtoReflect.Descriptor instead.
 func (*GetDelegationExpiryResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{104}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *GetDelegationExpiryResponse) GetExpiryTimestamp() uint64 {
@@ -7624,7 +7668,7 @@ type GetDelegationStatusResponse struct {
 
 func (x *GetDelegationStatusResponse) Reset() {
 	*x = GetDelegationStatusResponse{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[105]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7636,7 +7680,7 @@ func (x *GetDelegationStatusResponse) String() string {
 func (*GetDelegationStatusResponse) ProtoMessage() {}
 
 func (x *GetDelegationStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[105]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7649,7 +7693,7 @@ func (x *GetDelegationStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDelegationStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetDelegationStatusResponse) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{105}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *GetDelegationStatusResponse) GetIsActive() bool {
@@ -7689,7 +7733,7 @@ type SdkEvent struct {
 
 func (x *SdkEvent) Reset() {
 	*x = SdkEvent{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[106]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7701,7 +7745,7 @@ func (x *SdkEvent) String() string {
 func (*SdkEvent) ProtoMessage() {}
 
 func (x *SdkEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[106]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7714,7 +7758,7 @@ func (x *SdkEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SdkEvent.ProtoReflect.Descriptor instead.
 func (*SdkEvent) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{106}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *SdkEvent) GetType() SdkEventKind {
@@ -7819,7 +7863,7 @@ type WalletAccountChanged struct {
 
 func (x *WalletAccountChanged) Reset() {
 	*x = WalletAccountChanged{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[107]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7831,7 +7875,7 @@ func (x *WalletAccountChanged) String() string {
 func (*WalletAccountChanged) ProtoMessage() {}
 
 func (x *WalletAccountChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[107]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7844,7 +7888,7 @@ func (x *WalletAccountChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletAccountChanged.ProtoReflect.Descriptor instead.
 func (*WalletAccountChanged) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{107}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *WalletAccountChanged) GetPrevious() *WalletAccount {
@@ -7872,7 +7916,7 @@ type OperationProgress struct {
 
 func (x *OperationProgress) Reset() {
 	*x = OperationProgress{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[108]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7884,7 +7928,7 @@ func (x *OperationProgress) String() string {
 func (*OperationProgress) ProtoMessage() {}
 
 func (x *OperationProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[108]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7897,7 +7941,7 @@ func (x *OperationProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperationProgress.ProtoReflect.Descriptor instead.
 func (*OperationProgress) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{108}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *OperationProgress) GetKind() ProgressKind {
@@ -7935,7 +7979,7 @@ type EventDelivery struct {
 
 func (x *EventDelivery) Reset() {
 	*x = EventDelivery{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[109]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7947,7 +7991,7 @@ func (x *EventDelivery) String() string {
 func (*EventDelivery) ProtoMessage() {}
 
 func (x *EventDelivery) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[109]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7960,7 +8004,7 @@ func (x *EventDelivery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventDelivery.ProtoReflect.Descriptor instead.
 func (*EventDelivery) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{109}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *EventDelivery) GetContextId() string {
@@ -8055,7 +8099,7 @@ type EventReply struct {
 
 func (x *EventReply) Reset() {
 	*x = EventReply{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[110]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8067,7 +8111,7 @@ func (x *EventReply) String() string {
 func (*EventReply) ProtoMessage() {}
 
 func (x *EventReply) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[110]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8080,7 +8124,7 @@ func (x *EventReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventReply.ProtoReflect.Descriptor instead.
 func (*EventReply) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{110}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *EventReply) GetSequence() uint64 {
@@ -8145,7 +8189,7 @@ type EventClientMessage struct {
 
 func (x *EventClientMessage) Reset() {
 	*x = EventClientMessage{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[111]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8157,7 +8201,7 @@ func (x *EventClientMessage) String() string {
 func (*EventClientMessage) ProtoMessage() {}
 
 func (x *EventClientMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[111]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8170,7 +8214,7 @@ func (x *EventClientMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventClientMessage.ProtoReflect.Descriptor instead.
 func (*EventClientMessage) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{111}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *EventClientMessage) GetMessage() isEventClientMessage_Message {
@@ -8224,7 +8268,7 @@ type EventReplyError struct {
 
 func (x *EventReplyError) Reset() {
 	*x = EventReplyError{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[112]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8236,7 +8280,7 @@ func (x *EventReplyError) String() string {
 func (*EventReplyError) ProtoMessage() {}
 
 func (x *EventReplyError) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[112]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8249,7 +8293,7 @@ func (x *EventReplyError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventReplyError.ProtoReflect.Descriptor instead.
 func (*EventReplyError) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{112}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *EventReplyError) GetSequence() uint64 {
@@ -8280,7 +8324,7 @@ type EventServerMessage struct {
 
 func (x *EventServerMessage) Reset() {
 	*x = EventServerMessage{}
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[113]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8292,7 +8336,7 @@ func (x *EventServerMessage) String() string {
 func (*EventServerMessage) ProtoMessage() {}
 
 func (x *EventServerMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[113]
+	mi := &file_zama_sdk_v1beta1_daemon_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8305,7 +8349,7 @@ func (x *EventServerMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventServerMessage.ProtoReflect.Descriptor instead.
 func (*EventServerMessage) Descriptor() ([]byte, []int) {
-	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{113}
+	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *EventServerMessage) GetMessage() isEventServerMessage_Message {
@@ -8442,8 +8486,10 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"\x10encrypted_values\x18\x02 \x03(\fR\x0fencryptedValues\x12\"\n" +
 	"\n" +
 	"timeout_ms\x18\x03 \x01(\rH\x00R\ttimeoutMs\x88\x01\x01B\r\n" +
-	"\v_timeout_ms\"\xb7\x01\n" +
+	"\v_timeout_ms\"\x8b\x01\n" +
 	"\x1bDecryptPublicValuesResponse\x124\n" +
+	"\x06values\x18\x01 \x03(\v2\x1c.zama.sdk.v1beta1.ClearEntryR\x06valuesJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x18abi_encoded_clear_valuesR\x10decryption_proof\"\xc0\x01\n" +
+	"$DecryptPublicValuesWithProofResponse\x124\n" +
 	"\x06values\x18\x01 \x03(\v2\x1c.zama.sdk.v1beta1.ClearEntryR\x06values\x127\n" +
 	"\x18abi_encoded_clear_values\x18\x02 \x01(\fR\x15abiEncodedClearValues\x12)\n" +
 	"\x10decryption_proof\x18\x03 \x01(\fR\x0fdecryptionProof\"\x9e\x03\n" +
@@ -9061,7 +9107,7 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"\x1cPROGRESS_KIND_WRAP_SUBMITTED\x10\x05\x12\"\n" +
 	"\x1ePROGRESS_KIND_UNWRAP_SUBMITTED\x10\x06\x12\x1c\n" +
 	"\x18PROGRESS_KIND_FINALIZING\x10\a\x12$\n" +
-	" PROGRESS_KIND_FINALIZE_SUBMITTED\x10\b2\xdc\x17\n" +
+	" PROGRESS_KIND_FINALIZE_SUBMITTED\x10\b2\xe3\x18\n" +
 	"\rDaemonService\x12N\n" +
 	"\aGetInfo\x12 .zama.sdk.v1beta1.GetInfoRequest\x1a!.zama.sdk.v1beta1.GetInfoResponse\x12`\n" +
 	"\rCreateContext\x12&.zama.sdk.v1beta1.CreateContextRequest\x1a'.zama.sdk.v1beta1.CreateContextResponse\x12X\n" +
@@ -9072,7 +9118,8 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"\fEventChannel\x12$.zama.sdk.v1beta1.EventClientMessage\x1a$.zama.sdk.v1beta1.EventServerMessage(\x010\x01\x12`\n" +
 	"\rDecryptValues\x12&.zama.sdk.v1beta1.DecryptValuesRequest\x1a'.zama.sdk.v1beta1.DecryptValuesResponse\x12{\n" +
 	"\x16DelegatedDecryptValues\x12/.zama.sdk.v1beta1.DelegatedDecryptValuesRequest\x1a0.zama.sdk.v1beta1.DelegatedDecryptValuesResponse\x12r\n" +
-	"\x13DecryptPublicValues\x12,.zama.sdk.v1beta1.DecryptPublicValuesRequest\x1a-.zama.sdk.v1beta1.DecryptPublicValuesResponse\x12\x8a\x01\n" +
+	"\x13DecryptPublicValues\x12,.zama.sdk.v1beta1.DecryptPublicValuesRequest\x1a-.zama.sdk.v1beta1.DecryptPublicValuesResponse\x12\x84\x01\n" +
+	"\x1cDecryptPublicValuesWithProof\x12,.zama.sdk.v1beta1.DecryptPublicValuesRequest\x1a6.zama.sdk.v1beta1.DecryptPublicValuesWithProofResponse\x12\x8a\x01\n" +
 	"\x1bDelegatedBatchDecryptValues\x124.zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest\x1a5.zama.sdk.v1beta1.DelegatedBatchDecryptValuesResponse\x12o\n" +
 	"\x12PrepareTransaction\x12+.zama.sdk.v1beta1.PrepareTransactionRequest\x1a,.zama.sdk.v1beta1.PrepareTransactionResponse\x12`\n" +
 	"\rPreparePermit\x12&.zama.sdk.v1beta1.PreparePermitRequest\x1a'.zama.sdk.v1beta1.PreparePermitResponse\x12c\n" +
@@ -9106,140 +9153,141 @@ func file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP() []byte {
 }
 
 var file_zama_sdk_v1beta1_daemon_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_zama_sdk_v1beta1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 116)
+var file_zama_sdk_v1beta1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 117)
 var file_zama_sdk_v1beta1_daemon_proto_goTypes = []any{
-	(ClientLanguage)(0),                         // 0: zama.sdk.v1beta1.ClientLanguage
-	(StorageMethod)(0),                          // 1: zama.sdk.v1beta1.StorageMethod
-	(RelayerTransport)(0),                       // 2: zama.sdk.v1beta1.RelayerTransport
-	(TransactionKind)(0),                        // 3: zama.sdk.v1beta1.TransactionKind
-	(SdkEventKind)(0),                           // 4: zama.sdk.v1beta1.SdkEventKind
-	(EventOperation)(0),                         // 5: zama.sdk.v1beta1.EventOperation
-	(ShieldPath)(0),                             // 6: zama.sdk.v1beta1.ShieldPath
-	(ApprovalStep)(0),                           // 7: zama.sdk.v1beta1.ApprovalStep
-	(VaultOperation)(0),                         // 8: zama.sdk.v1beta1.VaultOperation
-	(ProgressKind)(0),                           // 9: zama.sdk.v1beta1.ProgressKind
-	(*Empty)(nil),                               // 10: zama.sdk.v1beta1.Empty
-	(*GetInfoRequest)(nil),                      // 11: zama.sdk.v1beta1.GetInfoRequest
-	(*GetInfoResponse)(nil),                     // 12: zama.sdk.v1beta1.GetInfoResponse
-	(*WalletAccount)(nil),                       // 13: zama.sdk.v1beta1.WalletAccount
-	(*CreateContextRequest)(nil),                // 14: zama.sdk.v1beta1.CreateContextRequest
-	(*DerivationSecret)(nil),                    // 15: zama.sdk.v1beta1.DerivationSecret
-	(*CreateContextResponse)(nil),               // 16: zama.sdk.v1beta1.CreateContextResponse
-	(*ContextRequest)(nil),                      // 17: zama.sdk.v1beta1.ContextRequest
-	(*UpdateAccountRequest)(nil),                // 18: zama.sdk.v1beta1.UpdateAccountRequest
-	(*Operation)(nil),                           // 19: zama.sdk.v1beta1.Operation
-	(*OperationRequest)(nil),                    // 20: zama.sdk.v1beta1.OperationRequest
-	(*EncryptedInput)(nil),                      // 21: zama.sdk.v1beta1.EncryptedInput
-	(*ClearValue)(nil),                          // 22: zama.sdk.v1beta1.ClearValue
-	(*ClearEntry)(nil),                          // 23: zama.sdk.v1beta1.ClearEntry
-	(*DecryptValuesRequest)(nil),                // 24: zama.sdk.v1beta1.DecryptValuesRequest
-	(*DecryptValuesResponse)(nil),               // 25: zama.sdk.v1beta1.DecryptValuesResponse
-	(*DelegatedDecryptValuesRequest)(nil),       // 26: zama.sdk.v1beta1.DelegatedDecryptValuesRequest
-	(*DecryptPublicValuesRequest)(nil),          // 27: zama.sdk.v1beta1.DecryptPublicValuesRequest
-	(*DecryptPublicValuesResponse)(nil),         // 28: zama.sdk.v1beta1.DecryptPublicValuesResponse
-	(*DelegatedBatchDecryptValuesRequest)(nil),  // 29: zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest
-	(*SdkError)(nil),                            // 30: zama.sdk.v1beta1.SdkError
-	(*BatchItem)(nil),                           // 31: zama.sdk.v1beta1.BatchItem
-	(*DelegatedBatchDecryptValuesResponse)(nil), // 32: zama.sdk.v1beta1.DelegatedBatchDecryptValuesResponse
-	(*PreparePermitRequest)(nil),                // 33: zama.sdk.v1beta1.PreparePermitRequest
-	(*PreparePermitResponse)(nil),               // 34: zama.sdk.v1beta1.PreparePermitResponse
-	(*RegisterPermitRequest)(nil),               // 35: zama.sdk.v1beta1.RegisterPermitRequest
-	(*ContractsRequest)(nil),                    // 36: zama.sdk.v1beta1.ContractsRequest
-	(*DelegationContractsRequest)(nil),          // 37: zama.sdk.v1beta1.DelegationContractsRequest
-	(*HasPermitResponse)(nil),                   // 38: zama.sdk.v1beta1.HasPermitResponse
-	(*ContractList)(nil),                        // 39: zama.sdk.v1beta1.ContractList
-	(*RevokePermitsRequest)(nil),                // 40: zama.sdk.v1beta1.RevokePermitsRequest
-	(*ScopeRequest)(nil),                        // 41: zama.sdk.v1beta1.ScopeRequest
-	(*SignerReply)(nil),                         // 42: zama.sdk.v1beta1.SignerReply
-	(*ExecutionRevert)(nil),                     // 43: zama.sdk.v1beta1.ExecutionRevert
-	(*SignerClientMessage)(nil),                 // 44: zama.sdk.v1beta1.SignerClientMessage
-	(*SignerAction)(nil),                        // 45: zama.sdk.v1beta1.SignerAction
-	(*ContractWriteRequest)(nil),                // 46: zama.sdk.v1beta1.ContractWriteRequest
-	(*SignerReplyError)(nil),                    // 47: zama.sdk.v1beta1.SignerReplyError
-	(*SignerActionCancelled)(nil),               // 48: zama.sdk.v1beta1.SignerActionCancelled
-	(*SignerServerMessage)(nil),                 // 49: zama.sdk.v1beta1.SignerServerMessage
-	(*StorageBinding)(nil),                      // 50: zama.sdk.v1beta1.StorageBinding
-	(*StorageAction)(nil),                       // 51: zama.sdk.v1beta1.StorageAction
-	(*StorageReply)(nil),                        // 52: zama.sdk.v1beta1.StorageReply
-	(*StorageClientMessage)(nil),                // 53: zama.sdk.v1beta1.StorageClientMessage
-	(*StorageReplyError)(nil),                   // 54: zama.sdk.v1beta1.StorageReplyError
-	(*StorageServerMessage)(nil),                // 55: zama.sdk.v1beta1.StorageServerMessage
-	(*CloseContextResponse)(nil),                // 56: zama.sdk.v1beta1.CloseContextResponse
-	(*UpdateAccountResponse)(nil),               // 57: zama.sdk.v1beta1.UpdateAccountResponse
-	(*RegisterPermitResponse)(nil),              // 58: zama.sdk.v1beta1.RegisterPermitResponse
-	(*GrantPermitResponse)(nil),                 // 59: zama.sdk.v1beta1.GrantPermitResponse
-	(*GrantDelegationPermitResponse)(nil),       // 60: zama.sdk.v1beta1.GrantDelegationPermitResponse
-	(*RevokePermitsResponse)(nil),               // 61: zama.sdk.v1beta1.RevokePermitsResponse
-	(*ClearPermitsResponse)(nil),                // 62: zama.sdk.v1beta1.ClearPermitsResponse
-	(*WarmTransportKeyPairResponse)(nil),        // 63: zama.sdk.v1beta1.WarmTransportKeyPairResponse
-	(*WarmTransportKeyPairScopeResponse)(nil),   // 64: zama.sdk.v1beta1.WarmTransportKeyPairScopeResponse
-	(*RevokeTransportKeyPairResponse)(nil),      // 65: zama.sdk.v1beta1.RevokeTransportKeyPairResponse
-	(*DelegatedDecryptValuesResponse)(nil),      // 66: zama.sdk.v1beta1.DelegatedDecryptValuesResponse
-	(*HasDelegationPermitResponse)(nil),         // 67: zama.sdk.v1beta1.HasDelegationPermitResponse
-	(*ContextConfig)(nil),                       // 68: zama.sdk.v1beta1.ContextConfig
-	(*ChainConfig)(nil),                         // 69: zama.sdk.v1beta1.ChainConfig
-	(*KeyVerification)(nil),                     // 70: zama.sdk.v1beta1.KeyVerification
-	(*KeyVerificationChain)(nil),                // 71: zama.sdk.v1beta1.KeyVerificationChain
-	(*ChainAuth)(nil),                           // 72: zama.sdk.v1beta1.ChainAuth
-	(*NamedCredential)(nil),                     // 73: zama.sdk.v1beta1.NamedCredential
-	(*ProcessRuntimeConfig)(nil),                // 74: zama.sdk.v1beta1.ProcessRuntimeConfig
-	(*ModuleVersions)(nil),                      // 75: zama.sdk.v1beta1.ModuleVersions
-	(*PinnedModuleVersions)(nil),                // 76: zama.sdk.v1beta1.PinnedModuleVersions
-	(*RelayerMap)(nil),                          // 77: zama.sdk.v1beta1.RelayerMap
-	(*RelayerConfig)(nil),                       // 78: zama.sdk.v1beta1.RelayerConfig
-	(*RelayerOptions)(nil),                      // 79: zama.sdk.v1beta1.RelayerOptions
-	(*FheEncryptionKey)(nil),                    // 80: zama.sdk.v1beta1.FheEncryptionKey
-	(*FhePublicKeyBytes)(nil),                   // 81: zama.sdk.v1beta1.FhePublicKeyBytes
-	(*FheCrsBytes)(nil),                         // 82: zama.sdk.v1beta1.FheCrsBytes
-	(*FheEncryptionKeyMetadata)(nil),            // 83: zama.sdk.v1beta1.FheEncryptionKeyMetadata
-	(*HttpProviderConfig)(nil),                  // 84: zama.sdk.v1beta1.HttpProviderConfig
-	(*HttpHeaders)(nil),                         // 85: zama.sdk.v1beta1.HttpHeaders
-	(*ProviderBatch)(nil),                       // 86: zama.sdk.v1beta1.ProviderBatch
-	(*ProviderBatchOptions)(nil),                // 87: zama.sdk.v1beta1.ProviderBatchOptions
-	(*EncryptInput)(nil),                        // 88: zama.sdk.v1beta1.EncryptInput
-	(*EncryptRequest)(nil),                      // 89: zama.sdk.v1beta1.EncryptRequest
-	(*EncryptResponse)(nil),                     // 90: zama.sdk.v1beta1.EncryptResponse
-	(*PrepareTransactionRequest)(nil),           // 91: zama.sdk.v1beta1.PrepareTransactionRequest
-	(*PrepareOptions)(nil),                      // 92: zama.sdk.v1beta1.PrepareOptions
-	(*PrepareFees)(nil),                         // 93: zama.sdk.v1beta1.PrepareFees
-	(*ConfidentialTransfer)(nil),                // 94: zama.sdk.v1beta1.ConfidentialTransfer
-	(*ConfidentialTransferFrom)(nil),            // 95: zama.sdk.v1beta1.ConfidentialTransferFrom
-	(*SetOperator)(nil),                         // 96: zama.sdk.v1beta1.SetOperator
-	(*Unwrap)(nil),                              // 97: zama.sdk.v1beta1.Unwrap
-	(*UnwrapAll)(nil),                           // 98: zama.sdk.v1beta1.UnwrapAll
-	(*FinalizeUnwrap)(nil),                      // 99: zama.sdk.v1beta1.FinalizeUnwrap
-	(*ApproveUnderlying)(nil),                   // 100: zama.sdk.v1beta1.ApproveUnderlying
-	(*Wrap)(nil),                                // 101: zama.sdk.v1beta1.Wrap
-	(*TransferAndCall)(nil),                     // 102: zama.sdk.v1beta1.TransferAndCall
-	(*DelegateDecryption)(nil),                  // 103: zama.sdk.v1beta1.DelegateDecryption
-	(*RevokeDelegation)(nil),                    // 104: zama.sdk.v1beta1.RevokeDelegation
-	(*PrepareTransactionResponse)(nil),          // 105: zama.sdk.v1beta1.PrepareTransactionResponse
-	(*DelegateDecryptionRequest)(nil),           // 106: zama.sdk.v1beta1.DelegateDecryptionRequest
-	(*RevokeDelegationRequest)(nil),             // 107: zama.sdk.v1beta1.RevokeDelegationRequest
-	(*DelegationQueryRequest)(nil),              // 108: zama.sdk.v1beta1.DelegationQueryRequest
-	(*TransactionResult)(nil),                   // 109: zama.sdk.v1beta1.TransactionResult
-	(*TransactionLog)(nil),                      // 110: zama.sdk.v1beta1.TransactionLog
-	(*DelegateDecryptionResponse)(nil),          // 111: zama.sdk.v1beta1.DelegateDecryptionResponse
-	(*RevokeDelegationResponse)(nil),            // 112: zama.sdk.v1beta1.RevokeDelegationResponse
-	(*IsDelegationActiveResponse)(nil),          // 113: zama.sdk.v1beta1.IsDelegationActiveResponse
-	(*GetDelegationExpiryResponse)(nil),         // 114: zama.sdk.v1beta1.GetDelegationExpiryResponse
-	(*GetDelegationStatusResponse)(nil),         // 115: zama.sdk.v1beta1.GetDelegationStatusResponse
-	(*SdkEvent)(nil),                            // 116: zama.sdk.v1beta1.SdkEvent
-	(*WalletAccountChanged)(nil),                // 117: zama.sdk.v1beta1.WalletAccountChanged
-	(*OperationProgress)(nil),                   // 118: zama.sdk.v1beta1.OperationProgress
-	(*EventDelivery)(nil),                       // 119: zama.sdk.v1beta1.EventDelivery
-	(*EventReply)(nil),                          // 120: zama.sdk.v1beta1.EventReply
-	(*EventClientMessage)(nil),                  // 121: zama.sdk.v1beta1.EventClientMessage
-	(*EventReplyError)(nil),                     // 122: zama.sdk.v1beta1.EventReplyError
-	(*EventServerMessage)(nil),                  // 123: zama.sdk.v1beta1.EventServerMessage
-	nil,                                         // 124: zama.sdk.v1beta1.RelayerMap.EntriesEntry
-	nil,                                         // 125: zama.sdk.v1beta1.HttpHeaders.EntriesEntry
+	(ClientLanguage)(0),                          // 0: zama.sdk.v1beta1.ClientLanguage
+	(StorageMethod)(0),                           // 1: zama.sdk.v1beta1.StorageMethod
+	(RelayerTransport)(0),                        // 2: zama.sdk.v1beta1.RelayerTransport
+	(TransactionKind)(0),                         // 3: zama.sdk.v1beta1.TransactionKind
+	(SdkEventKind)(0),                            // 4: zama.sdk.v1beta1.SdkEventKind
+	(EventOperation)(0),                          // 5: zama.sdk.v1beta1.EventOperation
+	(ShieldPath)(0),                              // 6: zama.sdk.v1beta1.ShieldPath
+	(ApprovalStep)(0),                            // 7: zama.sdk.v1beta1.ApprovalStep
+	(VaultOperation)(0),                          // 8: zama.sdk.v1beta1.VaultOperation
+	(ProgressKind)(0),                            // 9: zama.sdk.v1beta1.ProgressKind
+	(*Empty)(nil),                                // 10: zama.sdk.v1beta1.Empty
+	(*GetInfoRequest)(nil),                       // 11: zama.sdk.v1beta1.GetInfoRequest
+	(*GetInfoResponse)(nil),                      // 12: zama.sdk.v1beta1.GetInfoResponse
+	(*WalletAccount)(nil),                        // 13: zama.sdk.v1beta1.WalletAccount
+	(*CreateContextRequest)(nil),                 // 14: zama.sdk.v1beta1.CreateContextRequest
+	(*DerivationSecret)(nil),                     // 15: zama.sdk.v1beta1.DerivationSecret
+	(*CreateContextResponse)(nil),                // 16: zama.sdk.v1beta1.CreateContextResponse
+	(*ContextRequest)(nil),                       // 17: zama.sdk.v1beta1.ContextRequest
+	(*UpdateAccountRequest)(nil),                 // 18: zama.sdk.v1beta1.UpdateAccountRequest
+	(*Operation)(nil),                            // 19: zama.sdk.v1beta1.Operation
+	(*OperationRequest)(nil),                     // 20: zama.sdk.v1beta1.OperationRequest
+	(*EncryptedInput)(nil),                       // 21: zama.sdk.v1beta1.EncryptedInput
+	(*ClearValue)(nil),                           // 22: zama.sdk.v1beta1.ClearValue
+	(*ClearEntry)(nil),                           // 23: zama.sdk.v1beta1.ClearEntry
+	(*DecryptValuesRequest)(nil),                 // 24: zama.sdk.v1beta1.DecryptValuesRequest
+	(*DecryptValuesResponse)(nil),                // 25: zama.sdk.v1beta1.DecryptValuesResponse
+	(*DelegatedDecryptValuesRequest)(nil),        // 26: zama.sdk.v1beta1.DelegatedDecryptValuesRequest
+	(*DecryptPublicValuesRequest)(nil),           // 27: zama.sdk.v1beta1.DecryptPublicValuesRequest
+	(*DecryptPublicValuesResponse)(nil),          // 28: zama.sdk.v1beta1.DecryptPublicValuesResponse
+	(*DecryptPublicValuesWithProofResponse)(nil), // 29: zama.sdk.v1beta1.DecryptPublicValuesWithProofResponse
+	(*DelegatedBatchDecryptValuesRequest)(nil),   // 30: zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest
+	(*SdkError)(nil),                             // 31: zama.sdk.v1beta1.SdkError
+	(*BatchItem)(nil),                            // 32: zama.sdk.v1beta1.BatchItem
+	(*DelegatedBatchDecryptValuesResponse)(nil),  // 33: zama.sdk.v1beta1.DelegatedBatchDecryptValuesResponse
+	(*PreparePermitRequest)(nil),                 // 34: zama.sdk.v1beta1.PreparePermitRequest
+	(*PreparePermitResponse)(nil),                // 35: zama.sdk.v1beta1.PreparePermitResponse
+	(*RegisterPermitRequest)(nil),                // 36: zama.sdk.v1beta1.RegisterPermitRequest
+	(*ContractsRequest)(nil),                     // 37: zama.sdk.v1beta1.ContractsRequest
+	(*DelegationContractsRequest)(nil),           // 38: zama.sdk.v1beta1.DelegationContractsRequest
+	(*HasPermitResponse)(nil),                    // 39: zama.sdk.v1beta1.HasPermitResponse
+	(*ContractList)(nil),                         // 40: zama.sdk.v1beta1.ContractList
+	(*RevokePermitsRequest)(nil),                 // 41: zama.sdk.v1beta1.RevokePermitsRequest
+	(*ScopeRequest)(nil),                         // 42: zama.sdk.v1beta1.ScopeRequest
+	(*SignerReply)(nil),                          // 43: zama.sdk.v1beta1.SignerReply
+	(*ExecutionRevert)(nil),                      // 44: zama.sdk.v1beta1.ExecutionRevert
+	(*SignerClientMessage)(nil),                  // 45: zama.sdk.v1beta1.SignerClientMessage
+	(*SignerAction)(nil),                         // 46: zama.sdk.v1beta1.SignerAction
+	(*ContractWriteRequest)(nil),                 // 47: zama.sdk.v1beta1.ContractWriteRequest
+	(*SignerReplyError)(nil),                     // 48: zama.sdk.v1beta1.SignerReplyError
+	(*SignerActionCancelled)(nil),                // 49: zama.sdk.v1beta1.SignerActionCancelled
+	(*SignerServerMessage)(nil),                  // 50: zama.sdk.v1beta1.SignerServerMessage
+	(*StorageBinding)(nil),                       // 51: zama.sdk.v1beta1.StorageBinding
+	(*StorageAction)(nil),                        // 52: zama.sdk.v1beta1.StorageAction
+	(*StorageReply)(nil),                         // 53: zama.sdk.v1beta1.StorageReply
+	(*StorageClientMessage)(nil),                 // 54: zama.sdk.v1beta1.StorageClientMessage
+	(*StorageReplyError)(nil),                    // 55: zama.sdk.v1beta1.StorageReplyError
+	(*StorageServerMessage)(nil),                 // 56: zama.sdk.v1beta1.StorageServerMessage
+	(*CloseContextResponse)(nil),                 // 57: zama.sdk.v1beta1.CloseContextResponse
+	(*UpdateAccountResponse)(nil),                // 58: zama.sdk.v1beta1.UpdateAccountResponse
+	(*RegisterPermitResponse)(nil),               // 59: zama.sdk.v1beta1.RegisterPermitResponse
+	(*GrantPermitResponse)(nil),                  // 60: zama.sdk.v1beta1.GrantPermitResponse
+	(*GrantDelegationPermitResponse)(nil),        // 61: zama.sdk.v1beta1.GrantDelegationPermitResponse
+	(*RevokePermitsResponse)(nil),                // 62: zama.sdk.v1beta1.RevokePermitsResponse
+	(*ClearPermitsResponse)(nil),                 // 63: zama.sdk.v1beta1.ClearPermitsResponse
+	(*WarmTransportKeyPairResponse)(nil),         // 64: zama.sdk.v1beta1.WarmTransportKeyPairResponse
+	(*WarmTransportKeyPairScopeResponse)(nil),    // 65: zama.sdk.v1beta1.WarmTransportKeyPairScopeResponse
+	(*RevokeTransportKeyPairResponse)(nil),       // 66: zama.sdk.v1beta1.RevokeTransportKeyPairResponse
+	(*DelegatedDecryptValuesResponse)(nil),       // 67: zama.sdk.v1beta1.DelegatedDecryptValuesResponse
+	(*HasDelegationPermitResponse)(nil),          // 68: zama.sdk.v1beta1.HasDelegationPermitResponse
+	(*ContextConfig)(nil),                        // 69: zama.sdk.v1beta1.ContextConfig
+	(*ChainConfig)(nil),                          // 70: zama.sdk.v1beta1.ChainConfig
+	(*KeyVerification)(nil),                      // 71: zama.sdk.v1beta1.KeyVerification
+	(*KeyVerificationChain)(nil),                 // 72: zama.sdk.v1beta1.KeyVerificationChain
+	(*ChainAuth)(nil),                            // 73: zama.sdk.v1beta1.ChainAuth
+	(*NamedCredential)(nil),                      // 74: zama.sdk.v1beta1.NamedCredential
+	(*ProcessRuntimeConfig)(nil),                 // 75: zama.sdk.v1beta1.ProcessRuntimeConfig
+	(*ModuleVersions)(nil),                       // 76: zama.sdk.v1beta1.ModuleVersions
+	(*PinnedModuleVersions)(nil),                 // 77: zama.sdk.v1beta1.PinnedModuleVersions
+	(*RelayerMap)(nil),                           // 78: zama.sdk.v1beta1.RelayerMap
+	(*RelayerConfig)(nil),                        // 79: zama.sdk.v1beta1.RelayerConfig
+	(*RelayerOptions)(nil),                       // 80: zama.sdk.v1beta1.RelayerOptions
+	(*FheEncryptionKey)(nil),                     // 81: zama.sdk.v1beta1.FheEncryptionKey
+	(*FhePublicKeyBytes)(nil),                    // 82: zama.sdk.v1beta1.FhePublicKeyBytes
+	(*FheCrsBytes)(nil),                          // 83: zama.sdk.v1beta1.FheCrsBytes
+	(*FheEncryptionKeyMetadata)(nil),             // 84: zama.sdk.v1beta1.FheEncryptionKeyMetadata
+	(*HttpProviderConfig)(nil),                   // 85: zama.sdk.v1beta1.HttpProviderConfig
+	(*HttpHeaders)(nil),                          // 86: zama.sdk.v1beta1.HttpHeaders
+	(*ProviderBatch)(nil),                        // 87: zama.sdk.v1beta1.ProviderBatch
+	(*ProviderBatchOptions)(nil),                 // 88: zama.sdk.v1beta1.ProviderBatchOptions
+	(*EncryptInput)(nil),                         // 89: zama.sdk.v1beta1.EncryptInput
+	(*EncryptRequest)(nil),                       // 90: zama.sdk.v1beta1.EncryptRequest
+	(*EncryptResponse)(nil),                      // 91: zama.sdk.v1beta1.EncryptResponse
+	(*PrepareTransactionRequest)(nil),            // 92: zama.sdk.v1beta1.PrepareTransactionRequest
+	(*PrepareOptions)(nil),                       // 93: zama.sdk.v1beta1.PrepareOptions
+	(*PrepareFees)(nil),                          // 94: zama.sdk.v1beta1.PrepareFees
+	(*ConfidentialTransfer)(nil),                 // 95: zama.sdk.v1beta1.ConfidentialTransfer
+	(*ConfidentialTransferFrom)(nil),             // 96: zama.sdk.v1beta1.ConfidentialTransferFrom
+	(*SetOperator)(nil),                          // 97: zama.sdk.v1beta1.SetOperator
+	(*Unwrap)(nil),                               // 98: zama.sdk.v1beta1.Unwrap
+	(*UnwrapAll)(nil),                            // 99: zama.sdk.v1beta1.UnwrapAll
+	(*FinalizeUnwrap)(nil),                       // 100: zama.sdk.v1beta1.FinalizeUnwrap
+	(*ApproveUnderlying)(nil),                    // 101: zama.sdk.v1beta1.ApproveUnderlying
+	(*Wrap)(nil),                                 // 102: zama.sdk.v1beta1.Wrap
+	(*TransferAndCall)(nil),                      // 103: zama.sdk.v1beta1.TransferAndCall
+	(*DelegateDecryption)(nil),                   // 104: zama.sdk.v1beta1.DelegateDecryption
+	(*RevokeDelegation)(nil),                     // 105: zama.sdk.v1beta1.RevokeDelegation
+	(*PrepareTransactionResponse)(nil),           // 106: zama.sdk.v1beta1.PrepareTransactionResponse
+	(*DelegateDecryptionRequest)(nil),            // 107: zama.sdk.v1beta1.DelegateDecryptionRequest
+	(*RevokeDelegationRequest)(nil),              // 108: zama.sdk.v1beta1.RevokeDelegationRequest
+	(*DelegationQueryRequest)(nil),               // 109: zama.sdk.v1beta1.DelegationQueryRequest
+	(*TransactionResult)(nil),                    // 110: zama.sdk.v1beta1.TransactionResult
+	(*TransactionLog)(nil),                       // 111: zama.sdk.v1beta1.TransactionLog
+	(*DelegateDecryptionResponse)(nil),           // 112: zama.sdk.v1beta1.DelegateDecryptionResponse
+	(*RevokeDelegationResponse)(nil),             // 113: zama.sdk.v1beta1.RevokeDelegationResponse
+	(*IsDelegationActiveResponse)(nil),           // 114: zama.sdk.v1beta1.IsDelegationActiveResponse
+	(*GetDelegationExpiryResponse)(nil),          // 115: zama.sdk.v1beta1.GetDelegationExpiryResponse
+	(*GetDelegationStatusResponse)(nil),          // 116: zama.sdk.v1beta1.GetDelegationStatusResponse
+	(*SdkEvent)(nil),                             // 117: zama.sdk.v1beta1.SdkEvent
+	(*WalletAccountChanged)(nil),                 // 118: zama.sdk.v1beta1.WalletAccountChanged
+	(*OperationProgress)(nil),                    // 119: zama.sdk.v1beta1.OperationProgress
+	(*EventDelivery)(nil),                        // 120: zama.sdk.v1beta1.EventDelivery
+	(*EventReply)(nil),                           // 121: zama.sdk.v1beta1.EventReply
+	(*EventClientMessage)(nil),                   // 122: zama.sdk.v1beta1.EventClientMessage
+	(*EventReplyError)(nil),                      // 123: zama.sdk.v1beta1.EventReplyError
+	(*EventServerMessage)(nil),                   // 124: zama.sdk.v1beta1.EventServerMessage
+	nil,                                          // 125: zama.sdk.v1beta1.RelayerMap.EntriesEntry
+	nil,                                          // 126: zama.sdk.v1beta1.HttpHeaders.EntriesEntry
 }
 var file_zama_sdk_v1beta1_daemon_proto_depIdxs = []int32{
-	68,  // 0: zama.sdk.v1beta1.CreateContextRequest.config:type_name -> zama.sdk.v1beta1.ContextConfig
+	69,  // 0: zama.sdk.v1beta1.CreateContextRequest.config:type_name -> zama.sdk.v1beta1.ContextConfig
 	13,  // 1: zama.sdk.v1beta1.CreateContextRequest.account:type_name -> zama.sdk.v1beta1.WalletAccount
-	50,  // 2: zama.sdk.v1beta1.CreateContextRequest.storage:type_name -> zama.sdk.v1beta1.StorageBinding
-	50,  // 3: zama.sdk.v1beta1.CreateContextRequest.permit_storage:type_name -> zama.sdk.v1beta1.StorageBinding
+	51,  // 2: zama.sdk.v1beta1.CreateContextRequest.storage:type_name -> zama.sdk.v1beta1.StorageBinding
+	51,  // 3: zama.sdk.v1beta1.CreateContextRequest.permit_storage:type_name -> zama.sdk.v1beta1.StorageBinding
 	0,   // 4: zama.sdk.v1beta1.CreateContextRequest.client_language:type_name -> zama.sdk.v1beta1.ClientLanguage
 	15,  // 5: zama.sdk.v1beta1.CreateContextRequest.transport_key_pair_derivation_secret:type_name -> zama.sdk.v1beta1.DerivationSecret
 	13,  // 6: zama.sdk.v1beta1.UpdateAccountRequest.account:type_name -> zama.sdk.v1beta1.WalletAccount
@@ -9253,175 +9301,178 @@ var file_zama_sdk_v1beta1_daemon_proto_depIdxs = []int32{
 	21,  // 14: zama.sdk.v1beta1.DelegatedDecryptValuesRequest.inputs:type_name -> zama.sdk.v1beta1.EncryptedInput
 	19,  // 15: zama.sdk.v1beta1.DecryptPublicValuesRequest.operation:type_name -> zama.sdk.v1beta1.Operation
 	23,  // 16: zama.sdk.v1beta1.DecryptPublicValuesResponse.values:type_name -> zama.sdk.v1beta1.ClearEntry
-	19,  // 17: zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	21,  // 18: zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest.inputs:type_name -> zama.sdk.v1beta1.EncryptedInput
-	22,  // 19: zama.sdk.v1beta1.BatchItem.value:type_name -> zama.sdk.v1beta1.ClearValue
-	30,  // 20: zama.sdk.v1beta1.BatchItem.error:type_name -> zama.sdk.v1beta1.SdkError
-	31,  // 21: zama.sdk.v1beta1.DelegatedBatchDecryptValuesResponse.items:type_name -> zama.sdk.v1beta1.BatchItem
-	19,  // 22: zama.sdk.v1beta1.PreparePermitRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	19,  // 23: zama.sdk.v1beta1.RegisterPermitRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	19,  // 24: zama.sdk.v1beta1.ContractsRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	19,  // 25: zama.sdk.v1beta1.DelegationContractsRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	19,  // 26: zama.sdk.v1beta1.RevokePermitsRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	39,  // 27: zama.sdk.v1beta1.RevokePermitsRequest.contracts:type_name -> zama.sdk.v1beta1.ContractList
-	19,  // 28: zama.sdk.v1beta1.ScopeRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	30,  // 29: zama.sdk.v1beta1.SignerReply.error:type_name -> zama.sdk.v1beta1.SdkError
-	43,  // 30: zama.sdk.v1beta1.SignerReply.execution_revert:type_name -> zama.sdk.v1beta1.ExecutionRevert
-	17,  // 31: zama.sdk.v1beta1.SignerClientMessage.attach:type_name -> zama.sdk.v1beta1.ContextRequest
-	42,  // 32: zama.sdk.v1beta1.SignerClientMessage.reply:type_name -> zama.sdk.v1beta1.SignerReply
-	13,  // 33: zama.sdk.v1beta1.SignerAction.account:type_name -> zama.sdk.v1beta1.WalletAccount
-	46,  // 34: zama.sdk.v1beta1.SignerAction.contract_write:type_name -> zama.sdk.v1beta1.ContractWriteRequest
-	30,  // 35: zama.sdk.v1beta1.SignerReplyError.error:type_name -> zama.sdk.v1beta1.SdkError
-	10,  // 36: zama.sdk.v1beta1.SignerServerMessage.attached:type_name -> zama.sdk.v1beta1.Empty
-	45,  // 37: zama.sdk.v1beta1.SignerServerMessage.action:type_name -> zama.sdk.v1beta1.SignerAction
-	47,  // 38: zama.sdk.v1beta1.SignerServerMessage.reply_error:type_name -> zama.sdk.v1beta1.SignerReplyError
-	48,  // 39: zama.sdk.v1beta1.SignerServerMessage.cancelled:type_name -> zama.sdk.v1beta1.SignerActionCancelled
-	10,  // 40: zama.sdk.v1beta1.StorageBinding.memory:type_name -> zama.sdk.v1beta1.Empty
-	1,   // 41: zama.sdk.v1beta1.StorageAction.method:type_name -> zama.sdk.v1beta1.StorageMethod
-	30,  // 42: zama.sdk.v1beta1.StorageReply.error:type_name -> zama.sdk.v1beta1.SdkError
-	10,  // 43: zama.sdk.v1beta1.StorageReply.not_found:type_name -> zama.sdk.v1beta1.Empty
-	10,  // 44: zama.sdk.v1beta1.StorageReply.ack:type_name -> zama.sdk.v1beta1.Empty
-	17,  // 45: zama.sdk.v1beta1.StorageClientMessage.attach:type_name -> zama.sdk.v1beta1.ContextRequest
-	52,  // 46: zama.sdk.v1beta1.StorageClientMessage.reply:type_name -> zama.sdk.v1beta1.StorageReply
-	30,  // 47: zama.sdk.v1beta1.StorageReplyError.error:type_name -> zama.sdk.v1beta1.SdkError
-	10,  // 48: zama.sdk.v1beta1.StorageServerMessage.attached:type_name -> zama.sdk.v1beta1.Empty
-	51,  // 49: zama.sdk.v1beta1.StorageServerMessage.action:type_name -> zama.sdk.v1beta1.StorageAction
-	54,  // 50: zama.sdk.v1beta1.StorageServerMessage.reply_error:type_name -> zama.sdk.v1beta1.StorageReplyError
-	23,  // 51: zama.sdk.v1beta1.DelegatedDecryptValuesResponse.values:type_name -> zama.sdk.v1beta1.ClearEntry
-	69,  // 52: zama.sdk.v1beta1.ContextConfig.chains:type_name -> zama.sdk.v1beta1.ChainConfig
-	74,  // 53: zama.sdk.v1beta1.ContextConfig.process_runtime:type_name -> zama.sdk.v1beta1.ProcessRuntimeConfig
-	77,  // 54: zama.sdk.v1beta1.ContextConfig.relayers:type_name -> zama.sdk.v1beta1.RelayerMap
-	72,  // 55: zama.sdk.v1beta1.ChainConfig.auth:type_name -> zama.sdk.v1beta1.ChainAuth
-	70,  // 56: zama.sdk.v1beta1.ChainConfig.key_verification:type_name -> zama.sdk.v1beta1.KeyVerification
-	84,  // 57: zama.sdk.v1beta1.ChainConfig.provider:type_name -> zama.sdk.v1beta1.HttpProviderConfig
-	71,  // 58: zama.sdk.v1beta1.KeyVerification.chain:type_name -> zama.sdk.v1beta1.KeyVerificationChain
-	73,  // 59: zama.sdk.v1beta1.ChainAuth.api_key_header:type_name -> zama.sdk.v1beta1.NamedCredential
-	75,  // 60: zama.sdk.v1beta1.ProcessRuntimeConfig.module_versions:type_name -> zama.sdk.v1beta1.ModuleVersions
-	72,  // 61: zama.sdk.v1beta1.ProcessRuntimeConfig.auth:type_name -> zama.sdk.v1beta1.ChainAuth
-	10,  // 62: zama.sdk.v1beta1.ModuleVersions.auto:type_name -> zama.sdk.v1beta1.Empty
-	76,  // 63: zama.sdk.v1beta1.ModuleVersions.pinned:type_name -> zama.sdk.v1beta1.PinnedModuleVersions
-	124, // 64: zama.sdk.v1beta1.RelayerMap.entries:type_name -> zama.sdk.v1beta1.RelayerMap.EntriesEntry
-	2,   // 65: zama.sdk.v1beta1.RelayerConfig.transport:type_name -> zama.sdk.v1beta1.RelayerTransport
-	79,  // 66: zama.sdk.v1beta1.RelayerConfig.options:type_name -> zama.sdk.v1beta1.RelayerOptions
-	75,  // 67: zama.sdk.v1beta1.RelayerOptions.module_versions:type_name -> zama.sdk.v1beta1.ModuleVersions
-	80,  // 68: zama.sdk.v1beta1.RelayerOptions.fhe_encryption_key:type_name -> zama.sdk.v1beta1.FheEncryptionKey
-	81,  // 69: zama.sdk.v1beta1.FheEncryptionKey.public_key_bytes:type_name -> zama.sdk.v1beta1.FhePublicKeyBytes
-	82,  // 70: zama.sdk.v1beta1.FheEncryptionKey.crs_bytes:type_name -> zama.sdk.v1beta1.FheCrsBytes
-	83,  // 71: zama.sdk.v1beta1.FheEncryptionKey.metadata:type_name -> zama.sdk.v1beta1.FheEncryptionKeyMetadata
-	85,  // 72: zama.sdk.v1beta1.HttpProviderConfig.headers:type_name -> zama.sdk.v1beta1.HttpHeaders
-	86,  // 73: zama.sdk.v1beta1.HttpProviderConfig.batch:type_name -> zama.sdk.v1beta1.ProviderBatch
-	125, // 74: zama.sdk.v1beta1.HttpHeaders.entries:type_name -> zama.sdk.v1beta1.HttpHeaders.EntriesEntry
-	87,  // 75: zama.sdk.v1beta1.ProviderBatch.options:type_name -> zama.sdk.v1beta1.ProviderBatchOptions
-	19,  // 76: zama.sdk.v1beta1.EncryptRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	88,  // 77: zama.sdk.v1beta1.EncryptRequest.values:type_name -> zama.sdk.v1beta1.EncryptInput
-	19,  // 78: zama.sdk.v1beta1.PrepareTransactionRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	92,  // 79: zama.sdk.v1beta1.PrepareTransactionRequest.options:type_name -> zama.sdk.v1beta1.PrepareOptions
-	94,  // 80: zama.sdk.v1beta1.PrepareTransactionRequest.confidential_transfer:type_name -> zama.sdk.v1beta1.ConfidentialTransfer
-	95,  // 81: zama.sdk.v1beta1.PrepareTransactionRequest.confidential_transfer_from:type_name -> zama.sdk.v1beta1.ConfidentialTransferFrom
-	96,  // 82: zama.sdk.v1beta1.PrepareTransactionRequest.set_operator:type_name -> zama.sdk.v1beta1.SetOperator
-	97,  // 83: zama.sdk.v1beta1.PrepareTransactionRequest.unwrap:type_name -> zama.sdk.v1beta1.Unwrap
-	98,  // 84: zama.sdk.v1beta1.PrepareTransactionRequest.unwrap_all:type_name -> zama.sdk.v1beta1.UnwrapAll
-	99,  // 85: zama.sdk.v1beta1.PrepareTransactionRequest.finalize_unwrap:type_name -> zama.sdk.v1beta1.FinalizeUnwrap
-	100, // 86: zama.sdk.v1beta1.PrepareTransactionRequest.approve_underlying:type_name -> zama.sdk.v1beta1.ApproveUnderlying
-	101, // 87: zama.sdk.v1beta1.PrepareTransactionRequest.wrap:type_name -> zama.sdk.v1beta1.Wrap
-	102, // 88: zama.sdk.v1beta1.PrepareTransactionRequest.transfer_and_call:type_name -> zama.sdk.v1beta1.TransferAndCall
-	103, // 89: zama.sdk.v1beta1.PrepareTransactionRequest.delegate_decryption:type_name -> zama.sdk.v1beta1.DelegateDecryption
-	104, // 90: zama.sdk.v1beta1.PrepareTransactionRequest.revoke_delegation:type_name -> zama.sdk.v1beta1.RevokeDelegation
-	93,  // 91: zama.sdk.v1beta1.PrepareOptions.fees:type_name -> zama.sdk.v1beta1.PrepareFees
-	3,   // 92: zama.sdk.v1beta1.PrepareTransactionResponse.kind:type_name -> zama.sdk.v1beta1.TransactionKind
-	19,  // 93: zama.sdk.v1beta1.DelegateDecryptionRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	103, // 94: zama.sdk.v1beta1.DelegateDecryptionRequest.delegation:type_name -> zama.sdk.v1beta1.DelegateDecryption
-	19,  // 95: zama.sdk.v1beta1.RevokeDelegationRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	104, // 96: zama.sdk.v1beta1.RevokeDelegationRequest.delegation:type_name -> zama.sdk.v1beta1.RevokeDelegation
-	19,  // 97: zama.sdk.v1beta1.DelegationQueryRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	110, // 98: zama.sdk.v1beta1.TransactionResult.logs:type_name -> zama.sdk.v1beta1.TransactionLog
-	109, // 99: zama.sdk.v1beta1.DelegateDecryptionResponse.transaction:type_name -> zama.sdk.v1beta1.TransactionResult
-	109, // 100: zama.sdk.v1beta1.RevokeDelegationResponse.transaction:type_name -> zama.sdk.v1beta1.TransactionResult
-	4,   // 101: zama.sdk.v1beta1.SdkEvent.type:type_name -> zama.sdk.v1beta1.SdkEventKind
-	23,  // 102: zama.sdk.v1beta1.SdkEvent.result:type_name -> zama.sdk.v1beta1.ClearEntry
-	30,  // 103: zama.sdk.v1beta1.SdkEvent.error:type_name -> zama.sdk.v1beta1.SdkError
-	5,   // 104: zama.sdk.v1beta1.SdkEvent.operation:type_name -> zama.sdk.v1beta1.EventOperation
-	6,   // 105: zama.sdk.v1beta1.SdkEvent.shield_path:type_name -> zama.sdk.v1beta1.ShieldPath
-	7,   // 106: zama.sdk.v1beta1.SdkEvent.step:type_name -> zama.sdk.v1beta1.ApprovalStep
-	8,   // 107: zama.sdk.v1beta1.SdkEvent.vault_operation:type_name -> zama.sdk.v1beta1.VaultOperation
-	13,  // 108: zama.sdk.v1beta1.WalletAccountChanged.previous:type_name -> zama.sdk.v1beta1.WalletAccount
-	13,  // 109: zama.sdk.v1beta1.WalletAccountChanged.next:type_name -> zama.sdk.v1beta1.WalletAccount
-	9,   // 110: zama.sdk.v1beta1.OperationProgress.kind:type_name -> zama.sdk.v1beta1.ProgressKind
-	116, // 111: zama.sdk.v1beta1.EventDelivery.event:type_name -> zama.sdk.v1beta1.SdkEvent
-	117, // 112: zama.sdk.v1beta1.EventDelivery.wallet_account:type_name -> zama.sdk.v1beta1.WalletAccountChanged
-	118, // 113: zama.sdk.v1beta1.EventDelivery.progress:type_name -> zama.sdk.v1beta1.OperationProgress
-	10,  // 114: zama.sdk.v1beta1.EventReply.acknowledged:type_name -> zama.sdk.v1beta1.Empty
-	30,  // 115: zama.sdk.v1beta1.EventReply.error:type_name -> zama.sdk.v1beta1.SdkError
-	17,  // 116: zama.sdk.v1beta1.EventClientMessage.attach:type_name -> zama.sdk.v1beta1.ContextRequest
-	120, // 117: zama.sdk.v1beta1.EventClientMessage.reply:type_name -> zama.sdk.v1beta1.EventReply
-	30,  // 118: zama.sdk.v1beta1.EventReplyError.error:type_name -> zama.sdk.v1beta1.SdkError
-	10,  // 119: zama.sdk.v1beta1.EventServerMessage.attached:type_name -> zama.sdk.v1beta1.Empty
-	119, // 120: zama.sdk.v1beta1.EventServerMessage.delivery:type_name -> zama.sdk.v1beta1.EventDelivery
-	122, // 121: zama.sdk.v1beta1.EventServerMessage.reply_error:type_name -> zama.sdk.v1beta1.EventReplyError
-	78,  // 122: zama.sdk.v1beta1.RelayerMap.EntriesEntry.value:type_name -> zama.sdk.v1beta1.RelayerConfig
-	11,  // 123: zama.sdk.v1beta1.DaemonService.GetInfo:input_type -> zama.sdk.v1beta1.GetInfoRequest
-	14,  // 124: zama.sdk.v1beta1.DaemonService.CreateContext:input_type -> zama.sdk.v1beta1.CreateContextRequest
-	17,  // 125: zama.sdk.v1beta1.DaemonService.CloseContext:input_type -> zama.sdk.v1beta1.ContextRequest
-	18,  // 126: zama.sdk.v1beta1.DaemonService.UpdateAccount:input_type -> zama.sdk.v1beta1.UpdateAccountRequest
-	44,  // 127: zama.sdk.v1beta1.DaemonService.SignerChannel:input_type -> zama.sdk.v1beta1.SignerClientMessage
-	53,  // 128: zama.sdk.v1beta1.DaemonService.StorageChannel:input_type -> zama.sdk.v1beta1.StorageClientMessage
-	121, // 129: zama.sdk.v1beta1.DaemonService.EventChannel:input_type -> zama.sdk.v1beta1.EventClientMessage
-	24,  // 130: zama.sdk.v1beta1.DaemonService.DecryptValues:input_type -> zama.sdk.v1beta1.DecryptValuesRequest
-	26,  // 131: zama.sdk.v1beta1.DaemonService.DelegatedDecryptValues:input_type -> zama.sdk.v1beta1.DelegatedDecryptValuesRequest
-	27,  // 132: zama.sdk.v1beta1.DaemonService.DecryptPublicValues:input_type -> zama.sdk.v1beta1.DecryptPublicValuesRequest
-	29,  // 133: zama.sdk.v1beta1.DaemonService.DelegatedBatchDecryptValues:input_type -> zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest
-	91,  // 134: zama.sdk.v1beta1.DaemonService.PrepareTransaction:input_type -> zama.sdk.v1beta1.PrepareTransactionRequest
-	33,  // 135: zama.sdk.v1beta1.DaemonService.PreparePermit:input_type -> zama.sdk.v1beta1.PreparePermitRequest
-	35,  // 136: zama.sdk.v1beta1.DaemonService.RegisterPermit:input_type -> zama.sdk.v1beta1.RegisterPermitRequest
-	36,  // 137: zama.sdk.v1beta1.DaemonService.GrantPermit:input_type -> zama.sdk.v1beta1.ContractsRequest
-	37,  // 138: zama.sdk.v1beta1.DaemonService.GrantDelegationPermit:input_type -> zama.sdk.v1beta1.DelegationContractsRequest
-	36,  // 139: zama.sdk.v1beta1.DaemonService.HasPermit:input_type -> zama.sdk.v1beta1.ContractsRequest
-	37,  // 140: zama.sdk.v1beta1.DaemonService.HasDelegationPermit:input_type -> zama.sdk.v1beta1.DelegationContractsRequest
-	40,  // 141: zama.sdk.v1beta1.DaemonService.RevokePermits:input_type -> zama.sdk.v1beta1.RevokePermitsRequest
-	20,  // 142: zama.sdk.v1beta1.DaemonService.ClearPermits:input_type -> zama.sdk.v1beta1.OperationRequest
-	20,  // 143: zama.sdk.v1beta1.DaemonService.WarmTransportKeyPair:input_type -> zama.sdk.v1beta1.OperationRequest
-	41,  // 144: zama.sdk.v1beta1.DaemonService.WarmTransportKeyPairScope:input_type -> zama.sdk.v1beta1.ScopeRequest
-	41,  // 145: zama.sdk.v1beta1.DaemonService.RevokeTransportKeyPair:input_type -> zama.sdk.v1beta1.ScopeRequest
-	89,  // 146: zama.sdk.v1beta1.DaemonService.Encrypt:input_type -> zama.sdk.v1beta1.EncryptRequest
-	106, // 147: zama.sdk.v1beta1.DaemonService.DelegateDecryption:input_type -> zama.sdk.v1beta1.DelegateDecryptionRequest
-	107, // 148: zama.sdk.v1beta1.DaemonService.RevokeDelegation:input_type -> zama.sdk.v1beta1.RevokeDelegationRequest
-	108, // 149: zama.sdk.v1beta1.DaemonService.IsDelegationActive:input_type -> zama.sdk.v1beta1.DelegationQueryRequest
-	108, // 150: zama.sdk.v1beta1.DaemonService.GetDelegationExpiry:input_type -> zama.sdk.v1beta1.DelegationQueryRequest
-	108, // 151: zama.sdk.v1beta1.DaemonService.GetDelegationStatus:input_type -> zama.sdk.v1beta1.DelegationQueryRequest
-	12,  // 152: zama.sdk.v1beta1.DaemonService.GetInfo:output_type -> zama.sdk.v1beta1.GetInfoResponse
-	16,  // 153: zama.sdk.v1beta1.DaemonService.CreateContext:output_type -> zama.sdk.v1beta1.CreateContextResponse
-	56,  // 154: zama.sdk.v1beta1.DaemonService.CloseContext:output_type -> zama.sdk.v1beta1.CloseContextResponse
-	57,  // 155: zama.sdk.v1beta1.DaemonService.UpdateAccount:output_type -> zama.sdk.v1beta1.UpdateAccountResponse
-	49,  // 156: zama.sdk.v1beta1.DaemonService.SignerChannel:output_type -> zama.sdk.v1beta1.SignerServerMessage
-	55,  // 157: zama.sdk.v1beta1.DaemonService.StorageChannel:output_type -> zama.sdk.v1beta1.StorageServerMessage
-	123, // 158: zama.sdk.v1beta1.DaemonService.EventChannel:output_type -> zama.sdk.v1beta1.EventServerMessage
-	25,  // 159: zama.sdk.v1beta1.DaemonService.DecryptValues:output_type -> zama.sdk.v1beta1.DecryptValuesResponse
-	66,  // 160: zama.sdk.v1beta1.DaemonService.DelegatedDecryptValues:output_type -> zama.sdk.v1beta1.DelegatedDecryptValuesResponse
-	28,  // 161: zama.sdk.v1beta1.DaemonService.DecryptPublicValues:output_type -> zama.sdk.v1beta1.DecryptPublicValuesResponse
-	32,  // 162: zama.sdk.v1beta1.DaemonService.DelegatedBatchDecryptValues:output_type -> zama.sdk.v1beta1.DelegatedBatchDecryptValuesResponse
-	105, // 163: zama.sdk.v1beta1.DaemonService.PrepareTransaction:output_type -> zama.sdk.v1beta1.PrepareTransactionResponse
-	34,  // 164: zama.sdk.v1beta1.DaemonService.PreparePermit:output_type -> zama.sdk.v1beta1.PreparePermitResponse
-	58,  // 165: zama.sdk.v1beta1.DaemonService.RegisterPermit:output_type -> zama.sdk.v1beta1.RegisterPermitResponse
-	59,  // 166: zama.sdk.v1beta1.DaemonService.GrantPermit:output_type -> zama.sdk.v1beta1.GrantPermitResponse
-	60,  // 167: zama.sdk.v1beta1.DaemonService.GrantDelegationPermit:output_type -> zama.sdk.v1beta1.GrantDelegationPermitResponse
-	38,  // 168: zama.sdk.v1beta1.DaemonService.HasPermit:output_type -> zama.sdk.v1beta1.HasPermitResponse
-	67,  // 169: zama.sdk.v1beta1.DaemonService.HasDelegationPermit:output_type -> zama.sdk.v1beta1.HasDelegationPermitResponse
-	61,  // 170: zama.sdk.v1beta1.DaemonService.RevokePermits:output_type -> zama.sdk.v1beta1.RevokePermitsResponse
-	62,  // 171: zama.sdk.v1beta1.DaemonService.ClearPermits:output_type -> zama.sdk.v1beta1.ClearPermitsResponse
-	63,  // 172: zama.sdk.v1beta1.DaemonService.WarmTransportKeyPair:output_type -> zama.sdk.v1beta1.WarmTransportKeyPairResponse
-	64,  // 173: zama.sdk.v1beta1.DaemonService.WarmTransportKeyPairScope:output_type -> zama.sdk.v1beta1.WarmTransportKeyPairScopeResponse
-	65,  // 174: zama.sdk.v1beta1.DaemonService.RevokeTransportKeyPair:output_type -> zama.sdk.v1beta1.RevokeTransportKeyPairResponse
-	90,  // 175: zama.sdk.v1beta1.DaemonService.Encrypt:output_type -> zama.sdk.v1beta1.EncryptResponse
-	111, // 176: zama.sdk.v1beta1.DaemonService.DelegateDecryption:output_type -> zama.sdk.v1beta1.DelegateDecryptionResponse
-	112, // 177: zama.sdk.v1beta1.DaemonService.RevokeDelegation:output_type -> zama.sdk.v1beta1.RevokeDelegationResponse
-	113, // 178: zama.sdk.v1beta1.DaemonService.IsDelegationActive:output_type -> zama.sdk.v1beta1.IsDelegationActiveResponse
-	114, // 179: zama.sdk.v1beta1.DaemonService.GetDelegationExpiry:output_type -> zama.sdk.v1beta1.GetDelegationExpiryResponse
-	115, // 180: zama.sdk.v1beta1.DaemonService.GetDelegationStatus:output_type -> zama.sdk.v1beta1.GetDelegationStatusResponse
-	152, // [152:181] is the sub-list for method output_type
-	123, // [123:152] is the sub-list for method input_type
-	123, // [123:123] is the sub-list for extension type_name
-	123, // [123:123] is the sub-list for extension extendee
-	0,   // [0:123] is the sub-list for field type_name
+	23,  // 17: zama.sdk.v1beta1.DecryptPublicValuesWithProofResponse.values:type_name -> zama.sdk.v1beta1.ClearEntry
+	19,  // 18: zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	21,  // 19: zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest.inputs:type_name -> zama.sdk.v1beta1.EncryptedInput
+	22,  // 20: zama.sdk.v1beta1.BatchItem.value:type_name -> zama.sdk.v1beta1.ClearValue
+	31,  // 21: zama.sdk.v1beta1.BatchItem.error:type_name -> zama.sdk.v1beta1.SdkError
+	32,  // 22: zama.sdk.v1beta1.DelegatedBatchDecryptValuesResponse.items:type_name -> zama.sdk.v1beta1.BatchItem
+	19,  // 23: zama.sdk.v1beta1.PreparePermitRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	19,  // 24: zama.sdk.v1beta1.RegisterPermitRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	19,  // 25: zama.sdk.v1beta1.ContractsRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	19,  // 26: zama.sdk.v1beta1.DelegationContractsRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	19,  // 27: zama.sdk.v1beta1.RevokePermitsRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	40,  // 28: zama.sdk.v1beta1.RevokePermitsRequest.contracts:type_name -> zama.sdk.v1beta1.ContractList
+	19,  // 29: zama.sdk.v1beta1.ScopeRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	31,  // 30: zama.sdk.v1beta1.SignerReply.error:type_name -> zama.sdk.v1beta1.SdkError
+	44,  // 31: zama.sdk.v1beta1.SignerReply.execution_revert:type_name -> zama.sdk.v1beta1.ExecutionRevert
+	17,  // 32: zama.sdk.v1beta1.SignerClientMessage.attach:type_name -> zama.sdk.v1beta1.ContextRequest
+	43,  // 33: zama.sdk.v1beta1.SignerClientMessage.reply:type_name -> zama.sdk.v1beta1.SignerReply
+	13,  // 34: zama.sdk.v1beta1.SignerAction.account:type_name -> zama.sdk.v1beta1.WalletAccount
+	47,  // 35: zama.sdk.v1beta1.SignerAction.contract_write:type_name -> zama.sdk.v1beta1.ContractWriteRequest
+	31,  // 36: zama.sdk.v1beta1.SignerReplyError.error:type_name -> zama.sdk.v1beta1.SdkError
+	10,  // 37: zama.sdk.v1beta1.SignerServerMessage.attached:type_name -> zama.sdk.v1beta1.Empty
+	46,  // 38: zama.sdk.v1beta1.SignerServerMessage.action:type_name -> zama.sdk.v1beta1.SignerAction
+	48,  // 39: zama.sdk.v1beta1.SignerServerMessage.reply_error:type_name -> zama.sdk.v1beta1.SignerReplyError
+	49,  // 40: zama.sdk.v1beta1.SignerServerMessage.cancelled:type_name -> zama.sdk.v1beta1.SignerActionCancelled
+	10,  // 41: zama.sdk.v1beta1.StorageBinding.memory:type_name -> zama.sdk.v1beta1.Empty
+	1,   // 42: zama.sdk.v1beta1.StorageAction.method:type_name -> zama.sdk.v1beta1.StorageMethod
+	31,  // 43: zama.sdk.v1beta1.StorageReply.error:type_name -> zama.sdk.v1beta1.SdkError
+	10,  // 44: zama.sdk.v1beta1.StorageReply.not_found:type_name -> zama.sdk.v1beta1.Empty
+	10,  // 45: zama.sdk.v1beta1.StorageReply.ack:type_name -> zama.sdk.v1beta1.Empty
+	17,  // 46: zama.sdk.v1beta1.StorageClientMessage.attach:type_name -> zama.sdk.v1beta1.ContextRequest
+	53,  // 47: zama.sdk.v1beta1.StorageClientMessage.reply:type_name -> zama.sdk.v1beta1.StorageReply
+	31,  // 48: zama.sdk.v1beta1.StorageReplyError.error:type_name -> zama.sdk.v1beta1.SdkError
+	10,  // 49: zama.sdk.v1beta1.StorageServerMessage.attached:type_name -> zama.sdk.v1beta1.Empty
+	52,  // 50: zama.sdk.v1beta1.StorageServerMessage.action:type_name -> zama.sdk.v1beta1.StorageAction
+	55,  // 51: zama.sdk.v1beta1.StorageServerMessage.reply_error:type_name -> zama.sdk.v1beta1.StorageReplyError
+	23,  // 52: zama.sdk.v1beta1.DelegatedDecryptValuesResponse.values:type_name -> zama.sdk.v1beta1.ClearEntry
+	70,  // 53: zama.sdk.v1beta1.ContextConfig.chains:type_name -> zama.sdk.v1beta1.ChainConfig
+	75,  // 54: zama.sdk.v1beta1.ContextConfig.process_runtime:type_name -> zama.sdk.v1beta1.ProcessRuntimeConfig
+	78,  // 55: zama.sdk.v1beta1.ContextConfig.relayers:type_name -> zama.sdk.v1beta1.RelayerMap
+	73,  // 56: zama.sdk.v1beta1.ChainConfig.auth:type_name -> zama.sdk.v1beta1.ChainAuth
+	71,  // 57: zama.sdk.v1beta1.ChainConfig.key_verification:type_name -> zama.sdk.v1beta1.KeyVerification
+	85,  // 58: zama.sdk.v1beta1.ChainConfig.provider:type_name -> zama.sdk.v1beta1.HttpProviderConfig
+	72,  // 59: zama.sdk.v1beta1.KeyVerification.chain:type_name -> zama.sdk.v1beta1.KeyVerificationChain
+	74,  // 60: zama.sdk.v1beta1.ChainAuth.api_key_header:type_name -> zama.sdk.v1beta1.NamedCredential
+	76,  // 61: zama.sdk.v1beta1.ProcessRuntimeConfig.module_versions:type_name -> zama.sdk.v1beta1.ModuleVersions
+	73,  // 62: zama.sdk.v1beta1.ProcessRuntimeConfig.auth:type_name -> zama.sdk.v1beta1.ChainAuth
+	10,  // 63: zama.sdk.v1beta1.ModuleVersions.auto:type_name -> zama.sdk.v1beta1.Empty
+	77,  // 64: zama.sdk.v1beta1.ModuleVersions.pinned:type_name -> zama.sdk.v1beta1.PinnedModuleVersions
+	125, // 65: zama.sdk.v1beta1.RelayerMap.entries:type_name -> zama.sdk.v1beta1.RelayerMap.EntriesEntry
+	2,   // 66: zama.sdk.v1beta1.RelayerConfig.transport:type_name -> zama.sdk.v1beta1.RelayerTransport
+	80,  // 67: zama.sdk.v1beta1.RelayerConfig.options:type_name -> zama.sdk.v1beta1.RelayerOptions
+	76,  // 68: zama.sdk.v1beta1.RelayerOptions.module_versions:type_name -> zama.sdk.v1beta1.ModuleVersions
+	81,  // 69: zama.sdk.v1beta1.RelayerOptions.fhe_encryption_key:type_name -> zama.sdk.v1beta1.FheEncryptionKey
+	82,  // 70: zama.sdk.v1beta1.FheEncryptionKey.public_key_bytes:type_name -> zama.sdk.v1beta1.FhePublicKeyBytes
+	83,  // 71: zama.sdk.v1beta1.FheEncryptionKey.crs_bytes:type_name -> zama.sdk.v1beta1.FheCrsBytes
+	84,  // 72: zama.sdk.v1beta1.FheEncryptionKey.metadata:type_name -> zama.sdk.v1beta1.FheEncryptionKeyMetadata
+	86,  // 73: zama.sdk.v1beta1.HttpProviderConfig.headers:type_name -> zama.sdk.v1beta1.HttpHeaders
+	87,  // 74: zama.sdk.v1beta1.HttpProviderConfig.batch:type_name -> zama.sdk.v1beta1.ProviderBatch
+	126, // 75: zama.sdk.v1beta1.HttpHeaders.entries:type_name -> zama.sdk.v1beta1.HttpHeaders.EntriesEntry
+	88,  // 76: zama.sdk.v1beta1.ProviderBatch.options:type_name -> zama.sdk.v1beta1.ProviderBatchOptions
+	19,  // 77: zama.sdk.v1beta1.EncryptRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	89,  // 78: zama.sdk.v1beta1.EncryptRequest.values:type_name -> zama.sdk.v1beta1.EncryptInput
+	19,  // 79: zama.sdk.v1beta1.PrepareTransactionRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	93,  // 80: zama.sdk.v1beta1.PrepareTransactionRequest.options:type_name -> zama.sdk.v1beta1.PrepareOptions
+	95,  // 81: zama.sdk.v1beta1.PrepareTransactionRequest.confidential_transfer:type_name -> zama.sdk.v1beta1.ConfidentialTransfer
+	96,  // 82: zama.sdk.v1beta1.PrepareTransactionRequest.confidential_transfer_from:type_name -> zama.sdk.v1beta1.ConfidentialTransferFrom
+	97,  // 83: zama.sdk.v1beta1.PrepareTransactionRequest.set_operator:type_name -> zama.sdk.v1beta1.SetOperator
+	98,  // 84: zama.sdk.v1beta1.PrepareTransactionRequest.unwrap:type_name -> zama.sdk.v1beta1.Unwrap
+	99,  // 85: zama.sdk.v1beta1.PrepareTransactionRequest.unwrap_all:type_name -> zama.sdk.v1beta1.UnwrapAll
+	100, // 86: zama.sdk.v1beta1.PrepareTransactionRequest.finalize_unwrap:type_name -> zama.sdk.v1beta1.FinalizeUnwrap
+	101, // 87: zama.sdk.v1beta1.PrepareTransactionRequest.approve_underlying:type_name -> zama.sdk.v1beta1.ApproveUnderlying
+	102, // 88: zama.sdk.v1beta1.PrepareTransactionRequest.wrap:type_name -> zama.sdk.v1beta1.Wrap
+	103, // 89: zama.sdk.v1beta1.PrepareTransactionRequest.transfer_and_call:type_name -> zama.sdk.v1beta1.TransferAndCall
+	104, // 90: zama.sdk.v1beta1.PrepareTransactionRequest.delegate_decryption:type_name -> zama.sdk.v1beta1.DelegateDecryption
+	105, // 91: zama.sdk.v1beta1.PrepareTransactionRequest.revoke_delegation:type_name -> zama.sdk.v1beta1.RevokeDelegation
+	94,  // 92: zama.sdk.v1beta1.PrepareOptions.fees:type_name -> zama.sdk.v1beta1.PrepareFees
+	3,   // 93: zama.sdk.v1beta1.PrepareTransactionResponse.kind:type_name -> zama.sdk.v1beta1.TransactionKind
+	19,  // 94: zama.sdk.v1beta1.DelegateDecryptionRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	104, // 95: zama.sdk.v1beta1.DelegateDecryptionRequest.delegation:type_name -> zama.sdk.v1beta1.DelegateDecryption
+	19,  // 96: zama.sdk.v1beta1.RevokeDelegationRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	105, // 97: zama.sdk.v1beta1.RevokeDelegationRequest.delegation:type_name -> zama.sdk.v1beta1.RevokeDelegation
+	19,  // 98: zama.sdk.v1beta1.DelegationQueryRequest.operation:type_name -> zama.sdk.v1beta1.Operation
+	111, // 99: zama.sdk.v1beta1.TransactionResult.logs:type_name -> zama.sdk.v1beta1.TransactionLog
+	110, // 100: zama.sdk.v1beta1.DelegateDecryptionResponse.transaction:type_name -> zama.sdk.v1beta1.TransactionResult
+	110, // 101: zama.sdk.v1beta1.RevokeDelegationResponse.transaction:type_name -> zama.sdk.v1beta1.TransactionResult
+	4,   // 102: zama.sdk.v1beta1.SdkEvent.type:type_name -> zama.sdk.v1beta1.SdkEventKind
+	23,  // 103: zama.sdk.v1beta1.SdkEvent.result:type_name -> zama.sdk.v1beta1.ClearEntry
+	31,  // 104: zama.sdk.v1beta1.SdkEvent.error:type_name -> zama.sdk.v1beta1.SdkError
+	5,   // 105: zama.sdk.v1beta1.SdkEvent.operation:type_name -> zama.sdk.v1beta1.EventOperation
+	6,   // 106: zama.sdk.v1beta1.SdkEvent.shield_path:type_name -> zama.sdk.v1beta1.ShieldPath
+	7,   // 107: zama.sdk.v1beta1.SdkEvent.step:type_name -> zama.sdk.v1beta1.ApprovalStep
+	8,   // 108: zama.sdk.v1beta1.SdkEvent.vault_operation:type_name -> zama.sdk.v1beta1.VaultOperation
+	13,  // 109: zama.sdk.v1beta1.WalletAccountChanged.previous:type_name -> zama.sdk.v1beta1.WalletAccount
+	13,  // 110: zama.sdk.v1beta1.WalletAccountChanged.next:type_name -> zama.sdk.v1beta1.WalletAccount
+	9,   // 111: zama.sdk.v1beta1.OperationProgress.kind:type_name -> zama.sdk.v1beta1.ProgressKind
+	117, // 112: zama.sdk.v1beta1.EventDelivery.event:type_name -> zama.sdk.v1beta1.SdkEvent
+	118, // 113: zama.sdk.v1beta1.EventDelivery.wallet_account:type_name -> zama.sdk.v1beta1.WalletAccountChanged
+	119, // 114: zama.sdk.v1beta1.EventDelivery.progress:type_name -> zama.sdk.v1beta1.OperationProgress
+	10,  // 115: zama.sdk.v1beta1.EventReply.acknowledged:type_name -> zama.sdk.v1beta1.Empty
+	31,  // 116: zama.sdk.v1beta1.EventReply.error:type_name -> zama.sdk.v1beta1.SdkError
+	17,  // 117: zama.sdk.v1beta1.EventClientMessage.attach:type_name -> zama.sdk.v1beta1.ContextRequest
+	121, // 118: zama.sdk.v1beta1.EventClientMessage.reply:type_name -> zama.sdk.v1beta1.EventReply
+	31,  // 119: zama.sdk.v1beta1.EventReplyError.error:type_name -> zama.sdk.v1beta1.SdkError
+	10,  // 120: zama.sdk.v1beta1.EventServerMessage.attached:type_name -> zama.sdk.v1beta1.Empty
+	120, // 121: zama.sdk.v1beta1.EventServerMessage.delivery:type_name -> zama.sdk.v1beta1.EventDelivery
+	123, // 122: zama.sdk.v1beta1.EventServerMessage.reply_error:type_name -> zama.sdk.v1beta1.EventReplyError
+	79,  // 123: zama.sdk.v1beta1.RelayerMap.EntriesEntry.value:type_name -> zama.sdk.v1beta1.RelayerConfig
+	11,  // 124: zama.sdk.v1beta1.DaemonService.GetInfo:input_type -> zama.sdk.v1beta1.GetInfoRequest
+	14,  // 125: zama.sdk.v1beta1.DaemonService.CreateContext:input_type -> zama.sdk.v1beta1.CreateContextRequest
+	17,  // 126: zama.sdk.v1beta1.DaemonService.CloseContext:input_type -> zama.sdk.v1beta1.ContextRequest
+	18,  // 127: zama.sdk.v1beta1.DaemonService.UpdateAccount:input_type -> zama.sdk.v1beta1.UpdateAccountRequest
+	45,  // 128: zama.sdk.v1beta1.DaemonService.SignerChannel:input_type -> zama.sdk.v1beta1.SignerClientMessage
+	54,  // 129: zama.sdk.v1beta1.DaemonService.StorageChannel:input_type -> zama.sdk.v1beta1.StorageClientMessage
+	122, // 130: zama.sdk.v1beta1.DaemonService.EventChannel:input_type -> zama.sdk.v1beta1.EventClientMessage
+	24,  // 131: zama.sdk.v1beta1.DaemonService.DecryptValues:input_type -> zama.sdk.v1beta1.DecryptValuesRequest
+	26,  // 132: zama.sdk.v1beta1.DaemonService.DelegatedDecryptValues:input_type -> zama.sdk.v1beta1.DelegatedDecryptValuesRequest
+	27,  // 133: zama.sdk.v1beta1.DaemonService.DecryptPublicValues:input_type -> zama.sdk.v1beta1.DecryptPublicValuesRequest
+	27,  // 134: zama.sdk.v1beta1.DaemonService.DecryptPublicValuesWithProof:input_type -> zama.sdk.v1beta1.DecryptPublicValuesRequest
+	30,  // 135: zama.sdk.v1beta1.DaemonService.DelegatedBatchDecryptValues:input_type -> zama.sdk.v1beta1.DelegatedBatchDecryptValuesRequest
+	92,  // 136: zama.sdk.v1beta1.DaemonService.PrepareTransaction:input_type -> zama.sdk.v1beta1.PrepareTransactionRequest
+	34,  // 137: zama.sdk.v1beta1.DaemonService.PreparePermit:input_type -> zama.sdk.v1beta1.PreparePermitRequest
+	36,  // 138: zama.sdk.v1beta1.DaemonService.RegisterPermit:input_type -> zama.sdk.v1beta1.RegisterPermitRequest
+	37,  // 139: zama.sdk.v1beta1.DaemonService.GrantPermit:input_type -> zama.sdk.v1beta1.ContractsRequest
+	38,  // 140: zama.sdk.v1beta1.DaemonService.GrantDelegationPermit:input_type -> zama.sdk.v1beta1.DelegationContractsRequest
+	37,  // 141: zama.sdk.v1beta1.DaemonService.HasPermit:input_type -> zama.sdk.v1beta1.ContractsRequest
+	38,  // 142: zama.sdk.v1beta1.DaemonService.HasDelegationPermit:input_type -> zama.sdk.v1beta1.DelegationContractsRequest
+	41,  // 143: zama.sdk.v1beta1.DaemonService.RevokePermits:input_type -> zama.sdk.v1beta1.RevokePermitsRequest
+	20,  // 144: zama.sdk.v1beta1.DaemonService.ClearPermits:input_type -> zama.sdk.v1beta1.OperationRequest
+	20,  // 145: zama.sdk.v1beta1.DaemonService.WarmTransportKeyPair:input_type -> zama.sdk.v1beta1.OperationRequest
+	42,  // 146: zama.sdk.v1beta1.DaemonService.WarmTransportKeyPairScope:input_type -> zama.sdk.v1beta1.ScopeRequest
+	42,  // 147: zama.sdk.v1beta1.DaemonService.RevokeTransportKeyPair:input_type -> zama.sdk.v1beta1.ScopeRequest
+	90,  // 148: zama.sdk.v1beta1.DaemonService.Encrypt:input_type -> zama.sdk.v1beta1.EncryptRequest
+	107, // 149: zama.sdk.v1beta1.DaemonService.DelegateDecryption:input_type -> zama.sdk.v1beta1.DelegateDecryptionRequest
+	108, // 150: zama.sdk.v1beta1.DaemonService.RevokeDelegation:input_type -> zama.sdk.v1beta1.RevokeDelegationRequest
+	109, // 151: zama.sdk.v1beta1.DaemonService.IsDelegationActive:input_type -> zama.sdk.v1beta1.DelegationQueryRequest
+	109, // 152: zama.sdk.v1beta1.DaemonService.GetDelegationExpiry:input_type -> zama.sdk.v1beta1.DelegationQueryRequest
+	109, // 153: zama.sdk.v1beta1.DaemonService.GetDelegationStatus:input_type -> zama.sdk.v1beta1.DelegationQueryRequest
+	12,  // 154: zama.sdk.v1beta1.DaemonService.GetInfo:output_type -> zama.sdk.v1beta1.GetInfoResponse
+	16,  // 155: zama.sdk.v1beta1.DaemonService.CreateContext:output_type -> zama.sdk.v1beta1.CreateContextResponse
+	57,  // 156: zama.sdk.v1beta1.DaemonService.CloseContext:output_type -> zama.sdk.v1beta1.CloseContextResponse
+	58,  // 157: zama.sdk.v1beta1.DaemonService.UpdateAccount:output_type -> zama.sdk.v1beta1.UpdateAccountResponse
+	50,  // 158: zama.sdk.v1beta1.DaemonService.SignerChannel:output_type -> zama.sdk.v1beta1.SignerServerMessage
+	56,  // 159: zama.sdk.v1beta1.DaemonService.StorageChannel:output_type -> zama.sdk.v1beta1.StorageServerMessage
+	124, // 160: zama.sdk.v1beta1.DaemonService.EventChannel:output_type -> zama.sdk.v1beta1.EventServerMessage
+	25,  // 161: zama.sdk.v1beta1.DaemonService.DecryptValues:output_type -> zama.sdk.v1beta1.DecryptValuesResponse
+	67,  // 162: zama.sdk.v1beta1.DaemonService.DelegatedDecryptValues:output_type -> zama.sdk.v1beta1.DelegatedDecryptValuesResponse
+	28,  // 163: zama.sdk.v1beta1.DaemonService.DecryptPublicValues:output_type -> zama.sdk.v1beta1.DecryptPublicValuesResponse
+	29,  // 164: zama.sdk.v1beta1.DaemonService.DecryptPublicValuesWithProof:output_type -> zama.sdk.v1beta1.DecryptPublicValuesWithProofResponse
+	33,  // 165: zama.sdk.v1beta1.DaemonService.DelegatedBatchDecryptValues:output_type -> zama.sdk.v1beta1.DelegatedBatchDecryptValuesResponse
+	106, // 166: zama.sdk.v1beta1.DaemonService.PrepareTransaction:output_type -> zama.sdk.v1beta1.PrepareTransactionResponse
+	35,  // 167: zama.sdk.v1beta1.DaemonService.PreparePermit:output_type -> zama.sdk.v1beta1.PreparePermitResponse
+	59,  // 168: zama.sdk.v1beta1.DaemonService.RegisterPermit:output_type -> zama.sdk.v1beta1.RegisterPermitResponse
+	60,  // 169: zama.sdk.v1beta1.DaemonService.GrantPermit:output_type -> zama.sdk.v1beta1.GrantPermitResponse
+	61,  // 170: zama.sdk.v1beta1.DaemonService.GrantDelegationPermit:output_type -> zama.sdk.v1beta1.GrantDelegationPermitResponse
+	39,  // 171: zama.sdk.v1beta1.DaemonService.HasPermit:output_type -> zama.sdk.v1beta1.HasPermitResponse
+	68,  // 172: zama.sdk.v1beta1.DaemonService.HasDelegationPermit:output_type -> zama.sdk.v1beta1.HasDelegationPermitResponse
+	62,  // 173: zama.sdk.v1beta1.DaemonService.RevokePermits:output_type -> zama.sdk.v1beta1.RevokePermitsResponse
+	63,  // 174: zama.sdk.v1beta1.DaemonService.ClearPermits:output_type -> zama.sdk.v1beta1.ClearPermitsResponse
+	64,  // 175: zama.sdk.v1beta1.DaemonService.WarmTransportKeyPair:output_type -> zama.sdk.v1beta1.WarmTransportKeyPairResponse
+	65,  // 176: zama.sdk.v1beta1.DaemonService.WarmTransportKeyPairScope:output_type -> zama.sdk.v1beta1.WarmTransportKeyPairScopeResponse
+	66,  // 177: zama.sdk.v1beta1.DaemonService.RevokeTransportKeyPair:output_type -> zama.sdk.v1beta1.RevokeTransportKeyPairResponse
+	91,  // 178: zama.sdk.v1beta1.DaemonService.Encrypt:output_type -> zama.sdk.v1beta1.EncryptResponse
+	112, // 179: zama.sdk.v1beta1.DaemonService.DelegateDecryption:output_type -> zama.sdk.v1beta1.DelegateDecryptionResponse
+	113, // 180: zama.sdk.v1beta1.DaemonService.RevokeDelegation:output_type -> zama.sdk.v1beta1.RevokeDelegationResponse
+	114, // 181: zama.sdk.v1beta1.DaemonService.IsDelegationActive:output_type -> zama.sdk.v1beta1.IsDelegationActiveResponse
+	115, // 182: zama.sdk.v1beta1.DaemonService.GetDelegationExpiry:output_type -> zama.sdk.v1beta1.GetDelegationExpiryResponse
+	116, // 183: zama.sdk.v1beta1.DaemonService.GetDelegationStatus:output_type -> zama.sdk.v1beta1.GetDelegationStatusResponse
+	154, // [154:184] is the sub-list for method output_type
+	124, // [124:154] is the sub-list for method input_type
+	124, // [124:124] is the sub-list for extension type_name
+	124, // [124:124] is the sub-list for extension extendee
+	0,   // [0:124] is the sub-list for field type_name
 }
 
 func init() { file_zama_sdk_v1beta1_daemon_proto_init() }
@@ -9443,80 +9494,80 @@ func file_zama_sdk_v1beta1_daemon_proto_init() {
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[14].OneofWrappers = []any{}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[16].OneofWrappers = []any{}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[17].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[19].OneofWrappers = []any{}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[20].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[21].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[21].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[22].OneofWrappers = []any{
 		(*BatchItem_Value)(nil),
 		(*BatchItem_Error)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[23].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[32].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[24].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[33].OneofWrappers = []any{
 		(*SignerReply_Signature)(nil),
 		(*SignerReply_Error)(nil),
 		(*SignerReply_TransactionHash)(nil),
 		(*SignerReply_ExecutionRevert)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[34].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[35].OneofWrappers = []any{
 		(*SignerClientMessage_Attach)(nil),
 		(*SignerClientMessage_Reply)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[35].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[36].OneofWrappers = []any{
 		(*SignerAction_TypedDataJson)(nil),
 		(*SignerAction_ContractWrite)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[36].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[39].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[37].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[40].OneofWrappers = []any{
 		(*SignerServerMessage_Attached)(nil),
 		(*SignerServerMessage_Action)(nil),
 		(*SignerServerMessage_ReplyError)(nil),
 		(*SignerServerMessage_Cancelled)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[40].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[41].OneofWrappers = []any{
 		(*StorageBinding_Memory)(nil),
 		(*StorageBinding_Persistent)(nil),
 		(*StorageBinding_Application)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[42].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[43].OneofWrappers = []any{
 		(*StorageReply_Value)(nil),
 		(*StorageReply_Error)(nil),
 		(*StorageReply_NotFound)(nil),
 		(*StorageReply_Ack)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[43].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[44].OneofWrappers = []any{
 		(*StorageClientMessage_Attach)(nil),
 		(*StorageClientMessage_Reply)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[45].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[46].OneofWrappers = []any{
 		(*StorageServerMessage_Attached)(nil),
 		(*StorageServerMessage_Action)(nil),
 		(*StorageServerMessage_ReplyError)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[58].OneofWrappers = []any{}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[59].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[60].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[60].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[61].OneofWrappers = []any{
 		(*KeyVerification_Contract)(nil),
 		(*KeyVerification_Chain)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[61].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[62].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[62].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[63].OneofWrappers = []any{
 		(*ChainAuth_BearerToken)(nil),
 		(*ChainAuth_ApiKeyHeader)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[63].OneofWrappers = []any{}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[64].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[65].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[65].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[66].OneofWrappers = []any{
 		(*ModuleVersions_Auto)(nil),
 		(*ModuleVersions_Pinned)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[66].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[69].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[74].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[76].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[67].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[70].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[75].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[77].OneofWrappers = []any{
 		(*ProviderBatch_Enabled)(nil),
 		(*ProviderBatch_Options)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[77].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[78].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[78].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[79].OneofWrappers = []any{
 		(*EncryptInput_Ebool)(nil),
 		(*EncryptInput_EboolBigint)(nil),
 		(*EncryptInput_Euint8)(nil),
@@ -9527,8 +9578,8 @@ func file_zama_sdk_v1beta1_daemon_proto_init() {
 		(*EncryptInput_Euint256)(nil),
 		(*EncryptInput_Eaddress)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[79].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[81].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[80].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[82].OneofWrappers = []any{
 		(*PrepareTransactionRequest_ConfidentialTransfer)(nil),
 		(*PrepareTransactionRequest_ConfidentialTransferFrom)(nil),
 		(*PrepareTransactionRequest_SetOperator)(nil),
@@ -9541,27 +9592,27 @@ func file_zama_sdk_v1beta1_daemon_proto_init() {
 		(*PrepareTransactionRequest_DelegateDecryption)(nil),
 		(*PrepareTransactionRequest_RevokeDelegation)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[82].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[86].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[92].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[83].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[87].OneofWrappers = []any{}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[93].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[100].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[106].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[108].OneofWrappers = []any{}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[109].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[94].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[101].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[107].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[109].OneofWrappers = []any{}
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[110].OneofWrappers = []any{
 		(*EventDelivery_Event)(nil),
 		(*EventDelivery_WalletAccount)(nil),
 		(*EventDelivery_Progress)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[110].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[111].OneofWrappers = []any{
 		(*EventReply_Acknowledged)(nil),
 		(*EventReply_Error)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[111].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[112].OneofWrappers = []any{
 		(*EventClientMessage_Attach)(nil),
 		(*EventClientMessage_Reply)(nil),
 	}
-	file_zama_sdk_v1beta1_daemon_proto_msgTypes[113].OneofWrappers = []any{
+	file_zama_sdk_v1beta1_daemon_proto_msgTypes[114].OneofWrappers = []any{
 		(*EventServerMessage_Attached)(nil),
 		(*EventServerMessage_Delivery)(nil),
 		(*EventServerMessage_ReplyError)(nil),
@@ -9572,7 +9623,7 @@ func file_zama_sdk_v1beta1_daemon_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zama_sdk_v1beta1_daemon_proto_rawDesc), len(file_zama_sdk_v1beta1_daemon_proto_rawDesc)),
 			NumEnums:      10,
-			NumMessages:   116,
+			NumMessages:   117,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

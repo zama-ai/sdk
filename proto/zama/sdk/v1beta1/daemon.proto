@@ -23,8 +23,10 @@ service DaemonService {
   rpc DecryptValues(DecryptValuesRequest) returns (DecryptValuesResponse);
   // Calls decryption.delegatedDecryptValues.
   rpc DelegatedDecryptValues(DelegatedDecryptValuesRequest) returns (DelegatedDecryptValuesResponse);
-  // Calls decryption.decryptPublicValues without requiring a signer.
+  // Calls decryption.decryptPublicValues without requiring a signer; clear values are cached per encrypted value.
   rpc DecryptPublicValues(DecryptPublicValuesRequest) returns (DecryptPublicValuesResponse);
+  // Calls decryption.decryptPublicValuesWithProof without requiring a signer; always calls the relayer.
+  rpc DecryptPublicValuesWithProof(DecryptPublicValuesRequest) returns (DecryptPublicValuesWithProofResponse);
   // Calls decryption.delegatedBatchDecryptValues; per-item failures remain results, fatal SDK errors fail the RPC.
   rpc DelegatedBatchDecryptValues(DelegatedBatchDecryptValuesRequest) returns (DelegatedBatchDecryptValuesResponse);
   // Calls offline.prepare; the caller signs and broadcasts the returned unsigned transaction.
@@ -162,6 +164,11 @@ message DecryptPublicValuesRequest {
   optional uint32 timeout_ms = 3;
 }
 message DecryptPublicValuesResponse {
+  repeated ClearEntry values = 1;
+  reserved 2, 3;
+  reserved "abi_encoded_clear_values", "decryption_proof";
+}
+message DecryptPublicValuesWithProofResponse {
   repeated ClearEntry values = 1;
   bytes abi_encoded_clear_values = 2;
   bytes decryption_proof = 3;

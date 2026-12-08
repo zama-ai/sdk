@@ -1,13 +1,13 @@
 ---
 title: useDecryptPublicValues
-description: Mutation hook that decrypts publicly-decryptable FHE values using the network public key — no credential required.
+description: Mutation hook that decrypts publicly-decryptable FHE values using the network public key, with no credential required.
 ---
 
 # useDecryptPublicValues
 
-Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues`, and the SDK caches each clear value in `storage` for later `{ proof: false }` calls.
+Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. The SDK caches each clear value in `storage`, so a later call asks the relayer only for the values it has not seen.
 
-The hook always returns the proof and calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from [`useZamaSDK()`](./useZamaSDK.md).
+To send the result to a contract, use [`useDecryptPublicValuesWithProof`](./useDecryptPublicValuesWithProof.md), which also returns the decryption proof.
 
 ## Import
 
@@ -31,7 +31,7 @@ function RevealResult({ encryptedValues }: { encryptedValues: string[] }) {
       <button onClick={() => decryptPublicValues(encryptedValues)} disabled={isPending}>
         {isPending ? "Decrypting..." : "Reveal"}
       </button>
-      {data && <output>{JSON.stringify(data.clearValues)}</output>}
+      {data && <output>{JSON.stringify(data)}</output>}
     </div>
   );
 }
@@ -68,26 +68,17 @@ decryptPublicValues(["0xEncryptedValue1", "0xEncryptedValue2"]);
 
 ## Return Type
 
-```ts
-import { type DecryptPublicValuesResult } from "@zama-fhe/sdk";
-```
-
-The `data` property (after a successful mutation) is a `DecryptPublicValuesResult`:
-
-| Field                   | Type                                 | Description                                                       |
-| ----------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| `clearValues`           | `Record<EncryptedValue, ClearValue>` | Decrypted clear-text values keyed by their encrypted value.       |
-| `abiEncodedClearValues` | `Hex`                                | The clear values ABI-encoded, as passed to on-chain verification. |
-| `decryptionProof`       | `Hex`                                | KMS signature proving the decryption is authentic.                |
+The `data` property (after a successful mutation) is a `Record<EncryptedValue, ClearValue>`: the decrypted clear-text values keyed by their encrypted value.
 
 ```ts
-// data.clearValues => { "0xEncryptedValue1": 500n, ... }
+// data => { "0xEncryptedValue1": 500n, ... }
 ```
 
 {% include ".gitbook/includes/mutation-result.md" %}
 
 ## Related
 
+- [useDecryptPublicValuesWithProof](./useDecryptPublicValuesWithProof.md) -- public decryption with the proof for on-chain verification
 - [useDecryptValues](./useDecryptValues.md) -- user decryption (requires a permit / wallet signature)
 - [useDelegatedDecryptValues](./useDelegatedDecryptValues.md) -- decrypt using delegated user credentials
 - [Encrypt & Decrypt guide](../../guides/encrypt-decrypt.md) -- full walkthrough with end-to-end examples

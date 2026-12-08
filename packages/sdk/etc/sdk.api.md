@@ -7697,12 +7697,8 @@ export interface DecryptInput {
 
 // @public
 export class Decryption {
-    decryptPublicValues(encryptedValues: EncryptedValue[], options: RelayerRequestOptions & {
-        proof: false;
-    }): Promise<Record<EncryptedValue, ClearValue>>;
-    decryptPublicValues(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions & {
-        proof?: true;
-    }): Promise<DecryptPublicValuesResult>;
+    decryptPublicValues(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    decryptPublicValuesWithProof(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<DecryptPublicValuesResult>;
     decryptValues(encryptedInput: DecryptInput[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
     delegatedBatchDecryptValues(input: {
         encryptedInputs: DecryptInput[];

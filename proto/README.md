@@ -38,32 +38,33 @@ The SDK's inherited account-change credential/cache cleanup is asynchronous and 
 
 ## Supported SDK methods
 
-| RPC                           | SDK method                                   |
-| ----------------------------- | -------------------------------------------- |
-| `DecryptValues`               | `sdk.decryption.decryptValues`               |
-| `DelegatedDecryptValues`      | `sdk.decryption.delegatedDecryptValues`      |
-| `DecryptPublicValues`         | `sdk.decryption.decryptPublicValues`         |
-| `DelegatedBatchDecryptValues` | `sdk.decryption.delegatedBatchDecryptValues` |
-| `PrepareTransaction`          | `sdk.offline.prepare`                        |
-| `PreparePermit`               | `sdk.offline.preparePermit`                  |
-| `RegisterPermit`              | `sdk.permits.registerPermit`                 |
-| `GrantPermit`                 | `sdk.permits.grantPermit`                    |
-| `GrantDelegationPermit`       | `sdk.permits.grantDelegationPermit`          |
-| `HasPermit`                   | `sdk.permits.hasPermit`                      |
-| `HasDelegationPermit`         | `sdk.permits.hasDelegationPermit`            |
-| `RevokePermits`               | `sdk.permits.revokePermits`                  |
-| `ClearPermits`                | `sdk.permits.clear`                          |
-| `WarmTransportKeyPair`        | `sdk.permits.warmTransportKeyPair`           |
-| `WarmTransportKeyPairScope`   | `sdk.permits.warmTransportKeyPairScope`      |
-| `RevokeTransportKeyPair`      | `sdk.permits.revokeTransportKeyPair`         |
-| `Encrypt`                     | `sdk.encrypt`                                |
-| `DelegateDecryption`          | `sdk.delegations.delegateDecryption`         |
-| `RevokeDelegation`            | `sdk.delegations.revokeDelegation`           |
-| `IsDelegationActive`          | `sdk.delegations.isActive`                   |
-| `GetDelegationExpiry`         | `sdk.delegations.getExpiry`                  |
-| `GetDelegationStatus`         | `sdk.delegations.getStatus`                  |
+| RPC                            | SDK method                                    |
+| ------------------------------ | --------------------------------------------- |
+| `DecryptValues`                | `sdk.decryption.decryptValues`                |
+| `DelegatedDecryptValues`       | `sdk.decryption.delegatedDecryptValues`       |
+| `DecryptPublicValues`          | `sdk.decryption.decryptPublicValues`          |
+| `DecryptPublicValuesWithProof` | `sdk.decryption.decryptPublicValuesWithProof` |
+| `DelegatedBatchDecryptValues`  | `sdk.decryption.delegatedBatchDecryptValues`  |
+| `PrepareTransaction`           | `sdk.offline.prepare`                         |
+| `PreparePermit`                | `sdk.offline.preparePermit`                   |
+| `RegisterPermit`               | `sdk.permits.registerPermit`                  |
+| `GrantPermit`                  | `sdk.permits.grantPermit`                     |
+| `GrantDelegationPermit`        | `sdk.permits.grantDelegationPermit`           |
+| `HasPermit`                    | `sdk.permits.hasPermit`                       |
+| `HasDelegationPermit`          | `sdk.permits.hasDelegationPermit`             |
+| `RevokePermits`                | `sdk.permits.revokePermits`                   |
+| `ClearPermits`                 | `sdk.permits.clear`                           |
+| `WarmTransportKeyPair`         | `sdk.permits.warmTransportKeyPair`            |
+| `WarmTransportKeyPairScope`    | `sdk.permits.warmTransportKeyPairScope`       |
+| `RevokeTransportKeyPair`       | `sdk.permits.revokeTransportKeyPair`          |
+| `Encrypt`                      | `sdk.encrypt`                                 |
+| `DelegateDecryption`           | `sdk.delegations.delegateDecryption`          |
+| `RevokeDelegation`             | `sdk.delegations.revokeDelegation`            |
+| `IsDelegationActive`           | `sdk.delegations.isActive`                    |
+| `GetDelegationExpiry`          | `sdk.delegations.getExpiry`                   |
+| `GetDelegationStatus`          | `sdk.delegations.getStatus`                   |
 
-Private decryption retains SDK credential acquisition, caching, zero-value behavior and errors. Delegated calls preserve explicit delegator and optional account parameters. Public decryption returns clear values, ABI-encoded values and the decryption proof. Delegated batch results preserve input order, per-entry values or structured SDK errors, and fatal whole-call errors. Empty-input behavior, concurrency and propagation settings retain SDK semantics.
+Private decryption retains SDK credential acquisition, caching, zero-value behavior and errors. Delegated calls preserve explicit delegator and optional account parameters. Public decryption returns cached clear values; public decryption with proof also returns ABI-encoded values and the decryption proof. Delegated batch results preserve input order, per-entry values or structured SDK errors, and fatal whole-call errors. Empty-input behavior, concurrency and propagation settings retain SDK semantics.
 
 Offline permit preparation accepts an explicit signer and optional delegator, independently of a connected wallet. The SDK validates permit scope, duration, signature, chain, expiry and transport-key consistency. Preparation returns an opaque `prepared_permit` byte envelope and separate `typed_data_json` to sign. Registration takes the unchanged envelope and signature; applications do not parse the envelope or supply protocol extra-data constants.
 

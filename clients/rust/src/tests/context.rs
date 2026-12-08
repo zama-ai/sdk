@@ -103,7 +103,8 @@ async fn preserves_context_options_typed_values_and_sdk_errors() {
                 }],
             })
         }
-        "DecryptPublicValues" => response(DecryptPublicValuesResponse {
+        "DecryptPublicValues" => response(DecryptPublicValuesResponse { values: vec![] }),
+        "DecryptPublicValuesWithProof" => response(DecryptPublicValuesWithProofResponse {
             values: vec![],
             abi_encoded_clear_values: vec![1, 2],
             decryption_proof: vec![3, 4],
@@ -201,9 +202,16 @@ async fn preserves_context_options_typed_values_and_sdk_errors() {
     let error = items[0].result.as_ref().unwrap_err();
     assert!(error.retryable);
     assert_eq!(error.retry_after_seconds, Some(1));
+    assert!(
+        sdk.decryption()
+            .decrypt_public_values(&[], None)
+            .await
+            .unwrap()
+            .is_empty()
+    );
     let public = sdk
         .decryption()
-        .decrypt_public_values(&[], None)
+        .decrypt_public_values_with_proof(&[], None)
         .await
         .unwrap();
     assert_eq!(public.decryption_proof, vec![3, 4]);

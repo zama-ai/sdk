@@ -156,13 +156,15 @@ test("signerless public decryption preserves proof and values; private decryptio
     } as unknown as Awaited<ReturnType<typeof value.relayer.decryptPublicValuesWithSignatures>>);
   }
   try {
-    const expected = await direct.sdk.decryption.decryptPublicValues([VALID_ENCRYPTED_VALUE]);
+    const expected = await direct.sdk.decryption.decryptPublicValuesWithProof([
+      VALID_ENCRYPTED_VALUE,
+    ]);
     const actual = await new Promise<{
       values: ClearEntry[];
       abiEncodedClearValues: Buffer;
       decryptionProof: Buffer;
     }>((resolve, reject) =>
-      remote.client.decryptPublicValues(
+      remote.client.decryptPublicValuesWithProof(
         {
           operation: remote.operation(),
           encryptedValues: [Buffer.from(hexToBytes(VALID_ENCRYPTED_VALUE))],
@@ -340,14 +342,7 @@ test.each([
   const direct = fixture(undefined);
   const remote = await harness(false);
   for (const value of [direct, ...remote.fixtures]) {
-    vi.mocked(value.relayer.decryptPublicValuesWithSignatures).mockResolvedValue({
-      clearValues: [clear],
-      checkSignaturesArgs: {
-        handlesList: [VALID_ENCRYPTED_VALUE],
-        abiEncodedCleartexts: "0x",
-        decryptionProof: "0x",
-      },
-    } as unknown as Awaited<ReturnType<typeof value.relayer.decryptPublicValuesWithSignatures>>);
+    vi.mocked(value.relayer.decryptPublicValues).mockResolvedValue([clear] as never);
   }
   try {
     const expected = await direct.sdk.decryption.decryptPublicValues([VALID_ENCRYPTED_VALUE]);
@@ -361,7 +356,7 @@ test.each([
         (error, result) => (error ? reject(error) : resolve(result.values)),
       ),
     );
-    expect(decode(actual)).toEqual(expected.clearValues);
+    expect(decode(actual)).toEqual(expected);
   } finally {
     direct.sdk.dispose();
     await remote.close();

@@ -67,14 +67,34 @@ impl Decryption {
         .await?;
         clear_values(response.values)
     }
+    /// Returns clear values only. The SDK caches each value, so a later call asks
+    /// the relayer only for the values it has not seen.
     pub async fn decrypt_public_values(
+        &self,
+        encrypted_values: &[B256],
+        timeout_ms: Option<u32>,
+    ) -> Result<ClearValues> {
+        let response = rpc!(
+            &self.0,
+            decrypt_public_values,
+            DecryptPublicValuesRequest {
+                encrypted_values: encrypted_values.iter().map(|v| v.to_vec()).collect(),
+                timeout_ms,
+            }
+        )
+        .await?;
+        clear_values(response.values)
+    }
+    /// Also returns the decryption proof to send to a contract. Calls the relayer
+    /// every time.
+    pub async fn decrypt_public_values_with_proof(
         &self,
         encrypted_values: &[B256],
         timeout_ms: Option<u32>,
     ) -> Result<PublicDecryption> {
         let response = rpc!(
             &self.0,
-            decrypt_public_values,
+            decrypt_public_values_with_proof,
             DecryptPublicValuesRequest {
                 encrypted_values: encrypted_values.iter().map(|v| v.to_vec()).collect(),
                 timeout_ms,
