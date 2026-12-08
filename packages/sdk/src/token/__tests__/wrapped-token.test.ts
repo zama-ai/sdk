@@ -1335,6 +1335,31 @@ describe("WrappedToken", () => {
       expect(result.txHash).toBe("0xtxhash");
     });
 
+    test("does not send the unwrap after a switch during the balance check", async ({
+      relayer,
+      signer,
+      wrappedToken,
+      handle,
+      userAddress,
+      provider,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValueOnce(handle);
+      vi.mocked(relayer.decryptValues).mockImplementationOnce(async () => {
+        vi.mocked(signer.requireWalletAccount).mockReturnValue({
+          address: UNDERLYING,
+          chainId: 31337,
+        });
+        return [{ type: "uint64", value: 100n } as TypedValue];
+      });
+
+      await expect(wrappedToken.unshield(100n)).rejects.toMatchObject({
+        constructor: WalletAccountChangedError,
+        expectedAddress: userAddress,
+        actualAddress: UNDERLYING,
+      });
+      expect(signer.writeContract).not.toHaveBeenCalled();
+    });
+
     test("skipBalanceCheck: true bypasses confidential validation", async ({
       userAddress,
       wrappedToken,

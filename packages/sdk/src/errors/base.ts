@@ -92,7 +92,7 @@ export const ZamaErrorCode = {
   WalletNotConnected: "WALLET_NOT_CONNECTED",
   /** Wallet account discovery is still resolving. */
   WalletAccountNotReady: "WALLET_ACCOUNT_NOT_READY",
-  /** The wallet switched to another account after a write's checks ran, so nothing was sent. */
+  /** The wallet switched to another account after a write's checks ran, so the write was not sent. */
   WalletAccountChanged: "WALLET_ACCOUNT_CHANGED",
   /** Wrapping or unwrapping the transport private key with `transportKeyPairDerivationSecret` failed. */
   KeyWrappingFailed: "KEY_WRAPPING_FAILED",
@@ -174,7 +174,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.SignerNotConfigured]: false,
   [ZamaErrorCode.WalletNotConnected]: false,
   [ZamaErrorCode.WalletAccountNotReady]: true, // async wallet-account discovery still resolving
-  [ZamaErrorCode.WalletAccountChanged]: false, // the user must switch back to the checked account
+  [ZamaErrorCode.WalletAccountChanged]: false, // a blind retry would act for the new account, so the user must choose
   [ZamaErrorCode.KeyWrappingFailed]: false, // a transportKeyPairDerivationSecret mismatch or environment capability issue, not transient
   [ZamaErrorCode.TransportKeyPairChanged]: false, // caller must prepare the permit again against the current key pair
   [ZamaErrorCode.PreparedPermitChainMismatch]: false, // caller must register against the chain the permit was prepared for

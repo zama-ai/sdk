@@ -70,6 +70,7 @@ When no `expirationDate` is provided, the SDK uses `MAX_UINT64` (`2^64 - 1`, eff
 
 - [`SignerNotConfiguredError`](errors.md#signernotconfigurederror): no signer configured
 - [`ChainMismatchError`](errors.md#chainmismatcherror): signer and provider are on different chains
+- [`WalletAccountChangedError`](errors.md#walletaccountchangederror): the wallet switched accounts after the checks ran
 - [`WalletNotConnectedError`](errors.md#walletnotconnectederror): wallet is not connected
 - [`WalletAccountNotReadyError`](errors.md#walletaccountnotreadyerror): wallet account is not ready
 - [`DelegationExpirationTooSoonError`](errors.md#delegationexpirationtoosoonerror): expiration date less than 1 hour in the future
@@ -101,6 +102,7 @@ Returns `{ txHash: Hex; receipt: TransactionReceipt }`.
 
 - [`SignerNotConfiguredError`](errors.md#signernotconfigurederror): no signer configured
 - [`ChainMismatchError`](errors.md#chainmismatcherror): signer and provider are on different chains
+- [`WalletAccountChangedError`](errors.md#walletaccountchangederror): the wallet switched accounts after the checks ran
 - [`WalletNotConnectedError`](errors.md#walletnotconnectederror): wallet is not connected
 - [`WalletAccountNotReadyError`](errors.md#walletaccountnotreadyerror): wallet account is not ready
 - [`DelegationNotFoundError`](errors.md#delegationnotfounderror): no delegation exists for this `(delegator, delegate, contract)` tuple

@@ -207,7 +207,7 @@ describe("DelegationService", () => {
     await expect(
       delegationService.delegateDecryption(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress: userAddress,
       }),
     ).rejects.toMatchObject({ code: "DELEGATION_SELF_NOT_ALLOWED" });
@@ -222,7 +222,7 @@ describe("DelegationService", () => {
     await expect(
       delegationService.delegateDecryption(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress: WILDCARD_CONTRACT,
       }),
     ).rejects.toMatchObject({ code: "DELEGATION_DELEGATE_CANNOT_BE_WILDCARD" });
@@ -241,7 +241,7 @@ describe("DelegationService", () => {
 
     const result = await delegationService.delegateDecryption(signer, {
       contractAddress: CONTRACT,
-      delegatorAddress: userAddress,
+      delegator: { address: userAddress, chainId: 31337 },
       delegateAddress,
       expirationDate,
     });
@@ -271,7 +271,7 @@ describe("DelegationService", () => {
     await expect(
       service.delegateDecryption(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress,
       }),
     ).rejects.toMatchObject({ code: "TRANSACTION_OUTCOME_UNKNOWN", txHash: "0xtxhash" });
@@ -293,7 +293,7 @@ describe("DelegationService", () => {
 
     const result = await delegationService.delegateDecryption(signer, {
       contractAddress: WILDCARD_CONTRACT,
-      delegatorAddress: userAddress,
+      delegator: { address: userAddress, chainId: 31337 },
       delegateAddress,
     });
 
@@ -325,7 +325,7 @@ describe("DelegationService", () => {
 
     const result = await service.delegateDecryption(signer, {
       contractAddress: CONTRACT,
-      delegatorAddress: userAddress,
+      delegator: { address: userAddress, chainId: 31337 },
       delegateAddress,
     });
 
@@ -349,7 +349,7 @@ describe("DelegationService", () => {
     await expect(
       delegationService.revokeDelegation(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress,
       }),
     ).rejects.toMatchObject({ code: "DELEGATION_NOT_FOUND" });
@@ -372,7 +372,7 @@ describe("DelegationService", () => {
     await expect(
       service.revokeDelegation(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress,
       }),
     ).rejects.toMatchObject({ code: "TRANSACTION_OUTCOME_UNKNOWN", txHash: "0xtxhash" });
@@ -397,7 +397,7 @@ describe("DelegationService", () => {
     const thrown = await delegationService
       .revokeDelegation(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress,
       })
       .catch((error: Error) => error);

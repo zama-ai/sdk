@@ -216,7 +216,7 @@ Thrown when an async signer adapter has not resolved its wallet account yet. The
 
 **Code:** `WALLET_ACCOUNT_CHANGED`
 
-Thrown when the wallet switches to another account during a write, after the SDK checked balances and allowances for the previous one. Nothing is sent. The error carries `operation`, `expectedAddress` (the account that was checked) and `actualAddress` (the wallet's account when the transaction was about to be sent). A chain switch during a write throws [`ChainMismatchError`](#chainmismatcherror) instead.
+Thrown when the wallet switches to another account during a write, after the SDK checked balances and allowances for the previous one. The SDK does not send the next transaction; transactions it already sent in the same call, such as an approval, stay on chain. The error carries `operation`, `expectedAddress` (the account that was checked) and `actualAddress` (the wallet's account when the transaction was about to be sent). A chain switch during a write throws [`ChainMismatchError`](#chainmismatcherror) instead.
 
 ```ts
 matchZamaError(error, {
@@ -230,7 +230,7 @@ matchZamaError(error, {
 
 **Code:** `CHAIN_MISMATCH`
 
-Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
+Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. It is also thrown when the wallet switches chains during a write, after the SDK's checks ran; `targetChainId` is then the chain the checks ran on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
 
 ```ts
 matchZamaError(error, {

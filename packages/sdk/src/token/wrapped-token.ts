@@ -153,6 +153,7 @@ export class WrappedToken extends Token {
    * @param options - Optional: `approvalStrategy`, `to`, callbacks.
    * @returns The transaction hash and mined receipt.
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the ERC-20 balance is less than `amount`. {@link InsufficientERC20BalanceError}
    * @throws if the ERC-20 approval or shield transaction reverts. {@link TransactionRevertedError}
    * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
@@ -214,7 +215,7 @@ export class WrappedToken extends Token {
 
     return this.submitTransaction({
       operation: "shield:transferAndCall",
-      account,
+      checked: account,
       config: transferAndCallContract(underlying, this.address, amount, data),
       onSubmitted: options?.onShieldSubmitted,
     });
@@ -294,7 +295,7 @@ export class WrappedToken extends Token {
     const recipient = options?.to ? getAddress(options.to) : userAddress;
     return this.submitTransaction({
       operation: "wrap",
-      account,
+      checked: account,
       config: wrapContract(this.address, recipient, amount),
       onSubmitted: options?.onWrapSubmitted,
     });
@@ -313,7 +314,7 @@ export class WrappedToken extends Token {
     const recipient = options?.to ? getAddress(options.to) : getAddress(account.address);
     return this.submitTransaction({
       operation: "shield:approveAndWrap",
-      account,
+      checked: account,
       config: wrapContract(this.address, recipient, amount),
       onSubmitted: options?.onShieldSubmitted,
     });
@@ -353,7 +354,7 @@ export class WrappedToken extends Token {
       if (currentAllowance > 0n) {
         await this.submitTransaction({
           operation: "approveUnderlying:reset",
-          account,
+          checked: account,
           config: approveContract(underlying, this.address, 0n),
         });
       }
@@ -361,7 +362,7 @@ export class WrappedToken extends Token {
 
     return this.submitTransaction({
       operation: "approveUnderlying",
-      account,
+      checked: account,
       config: approveContract(underlying, this.address, approvalAmount),
     });
   }
@@ -394,13 +395,19 @@ export class WrappedToken extends Token {
       onFinalizeSubmitted,
     } = options ?? {};
 
+    this.#requireSigner("unshield");
+    const account = await requireAlignedWalletAccount(
+      "unshield",
+      this.sdk.signer,
+      this.sdk.provider,
+    );
     if (!skipBalanceCheck) {
-      await this.assertConfidentialBalance(amount, "unshield");
+      await this.assertConfidentialBalance(amount, account.address, "unshield");
     }
 
     const callbacks: UnshieldCallbacks = { onFinalizing, onFinalizeSubmitted };
     const operationId = crypto.randomUUID();
-    const unwrapResult = await this.#unwrap(amount, "unshield", "unshield");
+    const unwrapResult = await this.#unwrap(amount, account, "unshield", "unshield");
     void swallow(
       "unshield: onUnwrapSubmitted",
       () => onUnwrapSubmitted?.(unwrapResult.txHash),
@@ -582,16 +589,17 @@ export class WrappedToken extends Token {
    * ```
    */
   async unwrap(amount: bigint): Promise<UnwrapResult> {
-    return this.#unwrap(amount, "unwrap");
+    this.#requireSigner("unwrap");
+    const account = await requireAlignedWalletAccount("unwrap", this.sdk.signer, this.sdk.provider);
+    return this.#unwrap(amount, account, "unwrap");
   }
 
   async #unwrap(
     amount: bigint,
+    account: WalletAccount,
     telemetryOperation: TelemetryOperation,
     pendingOperation?: string,
   ): Promise<UnwrapResult> {
-    this.#requireSigner("unwrap");
-    const account = await requireAlignedWalletAccount("unwrap", this.sdk.signer, this.sdk.provider);
     const userAddress = getAddress(account.address);
 
     const { encryptedValues, inputProof } = await this.sdk.encrypt(
@@ -695,13 +703,18 @@ export class WrappedToken extends Token {
     unwrapTxHash?: Hex,
   ): Promise<TransactionResult> {
     this.#requireSigner("finalizeUnwrap");
-    await requireChainAlignment("finalizeUnwrap", this.sdk.signer, this.sdk.provider);
+    const chainId = await requireChainAlignment(
+      "finalizeUnwrap",
+      this.sdk.signer,
+      this.sdk.provider,
+    );
     const { value, decryptionProof } = await decryptPublicUint(this.sdk.relayer, unwrapRequestId, {
       operation: telemetryOperation,
     });
     try {
       return await this.submitTransaction({
         operation: "finalizeUnwrap",
+        checked: { chainId },
         config: finalizeUnwrapContract(this.address, unwrapRequestId, value, decryptionProof),
       });
     } catch (error) {
@@ -796,7 +809,12 @@ export class WrappedToken extends Token {
             return this.#savePendingUnshield(txHash);
           };
     try {
-      const result = await this.submitTransaction({ operation, account, config, beforeReceipt });
+      const result = await this.submitTransaction({
+        operation,
+        checked: account,
+        config,
+        beforeReceipt,
+      });
       return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
     } catch (error) {
       if (
@@ -923,7 +941,7 @@ export class WrappedToken extends Token {
     if (allowance > 0n) {
       await this.submitTransaction({
         operation: "approveUnderlying:reset",
-        account,
+        checked: account,
         config: approveContract(underlying, this.address, 0n),
       });
     }
@@ -932,7 +950,7 @@ export class WrappedToken extends Token {
 
     await this.submitTransaction({
       operation: "approveUnderlying",
-      account,
+      checked: account,
       config: approveContract(underlying, this.address, approvalAmount),
       onSubmitted: callbacks?.onApprovalSubmitted,
     });

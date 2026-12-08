@@ -42,10 +42,11 @@ export async function submitTransaction(params: {
   provider: GenericProvider;
   config: WriteContractConfig;
   /**
-   * The account the operation's checks ran for. Nothing is sent if the wallet
-   * has since switched to another account or chain.
+   * The chain the operation's checks ran on, and the account they ran for when
+   * the write depends on it. The transaction is not sent if the wallet has
+   * since switched.
    */
-  account?: WalletAccount;
+  checked: CheckedSender;
   emit: (input: ZamaSDKEventInput) => void;
   /** Not awaited. Use `beforeReceipt` for work that must finish before the receipt wait. */
   onSubmitted?: (txHash: Hex) => void;
@@ -53,15 +54,13 @@ export async function submitTransaction(params: {
   beforeReceipt?: (txHash: Hex) => Promise<void>;
   logger: GenericLogger;
 }): Promise<TransactionResult> {
-  const { operation, signer, provider, config, account, emit, onSubmitted, beforeReceipt, logger } =
+  const { operation, signer, provider, config, checked, emit, onSubmitted, beforeReceipt, logger } =
     params;
   const metadata = transactionOperationMetadata[operation];
 
   let sentHash: Hex | undefined;
   try {
-    if (account) {
-      requireSameWalletAccount(operation, signer, account);
-    }
+    requireCheckedSender(operation, signer, checked);
     const txHash = await signer.writeContract(config);
     sentHash = txHash;
     emit(metadata.submittedEvent(txHash));
@@ -80,10 +79,14 @@ export async function submitTransaction(params: {
   }
 }
 
-function requireSameWalletAccount(
+/** A write that anyone may send (for example a finalize) checks only the chain. */
+export type CheckedSender = Pick<WalletAccount, "chainId"> &
+  Partial<Pick<WalletAccount, "address">>;
+
+function requireCheckedSender(
   operation: TransactionOperation,
   signer: GenericSigner,
-  expected: WalletAccount,
+  expected: CheckedSender,
 ): void {
   const current = signer.requireWalletAccount(operation);
   if (current.chainId !== expected.chainId) {
@@ -91,9 +94,10 @@ function requireSameWalletAccount(
       operation,
       signerChainId: current.chainId,
       providerChainId: expected.chainId,
+      targetChainId: expected.chainId,
     });
   }
-  if (!isAddressEqual(current.address, expected.address)) {
+  if (expected.address !== undefined && !isAddressEqual(current.address, expected.address)) {
     throw new WalletAccountChangedError({
       operation,
       expectedAddress: expected.address,

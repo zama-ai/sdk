@@ -31,14 +31,16 @@ import type { TelemetryOperation } from "../telemetry";
 import { assertBigint } from "../utils/assertions";
 import { pLimit } from "../utils/concurrency";
 import { isEncryptedValueZero } from "../utils/handles";
-import { submitTransaction as submitSdkTransaction } from "../utils/submit-transaction";
+import {
+  type CheckedSender,
+  submitTransaction as submitSdkTransaction,
+} from "../utils/submit-transaction";
 import { swallow } from "../utils/swallow";
 import type {
   GenericSigner,
   TransactionResult,
   TransferCallbacks,
   TransferOptions,
-  WalletAccount,
   WriteContractConfig,
 } from "../types";
 import type { ZamaSDK } from "../zama-sdk";
@@ -560,6 +562,7 @@ export class Token {
    * @param options - Optional: `skipBalanceCheck` (default `false`).
    * @returns The transaction hash and mined receipt.
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the balance is less than `amount`. {@link InsufficientConfidentialBalanceError}
    * @throws if balance validation requires decryption that is not possible. {@link BalanceCheckUnavailableError}
    * @throws if FHE encryption fails. {@link EncryptionFailedError}
@@ -587,7 +590,7 @@ export class Token {
     const normalizedTo = getAddress(to);
 
     if (!skipBalanceCheck) {
-      await this.assertConfidentialBalance(amount, "confidential-transfer");
+      await this.assertConfidentialBalance(amount, account.address, "confidential-transfer");
     }
 
     const { encryptedValues, inputProof } = await this.sdk.encrypt(
@@ -606,7 +609,7 @@ export class Token {
 
     return this.submitTransaction({
       operation: "transfer",
-      account,
+      checked: account,
       config: confidentialTransferContract(
         this.address,
         normalizedTo,
@@ -667,7 +670,7 @@ export class Token {
 
     return this.submitTransaction({
       operation: "transferFrom",
-      account,
+      checked: account,
       config: confidentialTransferFromContract(
         this.address,
         normalizedFrom,
@@ -694,6 +697,7 @@ export class Token {
    * @returns The transaction hash and mined receipt.
    *
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the balance is less than `amount`. {@link InsufficientConfidentialBalanceError}
    * @throws if balance validation requires decryption that is not possible. {@link BalanceCheckUnavailableError}
    * @throws if FHE encryption fails. {@link EncryptionFailedError}
@@ -726,7 +730,11 @@ export class Token {
     const normalizedTo = getAddress(to);
 
     if (!skipBalanceCheck) {
-      await this.assertConfidentialBalance(amount, "confidential-transfer-and-call");
+      await this.assertConfidentialBalance(
+        amount,
+        account.address,
+        "confidential-transfer-and-call",
+      );
     }
 
     const { encryptedValues, inputProof } = await this.sdk.encrypt(
@@ -749,7 +757,7 @@ export class Token {
 
     return this.submitTransaction({
       operation: "transferAndCall",
-      account,
+      checked: account,
       config: confidentialTransferAndCallContract(
         this.address,
         normalizedTo,
@@ -821,7 +829,7 @@ export class Token {
 
     return this.submitTransaction({
       operation: "transferFromAndCall",
-      account,
+      checked: account,
       config: confidentialTransferFromAndCallContract(
         this.address,
         normalizedFrom,
@@ -851,10 +859,11 @@ export class Token {
    */
   async setOperator(operator: Address, until?: number): Promise<TransactionResult> {
     this.#requireSigner("setOperator");
-    await requireChainAlignment("setOperator", this.sdk.signer, this.sdk.provider);
+    const chainId = await requireChainAlignment("setOperator", this.sdk.signer, this.sdk.provider);
     const normalizedOperator = getAddress(operator);
     return this.submitTransaction({
       operation: "setOperator",
+      checked: { chainId },
       config: setOperatorContract(this.address, normalizedOperator, until),
     });
   }
@@ -898,12 +907,14 @@ export class Token {
    */
   protected async assertConfidentialBalance(
     amount: bigint,
+    account: Address,
     telemetryOperation: TelemetryOperation,
   ): Promise<void> {
     return assertConfidentialBalance({
       operation: "assertConfidentialBalance",
       tokenAddress: this.address,
       amount,
+      account,
       signer: this.sdk.signer,
       provider: this.sdk.provider,
       readBalance: (owner) => this.decryptBalance(owner, telemetryOperation),
@@ -929,18 +940,18 @@ export class Token {
   protected async submitTransaction(params: {
     operation: TransactionOperation;
     config: WriteContractConfig;
-    /** The account the operation's checks ran for; see {@link submitSdkTransaction}. */
-    account?: WalletAccount;
+    /** What the operation's checks ran for; see {@link submitSdkTransaction}. */
+    checked: CheckedSender;
     onSubmitted?: (txHash: Hex) => void;
     beforeReceipt?: (txHash: Hex) => Promise<void>;
   }): Promise<TransactionResult> {
-    const { operation, config, account, onSubmitted, beforeReceipt } = params;
+    const { operation, config, checked, onSubmitted, beforeReceipt } = params;
     return submitSdkTransaction({
       operation,
       signer: this.#requireSigner(operation),
       provider: this.sdk.provider,
       config,
-      account,
+      checked,
       emit: (input) => this.emit(input),
       onSubmitted,
       beforeReceipt,

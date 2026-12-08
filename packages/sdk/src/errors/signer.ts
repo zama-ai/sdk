@@ -72,7 +72,8 @@ export class WalletAccountNotReadyError extends SignerRequiredError {
 
 /**
  * Thrown when the wallet switched to another account after a write's checks
- * ran for the previous one. Nothing was sent.
+ * ran for the previous one. That transaction was not sent; transactions an
+ * operation sent before it, such as an approval, stay on chain.
  */
 export class WalletAccountChangedError extends SignerRequiredError {
   /** The account the checks ran for. */

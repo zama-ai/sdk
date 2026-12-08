@@ -26,6 +26,7 @@ import type {
   ReadContractConfig,
   ReadFunctionName,
   TransactionResult,
+  WalletAccount,
   WriteContractConfig,
 } from "../types";
 import { decryptPublicUint } from "../relayer/public-decrypt";
@@ -33,7 +34,7 @@ import { requireWriteChain } from "../utils/alignment";
 import { assertConfidentialBalance } from "../utils/assert-balance";
 import { assertNonNullable } from "../utils/assertions";
 import { isEncryptedValueZero } from "../utils/handles";
-import { submitTransaction } from "../utils/submit-transaction";
+import { type CheckedSender, submitTransaction } from "../utils/submit-transaction";
 import type { ZamaSDK } from "../zama-sdk";
 import { scopeOf, type Vault, type VaultGroup, type VaultIdOf } from "./config";
 import { readBatchState, readNextBatches, waitsOnPrevious } from "./next-batch";
@@ -331,6 +332,7 @@ export class VaultClient {
    * @throws as {@link prepareDeposit}.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the vault's chain. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if a transaction fails or reverts. {@link TransactionRevertedError}
    * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    * @throws if the join was mined but its receipt does not confirm every leg; the join most likely
@@ -396,6 +398,7 @@ export class VaultClient {
    *
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
    * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
@@ -404,9 +407,13 @@ export class VaultClient {
     const call = claimContract(
       getAddress(batch.batcher),
       batch.batchId,
-      getAddress(account ?? signer),
+      getAddress(account ?? signer.address),
     );
-    return this.#send(call, "vault:claim");
+    return this.#send(
+      call,
+      "vault:claim",
+      account === undefined ? signer : { chainId: signer.chainId },
+    );
   }
 
   /**
@@ -416,12 +423,13 @@ export class VaultClient {
    *
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
    * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async quit(batch: BatchRef): Promise<TransactionResult> {
-    await this.#writeAccount(batch.chainId, "quit");
-    return this.#send(quitContract(getAddress(batch.batcher), batch.batchId), "vault:quit");
+    const signer = await this.#writeAccount(batch.chainId, "quit");
+    return this.#send(quitContract(getAddress(batch.batcher), batch.batchId), "vault:quit", signer);
   }
 
   /**
@@ -433,8 +441,10 @@ export class VaultClient {
    * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async dispatch(batch: BatcherRef): Promise<TransactionResult> {
-    await this.#writeAccount(batch.chainId, "dispatch");
-    return this.#send(dispatchBatchContract(getAddress(batch.batcher)), "vault:dispatchBatch");
+    const { chainId } = await this.#writeAccount(batch.chainId, "dispatch");
+    return this.#send(dispatchBatchContract(getAddress(batch.batcher)), "vault:dispatchBatch", {
+      chainId,
+    });
   }
 
   /**
@@ -448,8 +458,8 @@ export class VaultClient {
    */
   async finalize(batch: BatchRef): Promise<TransactionResult> {
     // Before the public decryption, so a wrong chain fails before the relayer round trip.
-    await this.#writeAccount(batch.chainId, "finalize");
-    return this.#send((await this.#planFinalize(batch)).config, "vault:finalize");
+    const { chainId } = await this.#writeAccount(batch.chainId, "finalize");
+    return this.#send((await this.#planFinalize(batch)).config, "vault:finalize", { chainId });
   }
 
   /**
@@ -693,7 +703,8 @@ export class VaultClient {
   ): Promise<JoinOutcome> {
     const signer = this.#signer(direction);
     const { chainId } = scopeOf(target);
-    const account = await this.#writeAccount(chainId, direction);
+    const checked = await this.#writeAccount(chainId, direction);
+    const account = checked.address;
     const { prepared, planned } = await this.#planJoin(
       direction,
       target,
@@ -709,7 +720,7 @@ export class VaultClient {
         signer,
         provider: this.#sdk.provider,
         config,
-        account: { address: account, chainId },
+        checked,
         onSubmitted: index === planned.length - 1 ? options?.onJoinSubmitted : undefined,
         emit: (event) => this.#sdk.emitEvent(event, call.to),
         logger: this.#sdk.logger,
@@ -886,25 +897,27 @@ export class VaultClient {
     return this.#sdk.signer;
   }
 
-  async #writeAccount(chainId: number, operation: string): Promise<Address> {
+  async #writeAccount(chainId: number, operation: string): Promise<WalletAccount> {
     const account = await requireWriteChain(
       `vault ${operation}`,
       this.#signer(operation),
       this.#sdk.provider,
       chainId,
     );
-    return getAddress(account.address);
+    return { address: getAddress(account.address), chainId: account.chainId };
   }
 
   async #send(
     config: WriteContractConfig,
     operation: TransactionOperation,
+    checked: CheckedSender,
   ): Promise<TransactionResult> {
     return submitTransaction({
       operation,
       signer: this.#signer(operation),
       provider: this.#sdk.provider,
       config,
+      checked,
       emit: (event) => this.#sdk.emitEvent(event, config.address),
       logger: this.#sdk.logger,
     });

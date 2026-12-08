@@ -24,6 +24,7 @@ import type {
   GenericProvider,
   GenericSigner,
   TransactionResult,
+  WalletAccount,
   WriteContractConfig,
 } from "../types";
 import { submitTransaction } from "../utils/submit-transaction";
@@ -70,12 +71,13 @@ export class DelegationService {
     {
       contractAddress,
       delegateAddress,
-      delegatorAddress,
+      delegator,
       expirationDate,
     }: {
       contractAddress: Address;
       delegateAddress: Address;
-      delegatorAddress: Address;
+      /** The wallet account sending the delegation, as the caller checked it. */
+      delegator: WalletAccount;
       expirationDate?: Date;
     },
   ): Promise<TransactionResult> {
@@ -87,7 +89,7 @@ export class DelegationService {
 
     const normalizedContract = getAddress(contractAddress);
     const normalizedDelegate = getAddress(delegateAddress);
-    const normalizedDelegator = getAddress(delegatorAddress);
+    const normalizedDelegator = getAddress(delegator.address);
 
     if (normalizedDelegate === normalizedDelegator) {
       throw new DelegationSelfNotAllowedError(
@@ -140,6 +142,7 @@ export class DelegationService {
     return this.#submitAclTransaction({
       operation: "delegateDecryption",
       signer,
+      checked: delegator,
       contractAddress: normalizedContract,
       config: delegateForUserDecryptionContract(
         acl,
@@ -155,12 +158,12 @@ export class DelegationService {
     {
       contractAddress,
       delegateAddress,
-      delegatorAddress,
-    }: { contractAddress: Address; delegateAddress: Address; delegatorAddress: Address },
+      delegator,
+    }: { contractAddress: Address; delegateAddress: Address; delegator: WalletAccount },
   ): Promise<TransactionResult> {
     const normalizedContract = getAddress(contractAddress);
     const normalizedDelegate = getAddress(delegateAddress);
-    const normalizedDelegator = getAddress(delegatorAddress);
+    const normalizedDelegator = getAddress(delegator.address);
     const acl = this.#router.relayer.chain.aclContractAddress;
 
     let currentExpiry: bigint;
@@ -183,6 +186,7 @@ export class DelegationService {
     return this.#submitAclTransaction({
       operation: "revokeDelegation",
       signer,
+      checked: delegator,
       contractAddress: normalizedContract,
       config: revokeDelegationContract(acl, normalizedDelegate, normalizedContract),
     });
@@ -291,11 +295,13 @@ export class DelegationService {
   async #submitAclTransaction({
     operation,
     signer,
+    checked,
     contractAddress,
     config,
   }: {
     operation: AclTransactionOperation;
     signer: GenericSigner;
+    checked: WalletAccount;
     contractAddress: Address;
     config: WriteContractConfig;
   }): Promise<TransactionResult> {
@@ -305,6 +311,7 @@ export class DelegationService {
         signer,
         provider: this.#provider,
         config,
+        checked,
         emit: (input) => this.#emitEvent(input, contractAddress),
         logger: this.#logger,
       });
