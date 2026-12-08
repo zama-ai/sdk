@@ -9,9 +9,9 @@ import {
 /**
  * Pre-flight for a write that would silently move zero on a short balance:
  * decrypt `account`'s balance on `tokenAddress` and throw if it is below
- * `amount`. Decrypting can
- * prompt for a permit signature when none is cached. A failure that is not
- * already a typed SDK error surfaces as {@link BalanceCheckUnavailableError}.
+ * `amount`. Decrypting can prompt for a permit signature when none is cached.
+ * A failure that is not already a typed SDK error surfaces as
+ * {@link BalanceCheckUnavailableError}.
  *
  * @internal
  */

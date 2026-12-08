@@ -230,7 +230,7 @@ matchZamaError(error, {
 
 **Code:** `CHAIN_MISMATCH`
 
-Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. It is also thrown when the wallet switches chains during a write, after the SDK's checks ran; `targetChainId` is then the chain the checks ran on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
+Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. It is also thrown when the wallet switches chains during a write, after the SDK's checks ran; `providerChainId` and `targetChainId` are then both the chain the checks ran on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
 
 ```ts
 matchZamaError(error, {

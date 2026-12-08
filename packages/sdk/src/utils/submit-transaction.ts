@@ -93,6 +93,7 @@ function requireCheckedSender(
     throw new ChainMismatchError({
       operation,
       signerChainId: current.chainId,
+      // The checks that produced `expected` ran with the provider on this chain.
       providerChainId: expected.chainId,
       targetChainId: expected.chainId,
     });
