@@ -207,7 +207,7 @@
   "dependencies": {
     "@fhevm/sdk": "0.13.9",
     "viem": ">=2",
-    "zod": ">=4"
+    "zod": ">=4.6.6"
   },
   "devDependencies": {
     "@dfns/sdk": "^0.8.38",
