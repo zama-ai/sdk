@@ -16,10 +16,10 @@
     "@zama-fhe/react-sdk": "workspace:*",
     "@zama-fhe/sdk": "workspace:*",
     "@zama-fhe/test-components": "workspace:*",
-    "next": "^16.4.6",
+    "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "viem": "^2.58.8",
+    "viem": "^2.58.10",
     "wagmi": "^3.7.12"
   },
   "devDependencies": {
