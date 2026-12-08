@@ -3,7 +3,7 @@ import { expect, units, worldTest as test } from "../../fixtures/world";
 
 test(
   "a relayer timeout while encrypting a transfer is retryable, a relayer server error is not, and neither moves funds",
-  { tag: ["@story:S-ERR-3"] },
+  { tag: ["@story:S-ERR-3", "@guard:R-RELAYER-FAILURE"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     const bob = await world.user("bob");
@@ -32,7 +32,7 @@ test(
 
 test(
   "an unshield finished on another device is cleared here without a prompt",
-  { tag: ["@story:S-RESUME-3"] },
+  { tag: ["@story:S-RESUME-3", "@guard:I-PENDING-CLEARED"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(100) });
     await alice.token("USDT").shield(units(100));
@@ -52,7 +52,7 @@ test(
 
 test(
   "saved data the SDK cannot read costs a new permit signature, not a failure",
-  { tag: ["@story:S-PERMIT-10"] },
+  { tag: ["@story:S-PERMIT-10", "@guard:I-SAVED-DATA"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     await alice.token("USDT").shield(units(10));

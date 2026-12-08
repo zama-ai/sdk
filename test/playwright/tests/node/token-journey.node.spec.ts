@@ -2,7 +2,7 @@ import { expect, units, worldTest as test } from "../../fixtures/world";
 
 test(
   "a shielded balance is private to its owner and moves with a confidential transfer",
-  { tag: ["@story:S-SHIELD-1", "@story:S-TRANSFER-1", "@story:S-BALANCE-4"] },
+  { tag: ["@story:S-SHIELD-1", "@story:S-TRANSFER-1", "@story:S-BALANCE-4", "@guard:I-FUNDS"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(100) });
     const bob = await world.user("bob");

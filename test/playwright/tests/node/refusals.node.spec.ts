@@ -13,7 +13,7 @@ const SEPOLIA_CHAIN_ID = 11155111;
 
 test(
   "shielding more than the public balance is refused before any wallet prompt",
-  { tag: ["@story:S-SHIELD-4"] },
+  { tag: ["@story:S-SHIELD-4", "@guard:R-SHIELD-BALANCE"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
 
@@ -28,7 +28,7 @@ test(
 
 test(
   "wrapping above the approved allowance is refused before any transaction",
-  { tag: ["@story:S-SHIELD-9"] },
+  { tag: ["@story:S-SHIELD-9", "@guard:R-ALLOWANCE"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     await alice.token("USDT").approveUnderlying(units(3));
@@ -45,7 +45,7 @@ test(
 
 test(
   "a write from a wallet on another network is refused before any prompt",
-  { tag: ["@story:S-ERR-9"] },
+  { tag: ["@story:S-ERR-9", "@guard:R-CHAIN"] },
   async ({ world }) => {
     const alice = await world.user(
       "alice",
@@ -62,7 +62,7 @@ test(
 
 test(
   "a confidential transfer above the balance is refused before any transaction",
-  { tag: ["@story:S-TRANSFER-3"] },
+  { tag: ["@story:S-TRANSFER-3", "@guard:R-TRANSFER-BALANCE"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     const bob = await world.user("bob");
@@ -81,7 +81,7 @@ test(
 
 test(
   "a shield the user rejects in the wallet changes nothing",
-  { tag: ["@story:S-ERR-1"] },
+  { tag: ["@story:S-ERR-1", "@guard:R-WALLET-REJECT"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     world.faults.rejectNextSignatures();
@@ -113,7 +113,7 @@ test(
 
 test(
   "unshielding more than the confidential balance is refused before any transaction",
-  { tag: ["@story:S-UNSHIELD-3"] },
+  { tag: ["@story:S-UNSHIELD-3", "@guard:R-UNSHIELD-BALANCE"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     await alice.token("USDT").shield(units(10));
@@ -130,7 +130,14 @@ test(
 
 test(
   "an unshield interrupted after the unwrap resumes after a reload and pays out once",
-  { tag: ["@story:S-RESUME-1", "@story:S-RESUME-2"] },
+  {
+    tag: [
+      "@story:S-RESUME-1",
+      "@story:S-RESUME-2",
+      "@guard:I-UNSHIELD-ONCE",
+      "@guard:R-RESUME-FINALIZED",
+    ],
+  },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(100) });
     await alice.token("USDT").shield(units(100));
@@ -161,7 +168,7 @@ test(
 
 test(
   "reading a balance asks for one permit signature, then reuses it after a reload",
-  { tag: ["@story:S-BALANCE-2", "@story:S-PERMIT-8"] },
+  { tag: ["@story:S-BALANCE-2", "@story:S-PERMIT-8", "@guard:I-PERMIT-ONCE"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     await alice.token("USDT").shield(units(10));
@@ -178,7 +185,7 @@ test(
 
 test(
   "a balance read the user refuses to sign for reveals nothing and can be retried",
-  { tag: ["@story:S-BALANCE-8", "@story:S-ERR-2"] },
+  { tag: ["@story:S-BALANCE-8", "@story:S-ERR-2", "@guard:R-PERMIT-REJECT"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     await alice.token("USDT").shield(units(10));
@@ -205,7 +212,14 @@ test(
 
 test(
   "an operator moves the holder's tokens only after being approved",
-  { tag: ["@story:S-OPERATOR-1", "@story:S-TRANSFERFROM-1", "@story:S-TRANSFERFROM-2"] },
+  {
+    tag: [
+      "@story:S-OPERATOR-1",
+      "@story:S-TRANSFERFROM-1",
+      "@story:S-TRANSFERFROM-2",
+      "@guard:R-OPERATOR",
+    ],
+  },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(50) });
     const bob = await world.user("bob");
@@ -228,7 +242,7 @@ test(
 
 test(
   "an operator approval ends at its expiry or when the holder revokes it",
-  { tag: ["@story:S-OPERATOR-2", "@story:S-OPERATOR-3"] },
+  { tag: ["@story:S-OPERATOR-2", "@story:S-OPERATOR-3", "@guard:R-OPERATOR-ENDED"] },
   async ({ world }) => {
     const alice = await world.user("alice");
     const bob = await world.user("bob");

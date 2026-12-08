@@ -42,6 +42,99 @@ describe("useConfidentialTransferAndCall", () => {
     expect(queryClient).toHaveCacheUntouched(otherBalanceKey, 777n);
   });
 
+  test("optimistic: subtracts the amount from the cached balance while the transfer is pending", async ({
+    renderWithProviders,
+    signer,
+    recipientAddress,
+    tokenAddress,
+    userAddress,
+  }) => {
+    let resolveTransfer: (hash: Hex) => void = () => {};
+    vi.mocked(signer.writeContract).mockReturnValue(
+      new Promise<Hex>((resolve) => {
+        resolveTransfer = resolve;
+      }),
+    );
+
+    const { result, queryClient } = renderWithProviders(() =>
+      useConfidentialTransferAndCall({ address: tokenAddress, optimistic: true }),
+    );
+    const balanceKey = zamaQueryKeys.confidentialBalance.owner(tokenAddress, userAddress);
+    queryClient.setQueryData(balanceKey, 5000n);
+
+    act(() => {
+      result.current.mutate({
+        to: recipientAddress,
+        amount: 1200n,
+        data: DATA,
+        skipBalanceCheck: true,
+      });
+    });
+
+    await waitFor(() => expect(queryClient.getQueryData(balanceKey)).toBe(3800n));
+    await act(async () => resolveTransfer("0xtxhash"));
+  });
+
+  test("optimistic: puts the cached balance back when the transfer fails", async ({
+    renderWithProviders,
+    signer,
+    recipientAddress,
+    tokenAddress,
+    userAddress,
+  }) => {
+    vi.mocked(signer.writeContract).mockRejectedValue(new Error("tx reverted"));
+
+    const { result, queryClient } = renderWithProviders(() =>
+      useConfidentialTransferAndCall({ address: tokenAddress, optimistic: true }),
+    );
+    const balanceKey = zamaQueryKeys.confidentialBalance.owner(tokenAddress, userAddress);
+    queryClient.setQueryData(balanceKey, 5000n);
+
+    act(() => {
+      result.current.mutate({
+        to: recipientAddress,
+        amount: 1200n,
+        data: DATA,
+        skipBalanceCheck: true,
+      });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(queryClient.getQueryData(balanceKey)).toBe(5000n);
+  });
+
+  test("optimistic: passes the caller's onMutate context to onError", async ({
+    renderWithProviders,
+    signer,
+    recipientAddress,
+    tokenAddress,
+  }) => {
+    vi.mocked(signer.writeContract).mockRejectedValue(new Error("tx reverted"));
+    const callerContext = { requestId: "transfer-and-call" };
+    const onError = vi.fn();
+
+    const { result } = renderWithProviders(() =>
+      useConfidentialTransferAndCall(
+        { address: tokenAddress, optimistic: true },
+        { onMutate: () => callerContext, onError },
+      ),
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({
+          to: recipientAddress,
+          amount: 500n,
+          data: DATA,
+          skipBalanceCheck: true,
+        }),
+      ).rejects.toThrow("Transaction failed during transferAndCall");
+    });
+
+    expect(onError).toHaveBeenCalledOnce();
+    expect(onError.mock.calls[0]?.[2]).toBe(callerContext);
+  });
+
   test("composition: transfer invalidates confidential balance", async ({
     createWrapper,
     signer,

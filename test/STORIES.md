@@ -1,7 +1,7 @@
 # User stories
 
-Each acceptance criterion has an ID. An e2e test names the criteria it checks with `@story:<ID>` tags.
-`node scripts/test/check-stories.mjs` (part of `pnpm lint`) fails when an e2e test has no tag, a tag names no criterion, or a status below disagrees with the tags.
+Each acceptance criterion has an ID. Every e2e test says why it exists with at least one tag: `@story:<ID>` for a criterion below, `@guard:<ID>` for a row in [`INVARIANTS.md`](INVARIANTS.md), or `@regression:#<PR>` for the pull request that fixed the bug it pins. Tag only the criteria the test asserts. If no criterion fits, write one or delete the test.
+`node scripts/test/check-stories.mjs` (part of `pnpm lint`) fails when an e2e test has none of these tags, a tag names nothing, or a status below disagrees with the tags.
 
 Status: `covered` (a test tags it), `gap` (no test yet), `not-in-browser` (needs a runtime the e2e lanes do not have).
 
@@ -193,7 +193,7 @@ Status: `covered` (a test tags it), `gap` (no test yet), `not-in-browser` (needs
 - S-NODE-1 [gap]: Given a Node app with the SDK on anvil, when it shields and reads, then it works.
 - S-NODE-2 [not-in-browser]: Given a Go or Rust client, when it talks to `sdk-daemon` over the Unix socket, then operations work.
 
-## S-APP: example app deployment shell (not SDK; listed so every example test maps somewhere)
+## S-APP: example apps (not SDK)
 
 - S-APP-1 [covered]: Given the built app, then the page has a nonce CSP and runs without violations.
 - S-APP-2 [covered]: Given any page or API route, then static security headers are set.
@@ -202,3 +202,4 @@ Status: `covered` (a test tags it), `gap` (no test yet), `not-in-browser` (needs
 - S-APP-5 [covered]: Given a Dynamic WalletConnect wallet, then wagmi and Dynamic chain records stay in sync.
 - S-APP-6 [covered]: Given the network table, then the picker shows only served networks; mainnet hides mint and shows a real-funds banner.
 - S-APP-7 [covered]: Given `/api/networks` fails, then a retry is offered.
+- S-APP-8 [covered]: Given the delegation section, when the user enters a valid delegate address, then Grant Access and Revoke Access are enabled.

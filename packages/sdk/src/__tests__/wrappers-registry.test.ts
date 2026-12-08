@@ -225,6 +225,16 @@ describe("WrappersRegistry", () => {
   });
 
   describe("getConfidentialToken", () => {
+    test("returns isValid=false for a revoked wrapper", async ({ provider }) => {
+      vi.mocked(provider.getChainId).mockResolvedValue(1);
+      vi.mocked(provider.readContract).mockResolvedValueOnce([false, C_TOKEN]);
+      const registry = new WrappersRegistry({ provider });
+
+      const result = await registry.getConfidentialToken(TOKEN);
+
+      expect(result).toEqual({ confidentialTokenAddress: C_TOKEN, isValid: false });
+    });
+
     test("returns null when not registered (zero address)", async ({ provider }) => {
       vi.mocked(provider.getChainId).mockResolvedValue(1);
       vi.mocked(provider.readContract).mockResolvedValueOnce([
@@ -240,6 +250,16 @@ describe("WrappersRegistry", () => {
   });
 
   describe("getUnderlyingToken", () => {
+    test("returns isValid=false for a revoked wrapper", async ({ provider }) => {
+      vi.mocked(provider.getChainId).mockResolvedValue(1);
+      vi.mocked(provider.readContract).mockResolvedValueOnce([false, TOKEN]);
+      const registry = new WrappersRegistry({ provider });
+
+      const result = await registry.getUnderlyingToken(C_TOKEN);
+
+      expect(result).toEqual({ tokenAddress: TOKEN, isValid: false });
+    });
+
     test("returns null when not registered (zero address)", async ({ provider }) => {
       vi.mocked(provider.getChainId).mockResolvedValue(1);
       vi.mocked(provider.readContract).mockResolvedValueOnce([

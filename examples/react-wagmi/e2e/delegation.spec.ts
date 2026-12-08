@@ -21,7 +21,7 @@ test.describe("delegation section", () => {
 
   test(
     "Grant Access is enabled when a valid address is entered",
-    { tag: ["@story:S-DELEGATE-1"] },
+    { tag: ["@story:S-APP-8"] },
     async ({ page }) => {
       // Wait for the registry to load and the first token to be auto-selected before
       // filling the input. The delegation cards have keys that include selectedTokenAddress,
@@ -35,7 +35,7 @@ test.describe("delegation section", () => {
 
   test(
     "Revoke Access is enabled when a valid address is entered",
-    { tag: ["@story:S-DELEGATE-5"] },
+    { tag: ["@story:S-APP-8"] },
     async ({ page }) => {
       // Same guard as Grant Access: wait for stable component state before filling.
       await expect(page.getByRole("combobox", { name: "Confidential token" })).not.toHaveValue("");

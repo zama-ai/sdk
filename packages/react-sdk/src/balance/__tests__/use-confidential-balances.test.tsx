@@ -4,6 +4,28 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 import { useConfidentialBalances } from "../use-confidential-balances";
 
 describe("useConfidentialBalances", () => {
+  test("behavior: enabled: false reads and decrypts nothing", ({
+    renderWithProviders,
+    provider,
+    relayer,
+    signer,
+    tokenAddress,
+    otherTokenAddress,
+    userAddress,
+  }) => {
+    const { result } = renderWithProviders(() =>
+      useConfidentialBalances(
+        { addresses: [tokenAddress, otherTokenAddress], account: userAddress },
+        { enabled: false },
+      ),
+    );
+
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(provider.readContract).not.toHaveBeenCalled();
+    expect(relayer.decryptValues).not.toHaveBeenCalled();
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+  });
+
   test("default", async ({
     renderWithProviders,
     relayer,

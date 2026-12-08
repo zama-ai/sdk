@@ -18,6 +18,24 @@ describe("useConfidentialBalance", () => {
     expect(provider.readContract).not.toHaveBeenCalled();
   });
 
+  test("behavior: enabled: false reads and decrypts nothing", ({
+    renderWithProviders,
+    provider,
+    relayer,
+    signer,
+    tokenAddress,
+    userAddress,
+  }) => {
+    const { result } = renderWithProviders(() =>
+      useConfidentialBalance({ address: tokenAddress, account: userAddress }, { enabled: false }),
+    );
+
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(provider.readContract).not.toHaveBeenCalled();
+    expect(relayer.decryptValues).not.toHaveBeenCalled();
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+  });
+
   test("behavior: uses the caller-supplied account even when it differs from the connected signer", async ({
     renderWithProviders,
     relayer,
