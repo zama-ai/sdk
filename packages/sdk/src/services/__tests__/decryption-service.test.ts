@@ -227,7 +227,7 @@ describe("DecryptionService", () => {
     relayer,
     userAddress,
   }) => {
-    await cachingService.set(userAddress, CONTRACT_A, HANDLE_A, 42n);
+    await cachingService.writer().set(userAddress, CONTRACT_A, HANDLE_A, 42n);
 
     await expect(
       decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
@@ -271,7 +271,7 @@ describe("DecryptionService", () => {
     delegatorAddress,
     delegateAddress,
   }) => {
-    await cachingService.set(delegateAddress, CONTRACT_A, HANDLE_A, 42n, delegatorAddress);
+    await cachingService.writer().set(delegateAddress, CONTRACT_A, HANDLE_A, 42n, delegatorAddress);
     vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
 
     await expect(
@@ -292,7 +292,7 @@ describe("DecryptionService", () => {
     delegatorAddress,
     delegateAddress,
   }) => {
-    await cachingService.set(delegatorAddress, CONTRACT_A, HANDLE_A, 42n);
+    await cachingService.writer().set(delegatorAddress, CONTRACT_A, HANDLE_A, 42n);
     vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
     vi.mocked(relayer.decryptValues).mockResolvedValueOnce([
       { type: "uint64", value: 10n } as TypedValue,

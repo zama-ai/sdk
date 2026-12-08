@@ -57,6 +57,17 @@ function taggedCodec(derivationSecret: DerivationSecretHolder): CacheEntryCodec 
   };
 }
 
+/** @internal */
+export interface CacheWriter {
+  set(
+    requester: Address,
+    contractAddress: Address,
+    encryptedValue: EncryptedValue,
+    value: ClearValue,
+    delegator?: Address,
+  ): Promise<void>;
+}
+
 /**
  * Storage-backed cache for decrypted FHE plaintext values.
  *
@@ -97,34 +108,27 @@ export class CachingService {
     return this.#get(this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator));
   }
 
-  get clearCount(): number {
-    return this.#clearCount;
-  }
-
-  /**
-   * @param clearCount - {@link CachingService.clearCount} when the value was requested. The
-   *   value is not stored if a clear ran since then.
-   */
-  async set(
-    requester: Address,
-    contractAddress: Address,
-    encryptedValue: EncryptedValue,
-    value: ClearValue,
-    delegator?: Address,
-    clearCount = this.#clearCount,
-  ): Promise<void> {
-    try {
-      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
-      const entry = await this.#codec.encode(key, CacheValueSchema.parse(value));
-      await this.#enqueue("CachingService.set", async () => {
-        if (clearCount !== this.#clearCount) {
-          return;
+  /** Writes are dropped once any clear, of any requester, starts after this call. */
+  writer(): CacheWriter {
+    const clearCount = this.#clearCount;
+    return {
+      set: async (requester, contractAddress, encryptedValue, value, delegator) => {
+        try {
+          const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
+          const entry = await this.#codec.encode(key, CacheValueSchema.parse(value));
+          // One queued step, so a clear cannot run between the entry write and its index add.
+          await this.#enqueue("CachingService.set", async () => {
+            if (clearCount !== this.#clearCount) {
+              return;
+            }
+            await this.#storage.set(key, entry);
+            await this.#addToIndex(key);
+          });
+        } catch (error) {
+          this.#logger.warn("CachingService.set failed", { error });
         }
-        await this.#doSet(key, entry);
-      });
-    } catch (error) {
-      this.#logger.warn("CachingService.set failed", { error });
-    }
+      },
+    };
   }
 
   async delete(
@@ -192,11 +196,6 @@ export class CachingService {
       }),
     );
     await this.#writeQueue;
-  }
-
-  async #doSet(key: string, entry: CacheEntry): Promise<void> {
-    await this.#storage.set(key, entry);
-    await this.#addToIndex(key);
   }
 
   async #doDelete(key: string): Promise<void> {

@@ -29,7 +29,7 @@ import {
   isRpcRateLimitError,
   toError,
 } from "../utils";
-import type { CachingService } from "./caching-service";
+import type { CacheWriter, CachingService } from "./caching-service";
 import type { DelegationService } from "./delegation-service";
 
 /**
@@ -67,8 +67,7 @@ interface DecryptionStrategy {
   delegator?: Address;
   validate?: (contractAddresses: readonly Address[]) => Promise<void>;
   errorMessage: string;
-  /** {@link CachingService.clearCount} when the decrypt started. */
-  cacheClearCount: number;
+  cacheWriter: CacheWriter;
 }
 
 /** One decrypt-relayer request: a contract's handles chunked to the bit budget. */
@@ -139,7 +138,7 @@ export class DecryptionService {
       {
         requesterAddress: normalizedSigner,
         errorMessage: "Failed to decrypt encrypted values",
-        cacheClearCount: this.#cache.clearCount,
+        cacheWriter: this.#cache.writer(),
       },
       opts,
     );
@@ -158,7 +157,7 @@ export class DecryptionService {
     // fresh wallet prompt per 2s attempt while the upstream validity cache
     // keeps serving the revoked context.
     const recovery: RecoveryBudget = { spent: false };
-    const cacheClearCount = this.#cache.clearCount;
+    const cacheWriter = this.#cache.writer();
     return this.#withPropagationRetry(opts?.waitForPropagation ?? true, () =>
       this.#decrypt(
         encryptedInputs,
@@ -171,7 +170,7 @@ export class DecryptionService {
               delegateAddress: normalizedDelegate,
             }),
           errorMessage: "Failed to decrypt delegated encrypted values",
-          cacheClearCount,
+          cacheWriter,
         },
         { operation: opts?.operation },
         recovery,
@@ -595,13 +594,12 @@ export class DecryptionService {
         continue;
       }
       result[encryptedValue] = value;
-      await this.#cache.set(
+      await strategy.cacheWriter.set(
         strategy.requesterAddress,
         contractAddress,
         encryptedValue,
         value,
         strategy.delegator,
-        strategy.cacheClearCount,
       );
     }
 

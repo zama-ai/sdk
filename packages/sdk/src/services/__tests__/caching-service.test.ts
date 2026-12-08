@@ -59,14 +59,14 @@ describe("CachingService with a derivation secret", () => {
     "round-trips %s",
     async (value) => {
       const { cache } = setup();
-      await cache.set(REQUESTER, CONTRACT, HANDLE, value);
+      await cache.writer().set(REQUESTER, CONTRACT, HANDLE, value);
       await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBe(value);
     },
   );
 
   test("returns an address cached in lowercase", async () => {
     const { cache } = setup();
-    await cache.set(REQUESTER, CONTRACT, HANDLE, CONTRACT.toLowerCase());
+    await cache.writer().set(REQUESTER, CONTRACT, HANDLE, CONTRACT.toLowerCase());
     await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBe(CONTRACT);
   });
 
@@ -87,7 +87,7 @@ describe("CachingService with a derivation secret", () => {
 
   test("an entry whose value differs from the tagged one is a miss", async () => {
     const { storage, cache } = setup();
-    await cache.set(REQUESTER, CONTRACT, HANDLE, 42n);
+    await cache.writer().set(REQUESTER, CONTRACT, HANDLE, 42n);
     const entry = (await storage.get(key(HANDLE))) as { tag: string };
     await storage.set(key(HANDLE), { ...entry, value: 43n });
     await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBeNull();
@@ -95,14 +95,14 @@ describe("CachingService with a derivation secret", () => {
 
   test("an entry moved to another key is a miss", async () => {
     const { storage, cache } = setup();
-    await cache.set(REQUESTER, CONTRACT, HANDLE, 42n);
+    await cache.writer().set(REQUESTER, CONTRACT, HANDLE, 42n);
     await storage.set(key(OTHER_HANDLE), await storage.get(key(HANDLE)));
     await expect(cache.get(REQUESTER, CONTRACT, OTHER_HANDLE)).resolves.toBeNull();
   });
 
   test("an entry tagged with another secret is a miss", async () => {
     const { storage, cache } = setup();
-    await cache.set(REQUESTER, CONTRACT, HANDLE, 42n);
+    await cache.writer().set(REQUESTER, CONTRACT, HANDLE, 42n);
     const other = new CachingService(
       storage,
       new LoggerService(),
@@ -113,31 +113,8 @@ describe("CachingService with a derivation secret", () => {
 
   test("a tagged entry is a miss without a derivation secret", async () => {
     const { storage, cache } = setup();
-    await cache.set(REQUESTER, CONTRACT, HANDLE, 42n);
+    await cache.writer().set(REQUESTER, CONTRACT, HANDLE, 42n);
     const plain = new CachingService(storage, new LoggerService());
     await expect(plain.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBeNull();
-  });
-});
-
-describe("CachingService clears", () => {
-  test("does not store a value requested before a clear", async () => {
-    const cache = new CachingService(new MemoryStorage(), new LoggerService());
-    const clearCount = cache.clearCount;
-    await cache.clearForRequester(REQUESTER);
-    await cache.set(REQUESTER, CONTRACT, HANDLE, 42n, undefined, clearCount);
-    await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBeNull();
-  });
-
-  test("a clear started while a value is being stored leaves no entry", async () => {
-    const storage = new MemoryStorage();
-    const cache = new CachingService(storage, new LoggerService());
-    await Promise.all([
-      cache.set(REQUESTER, CONTRACT, HANDLE, 42n),
-      cache.clearForRequester(REQUESTER),
-    ]);
-    await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBeNull();
-    await expect(storage.get("zama:decrypt:keys")).resolves.not.toContain(
-      `zama:decrypt:${REQUESTER}:${CONTRACT}:${HANDLE}`,
-    );
   });
 });

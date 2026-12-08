@@ -19,12 +19,12 @@ describe("CachingService", () => {
   });
 
   test("stores decrypt values by requester, contract, and handle", async ({ cachingService }) => {
-    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
-    await cachingService.set(REQUESTER_B, CONTRACT_A, HANDLE_A, 2n);
-    await cachingService.set(REQUESTER_A, CONTRACT_B, HANDLE_A, true);
-    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_B, getAddress(REQUESTER_B));
-    await cachingService.set(REQUESTER_A, CONTRACT_B, HANDLE_C, 0n);
-    await cachingService.set(REQUESTER_A, CONTRACT_B, HANDLE_D, false);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
+    await cachingService.writer().set(REQUESTER_B, CONTRACT_A, HANDLE_A, 2n);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_B, HANDLE_A, true);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_B, getAddress(REQUESTER_B));
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_B, HANDLE_C, 0n);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_B, HANDLE_D, false);
 
     expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBe(1n);
     expect(await cachingService.get(REQUESTER_B, CONTRACT_A, HANDLE_A)).toBe(2n);
@@ -37,20 +37,22 @@ describe("CachingService", () => {
   });
 
   test("stores decrypted numbers", async ({ cachingService }) => {
-    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 7 as ClearValue);
-    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_B, 0 as ClearValue);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 7 as ClearValue);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_B, 0 as ClearValue);
 
     expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBe(7);
     expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_B)).toBe(0);
   });
 
   test("normalizes address and handle casing for lookups", async ({ cachingService }) => {
-    await cachingService.set(
-      REQUESTER_A.toLowerCase() as Address,
-      CONTRACT_A.toLowerCase() as Address,
-      HANDLE_A.toUpperCase() as EncryptedValue,
-      7n,
-    );
+    await cachingService
+      .writer()
+      .set(
+        REQUESTER_A.toLowerCase() as Address,
+        CONTRACT_A.toLowerCase() as Address,
+        HANDLE_A.toUpperCase() as EncryptedValue,
+        7n,
+      );
 
     await expect(
       cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A.toLowerCase() as EncryptedValue),
@@ -60,8 +62,8 @@ describe("CachingService", () => {
   test("keeps a requester's delegated entries apart from direct entries", async ({
     cachingService,
   }) => {
-    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
-    await cachingService.set(REQUESTER_B, CONTRACT_A, HANDLE_A, 2n, REQUESTER_A);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
+    await cachingService.writer().set(REQUESTER_B, CONTRACT_A, HANDLE_A, 2n, REQUESTER_A);
 
     expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBe(1n);
     expect(await cachingService.get(REQUESTER_B, CONTRACT_A, HANDLE_A, REQUESTER_A)).toBe(2n);
@@ -70,11 +72,11 @@ describe("CachingService", () => {
   });
 
   test("clears only entries owned by a requester", async ({ cachingService }) => {
-    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
-    await cachingService.set(REQUESTER_A, CONTRACT_B, HANDLE_B, 2n);
-    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 4n, REQUESTER_B);
-    await cachingService.set(REQUESTER_B, CONTRACT_A, HANDLE_A, 3n);
-    await cachingService.set(REQUESTER_B, CONTRACT_A, HANDLE_A, 5n, REQUESTER_A);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_B, HANDLE_B, 2n);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 4n, REQUESTER_B);
+    await cachingService.writer().set(REQUESTER_B, CONTRACT_A, HANDLE_A, 3n);
+    await cachingService.writer().set(REQUESTER_B, CONTRACT_A, HANDLE_A, 5n, REQUESTER_A);
 
     await cachingService.clearForRequester(REQUESTER_A);
 
@@ -98,8 +100,8 @@ describe("CachingService", () => {
   });
 
   test("clearAll removes all indexed cachingService entries", async ({ cachingService }) => {
-    await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
-    await cachingService.set(REQUESTER_B, CONTRACT_B, HANDLE_B, 2n);
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
+    await cachingService.writer().set(REQUESTER_B, CONTRACT_B, HANDLE_B, 2n);
 
     await cachingService.clearAll();
 
@@ -136,16 +138,16 @@ describe("CachingService", () => {
       throw new Error("storage full");
     };
     await expect(
-      cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 42n),
+      cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 42n),
     ).resolves.toBeUndefined();
   });
 
   test("concurrent writes remain clearable", async ({ cachingService }) => {
     await Promise.all([
-      cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n),
-      cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_B, 2n),
-      cachingService.set(REQUESTER_A, CONTRACT_B, HANDLE_A, 3n),
-      cachingService.set(REQUESTER_B, CONTRACT_A, HANDLE_A, 4n),
+      cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n),
+      cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_B, 2n),
+      cachingService.writer().set(REQUESTER_A, CONTRACT_B, HANDLE_A, 3n),
+      cachingService.writer().set(REQUESTER_B, CONTRACT_A, HANDLE_A, 4n),
     ]);
 
     await cachingService.clearAll();
@@ -154,5 +156,34 @@ describe("CachingService", () => {
     expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_B)).toBeNull();
     expect(await cachingService.get(REQUESTER_A, CONTRACT_B, HANDLE_A)).toBeNull();
     expect(await cachingService.get(REQUESTER_B, CONTRACT_A, HANDLE_A)).toBeNull();
+  });
+
+  test("a writer captured before a clear stores nothing", async ({ cachingService }) => {
+    const writer = cachingService.writer();
+    await cachingService.clearForRequester(REQUESTER_A);
+    await writer.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 42n);
+    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBeNull();
+  });
+
+  test("a clear started while an entry is being written runs after the write and removes it", async ({
+    createMockStorage,
+  }) => {
+    const storage = createMockStorage();
+    const cachingService = new CachingService(storage, new LoggerService());
+    const write = storage.set.bind(storage);
+    let clearing: Promise<void> | undefined;
+    storage.set = async (key: string, value: unknown) => {
+      if (key.endsWith(HANDLE_A)) {
+        clearing ??= cachingService.clearForRequester(REQUESTER_A);
+      }
+      await write(key, value);
+    };
+
+    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 42n);
+    await clearing;
+
+    expect(clearing).toBeDefined();
+    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBeNull();
+    expect(await storage.get("zama:decrypt:keys")).toEqual([]);
   });
 });
