@@ -29,7 +29,7 @@ import {
   isRpcRateLimitError,
   toError,
 } from "../utils";
-import type { CachingService } from "./caching-service";
+import type { CacheWriter, CachingService } from "./caching-service";
 import type { DelegationService } from "./delegation-service";
 
 /**
@@ -67,6 +67,7 @@ interface DecryptionStrategy {
   delegator?: Address;
   validate?: (contractAddresses: readonly Address[]) => Promise<void>;
   errorMessage: string;
+  cacheWriter: CacheWriter;
 }
 
 /** One decrypt-relayer request: a contract's handles chunked to the bit budget. */
@@ -134,7 +135,11 @@ export class DecryptionService {
     const normalizedSigner = getAddress(signerAddress);
     return this.#decrypt(
       handles,
-      { requesterAddress: normalizedSigner, errorMessage: "Failed to decrypt encrypted values" },
+      {
+        requesterAddress: normalizedSigner,
+        errorMessage: "Failed to decrypt encrypted values",
+        cacheWriter: this.#cache.writer(),
+      },
       opts,
     );
   }
@@ -144,6 +149,23 @@ export class DecryptionService {
     delegatorAddress: Address,
     delegateAddress: Address,
     opts?: DelegatedDecryptOptions,
+  ): Promise<Record<EncryptedValue, ClearValue>> {
+    // Captured once: a propagation retry that starts after a clear must not cache its values.
+    return this.#delegatedDecryptValues(
+      encryptedInputs,
+      delegatorAddress,
+      delegateAddress,
+      opts,
+      this.#cache.writer(),
+    );
+  }
+
+  async #delegatedDecryptValues(
+    encryptedInputs: EncryptedInput[],
+    delegatorAddress: Address,
+    delegateAddress: Address,
+    opts: DelegatedDecryptOptions | undefined,
+    cacheWriter: CacheWriter,
   ): Promise<Record<EncryptedValue, ClearValue>> {
     const normalizedDelegator = getAddress(delegatorAddress);
     const normalizedDelegate = getAddress(delegateAddress);
@@ -164,6 +186,7 @@ export class DecryptionService {
               delegateAddress: normalizedDelegate,
             }),
           errorMessage: "Failed to decrypt delegated encrypted values",
+          cacheWriter,
         },
         { operation: opts?.operation },
         recovery,
@@ -230,12 +253,16 @@ export class DecryptionService {
     if (items.length === 0) {
       return { items };
     }
+    // Shared by the batch attempt and the per-item fallback: a fallback that starts after a
+    // clear must not cache its values.
+    const cacheWriter = this.#cache.writer();
     try {
-      const decrypted = await this.delegatedDecryptValues(
+      const decrypted = await this.#delegatedDecryptValues(
         items.map(({ encryptedValue, contractAddress }) => ({ encryptedValue, contractAddress })),
         delegatorAddress,
         delegateAddress,
         { waitForPropagation, operation },
+        cacheWriter,
       );
       for (const item of items) {
         this.#setHandleResult(item, decrypted);
@@ -270,11 +297,12 @@ export class DecryptionService {
           // The batch attempt above already rode out the propagation window for
           // the whole set; fail fast here so a still-unsynced delegation records
           // a per-item error instead of each item re-spending the full budget.
-          const decrypted = await this.delegatedDecryptValues(
+          const decrypted = await this.#delegatedDecryptValues(
             [{ encryptedValue: item.encryptedValue, contractAddress: item.contractAddress }],
             delegatorAddress,
             delegateAddress,
             { waitForPropagation: false, operation },
+            cacheWriter,
           );
           this.#setHandleResult(item, decrypted);
         } catch (error) {
@@ -587,7 +615,7 @@ export class DecryptionService {
         continue;
       }
       result[encryptedValue] = value;
-      await this.#cache.set(
+      await strategy.cacheWriter.set(
         strategy.requesterAddress,
         contractAddress,
         encryptedValue,
