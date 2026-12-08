@@ -118,3 +118,26 @@ describe("CachingService with a derivation secret", () => {
     await expect(plain.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBeNull();
   });
 });
+
+describe("CachingService clears", () => {
+  test("does not store a value requested before a clear", async () => {
+    const cache = new CachingService(new MemoryStorage(), new LoggerService());
+    const clearCount = cache.clearCount;
+    await cache.clearForRequester(REQUESTER);
+    await cache.set(REQUESTER, CONTRACT, HANDLE, 42n, undefined, clearCount);
+    await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBeNull();
+  });
+
+  test("a clear started while a value is being stored leaves no entry", async () => {
+    const storage = new MemoryStorage();
+    const cache = new CachingService(storage, new LoggerService());
+    await Promise.all([
+      cache.set(REQUESTER, CONTRACT, HANDLE, 42n),
+      cache.clearForRequester(REQUESTER),
+    ]);
+    await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBeNull();
+    await expect(storage.get("zama:decrypt:keys")).resolves.not.toContain(
+      `zama:decrypt:${REQUESTER}:${CONTRACT}:${HANDLE}`,
+    );
+  });
+});

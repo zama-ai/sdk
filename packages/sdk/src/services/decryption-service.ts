@@ -67,6 +67,8 @@ interface DecryptionStrategy {
   delegator?: Address;
   validate?: (contractAddresses: readonly Address[]) => Promise<void>;
   errorMessage: string;
+  /** {@link CachingService.clearCount} when the decrypt started. */
+  cacheClearCount: number;
 }
 
 /** One decrypt-relayer request: a contract's handles chunked to the bit budget. */
@@ -134,7 +136,11 @@ export class DecryptionService {
     const normalizedSigner = getAddress(signerAddress);
     return this.#decrypt(
       handles,
-      { requesterAddress: normalizedSigner, errorMessage: "Failed to decrypt encrypted values" },
+      {
+        requesterAddress: normalizedSigner,
+        errorMessage: "Failed to decrypt encrypted values",
+        cacheClearCount: this.#cache.clearCount,
+      },
       opts,
     );
   }
@@ -164,6 +170,7 @@ export class DecryptionService {
               delegateAddress: normalizedDelegate,
             }),
           errorMessage: "Failed to decrypt delegated encrypted values",
+          cacheClearCount: this.#cache.clearCount,
         },
         { operation: opts?.operation },
         recovery,
@@ -593,6 +600,7 @@ export class DecryptionService {
         encryptedValue,
         value,
         strategy.delegator,
+        strategy.cacheClearCount,
       );
     }
 

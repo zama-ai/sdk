@@ -76,6 +76,7 @@ export class CachingService {
   readonly #decryptKeysNamespace = `${this.#decryptNamespace}:keys`;
   readonly #codec: CacheEntryCodec;
   #indexWriteQueue: Promise<void> = Promise.resolve();
+  #clearCount = 0;
 
   constructor(
     storage: GenericStorage,
@@ -96,16 +97,40 @@ export class CachingService {
     return this.#get(this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator));
   }
 
+  /** Number of clears so far. */
+  get clearCount(): number {
+    return this.#clearCount;
+  }
+
+  /**
+   * @param clearCount - {@link clearCount} when the value was requested. The
+   *   value is not stored if a clear ran since then.
+   */
   async set(
     requester: Address,
     contractAddress: Address,
     encryptedValue: EncryptedValue,
     value: ClearValue,
     delegator?: Address,
+    clearCount = this.#clearCount,
   ): Promise<void> {
-    const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
-    if (await this.#write(key, value)) {
-      await this.#queueIndexAdd(key);
+    try {
+      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
+      const entry = await this.#codec.encode(key, CacheValueSchema.parse(value));
+      this.#indexWriteQueue = this.#indexWriteQueue.then(async () => {
+        if (clearCount !== this.#clearCount) {
+          return;
+        }
+        try {
+          await this.#storage.set(key, entry);
+          await this.#addToIndex(key);
+        } catch (error) {
+          this.#logger.warn("CachingService.set failed", { error });
+        }
+      });
+      await this.#indexWriteQueue;
+    } catch (error) {
+      this.#logger.warn("CachingService.set failed", { error });
     }
   }
 
@@ -157,15 +182,6 @@ export class CachingService {
     }
   }
 
-  async #queueIndexAdd(key: string): Promise<void> {
-    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-      this.#addToIndex(key).catch((error) => {
-        this.#logger.warn("CachingService index write failed", { error });
-      }),
-    );
-    await this.#indexWriteQueue;
-  }
-
   async #delete(key: string): Promise<void> {
     this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
       this.#doDelete(key).catch((error) => {
@@ -176,6 +192,7 @@ export class CachingService {
   }
 
   async clearForRequester(requester: Address): Promise<void> {
+    this.#clearCount++;
     this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
       this.#doClearForRequester(requester).catch((error) => {
         this.#logger.warn("CachingService.clearForRequester failed", { error });
@@ -185,6 +202,7 @@ export class CachingService {
   }
 
   async clearAll(): Promise<void> {
+    this.#clearCount++;
     this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
       this.#doClearAll().catch((error) => {
         this.#logger.warn("CachingService.clearAll failed", { error });
