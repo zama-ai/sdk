@@ -1,6 +1,6 @@
 ---
 name: tanstack-best-practices
-description: "Best practices for building hook libraries with TanStack Query. Use when: (1) Writing useQuery/useMutation hooks that wrap async data-fetching functions, (2) Designing query key schemas and cache identity systems, (3) Building framework-agnostic query options factories, (4) Implementing cache invalidation patterns (invalidate vs remove vs setQueryData), (5) Wrapping TanStack Query in a multi-layered library (core actions to query options to framework hooks), (6) Handling non-serializable values (bigint, class instances) in query keys, (7) Bridging external stores (zustand, signals) with TanStack Query reactivity. Derived from wagmi's production architecture (React/Vue/Solid Ethereum hooks)."
+description: "Best practices for building hook libraries with TanStack Query. Use when: (1) Writing useQuery/useMutation hooks that wrap async data-fetching functions, (2) Designing query key schemas and cache identity systems, (3) Building framework-agnostic query options factories, (4) Wrapping TanStack Query in a multi-layered library (core actions to query options to framework hooks), (5) Handling non-serializable values (bigint, class instances) in query keys, (6) Bridging external stores (zustand, signals) with TanStack Query reactivity. Derived from wagmi's production architecture (React/Vue/Solid Ethereum hooks)."
 ---
 
 # TanStack Query Best Practices for Hook Libraries
@@ -246,10 +246,6 @@ function useBlockNumber(parameters) {
 
 **Why:** The subscription already has the data — refetching via TanStack Query would be a redundant RPC call. `setQueryData` writes directly into the cache, TanStack Query handles re-rendering all subscribers. Users get real-time updates + cache deduplication + stale-while-revalidate, all in one hook.
 
-## Cache Invalidation Patterns
-
-See [references/invalidation-patterns.md](references/invalidation-patterns.md) for detailed patterns with code examples.
-
 ## Bridging External Stores with TanStack Query
 
 ### Why Two Systems
@@ -312,15 +308,6 @@ Layer 1:  Core Actions       (actions/*.test.ts) — raw async functions against
 ```
 
 **Key philosophy:** Test against real backends (not mocked RPC responses) for integration confidence. Mock only the wallet/auth connection layer — the data-fetching layer hits real services.
-
-See [references/testing-patterns.md](references/testing-patterns.md) for detailed patterns covering:
-
-- Test infrastructure setup (backend instances, mock connectors, worker isolation)
-- Query hook test pattern (render, wait, snapshot)
-- Mutation hook test pattern (connect, render, mutate, assert)
-- Watch/subscription test pattern (render, trigger event, verify reactive update)
-- Query options factory tests (synchronous output verification)
-- Type-level tests with `expectTypeOf` (generic inference, select transforms, callback types)
 
 ## Anti-Patterns
 

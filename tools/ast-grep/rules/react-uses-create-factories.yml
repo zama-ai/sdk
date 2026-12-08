@@ -1,0 +1,41 @@
+id: react-uses-create-factories
+language: TypeScript
+severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
+message: >-
+  Create the token with sdk.createToken or sdk.createWrappedToken, not with new.
+note: >-
+  The factories bind the token to the SDK instance. The classes stay exported for types and instanceof.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/react-sdk/src/**/*.ts
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+  - "**/test-fixtures/**"
+rule:
+  any:
+    - pattern: new Token($$$)
+    - pattern: new WrappedToken($$$)
+---
+id: react-uses-create-factories-tsx
+language: Tsx
+severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
+message: >-
+  Create the token with sdk.createToken or sdk.createWrappedToken, not with new.
+note: >-
+  The factories bind the token to the SDK instance. The classes stay exported for types and instanceof.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/react-sdk/src/**/*.tsx
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.tsx"
+  - "**/test-fixtures/**"
+rule:
+  any:
+    - pattern: new Token($$$)
+    - pattern: new WrappedToken($$$)

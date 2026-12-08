@@ -1,13 +1,13 @@
 ---
 name: pre-push-review
-description: Review the current branch before it is pushed, the way a teammate would review the PR, fix what the review finds, and record the result in the PR description. Fans out one subagent per review lane (correctness, code quality, comments, docs), verifies each finding, fixes it, and commits. Proposes a lint rule or type change only when a mistake class passes a strict filter. Use before opening a PR or pushing a new round of changes, or when the user types /pre-push-review.
+description: Review the current branch before it is pushed, the way a teammate would review the PR, fix what the review finds, and record the result in the PR description. Fans out one subagent per review lane (correctness, code quality, comments, docs), verifies each finding, fixes it, and commits. Proposes a lint rule or type change only when a mistake class passes a strict filter. Use as the last step before pushing a branch or opening a PR, or when the user types /pre-push-review.
 ---
 
 # Pre-push review
 
 The review a teammate would run on the PR, run by the author before the PR exists. Each finding is fixed here. A new check (type, lint rule, ast-grep rule) is proposed only when the filter in step 4 says the mistake class needs one.
 
-Use only shared inputs: the repo files, `AGENTS.md`, `docs/agents/*`, and the skills in `.claude/skills/` and the zama-developer and zama-protocol plugins. Do not use personal memory or personal skills to decide what is a finding. Every author must get the same review for the same diff.
+Use only shared inputs: the repo files, `AGENTS.md`, `CONTRIBUTING.md`, `docs/agents/daemon.md`, and the skills in `.claude/skills/` and the zama-developer and zama-protocol plugins. Do not use personal memory or personal skills to decide what is a finding. Every author must get the same review for the same diff.
 
 ## 1. Scope
 
@@ -20,7 +20,7 @@ git diff $base --stat
 
 If the tree has uncommitted changes, ask whether they belong in this push before you review. If `$base..HEAD` is empty, stop.
 
-Collect the conventions files: root `AGENTS.md`, every `AGENTS.md` under a changed path, and the `docs/agents/*.md` files they link to.
+Collect the conventions files: root `AGENTS.md`, `CONTRIBUTING.md`, and `docs/agents/daemon.md` when the diff touches `packages/sdk-daemon/`, `clients/`, `proto/`, or `docs/gitbook/src/native/`.
 
 ## 2. Fan out the lanes
 
@@ -35,7 +35,7 @@ A lane reads a skill without a `plugin:` prefix from `.claude/skills/<name>/SKIL
 | Comments     | `comments-best-practices`, `jsdoc`                                                                                             | Added or changed comments that restate the code, narrate design, or cite docs or tickets; JSDoc that breaks its rules   |
 | Docs         | `zama-developer:sdk-documentation`, `zama-developer:docs`                                                                      | Changed public behavior with no docs update, docs that now contradict the code, missing `llms*.txt` or API report regen |
 
-If a lane's skill can't be loaded (the zama-developer plugin is internal, so external contributors don't have it), the lane applies `AGENTS.md` and `docs/agents/*` instead and reports the missing skill.
+If a lane's skill can't be loaded (the zama-developer plugin is internal, so external contributors don't have it), the lane applies the conventions files instead and reports the missing skill.
 
 Split the correctness lane by package when the diff is large. Keep the total at five agents or fewer.
 

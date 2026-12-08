@@ -1,6 +1,7 @@
 id: workflow-head-ref-same-repo
 language: yaml
 severity: error
+url: https://github.com/zama-ai/sdk/pull/960
 message: >-
   The PR author picks the branch name, even from a fork. The condition must include
   github.event.pull_request.head.repo.full_name == github.repository.

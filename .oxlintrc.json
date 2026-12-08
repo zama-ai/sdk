@@ -103,7 +103,11 @@
   "overrides": [
     {
       "files": ["packages/*/src/**"],
-      "rules": { "compat/compat": "error", "es-x/no-class-static-block": "error" }
+      "rules": {
+        "compat/compat": "error",
+        "es-x/no-class-static-block": "error",
+        "max-lines": ["error", { "max": 1000 }]
+      }
     },
     {
       "files": [
@@ -133,7 +137,8 @@
         "vitest/hoisted-apis-on-top": "off",
         "vitest/require-mock-type-parameters": "off",
         "vitest/no-standalone-expect": "off",
-        "react/rules-of-hooks": "off"
+        "react/rules-of-hooks": "off",
+        "max-lines": "off"
       }
     },
     {
