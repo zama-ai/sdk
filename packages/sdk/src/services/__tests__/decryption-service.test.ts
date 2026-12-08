@@ -122,6 +122,25 @@ describe("DecryptionService", () => {
     expect(emitEvent).toHaveBeenCalledWith(expect.objectContaining({ type: events.DecryptEnd }));
   });
 
+  test("decryptValues serves a second decrypt of a euint32 handle from the cache", async ({
+    decryptionService,
+    relayer,
+    userAddress,
+  }) => {
+    vi.mocked(relayer.decryptValues).mockResolvedValueOnce([
+      { type: "uint32", value: 7 } as TypedValue,
+    ]);
+    const input = handles([[HANDLE_A, CONTRACT_A]]);
+
+    await expect(decryptionService.decryptValues(input, userAddress)).resolves.toEqual({
+      [HANDLE_A]: 7,
+    });
+    await expect(decryptionService.decryptValues(input, userAddress)).resolves.toEqual({
+      [HANDLE_A]: 7,
+    });
+    expect(relayer.decryptValues).toHaveBeenCalledOnce();
+  });
+
   test("decryptValues forwards per-call signal and timeout to the relayer", async ({
     createDecryptionService,
     relayer,

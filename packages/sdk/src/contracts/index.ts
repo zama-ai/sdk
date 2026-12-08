@@ -46,6 +46,7 @@ export {
   getDelegationExpiryContract,
   isHandleDelegatedContract,
   invalidateDecryptionSignaturesBeforeContract,
+  persistAllowedContract,
 } from "./acl";
 
 export {

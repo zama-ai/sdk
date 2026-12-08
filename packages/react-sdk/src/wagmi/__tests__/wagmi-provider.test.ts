@@ -6,11 +6,16 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   ConfigurationError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
   type Address,
   type Hex,
 } from "@zama-fhe/sdk";
-import { TransactionReceiptNotFoundError, WaitForTransactionReceiptTimeoutError } from "viem";
+import {
+  TransactionReceiptNotFoundError,
+  WaitForTransactionReceiptTimeoutError,
+  type ReplacementReason,
+} from "viem";
 import type { Config } from "wagmi";
 
 const UNSIGNED = "0xdeadbeef" as Hex;
@@ -221,7 +226,39 @@ describe("WagmiProvider.waitForTransactionReceipt", () => {
 
     await expect(provider.waitForTransactionReceipt(HASH)).resolves.toBe(PUBLIC_RECEIPT);
     // Without a timeout, the wait never ends on a hash the chain never sees.
-    expect(mockWaitForReceipt).toHaveBeenCalledWith({ hash: HASH, timeout: 180_000 });
+    expect(mockWaitForReceipt).toHaveBeenCalledWith({
+      hash: HASH,
+      timeout: 180_000,
+      onReplaced: expect.any(Function),
+    });
+  });
+
+  function replacedWith(reason: ReplacementReason) {
+    mockWaitForReceipt.mockImplementation(
+      async ({ onReplaced }: { onReplaced: (r: { reason: ReplacementReason }) => void }) => {
+        onReplaced({ reason });
+        return { ...PUBLIC_RECEIPT, status: "success" };
+      },
+    );
+    mockGetConnectorClient.mockRejectedValue(new Error("Connector not connected."));
+  }
+
+  test.for<ReplacementReason>(["cancelled", "replaced"])(
+    "fails when the sender %s the transaction",
+    async (reason) => {
+      replacedWith(reason);
+      const error = await provider.waitForTransactionReceipt(HASH).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(TransactionReplacedError);
+      expect(error).toMatchObject({ txHash: HASH, reason });
+    },
+  );
+
+  test("accepts a repriced transaction", async () => {
+    replacedWith("repriced");
+    await expect(provider.waitForTransactionReceipt(HASH)).resolves.toEqual({
+      ...PUBLIC_RECEIPT,
+      status: "success",
+    });
   });
 
   test("rejects with TransactionRevertedError when the public transport's receipt is reverted", async () => {

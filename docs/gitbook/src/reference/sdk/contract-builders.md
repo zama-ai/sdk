@@ -53,6 +53,7 @@ import {
   getDelegationExpiryContract,
   isHandleDelegatedContract,
   invalidateDecryptionSignaturesBeforeContract,
+  persistAllowedContract,
   getTokenPairsContract,
   getTokenPairsLengthContract,
   getTokenPairsSliceContract,
@@ -143,6 +144,12 @@ The [WrappersRegistry class](./WrappersRegistry.md) wraps these builders with au
 | `invalidateDecryptionSignaturesBeforeContract(acl, timestamp)` | Invalidate every decryption signature signed before `timestamp` |
 
 Prefer [`sdk.permits.invalidateDecryptionSignatures()`](./ZamaSDK.md#permits-invalidatedecryptionsignatures) — it also clears locally-cached permits that would now only fail against the KMS Connector.
+
+## Access control
+
+| Builder                                        | What it does                                              |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `persistAllowedContract(acl, handle, account)` | Check if an account has persistent ACL access to a handle |
 
 ## Executing calls
 

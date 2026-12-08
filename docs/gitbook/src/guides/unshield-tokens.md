@@ -176,7 +176,7 @@ The flow is:
 {% hint style="warning" %}
 **The unwrap request can be finalized before the SDK finalizes it.** Any account can call `finalizeUnwrap`, so another tab or another account can finalize the same request first. A double click on a resume prompt has the same effect. `unshield`, `unshieldAll` and `resumeUnshield` then clear the persisted state and throw `UnshieldAlreadyFinalizedError`. Treat the error as completion: the funds already arrived, so show the unshield as complete, dismiss any resume prompt, and refresh balances. `useUnshield`, `useUnshieldAll` and `useResumeUnshield` refresh the affected queries automatically. See [UnshieldAlreadyFinalizedError](../reference/sdk/errors.md#unshieldalreadyfinalizederror).
 
-**An unwrap may not be mined yet.** If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), `resumeUnshield` throws `UnwrapNotMinedError` at once and keeps the entry. Show the unshield as not confirmed and offer the resume again later. See [UnwrapNotMinedError](../reference/sdk/errors.md#unwrapnotminederror).
+**An unwrap may not be mined yet.** If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), `resumeUnshield` throws `UnwrapNotMinedError` at once and keeps the entry. Show the unshield as not confirmed and offer the resume again later. See [UnwrapNotMinedError](../reference/sdk/errors.md#unwrapnotminederror). An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, so does an unwrap that is cancelled or replaced.
 {% endhint %}
 
 {% hint style="info" %}
@@ -223,6 +223,8 @@ await finalize.mutateAsync(result);
 {% endtabs %}
 
 Use `unwrapAll()` / `useUnwrapAll` in place of `unwrap` / `useUnwrap` to request the full confidential balance instead of a fixed amount.
+
+If the request was already finalized, by another tab or account or by an earlier attempt, `finalizeUnwrap` and `useFinalizeUnwrap` throw [`UnshieldAlreadyFinalizedError`](../reference/sdk/errors.md#unshieldalreadyfinalizederror). The funds already arrived, so treat it as completion. `useFinalizeUnwrap` refreshes balances automatically.
 
 {% hint style="warning" %}
 When you drive the two phases yourself, you own the state between them. `getPendingUnshield()` and `resumeUnshield()` only track unshields started through `unshield()` -- they will not pick up an `unwrap` you submitted directly. Persist the `unwrapRequestId` yourself if the session might end before you finalize.

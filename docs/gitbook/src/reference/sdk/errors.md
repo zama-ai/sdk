@@ -20,6 +20,7 @@ import {
   DecryptionFailedError,
   TransactionRevertedError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -77,7 +78,7 @@ const message = matchZamaError(error, {
   SIGNING_REJECTED: () => "Please approve the transaction in your wallet",
   ENCRYPTION_FAILED: () => "Encryption failed. Try again.",
   TRANSACTION_REVERTED: (e) => `Transaction failed: ${e.message}`,
-  NO_CIPHERTEXT: () => "No confidential balance. Shield tokens first.",
+  NO_CIPHERTEXT: (e) => `Decryption request rejected: ${e.message}`,
   INSUFFICIENT_CONFIDENTIAL_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   INSUFFICIENT_ERC20_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   BALANCE_CHECK_UNAVAILABLE: () => "Sign to verify your balance first",
@@ -129,6 +130,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                            |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                                   |
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                            |
+| `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                         |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                         |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                                  |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize        |
@@ -142,7 +144,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `InvalidTransportKeyPairError`            | `INVALID_KEYPAIR`                        | Relayer rejected transport key pair (stale or malformed)                                                                                         |
 | `TransportKeyPairExpiredError`            | `KEYPAIR_EXPIRED`                        | Transport key pair expired; user must re-sign                                                                                                    |
 | `RevokedKmsContextError`                  | `REVOKED_KMS_CONTEXT`                    | Permit's KMS context revoked on-chain; the automatic recovery could not restore a usable permit                                                  |
-| `NoCiphertextError`                       | `NO_CIPHERTEXT`                          | No encrypted balance for this account                                                                                                            |
+| `NoCiphertextError`                       | `NO_CIPHERTEXT`                          | The relayer rejected the decryption request with HTTP 400                                                                                        |
 | `KeyWrappingError`                        | `KEY_WRAPPING_FAILED`                    | At-rest encryption or decryption of the transport private key failed (`transportKeyPairDerivationSecret`)                                        |
 | `TransportKeyPairChangedError`            | `TRANSPORT_KEY_PAIR_CHANGED`             | Transport key pair changed between `preparePermit` and `registerPermit`                                                                          |
 | `PreparedPermitChainMismatchError`        | `PREPARED_PERMIT_CHAIN_MISMATCH`         | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against                                              |
@@ -310,7 +312,9 @@ matchZamaError(error, {
 
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
 
-**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()` or `resumeUnshield()` throws the more specific `UnshieldAlreadyFinalizedError` instead, and a revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
+A transaction that the sender cancelled or replaced throws `TransactionReplacedError` instead.
+
+**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
 ### InvalidationTimestampTooLowError
 
@@ -353,6 +357,18 @@ matchZamaError(error, { TRANSACTION_OUTCOME_UNKNOWN: (e) => markPending(e.txHash
 
 **How to handle:** Do not send the operation again until you know the outcome: a retry can move funds twice. Look up `txHash` on the chain or a block explorer. If it was mined, read its `status`. If it was never mined, check the account's pending nonce before you send again. In a flow with two transactions, such as `shield()` through `approve` and `wrap`, `txHash` is the transaction that failed.
 
+### TransactionReplacedError
+
+**Code:** `TRANSACTION_REPLACED`
+
+Thrown by `ViemProvider` and `WagmiProvider` when the sender cancelled the transaction, or replaced it with a different one at the same nonce, usually from the wallet. The original call never ran. `reason` is `"cancelled"` when the replacement is an empty transfer to the sender's own address, the usual way wallets cancel, and `"replaced"` otherwise. The error carries `txHash`, the hash that never ran. A speed-up that keeps the recipient, value and calldata is not a replacement: it succeeds with the new receipt.
+
+```ts
+matchZamaError(error, { TRANSACTION_REPLACED: () => showNotice("Transaction cancelled.") });
+```
+
+**How to handle:** Treat it like a rejected signature: the user chose to stop the operation. Nothing was sent to the contract, so send the operation again only if the user asks. An unwrap that `unshield` or `unshieldAll` was waiting for leaves no pending entry.
+
 ### HcuBlockLimitExceededError
 
 **Code:** `HCU_BLOCK_LIMIT_EXCEEDED`
@@ -386,7 +402,7 @@ matchZamaError(error, {
 
 **Code:** `UNSHIELD_ALREADY_FINALIZED`
 
-Thrown by `resumeUnshield()` when the unwrap request no longer exists on-chain: it was already finalized, so the underlying ERC-20 tokens were delivered. `unshield()` and `unshieldAll()` throw it too when the unwrap request was already finalized, for example by another tab or account. The SDK clears the matching entry before throwing, so `getPendingUnshield()` no longer returns this `unwrapTxHash`. The error carries `unwrapTxHash` and `unwrapRequestId`.
+Thrown by `resumeUnshield()` when the unwrap request no longer exists on-chain: it was already finalized, so the underlying ERC-20 tokens were delivered. `unshield()` and `unshieldAll()` throw it too when the unwrap request was already finalized, for example by another tab or account. The SDK clears the matching entry before throwing, so `getPendingUnshield()` no longer returns this `unwrapTxHash`. `finalizeUnwrap()` throws it when the request was already finalized, for example by another tab or account or by an earlier attempt. The error always carries `unwrapRequestId`. It also carries `unwrapTxHash`, except when `finalizeUnwrap()` throws it: that method does not know the unwrap transaction hash, so the field is `undefined`.
 
 ```ts
 matchZamaError(error, {
@@ -394,7 +410,7 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** Treat it as completion, not a failure: show the unshield as complete (or dismiss the resume prompt) and refresh balances. `useUnshield`, `useUnshieldAll` and `useResumeUnshield` invalidate the affected queries automatically. Do not retry; nothing is left to finalize.
+**How to handle:** Treat it as completion, not a failure: show the unshield as complete (or dismiss the resume prompt) and refresh balances. `useUnshield`, `useUnshieldAll`, `useResumeUnshield` and `useFinalizeUnwrap` invalidate the affected queries automatically. Do not retry; nothing is left to finalize.
 
 ### UnwrapNotMinedError
 
@@ -495,20 +511,9 @@ matchZamaError(error, {
 
 **Code:** `NO_CIPHERTEXT`
 
-The account has no encrypted balance on-chain: it has never shielded tokens for this contract. This is different from a zero balance.
+The relayer rejected the decryption request with HTTP 400. Despite its name, this error does not mean the account has no balance. An account that has never shielded or received a token has the zero encrypted value, and `balanceOf` returns `0n` for it without calling the relayer. To tell an empty account from one holding zero, see [Check balances](../../guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
-```ts
-try {
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // could be 0n
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
-}
-```
-
-**How to handle:** Show an empty state in your UI prompting the user to shield tokens. Do not display "0": there is no balance to show.
+**How to handle:** Not retryable. The error message, and the relayer error in `cause`, say what the relayer rejected.
 
 ### KeyWrappingError
 
@@ -681,24 +686,6 @@ try {
 
 **How to handle:** Back off and retry. If it persists, raise your RPC provider's rate limit or switch to a higher-throughput endpoint.
 
-## "No balance" vs "zero balance"
-
-These are distinct states:
-
-- **`NoCiphertextError`**: the account has never shielded tokens. There is no encrypted balance to decrypt. Show an empty state like "No confidential balance".
-- **Balance of `0n`**: the account has shielded before but currently holds zero. Show "Balance: 0".
-
-```ts
-try {
-  const balance = await token.balanceOf(address);
-  showBalance(balance); // 0n is a valid balance
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    showEmptyState("Shield tokens to get started");
-  }
-}
-```
-
 ### ConfigurationError
 
 **Code:** `CONFIGURATION`
@@ -710,6 +697,8 @@ matchZamaError(error, { CONFIGURATION: (e) => console.error("Configuration error
 ```
 
 **How to handle:** Check your transport config, CSP headers, and that the relayer has not been terminated. If the error mentions runtime initialization, verify WASM support and `wasm-unsafe-eval` in your CSP.
+
+`ViemSigner` also throws it when its `WalletClient` holds a local or smart account and the wallet reports a different account. Rebuild the `WalletClient` for the new account.
 
 ### InsufficientConfidentialBalanceError
 
@@ -980,21 +969,21 @@ The SDK automatically maps known ACL Solidity revert reasons to typed `ZamaError
 
 ## Common problems
 
-| Symptom                                   | Cause                                        | Fix                                                                                             |
-| ----------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `SigningRejectedError` on every decrypt   | Wallet rejects EIP-712 signature             | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.      |
-| Balance always `undefined`                | Encrypted value is zero (never shielded)     | Catch `NoCiphertextError` and show an empty state.                                              |
-| `ConfigurationError` on first operation   | FHE runtime failed to initialize             | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                     |
-| `EncryptionFailedError`                   | FHE encryption failed during an operation    | Add `wasm-unsafe-eval` to your CSP headers.                                                     |
-| `DecryptionFailedError` after page reload | Unshield was interrupted mid-flow            | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                      |
-| `TransactionRevertedError` on finalize    | Unwrap already finalized or invalid tx hash  | Check unwrap state. If already finalized, the unshield is complete -- stop prompting to resume. |
-| `RelayerRequestFailedError`               | Wrong relayer URL or missing auth            | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.         |
-| `NotEntitledError` on decrypt             | Account lacks ACL grant for the value        | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.             |
-| `RpcRateLimitError` on decrypt            | Consumer RPC provider throttled (429/-32005) | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.              |
-| `InsufficientConfidentialBalanceError`    | Confidential balance < requested amount      | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.      |
-| `InsufficientERC20BalanceError`           | ERC-20 balance < requested shield amount     | Show the user their public token balance. They need to acquire more tokens.                     |
-| `BalanceCheckUnavailableError`            | No stored permits for balance check          | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.        |
-| `ERC20ReadFailedError`                    | ERC-20 balanceOf read failed                 | Check network connectivity and RPC endpoint. Retry the shield.                                  |
+| Symptom                                     | Cause                                                                                 | Fix                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `SigningRejectedError` on every decrypt     | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates. |
+| Balance always `undefined`                  | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.         |
+| `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                |
+| `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                |
+| `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                 |
+| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                 |
+| `RelayerRequestFailedError`                 | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.    |
+| `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.        |
+| `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.         |
+| `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more. |
+| `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                |
+| `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.   |
+| `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                             |
 
 ## Related
 

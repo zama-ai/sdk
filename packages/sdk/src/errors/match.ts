@@ -53,6 +53,7 @@ import type {
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
 } from "./transaction";
 import type { UnshieldAlreadyFinalizedError, UnwrapNotMinedError } from "./unshield";
@@ -83,6 +84,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.TransactionReverted]: TransactionRevertedError;
   /** Thrown for {@link ZamaErrorCode.TransactionOutcomeUnknown}. */
   [ZamaErrorCode.TransactionOutcomeUnknown]: TransactionOutcomeUnknownError;
+  /** Thrown for {@link ZamaErrorCode.TransactionReplaced}. */
+  [ZamaErrorCode.TransactionReplaced]: TransactionReplacedError;
   /** Thrown for {@link ZamaErrorCode.HcuBlockLimitExceeded}. */
   [ZamaErrorCode.HcuBlockLimitExceeded]: HcuBlockLimitExceededError;
   /** Thrown for {@link ZamaErrorCode.HcuTransactionLimitExceeded}. */

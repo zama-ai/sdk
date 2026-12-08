@@ -5,22 +5,22 @@ import { extractRevertErrorName } from "./revert";
 
 /** Structured details identifying the consumed unwrap request. */
 export interface UnshieldAlreadyFinalizedDetails {
-  /** Transaction hash of the original unwrap request. */
-  readonly unwrapTxHash: Hex;
+  /** Transaction hash of the original unwrap request. `undefined` when thrown by {@link WrappedToken.finalizeUnwrap}, which receives only the request id. */
+  readonly unwrapTxHash?: Hex;
   /** Request identifier from the `UnwrapRequested` event. */
   readonly unwrapRequestId: EncryptedValue;
 }
 
 /**
  * The unwrap request was already finalized on-chain: the underlying ERC-20
- * tokens were delivered and there is nothing left to finalize. The SDK clears
- * the persisted pending-unshield entry before throwing, so treat this as a
+ * tokens were delivered and there is nothing left to finalize. Treat this as a
  * success signal: show the unshield as complete, refresh balances, and dismiss
- * any "resume unshield" prompt.
+ * any "resume unshield" prompt. `unshield()`, `unshieldAll()` and
+ * `resumeUnshield()` clear the persisted pending-unshield entry before throwing.
  */
 export class UnshieldAlreadyFinalizedError extends ZamaError {
-  /** Transaction hash of the original unwrap request. */
-  readonly unwrapTxHash: Hex;
+  /** Transaction hash of the original unwrap request. `undefined` when thrown by {@link WrappedToken.finalizeUnwrap}, which receives only the request id. */
+  readonly unwrapTxHash: Hex | undefined;
   /** Request identifier from the `UnwrapRequested` event. */
   readonly unwrapRequestId: EncryptedValue;
 

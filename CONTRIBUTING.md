@@ -36,7 +36,7 @@ pnpm workspaces are defined in `pnpm-workspace.yaml` (`packages/*`, `tools/*`, `
 ```
 packages/
   sdk/            # Core @zama-fhe/sdk (framework-agnostic + viem/ethers adapters)
-  react-sdk/      # @zama-fhe/react-sdk — React hooks over TanStack Query
+  react-sdk/      # @zama-fhe/react-sdk: React hooks over TanStack Query
 tools/
   ast-grep/       # Custom AST lint rules (pnpm ast-grep:scan)
 test/
@@ -65,7 +65,7 @@ Use descriptive branch names:
 
 ### Making Changes
 
-1. Create a feature branch from `beta` (the default PR base; `main` is reserved for release/CI-infra PRs). `alpha` is not a feature-PR target — it's a protected branch used only for testing changes incompatible with the current protocol on mainnet/testnet (e.g. a new FHEVM SDK major version), synced from `beta` and merged back only once stable enough.
+1. Create a feature branch from `beta` (the default PR base; `main` is reserved for release/CI-infra PRs). `alpha` is not a feature-PR target; it's a protected branch used only for testing changes incompatible with the current protocol on mainnet/testnet (e.g. a new FHEVM SDK major version), synced from `beta` and merged back only once stable enough.
 2. Make your changes
 3. Ensure all checks pass:
 
@@ -81,17 +81,17 @@ pnpm build        # Build output
 
 ### GitBook Documentation
 
-The docs in `docs/gitbook/src/` are published to GitBook (both `main` and `beta` ship as separate spaces, labeled "Stable" and "Beta" in the docs site version switcher; `alpha` is a protocol-testing branch only and has no separate docs space). **Links between doc pages must be relative `.md` paths** — e.g. `[Token](../reference/sdk/Token.md)`, never host-absolute (`/reference/sdk/Token`). GitBook serves each space under a sub-path (`docs.zama.org/protocol/sdk/…`), so a leading-slash link resolves against the site root and breaks (it only surfaces on the live site — use GitBook's per-PR preview to check rendering). Anchors must match a heading in the target page.
+The docs in `docs/gitbook/src/` are published to GitBook (both `main` and `beta` ship as separate spaces, labeled "Stable" and "Beta" in the docs site version switcher; `alpha` is a protocol-testing branch only and has no separate docs space). **Links between doc pages must be relative `.md` paths**, for example `[Token](../reference/sdk/Token.md)`, never host-absolute (`/reference/sdk/Token`). GitBook serves each space under a sub-path (`docs.zama.org/protocol/sdk/…`), so a leading-slash link resolves against the site root and breaks (it only surfaces on the live site; use GitBook's per-PR preview to check rendering). Anchors must match a heading in the target page.
 
-`pnpm docs:check-links` validates this (no host-absolute links, every relative target and `#anchor` resolves) and runs in CI on any docs change. Run it locally before pushing doc edits.
+`pnpm docs:check-links` validates this (no host-absolute links, every relative target and `#anchor` resolves), plus heading levels and YAML front matter, and runs in CI on any docs change. Run it locally before pushing doc edits.
 
 ### LLM Documentation Artifacts
 
 The repository publishes generated LLM entry points for coding agents:
 
-- `llms.txt` — compact discovery index with raw GitHub links
-- `llms-full.txt` — full public documentation bundle for large-context agents
-- `docs/llm/corpus-manifest.json` — generated manifest used to build both files
+- `llms.txt`: compact discovery index with raw GitHub links
+- `llms-full.txt`: full public documentation bundle for large-context agents
+- `docs/llm/corpus-manifest.json`: generated manifest used to build both files
 
 When changing SDK docs, approved example docs, package READMEs, API reports, or the LLM corpus scripts, run:
 
@@ -102,7 +102,7 @@ pnpm llm:check
 
 The pre-commit hook regenerates and stages the LLM artifacts automatically when relevant staged sources change. If a corpus source is partially staged, stage or discard the remaining changes before committing so the generated files match the committed source state.
 
-Doc URLs are branch-specific: the corpus and the migration-guide prompt link to `raw.githubusercontent.com/zama-ai/sdk/<branch>/…` and `docs.zama.org/protocol/sdk/<space>/…` — `main`/`stable` on the release branch, `beta`/`beta` on the beta branch (`alpha` has no docs space of its own). They can't be derived at build time (CI checks out PRs detached, and the committed artifacts must match the rebuild), so the branch is committed and flipped at promotion with one idempotent command:
+Doc URLs are branch-specific: the corpus and the migration-guide prompt link to `raw.githubusercontent.com/zama-ai/sdk/<branch>/…` and `docs.zama.org/protocol/sdk/<space>/…`: `main`/`stable` on the release branch, `beta`/`beta` on the beta branch (`alpha` has no docs space of its own). They can't be derived at build time (CI checks out PRs detached, and the committed artifacts must match the rebuild), so the branch is committed and flipped at promotion with one idempotent command:
 
 ```bash
 pnpm docs:retarget main        # or: beta
@@ -133,7 +133,7 @@ Public API surface is tracked with [API Extractor](https://api-extractor.com/) r
 
 ```bash
 pnpm api-report        # regenerate all reports locally (runs a build first)
-pnpm api-report:check  # CI gate — fails if committed reports are stale
+pnpm api-report:check  # CI gate: fails if committed reports are stale
 pnpm api-report:diff   # show what changed in the public surface
 ```
 
@@ -179,7 +179,7 @@ cargo clippy --manifest-path clients/rust/Cargo.toml --all-features --all-target
 cargo fmt --manifest-path clients/rust/Cargo.toml --check
 ```
 
-The daemon image is built on [Docker Hardened Images](https://dhi.io), which need a Docker Hub login to pull: run `docker login dhi.io` once with your Docker Hub account (a free one works) before building. CI logs in through Docker Hub OIDC connections (the `DOCKERHUB_OIDC_CONNECTIONID` secret and the `DOCKERHUB_OIDC_USER` variable, no stored password) held in two GitHub environments: `release-dockerhub`, limited to `main`, `beta` and `alpha`, for release runs and dispatches from those branches, and `pull-dockerhub`, a pull-only connection, for every other run. Dependabot cannot use OIDC: its runs and its base image digest bumps use the `DOCKERHUB_USER` and `DOCKERHUB_TOKEN` Dependabot secrets, a read-only Docker Hub organization access token.
+The daemon image is built on [Docker Hardened Images](https://dhi.io), which need a Docker Hub login to pull: run `docker login dhi.io` once with your Docker Hub account (a free one works) before building. CI logs in through Docker Hub OIDC connections (the `DOCKERHUB_OIDC_CONNECTIONID` secret and the `DOCKERHUB_OIDC_USER` variable, no stored password) held in two GitHub environments: `release-dockerhub`, limited to `main`, `beta` and `alpha`, for release runs and dispatches from those branches (it also pushes `zamafhe/sdk-daemon`), and `pull-dockerhub`, a pull-only connection, for every other run. Dependabot cannot use OIDC: its runs and its base image digest bumps use the `DOCKERHUB_USER` and `DOCKERHUB_TOKEN` Dependabot secrets, a read-only Docker Hub organization access token.
 
 To run the Go and Rust balance examples against Sepolia, fill `.env.daemon.local` (copied from `.env.daemon.example`) with an RPC URL, a test wallet and a confidential token address, then:
 
@@ -222,11 +222,11 @@ On `beta` and `alpha`, examples can use API newer than their pins. The bump PR (
 
 ## Pull Request Process
 
-1. **Keep PRs focused** — one feature or fix per PR
-2. **Add tests** — new features and bug fixes should include tests
-3. **Update types** — if you change public APIs, update TypeScript types accordingly
-4. **Run all checks** — ensure `pnpm typecheck && pnpm lint && pnpm test:run && pnpm build` passes; if you changed public APIs or docs/corpus sources, also run `pnpm api-report:check` and `pnpm llm:check`
-5. **Use a Conventional Commit PR title** — examples: `fix: handle signer timeout`, `feat(react-sdk): add cached token balance hook`
+1. **Keep PRs focused**: one feature or fix per PR
+2. **Add tests**: new features and bug fixes should include tests
+3. **Update types**: if you change public APIs, update TypeScript types accordingly
+4. **Run all checks**: ensure `pnpm typecheck && pnpm lint && pnpm test:run && pnpm build` passes; if you changed public APIs or docs/corpus sources, also run `pnpm api-report:check` and `pnpm llm:check`
+5. **Use a Conventional Commit PR title**, for example `fix: handle signer timeout` or `feat(react-sdk): add cached token balance hook`
 6. **Run `/pre-push-review` in Claude Code before you open the PR.** It fixes what it finds and writes a `## Pre-push review` section for the PR description. It proposes a new check only for a mistake that already escaped twice or is expensive to miss. For review comments that still reach the PR, run `/review-retro <pr>`.
 
 ### Release Automation
@@ -241,7 +241,7 @@ Release behavior:
 4. `@zama-fhe/sdk` and `@zama-fhe/react-sdk` are versioned and published together in lockstep.
 5. `main` publishes stable versions to npm `latest`, `beta` publishes prerelease versions to npm `beta`, and `alpha` publishes prerelease versions to npm `alpha`.
 6. GitHub release notes and tags are generated automatically.
-7. Each release also pushes the `ghcr.io/zama-ai/sdk-daemon` image (`linux/amd64`, `linux/arm64`) with the workflow `GITHUB_TOKEN`, tagged with the version and the channel. Each platform digest is pushed untagged first, scanned with Trivy (any CRITICAL or HIGH finding blocks the tags unless it was risk-accepted in `.trivyignore`, reviewed by its owners in `CODEOWNERS`), then signed with GitHub artifact attestations (build provenance and an SPDX SBOM). The scan reads `.trivyignore` from the tip of the release branch, not from the release commit: when a CVE disclosed after `Daemon CI` passed blocks the image, risk-accept it on the branch and re-run the failed `publish-image` jobs; npm, the crate and the Go tag are already out by then. The manifest list gets a provenance attestation too, so `gh attestation verify oci://ghcr.io/zama-ai/sdk-daemon:<version> --repo zama-ai/sdk` works on the tag. The job summary prints the digest to pin.
+7. Each release also pushes the `zamafhe/sdk-daemon` image (`linux/amd64`, `linux/arm64`) to Docker Hub through the `release-dockerhub` OIDC connection, tagged with the version and the channel. Each platform digest is pushed untagged first, scanned with Trivy (any CRITICAL or HIGH finding blocks the tags unless it was risk-accepted in `.trivyignore`, reviewed by its owners in `CODEOWNERS`), then signed with GitHub artifact attestations (build provenance and an SPDX SBOM). The scan reads `.trivyignore` from the tip of the release branch, not from the release commit: when a CVE disclosed after `Daemon CI` passed blocks the image, risk-accept it on the branch and re-run the failed `publish-image` jobs; npm, the crate and the Go tag are already out by then. The manifest list gets a provenance attestation too, so `gh attestation verify oci://zamafhe/sdk-daemon:<version> --repo zama-ai/sdk` works on the tag. The job summary prints the digest to pin.
 8. Each release also publishes the `zama_sdk` crate to crates.io through Trusted Publishing.
 9. Each release also tags `clients/go/v<version>` for the Go module. Before a major bump, change the module path in `clients/go/go.mod` to `/v<major>`.
 10. Each stable release also opens a `chore(no-release): bump examples to SDK <version>` PR on `main` when the pins change, which pins every app in `examples/` to the new version. It skips a version that is no longer npm `latest`, so re-runs never downgrade. Prereleases don't bump the examples. The PR is merged by hand, and its `chore` type keeps that merge from cutting another release.
@@ -264,9 +264,9 @@ Install channels:
 
 ### Key Design Principles
 
-- **Framework-agnostic core** — `sdk` defines the `GenericSigner` interface; library-specific adapters (viem, ethers, wagmi) implement it
-- **Contract call builders** — pure functions returning `ContractCallConfig` objects, composed by library-specific sub-paths
-- **Error hierarchy** — all SDK errors extend `TokenError` with typed error codes; use specific subclasses (`EncryptionFailedError`, `SigningRejectedError`, etc.)
+- **Framework-agnostic core**: `sdk` defines the `GenericSigner` interface; library-specific adapters (viem, ethers, wagmi) implement it
+- **Contract call builders**: pure functions returning `ContractCallConfig` objects, composed by library-specific sub-paths
+- **Error hierarchy**: all SDK errors extend `TokenError` with typed error codes; use specific subclasses (`EncryptionFailedError`, `SigningRejectedError`, etc.)
 
 ### Adding a New Signer Adapter
 

@@ -5,6 +5,6 @@ edition = "2024"
 publish = false
 
 [dependencies]
-prost-build = "=0.14.4"
+prost-build = "=0.14.6"
 protoc-bin-vendored = "=3.3.0"
-tonic-prost-build = "=0.14.6"
+tonic-prost-build = "=0.14.9"

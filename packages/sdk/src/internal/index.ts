@@ -3,3 +3,4 @@ export { reviveZamaError } from "../errors/revive";
 export { toFhevmAuth } from "../relayer/fhevm-relayer";
 export { subscribeWalletAccountChanges } from "./wallet-events";
 export { toViemTypedData } from "../viem/typed-data";
+export { waitForReceiptUnlessReplaced } from "../viem/wait-for-receipt";

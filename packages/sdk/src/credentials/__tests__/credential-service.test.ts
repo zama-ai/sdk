@@ -705,6 +705,21 @@ describe("CredentialService transport-key-pair self-heal", () => {
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
   });
 
+  test("does not evict the key pair when the wallet signing call fails", async ({
+    credentialService,
+    relayer,
+    signer,
+  }) => {
+    await credentialService.grantPermit([]);
+    vi.mocked(signer.signTypedData).mockRejectedValueOnce(
+      new Error("invalid TransportKeyPairKeyPair"),
+    );
+
+    await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(SigningFailedError);
+    await credentialService.grantPermit([B]);
+    expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
+  });
+
   test("forwards the stored tkmsVersion when re-deriving the key pair to sign", async ({
     credentialService,
     relayer,

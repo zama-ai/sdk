@@ -151,11 +151,12 @@ Here is a quick reference for the most common errors and how to respond:
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
 | `TRANSACTION_REVERTED`              | `TransactionRevertedError`             | Inspect the revert reason. Common causes: insufficient balance, expired approval.                                                                                                                                                                                                                                             |
 | `TRANSACTION_OUTCOME_UNKNOWN`       | `TransactionOutcomeUnknownError`       | The transaction was sent, but its receipt could not be read. Don't retry yet: look up `error.txHash` first, since the transaction may have been mined.                                                                                                                                                                        |
+| `TRANSACTION_REPLACED`              | `TransactionReplacedError`             | The user cancelled or replaced the transaction in the wallet, so it never ran. Treat it like a rejected signature.                                                                                                                                                                                                            |
 | `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. The SDK already evicted it: prompt for a fresh signature.                                                                                                                                                                                                                                    |
 | `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
 | `PERMIT_CHECK_UNAVAILABLE`          | `PermitCheckUnavailableError`          | The stored permits could not be checked, so nothing was signed or removed. Don't prompt for a new permit: show the error with a retry action.                                                                                                                                                                                 |
-| `NO_CIPHERTEXT`                     | `NoCiphertextError`                    | Not an error per se. The account has never shielded. Show an empty state in your UI.                                                                                                                                                                                                                                          |
+| `NO_CIPHERTEXT`                     | `NoCiphertextError`                    | The relayer rejected the decryption request with HTTP 400. It does not mean the account has no balance: that reads as `0n`. The error message says what the relayer rejected.                                                                                                                                                 |
 | `RELAYER_REQUEST_FAILED`            | `RelayerRequestFailedError`            | Verify `relayerUrl` in your config. If using API key auth, check the `auth` option. On a 429, see "Retry transient failures" below.                                                                                                                                                                                           |
 | `RPC_RATE_LIMITED`                  | `RpcRateLimitError`                    | See "Retry transient failures" below -- consider a higher-throughput RPC endpoint.                                                                                                                                                                                                                                            |
 | `DELEGATION_NOT_PROPAGATED`         | `DelegationNotPropagatedError`         | See "Retry transient failures" below.                                                                                                                                                                                                                                                                                         |
@@ -177,50 +178,7 @@ Here is a quick reference for the most common errors and how to respond:
 
 ### 5. Distinguish "no balance" from "zero balance"
 
-{% hint style="info" %}
-Available in the Core SDK and React SDK.
-{% endhint %}
-
-This is a common source of confusion. They require different UI treatments:
-
-{% tabs %}
-{% tab title="Core SDK" %}
-
-```ts
-import { NoCiphertextError } from "@zama-fhe/sdk";
-
-try {
-  const balance = await token.balanceOf(address);
-  // balance could be 0n -- that means "zero balance"
-  showBalance(balance);
-} catch (error) {
-  if (error instanceof NoCiphertextError) {
-    // No encrypted balance exists -- "no balance"
-    showEmptyState("Shield tokens to get started");
-  }
-}
-```
-
-{% endtab %}
-{% tab title="React SDK" %}
-
-```tsx
-import { NoCiphertextError } from "@zama-fhe/sdk";
-import { useConfidentialBalance } from "@zama-fhe/react-sdk";
-
-const { data: balance, error } = useConfidentialBalance({ address: "0xToken", account });
-
-if (error instanceof NoCiphertextError) {
-  // No encrypted balance exists -- "no balance"
-  return <EmptyState label="Shield tokens to get started" />;
-}
-// balance can still be 0n -- render "Balance: 0" in that case
-```
-
-{% endtab %}
-{% endtabs %}
-
-See [Check Balances](check-balances.md) for more detail on balance handling patterns.
+`NoCiphertextError` does not mean the account has no balance. `balanceOf` returns `0n` both for an account that holds zero and for one that has never shielded or received the token. To tell them apart, see [Check balances](check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
 ### 6. Use matchZamaError in React components
 
@@ -247,18 +205,18 @@ When `matchZamaError` returns `undefined` (because the error is not a `ZamaError
 
 ### 7. Common problems troubleshooting
 
-| What you see                                                     | Why                                                          | Fix                                                                                                                                                                                                                                                           |
-| ---------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SigningRejectedError` (`SIGNING_REJECTED`) on every decrypt     | Wallet rejected the EIP-712 signature                        | Make sure the wallet supports `eth_signTypedData_v4`. Some hardware wallets need a firmware update.                                                                                                                                                           |
-| Balance always `undefined`                                       | Encrypted value is zero (never shielded)                     | Check if the user has shielded tokens first. Catch `NoCiphertextError` (`NO_CIPHERTEXT`).                                                                                                                                                                     |
-| `ConfigurationError` (`CONFIGURATION`) on first operation        | FHE runtime failed to initialize                             | Check your CSP headers -- the FHE runtime needs `wasm-unsafe-eval`. Check transport config.                                                                                                                                                                   |
-| `EncryptionFailedError` (`ENCRYPTION_FAILED`)                    | FHE encryption failed during an operation                    | Check your CSP headers -- the FHE runtime needs `wasm-unsafe-eval`.                                                                                                                                                                                           |
-| `DecryptionFailedError` (`DECRYPTION_FAILED`) after page reload  | Unshield was interrupted                                     | Use `getPendingUnshield()` on mount to detect and `resumeUnshield()` to complete it.                                                                                                                                                                          |
-| `UnshieldAlreadyFinalizedError` (`UNSHIELD_ALREADY_FINALIZED`)   | The unwrap request was already finalized                     | Funds already arrived -- treat as completion, not failure. `useUnshield`, `useUnshieldAll` and `useResumeUnshield` refresh balances automatically; if calling the `WrappedToken` methods directly, catch this error and refresh balances instead of retrying. |
-| `UnwrapNotMinedError` (`UNWRAP_NOT_MINED`) on resume             | The unwrap has no receipt yet: still pending, or dropped     | The entry is kept. Show the unshield as not confirmed and offer the resume again later.                                                                                                                                                                       |
-| `RelayerRequestFailedError` (`RELAYER_REQUEST_FAILED`)           | Relayer URL wrong or auth missing                            | Verify `relayerUrl` in your transport config. If using API key auth, check the `auth` option.                                                                                                                                                                 |
-| Go or Rust error with no SDK code                                | The daemon connection or a callback channel failed           | Follow [Monitor and troubleshoot](../native/operations/monitor-and-troubleshoot.md) and [Recover from disconnections](../native/guides/recover-from-disconnections.md).                                                                                       |
-| Go or Rust error with a daemon code, such as `CONTEXT_NOT_FOUND` | The daemon rejected the request or closed a callback channel | Look up the code in [Daemon error codes](../native/reference/error-codes.md).                                                                                                                                                                                 |
+| What you see                                                     | Why                                                                                   | Fix                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SigningRejectedError` (`SIGNING_REJECTED`) on every decrypt     | Wallet rejected the EIP-712 signature                                                 | Make sure the wallet supports `eth_signTypedData_v4`. Some hardware wallets need a firmware update.                                                                                                                                                                                |
+| Balance always `undefined`                                       | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`, not `undefined`.                                                                                                                                                                                |
+| `ConfigurationError` (`CONFIGURATION`) on first operation        | FHE runtime failed to initialize                                                      | Check your CSP headers -- the FHE runtime needs `wasm-unsafe-eval`. Check transport config.                                                                                                                                                                                        |
+| `EncryptionFailedError` (`ENCRYPTION_FAILED`)                    | FHE encryption failed during an operation                                             | Check your CSP headers -- the FHE runtime needs `wasm-unsafe-eval`.                                                                                                                                                                                                                |
+| `DecryptionFailedError` (`DECRYPTION_FAILED`) after page reload  | Unshield was interrupted                                                              | Use `getPendingUnshield()` on mount to detect and `resumeUnshield()` to complete it.                                                                                                                                                                                               |
+| `UnshieldAlreadyFinalizedError` (`UNSHIELD_ALREADY_FINALIZED`)   | The unwrap request was already finalized                                              | Funds already arrived -- treat as completion, not failure. `useUnshield`, `useUnshieldAll`, `useResumeUnshield` and `useFinalizeUnwrap` refresh balances automatically; if calling the `WrappedToken` methods directly, catch this error and refresh balances instead of retrying. |
+| `UnwrapNotMinedError` (`UNWRAP_NOT_MINED`) on resume             | The unwrap has no receipt yet: still pending, or dropped                              | The entry is kept. Show the unshield as not confirmed and offer the resume again later.                                                                                                                                                                                            |
+| `RelayerRequestFailedError` (`RELAYER_REQUEST_FAILED`)           | Relayer URL wrong or auth missing                                                     | Verify `relayerUrl` in your transport config. If using API key auth, check the `auth` option.                                                                                                                                                                                      |
+| Go or Rust error with no SDK code                                | The daemon connection or a callback channel failed                                    | Follow [Monitor and troubleshoot](../native/operations/monitor-and-troubleshoot.md) and [Recover from disconnections](../native/guides/recover-from-disconnections.md).                                                                                                            |
+| Go or Rust error with a daemon code, such as `CONTEXT_NOT_FOUND` | The daemon rejected the request or closed a callback channel                          | Look up the code in [Daemon error codes](../native/reference/error-codes.md).                                                                                                                                                                                                      |
 
 ### 8. Retry transient failures
 

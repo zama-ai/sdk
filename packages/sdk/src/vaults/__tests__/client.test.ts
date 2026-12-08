@@ -682,6 +682,7 @@ describe("without a signer", () => {
     expect(kinds(redeem.calls)).toStrictEqual(["operatorApproval", "operatorApproval", "join"]);
     const batch = { chainId: CHAIN_ID, batcher: ALPHA.depositBatcher, batchId: 1n };
     expect(client.prepareClaim(batch, FRIEND).to).toBe(ALPHA.depositBatcher);
+    expect(client.prepareRecover(batch, FRIEND).to).toBe(ALPHA.depositBatcher);
     expect(client.prepareQuit(batch).to).toBe(ALPHA.depositBatcher);
     expect(client.prepareDispatch(batch).to).toBe(ALPHA.depositBatcher);
 
@@ -1009,11 +1010,18 @@ describe("several batchers in one direction", () => {
 });
 
 describe("batch actions", () => {
-  test("claim, quit and dispatch encode without reading the chain", ({ sdk, provider }) => {
+  test("claim, recover, quit and dispatch encode without reading the chain", ({
+    sdk,
+    provider,
+  }) => {
     const client = createVaultClient(sdk);
     const batch = { chainId: CHAIN_ID, batcher: ALPHA.depositBatcher, batchId: 3n };
     expect(decode(client.prepareClaim(batch, USER))).toMatchObject({
       functionName: "claim",
+      args: [3n, USER],
+    });
+    expect(decode(client.prepareRecover(batch, USER))).toMatchObject({
+      functionName: "recover",
       args: [3n, USER],
     });
     expect(decode(client.prepareQuit(batch))).toMatchObject({ functionName: "quit", args: [3n] });

@@ -242,6 +242,7 @@ export class ZamaSDK {
       provider: this.provider,
       router: config.router,
       decryptionService: this.#decryptionService,
+      cache: this.#cachingService,
     });
     this.offline = new Offline(this.#offlineService, this.#credentialService);
   }

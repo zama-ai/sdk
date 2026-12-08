@@ -28,7 +28,11 @@ import { TransportKeyPairVault } from "./keypair-vault";
 import type { DerivationSecretHolder } from "./keypair-wrapping";
 import { parsePreparedPermit } from "./parse-prepared-permit";
 import { PermissionStore } from "./permission-store";
-import { checkStoredPermits, verifySignedPermit } from "./permit-verification";
+import {
+  checkStoredPermits,
+  parseStoredTransportKeyPair,
+  verifySignedPermit,
+} from "./permit-verification";
 import {
   buildPermission,
   chunkContracts,
@@ -604,7 +608,7 @@ export class CredentialService {
 
     try {
       const transportKeyPair = await memoized(transportKeyPairs, signerAddress, () =>
-        relayer.parseTransportKeyPair(keypair),
+        parseStoredTransportKeyPair(relayer, keypair),
       );
       const { signedPermit, scope, coverage } = await verifySignedPermit(
         relayer,
@@ -918,7 +922,7 @@ export class CredentialService {
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
     try {
-      const transportKeyPair = await relayer.parseTransportKeyPair(keypair);
+      const transportKeyPair = await parseStoredTransportKeyPair(relayer, keypair);
       const durationSeconds = this.#permitTTL * SECONDS_PER_DAY;
       const permitInput = {
         transportKeyPair,
@@ -959,9 +963,8 @@ export class CredentialService {
       if (unsupported) {
         throw this.#failPermit(operation, unsupported);
       }
-      const failure = wrapSigningError(error, { operation });
-      await this.#evictIfInvalidKeyPair(failure, scope.signerAddress);
-      throw this.#failPermit(operation, failure);
+      await this.#evictIfInvalidKeyPair(error, scope.signerAddress);
+      throw this.#failPermit(operation, error);
     }
   }
 

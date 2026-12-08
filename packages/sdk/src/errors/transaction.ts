@@ -26,6 +26,30 @@ export class TransactionOutcomeUnknownError extends ZamaError {
 }
 
 /**
+ * The sender cancelled the transaction, or replaced it with a different one at
+ * the same nonce, so it never ran. A speed-up that keeps the recipient, value
+ * and calldata is not a replacement.
+ */
+export class TransactionReplacedError extends ZamaError {
+  /** Hash of the transaction that never ran. */
+  readonly txHash: Hex;
+  /** `"cancelled"` when the replacement is an empty transfer to the sender, `"replaced"` otherwise. */
+  readonly reason: "cancelled" | "replaced";
+
+  constructor(
+    message: string,
+    txHash: Hex,
+    reason: "cancelled" | "replaced",
+    options?: ErrorOptions,
+  ) {
+    super(ZamaErrorCode.TransactionReplaced, message, options);
+    this.name = "TransactionReplacedError";
+    this.txHash = txHash;
+    this.reason = reason;
+  }
+}
+
+/**
  * The transaction needs more FHE compute (HCU) than the current block has
  * left. The budget resets every block, so a retry in the next block can succeed.
  */

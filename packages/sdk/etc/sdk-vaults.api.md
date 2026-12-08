@@ -264,6 +264,7 @@ export class VaultClient {
     prepareDispatch(batch: BatcherRef): Call;
     prepareFinalize(batch: BatchRef): Promise<PreparedFinalize>;
     prepareQuit(batch: BatchRef): Call;
+    prepareRecover(batch: BatchRef, account: Address): Call;
     prepareRedeem(vault: Vault, input: JoinInput, options?: JoinOptions): Promise<PreparedJoin>;
     prepareRedeem<TGroup extends VaultGroup>(group: TGroup, input: GroupJoinInput<VaultIdOf<TGroup>>, options?: GroupJoinOptions): Promise<PreparedJoin>;
     quit(batch: BatchRef): Promise<TransactionResult>;

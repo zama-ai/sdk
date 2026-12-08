@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Validates internal links and heading levels in the GitBook docs (docs/gitbook/src).
+ * Validates internal links, heading levels, and front matter in the GitBook docs (docs/gitbook/src).
  *
  * GitBook publishes each space under a sub-path (e.g. docs.zama.org/protocol/sdk).
  * Host-absolute links like `](/reference/sdk/RelayerWeb)` resolve against the SITE
@@ -13,6 +13,7 @@
  *   2. relative `.md` / asset targets that don't exist
  *   3. `#anchor` fragments with no matching heading in the target page
  *   4. headings more than one level below the previous heading
+ *   5. YAML front matter that does not parse
  *
  * Links are extracted with markdown-it (covers inline, reference-style, autolinks,
  * images, and raw HTML `<a href>`/`<img src>`; links inside fenced/inline code never
@@ -23,6 +24,7 @@ import MarkdownIt from "markdown-it";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, resolve, relative, basename } from "node:path";
 import { pathToFileURL } from "node:url";
+import { LineCounter, isMap, parseDocument, visit } from "yaml";
 
 const SRC = "docs/gitbook/src";
 const INCLUDES = "docs/gitbook/.gitbook/includes";
@@ -59,7 +61,7 @@ function inlineText(inline) {
   return out;
 }
 
-const FRONTMATTER_RE = /^---\n[\s\S]*?\n---\n?/;
+const FRONTMATTER_RE = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
 /** Headings outside code fences; `line` is 1-based and `text` is the rendered text. */
 function headings(markdown) {
@@ -172,6 +174,42 @@ export function findSkippedHeadings(markdown) {
     );
 }
 
+/** YAML errors in the front matter, each with its 1-based file line and column. */
+export function findFrontmatterErrors(markdown) {
+  const match = FRONTMATTER_RE.exec(markdown);
+  if (!match) {
+    return [];
+  }
+  const lineCounter = new LineCounter();
+  const doc = parseDocument(match[1], { lineCounter });
+  // The block starts on line 2, after the opening `---`.
+  const at = ({ line, col }) => ({ line: line + 1, col });
+  const errors = doc.errors.map((error) => ({
+    ...at(error.linePos?.[0] ?? { line: 1, col: 1 }),
+    // Drop the parser's code frame and its block-relative position.
+    message: error.message.split("\n")[0].replace(/ at line \d+, column \d+:$/, ""),
+  }));
+  // GitBook reads front matter as `key: value` fields, so a bare scalar or a list is invalid too.
+  if (errors.length === 0 && doc.contents !== null && !isMap(doc.contents)) {
+    errors.push({
+      ...at(lineCounter.linePos(doc.contents.range[0])),
+      message: "Front matter must be a mapping of `key: value` fields",
+    });
+  }
+  // An alias with no matching anchor (such as `*Beta*`) parses cleanly and only fails on read.
+  visit(doc, {
+    Alias(_, alias) {
+      if (alias.resolve(doc) === undefined) {
+        errors.push({
+          ...at(lineCounter.linePos(alias.range[0])),
+          message: `Unresolved alias *${alias.source} (quote values that start with *)`,
+        });
+      }
+    },
+  });
+  return errors;
+}
+
 const isExternal = (href) => /^(?:https?:|mailto:|tel:)/i.test(href) || href.startsWith("//");
 
 function listMarkdown(dir) {
@@ -221,6 +259,9 @@ export function checkTree() {
 
   for (const file of srcFiles) {
     const markdown = readFileSync(file, "utf8");
+    for (const { line, col, message } of findFrontmatterErrors(markdown)) {
+      failures.push(`${file}:${line}:${col}  invalid front matter: ${message}`);
+    }
     for (const { line, from, to } of findSkippedHeadings(markdown)) {
       failures.push(`${file}:${line}  heading jumps from h${from} to h${to}`);
     }
@@ -302,12 +343,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(
       "\nInternal links must be relative .md paths (e.g. ../reference/sdk/Token.md), " +
         "never host-absolute (/reference/...). Anchors must match a heading in the target page. " +
-        "A heading is at most one level below the previous one.",
+        "A heading is at most one level below the previous one. Front matter must be valid YAML " +
+        "(quote values that contain `: `).",
     );
     process.exit(1);
   }
   const count = listMarkdown(SRC).length;
   console.log(
-    `✓ ${count} pages checked: all internal links, anchors, and heading levels check out.`,
+    `✓ ${count} pages checked: all internal links, anchors, heading levels, and front matter check out.`,
   );
 }

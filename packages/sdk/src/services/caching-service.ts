@@ -5,7 +5,11 @@ import type { ClearValue, EncryptedValue } from "../relayer/types";
 import { checksummedAddress, hex } from "../schemas/primitives";
 import type { GenericLogger, GenericStorage } from "../types";
 
-const CacheValueSchema = z.union([z.bigint(), z.boolean(), checksummedAddress]);
+// @fhevm/sdk decrypts uint8/16/32 to a number, not a bigint.
+const smallUint = z.custom<Extract<ClearValue, number>>(
+  (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 0xffffffff,
+);
+const CacheValueSchema = z.union([z.bigint(), smallUint, z.boolean(), checksummedAddress]);
 const TaggedCacheEntrySchema = z.object({ value: CacheValueSchema, tag: hex });
 const CacheIndexSchema = z.array(z.string());
 
@@ -56,8 +60,9 @@ function taggedCodec(derivationSecret: DerivationSecretHolder): CacheEntryCodec 
 /**
  * Storage-backed cache for decrypted FHE plaintext values.
  *
- * Entries are scoped to the connected signer and, on delegated decrypts, to the
- * delegator, so different signers cannot read each other's cached decryptions.
+ * User decryptions are scoped to the connected signer and, on delegated decrypts,
+ * to the delegator, so different signers cannot read each other's cached
+ * decryptions. Public decryptions are keyed by encrypted value alone.
  *
  * With a derivation secret, each entry is stored with a tag derived from that
  * secret, and an entry whose tag does not verify is a miss.
@@ -88,21 +93,7 @@ export class CachingService {
     encryptedValue: EncryptedValue,
     delegator?: Address,
   ): Promise<ClearValue | null> {
-    try {
-      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
-      const stored = await this.#storage.get(key);
-      if (stored === null) {
-        return null;
-      }
-      const value = await this.#codec.decode(key, stored);
-      if (value === null) {
-        await this.delete(requester, contractAddress, encryptedValue, delegator);
-      }
-      return value;
-    } catch (error) {
-      this.#logger.warn("CachingService.get failed", { error });
-      return null;
-    }
+    return this.#get(this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator));
   }
 
   async set(
@@ -112,17 +103,9 @@ export class CachingService {
     value: ClearValue,
     delegator?: Address,
   ): Promise<void> {
-    try {
-      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
-      await this.#storage.set(key, await this.#codec.encode(key, CacheValueSchema.parse(value)));
-      this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-        this.#addToIndex(key).catch((error) => {
-          this.#logger.warn("CachingService index write failed", { error });
-        }),
-      );
-      await this.#indexWriteQueue;
-    } catch (error) {
-      this.#logger.warn("CachingService.set failed", { error });
+    const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
+    if (await this.#write(key, value)) {
+      await this.#queueIndexAdd(key);
     }
   }
 
@@ -132,7 +115,58 @@ export class CachingService {
     encryptedValue: EncryptedValue,
     delegator?: Address,
   ): Promise<void> {
-    const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
+    await this.#delete(
+      this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator),
+    );
+  }
+
+  async getPublic(encryptedValue: EncryptedValue): Promise<ClearValue | null> {
+    return this.#get(this.#buildPublicStorageKey(encryptedValue));
+  }
+
+  /** Unindexed, so index-driven clears never remove it and the index does not grow with every public value. */
+  async setPublic(encryptedValue: EncryptedValue, value: ClearValue): Promise<void> {
+    await this.#write(this.#buildPublicStorageKey(encryptedValue), value);
+  }
+
+  async #get(key: string): Promise<ClearValue | null> {
+    try {
+      const stored = await this.#storage.get(key);
+      if (stored === null) {
+        return null;
+      }
+      const value = await this.#codec.decode(key, stored);
+      if (value === null) {
+        await this.#delete(key);
+      }
+      return value;
+    } catch (error) {
+      this.#logger.warn("CachingService.get failed", { error });
+      return null;
+    }
+  }
+
+  /** Returns whether the entry was stored; failures are logged, never thrown. */
+  async #write(key: string, value: ClearValue): Promise<boolean> {
+    try {
+      await this.#storage.set(key, await this.#codec.encode(key, CacheValueSchema.parse(value)));
+      return true;
+    } catch (error) {
+      this.#logger.warn("CachingService.set failed", { error });
+      return false;
+    }
+  }
+
+  async #queueIndexAdd(key: string): Promise<void> {
+    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
+      this.#addToIndex(key).catch((error) => {
+        this.#logger.warn("CachingService index write failed", { error });
+      }),
+    );
+    await this.#indexWriteQueue;
+  }
+
+  async #delete(key: string): Promise<void> {
     this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
       this.#doDelete(key).catch((error) => {
         this.#logger.warn("CachingService.delete failed", { error });
@@ -201,6 +235,10 @@ export class CachingService {
       ? `${getAddress(requester)}:${getAddress(delegator)}`
       : getAddress(requester);
     return `${this.#decryptNamespace}:${owner}:${getAddress(contractAddress)}:${encryptedValue.toLowerCase()}`;
+  }
+
+  #buildPublicStorageKey(encryptedValue: EncryptedValue): string {
+    return `${this.#decryptNamespace}:public:${encryptedValue.toLowerCase()}`;
   }
 
   async #readIndex(): Promise<string[]> {

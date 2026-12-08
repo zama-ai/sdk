@@ -124,12 +124,13 @@ The batch actions take a `BatchRef`, except `prepareDispatch`, which acts on wha
 
 ```ts
 const claim = vaults.prepareClaim(batchRef, "0xUser");
+const recover = vaults.prepareRecover(batchRef, "0xUser");
 const quit = vaults.prepareQuit(batchRef);
 const dispatch = vaults.prepareDispatch({ chainId: 1, batcher });
 const { call: finalize } = await vaults.prepareFinalize(batchRef);
 ```
 
-`prepareClaim`, `prepareQuit` and `prepareDispatch` read nothing, so a batch may have changed state by the time you send. Read it with `readBatch` first and send only what its `actions` lists.
+`prepareClaim`, `prepareRecover`, `prepareQuit` and `prepareDispatch` read nothing, so a batch may have changed state by the time you send. Read it with `readBatch` first and send only what its `actions` lists. `actions` never lists a recover: send one only for a batch whose `state` is `canceled`.
 
 ### Find the batches of a join
 

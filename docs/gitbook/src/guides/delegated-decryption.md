@@ -26,10 +26,18 @@ A complete delegation flow: grant, then decrypt as delegate (the SDK rides out A
 {% tab title="Core SDK" %}
 
 ```ts
-import { createConfig, ZamaSDK } from "@zama-fhe/sdk";
+import { createConfig } from "@zama-fhe/sdk/viem";
+import { ZamaSDK } from "@zama-fhe/sdk";
+import { web } from "@zama-fhe/sdk/web";
 import { sepolia } from "@zama-fhe/sdk/chains";
 
-const sdk = new ZamaSDK(config); // config from createConfig()
+const config = createConfig({
+  chains: [sepolia],
+  publicClient,
+  walletClient,
+  relayers: { [sepolia.id]: web() },
+});
+const sdk = new ZamaSDK(config);
 const token = sdk.createToken("0xConfidentialToken");
 
 // 1. Delegator grants decryption rights

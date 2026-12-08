@@ -4,6 +4,7 @@ import { chainWithoutProtocolConfig, createMockChain } from "../../test-fixtures
 import { createMockRelayer } from "../../test-fixtures/relayer";
 import { SigningFailedError } from "../../errors/signing";
 import {
+  InvalidTransportKeyPairError,
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
   TransportKeyPairChangedError,
@@ -741,6 +742,21 @@ describe("CredentialService.batchRegisterPermits, V1 (legacy)", () => {
     await expect(
       credentialService.batchRegisterPermits([{ prepared, signature: "0xbad" as Hex }]),
     ).rejects.toBeInstanceOf(SigningFailedError);
+  });
+
+  test("types a rejection of the stored key pair as InvalidTransportKeyPairError", async ({
+    credentialService,
+    signer,
+    relayer,
+  }) => {
+    const { prepared, signature } = await prepareAndSign(credentialService, signer);
+    vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(
+      new Error("invalid TransportKeyPairKeyPair"),
+    );
+
+    await expect(
+      credentialService.batchRegisterPermits([{ prepared, signature }]),
+    ).rejects.toBeInstanceOf(InvalidTransportKeyPairError);
   });
 
   test("emits a PermitError event with operation=registerPermit on verification failure", async ({

@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 import { DerivationSecretHolder } from "../../credentials/keypair-wrapping";
 import { MemoryStorage } from "../../storage/memory-storage";
 import type { GenericStorage } from "../../types";
+import type { ClearValue } from "../../relayer/types";
 import { CachingService } from "../caching-service";
 import { LoggerService } from "../logger-service";
 
@@ -54,11 +55,14 @@ describe("CachingService with a derivation secret", () => {
     return { storage, cache };
   }
 
-  test.for([42n, true, CONTRACT] as const)("round-trips %s", async (value) => {
-    const { cache } = setup();
-    await cache.set(REQUESTER, CONTRACT, HANDLE, value);
-    await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBe(value);
-  });
+  test.for([42n, 7 as ClearValue, 0 as ClearValue, true, CONTRACT] as const)(
+    "round-trips %s",
+    async (value) => {
+      const { cache } = setup();
+      await cache.set(REQUESTER, CONTRACT, HANDLE, value);
+      await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBe(value);
+    },
+  );
 
   test("returns an address cached in lowercase", async () => {
     const { cache } = setup();
@@ -71,6 +75,14 @@ describe("CachingService with a derivation secret", () => {
     await storage.set(key(HANDLE), 42n);
     await expect(cache.get(REQUESTER, CONTRACT, HANDLE)).resolves.toBeNull();
     await expect(storage.get(key(HANDLE))).resolves.toBeNull();
+  });
+
+  test("a public entry stored without a tag is a miss and is removed", async () => {
+    const { storage, cache } = setup();
+    const publicKey = `zama:decrypt:public:${HANDLE}`;
+    await storage.set(publicKey, 42n);
+    await expect(cache.getPublic(HANDLE)).resolves.toBeNull();
+    await expect(storage.get(publicKey)).resolves.toBeNull();
   });
 
   test("an entry whose value differs from the tagged one is a miss", async () => {

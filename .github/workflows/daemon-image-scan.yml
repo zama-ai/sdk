@@ -14,7 +14,7 @@ defaults:
     shell: bash -euo pipefail {0}
 
 env:
-  DAEMON_IMAGE: ghcr.io/zama-ai/sdk-daemon
+  DAEMON_IMAGE: zamafhe/sdk-daemon
   ISSUE_TITLE: "Daemon image: CRITICAL or HIGH CVEs in a published release"
 
 jobs:
@@ -23,7 +23,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read # .trivyignore
-      packages: read # pull the image
       issues: write
     strategy:
       fail-fast: false
@@ -49,13 +48,6 @@ jobs:
         with:
           version: v0.76.0
 
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       # The channel tag is the newest release of that channel, the one a patch would replace. Same severity and
       # package types as the release gate. Exit code 2 is findings only, so a Trivy error fails the run instead
       # of being reported as a CVE.
@@ -64,17 +56,18 @@ jobs:
         env:
           CHANNEL: ${{ matrix.channel }}
         run: |
-          ref="${DAEMON_IMAGE}:${CHANNEL}"
           # Only a missing tag is skipped; an auth or registry error must not pass as unpublished.
-          if docker buildx imagetools inspect "${ref}" > /dev/null 2> "${RUNNER_TEMP}/inspect.err"; then
-            :
-          elif grep -q "not found" "${RUNNER_TEMP}/inspect.err"; then
-            echo "::notice::${ref} is not published; skipping."
-            echo "failed=" >> "$GITHUB_OUTPUT"
-            exit 0
-          else
+          ref=""
+          if docker buildx imagetools inspect "${DAEMON_IMAGE}:${CHANNEL}" > /dev/null 2> "${RUNNER_TEMP}/inspect.err"; then
+            ref="${DAEMON_IMAGE}:${CHANNEL}"
+          elif ! grep -qi "not found" "${RUNNER_TEMP}/inspect.err"; then
             cat "${RUNNER_TEMP}/inspect.err"
             exit 1
+          fi
+          if [[ -z "${ref}" ]]; then
+            echo "::notice::${CHANNEL} is not published; skipping."
+            echo "failed=" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           failed=()
           for platform in linux/amd64 linux/arm64; do

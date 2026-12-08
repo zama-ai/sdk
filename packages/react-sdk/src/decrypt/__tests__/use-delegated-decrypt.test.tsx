@@ -1,4 +1,4 @@
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { MAX_UINT64, type TypedValue } from "@zama-fhe/sdk";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { useDelegatedDecryptValues } from "../use-delegated-decrypt";
@@ -28,5 +28,35 @@ describe("useDelegatedDecryptValues", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(relayer.decryptValues).toHaveBeenCalledOnce();
     expect(result.current.data).toEqual({ [handle]: 300n });
+  });
+
+  test("clears delegated decrypt results when the wallet account changes", async ({
+    renderWithProviders,
+    relayer,
+    provider,
+    switchWalletAccount,
+    handle,
+    tokenAddress,
+    recipientAddress,
+  }) => {
+    vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+    vi.mocked(relayer.decryptValues).mockResolvedValue([
+      { type: "uint64", value: 300n } as TypedValue,
+    ]);
+
+    const { result } = renderWithProviders(() => useDelegatedDecryptValues());
+
+    act(() => {
+      result.current.mutate({
+        encryptedInputs: [{ encryptedValue: handle, contractAddress: tokenAddress }],
+        delegatorAddress: recipientAddress,
+      });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    switchWalletAccount();
+
+    await waitFor(() => expect(result.current.isIdle).toBe(true));
+    expect(result.current.data).toBeUndefined();
   });
 });

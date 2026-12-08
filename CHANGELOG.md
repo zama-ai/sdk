@@ -6,6 +6,54 @@
 
 - **sdk:** match the hardhat preset to the v0.14 stack and add smart-account e2e tests ([#1060](https://github.com/zama-ai/sdk/issues/1060)) ([870add4]())
 
+## [3.10.0-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.3-beta.1...v3.10.0-beta.1) (2026-12-07)
+
+### Features
+
+- **vaults:** add prepareRecover to the vault client ([#1082](https://github.com/zama-ai/sdk/issues/1082)) ([4b07783]()), closes [zama-ai/super-app#1062]()
+
+### Bug Fixes
+
+- **sdk:** fail the receipt wait when the wallet cancels or replaces the transaction ([#1057](https://github.com/zama-ai/sdk/issues/1057)) ([c5bea1f]()), closes [zama-ai/sdk-internal#21]()
+
+## [3.9.3-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.2...v3.9.3-beta.1) (2026-12-04)
+
+### Bug Fixes
+
+- **react-sdk:** reset delegated decrypt hooks when the wallet account changes ([#1056](https://github.com/zama-ai/sdk/issues/1056)) ([52c3ffb]()), closes [zama-ai/sdk-internal#19]()
+- **sdk:** sign and send with the account ViemSigner reports ([#1058](https://github.com/zama-ai/sdk/issues/1058)) ([b78d3fa]()), closes [zama-ai/sdk-internal#18]()
+
+## [3.9.2](https://github.com/zama-ai/sdk/compare/v3.9.1...v3.9.2) (2026-12-04)
+
+### Bug Fixes
+
+- **sdk:** cache decrypted euint8/16/32 values ([#1055](https://github.com/zama-ai/sdk/issues/1055)) ([5b13ce7]())
+- **sdk:** evict the transport key pair only when parsing rejects it ([#1059](https://github.com/zama-ai/sdk/issues/1059)) ([a2459a2]()), closes [zama-ai/sdk-internal#23]()
+
+## [3.9.2-beta.2](https://github.com/zama-ai/sdk/compare/v3.9.2-beta.1...v3.9.2-beta.2) (2026-12-04)
+
+### Bug Fixes
+
+- **sdk:** evict the transport key pair only when parsing rejects it ([#1059](https://github.com/zama-ai/sdk/issues/1059)) ([a2459a2]()), closes [zama-ai/sdk-internal#23]()
+
+## [3.9.2-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.1...v3.9.2-beta.1) (2026-12-03)
+
+### Bug Fixes
+
+- **sdk:** cache decrypted euint8/16/32 values ([#1055](https://github.com/zama-ai/sdk/issues/1055)) ([5b13ce7]())
+
+## [3.9.1](https://github.com/zama-ai/sdk/compare/v3.9.0...v3.9.1) (2026-12-03)
+
+### Bug Fixes
+
+- **sdk:** check the socket peer's UID in the Go and Rust clients ([#1025](https://github.com/zama-ai/sdk/issues/1025)) ([1bbb2ad]())
+- **sdk:** key delegated decrypt cache by signer and verify stored permits ([#1027](https://github.com/zama-ai/sdk/issues/1027)) ([e6531dd]())
+- **sdk:** only load stored permits signed for their scope ([#1023](https://github.com/zama-ai/sdk/issues/1023)) ([1d71627]())
+- **sdk:** remove the T-Rex Zenith testnet preset ([#1028](https://github.com/zama-ai/sdk/issues/1028)) ([5765656]()), closes [#854]() [#854]() [#1025]()
+- **sdk:** report a concurrent finalize in finalizeUnwrap as UnshieldAlreadyFinalizedError ([#1035](https://github.com/zama-ai/sdk/issues/1035)) ([92a4cd2]()), closes [#1034]()
+- **sdk:** report a failed receipt wait after broadcast as TransactionOutcomeUnknownError ([#1034](https://github.com/zama-ai/sdk/issues/1034)) ([b093bce]())
+- **sdk:** tag cached decrypted values when a derivation secret is set ([#1024](https://github.com/zama-ai/sdk/issues/1024)) ([00e4626]())
+- **sdk:** verify prepared offline transaction matches the checked chain and calldata ([#1021](https://github.com/zama-ai/sdk/issues/1021)) ([6e0ad6a]())
 ## [4.0.0-alpha.13](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.12...v4.0.0-alpha.13) (2026-12-02)
 
 ### Bug Fixes
@@ -44,6 +92,17 @@
 ### Code Refactoring
 
 - **sdk:** decrypt one public uint through one internal helper ([#1004](https://github.com/zama-ai/sdk/issues/1004)) ([f35e3ed]()), closes [#961]()
+## [3.9.1-beta.8](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.7...v3.9.1-beta.8) (2026-12-02)
+
+### Bug Fixes
+
+- **sdk:** report a concurrent finalize in finalizeUnwrap as UnshieldAlreadyFinalizedError ([#1035](https://github.com/zama-ai/sdk/issues/1035)) ([92a4cd2]()), closes [#1034]()
+
+## [3.9.1-beta.7](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.6...v3.9.1-beta.7) (2026-12-02)
+
+### Build System
+
+- **sdk:** raise the ws floor to 8.23.0 ([#1040](https://github.com/zama-ai/sdk/issues/1040)) ([f973a27]())
 
 ## [3.9.1-beta.6](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.5...v3.9.1-beta.6) (2026-12-01)
 

@@ -40,6 +40,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  DAEMON_IMAGE: zamafhe/sdk-daemon
+
 jobs:
   go:
     runs-on: ubuntu-latest
@@ -188,7 +191,7 @@ jobs:
           context: .
           file: packages/sdk-daemon/Dockerfile
           load: true
-          tags: ghcr.io/zama-ai/sdk-daemon:ci
+          tags: ${{ env.DAEMON_IMAGE }}:ci
           # Scoped per architecture so the two builds don't overwrite each other's cache.
           cache-from: type=gha,scope=daemon-image-${{ matrix.arch }}
           cache-to: type=gha,scope=daemon-image-${{ matrix.arch }},mode=max
@@ -212,7 +215,7 @@ jobs:
         if: ${{ !inputs.skip-image-scan }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ghcr.io/zama-ai/sdk-daemon:ci
+          image-ref: ${{ env.DAEMON_IMAGE }}:ci
           exit-code: "1"
           vuln-type: os,library
           severity: CRITICAL,HIGH

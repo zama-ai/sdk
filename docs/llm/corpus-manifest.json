@@ -81,7 +81,7 @@
       "source_type": "official-doc",
       "category": "tutorials",
       "logical_path": "tutorials/wallet-exchange-integration",
-      "description": "How wallets and exchanges support ERC-7984 confidential tokens with the Zama SDK — display balances, build transfers, manage operators, and wrap/unwrap between ERC-20 and confidential form.",
+      "description": "How wallets, exchanges, and custodians support ERC-7984 confidential tokens with the Zama SDK or through a custody provider, and which guide covers each flow.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },
@@ -165,7 +165,7 @@
       "source_type": "official-doc",
       "category": "changelog",
       "logical_path": "changelog/v3-9",
-      "description": "FHE public key and CRS verification against the KMSGeneration contract, BNB Smart Chain testnet on the real protocol, several batchers per vault direction with a 4-vault group limit, recoverable interrupted unshields, and daemon traffic in telemetry.",
+      "description": "FHE public key and CRS verification against the KMSGeneration contract, BNB Smart Chain testnet on the real protocol, several batchers per vault direction with a 4-vault group limit, recoverable interrupted unshields, daemon traffic in telemetry, in 3.9.1, checked stored permits, a signer-keyed delegated decrypt cache and a daemon peer UID check, and in 3.9.2, cached small decrypted integers and a transport key pair kept on wallet errors.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },
@@ -753,7 +753,7 @@
       "source_type": "official-doc",
       "category": "reference-sdk",
       "logical_path": "reference/sdk/WrappedToken",
-      "description": "ERC-7984 ERC-20 wrapper interface — shield, unshield, allowance.",
+      "description": "ERC-7984 ERC-20 wrapper interface for shield, unshield, and allowance.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },

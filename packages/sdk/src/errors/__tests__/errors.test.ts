@@ -286,12 +286,10 @@ describe("wrapSigningError", () => {
     expect(wrapped).toMatchObject({ code: "SIGNING_FAILED", cause: original, operation: "test" });
   });
 
-  test("maps @fhevm/sdk's stale-key-pair error to InvalidTransportKeyPairError", () => {
-    // verifyTkmsPublicKey throws this when a stored key pair can't be re-derived
-    // under the current TKMS version: a self-heal signal, not a signing failure.
+  test("maps a wallet error carrying the rejected-key-pair text to SigningFailedError", () => {
     const original = new Error("invalid TransportKeyPairKeyPair");
     const wrapped = wrapSigningError(original, { operation: "grantPermit" });
-    expect(wrapped).toMatchObject({ code: ZamaErrorCode.InvalidTransportKeyPair, cause: original });
+    expect(wrapped).toMatchObject({ code: ZamaErrorCode.SigningFailed, cause: original });
   });
 
   test("includes original message in SigningRejectedError message", () => {
