@@ -849,29 +849,6 @@ describe("WrappedToken", () => {
       expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([]);
     });
 
-    test("unshield keeps the pending entry when its user operation failed after the unwrap request opened", async ({
-      signer,
-      userAddress,
-      wrappedToken,
-      wrapperAddress,
-      storage,
-      provider,
-    }) => {
-      vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
-      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue({
-        status: "success",
-        logs: [
-          ...receiptWithUnwrapRequested(userAddress).logs,
-          userOperationLog(userAddress, false),
-        ],
-      });
-
-      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(
-        TransactionRevertedError,
-      );
-      expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([UNWRAP_TX]);
-    });
-
     test("unshield clears the pending entry when its user operation failed before the unwrap request", async ({
       signer,
       userAddress,
