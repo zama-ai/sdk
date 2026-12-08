@@ -628,6 +628,7 @@ export class Token {
    * @param to - Recipient address.
    * @param amount - Plaintext amount to transfer (encrypted automatically via FHE).
    * @returns The transaction hash and mined receipt.
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -781,6 +782,7 @@ export class Token {
    * @param data - Opaque bytes forwarded to the recipient's receiver hook.
    * @param callbacks - Optional progress callbacks.
    * @returns The transaction hash and mined receipt.
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -851,6 +853,7 @@ export class Token {
    * @param operator - The address to set as an operator.
    * @param until - Optional Unix timestamp for approval expiry. Defaults to now + 1 hour.
    * @returns The transaction hash and mined receipt.
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -941,7 +944,7 @@ export class Token {
   protected async submitTransaction(params: {
     operation: TransactionOperation;
     config: WriteContractConfig;
-    /** What the operation's checks ran for; see {@link submitSdkTransaction}. */
+    /** What the operation's checks ran for. The transaction is not sent if the wallet has since switched. */
     checked: CheckedSender;
     onSubmitted?: (txHash: Hex) => void;
     beforeReceipt?: (txHash: Hex) => Promise<void>;

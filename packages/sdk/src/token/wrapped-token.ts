@@ -237,6 +237,7 @@ export class WrappedToken extends Token {
    * @throws if reading the ERC-20 balance or allowance fails. {@link ERC20ReadFailedError}
    * @throws if the ERC-20 balance is less than `amount`. {@link InsufficientERC20BalanceError}
    * @throws if the allowance granted to the wrapper is less than `amount`. {@link InsufficientAllowanceError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -327,6 +328,7 @@ export class WrappedToken extends Token {
    *
    * @param amount - Optional approval amount. Defaults to max uint256.
    * @returns The transaction hash and mined receipt.
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -381,6 +383,7 @@ export class WrappedToken extends Token {
    * @returns The finalize transaction hash and mined receipt.
    * @throws if the unwrap request was already finalized, for example by another tab or
    *   account. The funds arrived, so treat it as completion. {@link UnshieldAlreadyFinalizedError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -432,6 +435,7 @@ export class WrappedToken extends Token {
    * @throws if the balance is zero. {@link DecryptionFailedError}
    * @throws if the unwrap request was already finalized, for example by another tab or
    *   account. The funds arrived, so treat it as completion. {@link UnshieldAlreadyFinalizedError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -581,6 +585,7 @@ export class WrappedToken extends Token {
    *
    * @param amount - The plaintext amount to unwrap (encrypted automatically).
    * @returns The tx hash, mined receipt, and the `unwrapRequestId` for `finalizeUnwrap`.
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -627,6 +632,7 @@ export class WrappedToken extends Token {
    *
    * @returns The tx hash, mined receipt, and the `unwrapRequestId` for `finalizeUnwrap`.
    * @throws if the balance is zero. {@link DecryptionFailedError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
