@@ -77,6 +77,14 @@ describe("CachingService with a derivation secret", () => {
     await expect(storage.get(key(HANDLE))).resolves.toBeNull();
   });
 
+  test("a public entry stored without a tag is a miss and is removed", async () => {
+    const { storage, cache } = setup();
+    const publicKey = `zama:decrypt:public:${HANDLE}`;
+    await storage.set(publicKey, 42n);
+    await expect(cache.getPublic(HANDLE)).resolves.toBeNull();
+    await expect(storage.get(publicKey)).resolves.toBeNull();
+  });
+
   test("an entry whose value differs from the tagged one is a miss", async () => {
     const { storage, cache } = setup();
     await cache.set(REQUESTER, CONTRACT, HANDLE, 42n);

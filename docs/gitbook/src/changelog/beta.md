@@ -24,3 +24,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 ## Unshield
 
 **A cancelled unwrap no longer leaves a resume prompt that never goes away.** When the unwrap of `unshield` or `unshieldAll` reverts while the SDK waits for it (or, with `ViemProvider` or `WagmiProvider`, is cancelled or replaced), the SDK now clears its saved entry, so `getPendingUnshield()` stops returning a hash that is never mined. See [Handle interrupted unshields](../guides/unshield-tokens.md#4-handle-interrupted-unshields).
+
+## Decryption
+
+**`sdk.decryption.decryptPublicValues` takes `{ proof: false }` to return clear values only, cached per encrypted value.** Use it to display values: the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen. Without the option, the call still returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. The default form now also writes its clear values to the cache, and throws [`DecryptionFailedError`](../reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. See [Decrypt public values](../guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).

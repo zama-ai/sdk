@@ -85,6 +85,18 @@ describe("CachingService", () => {
     expect(await cachingService.get(REQUESTER_B, CONTRACT_A, HANDLE_A, REQUESTER_A)).toBe(5n);
   });
 
+  test("keeps public entries out of the index and through a requester clear", async ({
+    cachingService,
+    storage,
+  }) => {
+    await cachingService.setPublic(HANDLE_A.toUpperCase() as EncryptedValue, 9n);
+    await cachingService.clearForRequester(REQUESTER_A);
+
+    expect(await cachingService.getPublic(HANDLE_A)).toBe(9n);
+    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBeNull();
+    expect(await storage.get("zama:decrypt:keys")).toEqual([]);
+  });
+
   test("clearAll removes all indexed cachingService entries", async ({ cachingService }) => {
     await cachingService.set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
     await cachingService.set(REQUESTER_B, CONTRACT_B, HANDLE_B, 2n);
