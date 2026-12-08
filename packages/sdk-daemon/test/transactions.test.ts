@@ -356,6 +356,29 @@ test.each(["success", "rejection", "broadcast failure", "receipt revert"] as con
   },
 );
 
+test("a native contract-write callback error with code 4001 fails the operation as SIGNING_REJECTED", async () => {
+  const h = setup();
+  const remote = fixture(h.signer);
+  try {
+    const pending = operationContext.run({ id: "rejected", signal: h.controller.signal }, () =>
+      new Token(remote.sdk, target).setOperator(account.address, 0),
+    );
+    const settled = pending.catch((error: unknown) => error);
+    await vi.waitFor(() => expect(h.actions()).toHaveLength(1));
+    h.reply(0, {
+      $case: "error",
+      error: { code: "4001", message: "User rejected the request.", retryable: false },
+    });
+    expect(errorDetails(await settled)).toMatchObject({
+      code: "SIGNING_REJECTED",
+      retryable: false,
+    });
+  } finally {
+    remote.sdk.dispose();
+    h.signer.dispose();
+  }
+});
+
 test("account updates cancel and drain contract writes before publishing the new snapshot", async () => {
   let signer: RemoteSigner | undefined;
   const runtime = new DaemonRuntime(async (_, remote) => {

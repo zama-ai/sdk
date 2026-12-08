@@ -2,6 +2,7 @@ import { status } from "@grpc/grpc-js";
 import {
   HcuBlockLimitExceededError,
   SigningFailedError,
+  SigningRejectedError,
   TransactionRevertedError,
   TransportKeyPairChangedError,
 } from "@zama-fhe/sdk";
@@ -23,6 +24,21 @@ test("prefers the wallet's broadcast outcome only under a plain TransactionRever
   const typed = serviceError(new HcuBlockLimitExceededError("Block budget", { cause: callback }));
   expect(typed.metadata.get("zama-error-code")).toEqual(["HCU_BLOCK_LIMIT_EXCEEDED"]);
   expect(typed.metadata.get("zama-error-retryable")).toEqual(["true"]);
+});
+
+test("keeps the native code and retryable flag when the SDK classes the message as a wallet rejection", () => {
+  const callback = new TransactionCallbackError(
+    "WALLET_CANCELLED",
+    status.FAILED_PRECONDITION,
+    "User rejected the request",
+    true,
+  );
+  const error = serviceError(
+    new SigningRejectedError("transfer: User rejected the request", { cause: callback }),
+  );
+  expect(error.metadata.get("zama-error-code")).toEqual(["WALLET_CANCELLED"]);
+  expect(error.metadata.get("zama-error-retryable")).toEqual(["true"]);
+  expect(error.details).toBe(callback.message);
 });
 
 test("keeps an uncertain broadcast terminal even when its message names an HCU revert", () => {
