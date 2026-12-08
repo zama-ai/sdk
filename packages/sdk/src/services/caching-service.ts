@@ -103,10 +103,10 @@ export class CachingService {
     value: ClearValue,
     delegator?: Address,
   ): Promise<void> {
-    await this.#set(
-      this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator),
-      value,
-    );
+    const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
+    if (await this.#write(key, value)) {
+      await this.#queueIndexAdd(key);
+    }
   }
 
   async delete(
@@ -124,12 +124,9 @@ export class CachingService {
     return this.#get(this.#buildPublicStorageKey(encryptedValue));
   }
 
-  /**
-   * Kept out of the key index, so no clear removes it and the index, rewritten
-   * in full on every write, does not grow with each public value.
-   */
+  /** Unindexed, so index-driven clears never remove it and the index does not grow with every public value. */
   async setPublic(encryptedValue: EncryptedValue, value: ClearValue): Promise<void> {
-    await this.#set(this.#buildPublicStorageKey(encryptedValue), value, { indexed: false });
+    await this.#write(this.#buildPublicStorageKey(encryptedValue), value);
   }
 
   async #get(key: string): Promise<ClearValue | null> {
@@ -149,21 +146,24 @@ export class CachingService {
     }
   }
 
-  async #set(key: string, value: ClearValue, { indexed = true } = {}): Promise<void> {
+  /** Returns whether the entry was stored; failures are logged, never thrown. */
+  async #write(key: string, value: ClearValue): Promise<boolean> {
     try {
       await this.#storage.set(key, await this.#codec.encode(key, CacheValueSchema.parse(value)));
-      if (!indexed) {
-        return;
-      }
-      this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-        this.#addToIndex(key).catch((error) => {
-          this.#logger.warn("CachingService index write failed", { error });
-        }),
-      );
-      await this.#indexWriteQueue;
+      return true;
     } catch (error) {
       this.#logger.warn("CachingService.set failed", { error });
+      return false;
     }
+  }
+
+  async #queueIndexAdd(key: string): Promise<void> {
+    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
+      this.#addToIndex(key).catch((error) => {
+        this.#logger.warn("CachingService index write failed", { error });
+      }),
+    );
+    await this.#indexWriteQueue;
   }
 
   async #delete(key: string): Promise<void> {
