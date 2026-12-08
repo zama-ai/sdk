@@ -398,7 +398,7 @@ export class VaultClient {
    *
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
-   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
+   * @throws if no `account` is given and the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
    * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
