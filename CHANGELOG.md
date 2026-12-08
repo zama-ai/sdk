@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.10.0-beta.3](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.2...v3.10.0-beta.3) (2026-12-08)
+
+### Bug Fixes
+
+- **sdk:** read a revoked KMS context only from host-chain errors ([#1090](https://github.com/zama-ai/sdk/issues/1090)) ([e4c1f3b]())
+- **sdk:** report a transaction the user rejects in the wallet as SigningRejectedError ([#1079](https://github.com/zama-ai/sdk/issues/1079)) ([f4563dd]())
+
 ## [3.10.0-beta.2](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.1...v3.10.0-beta.2) (2026-12-08)
 
 ### Features
