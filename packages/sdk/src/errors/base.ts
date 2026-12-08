@@ -16,7 +16,7 @@ import { isValidRetryAfterSeconds } from "../utils/error";
  * ```
  */
 export const ZamaErrorCode = {
-  /** User rejected the wallet signature prompt. */
+  /** User rejected the request in the wallet (a signature or a transaction). */
   SigningRejected: "SIGNING_REJECTED",
   /** Wallet signature failed for a reason other than rejection. */
   SigningFailed: "SIGNING_FAILED",

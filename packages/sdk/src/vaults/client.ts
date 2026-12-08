@@ -332,6 +332,7 @@ export class VaultClient {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the vault's chain. {@link ChainMismatchError}
    * @throws if a transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    * @throws if the join was mined but its receipt does not confirm every leg; the join most likely
    *   went through. {@link VaultJoinUnconfirmedError}
    */
@@ -396,6 +397,7 @@ export class VaultClient {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async claim(batch: BatchRef, account?: Address): Promise<TransactionResult> {
     const signer = await this.#writeAccount(batch.chainId, "claim");
@@ -415,6 +417,7 @@ export class VaultClient {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async quit(batch: BatchRef): Promise<TransactionResult> {
     await this.#writeAccount(batch.chainId, "quit");
@@ -427,6 +430,7 @@ export class VaultClient {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batcher's chain. {@link ChainMismatchError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async dispatch(batch: BatcherRef): Promise<TransactionResult> {
     await this.#writeAccount(batch.chainId, "dispatch");
@@ -440,6 +444,7 @@ export class VaultClient {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async finalize(batch: BatchRef): Promise<TransactionResult> {
     // Before the public decryption, so a wrong chain fails before the relayer round trip.

@@ -7,7 +7,11 @@ import {
   type ZamaSDKEventListener,
   ZamaSDKEvents,
 } from "../../events/sdk-events";
-import { HcuBlockLimitExceededError, TransactionRevertedError } from "../../errors";
+import {
+  HcuBlockLimitExceededError,
+  SigningRejectedError,
+  TransactionRevertedError,
+} from "../../errors";
 import type { Address } from "viem";
 import type { GenericProvider } from "../../types";
 import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
@@ -305,6 +309,35 @@ describe("Token event emissions", () => {
       );
       expect("error" in txError! && txError.error.cause).toBeInstanceOf(Error);
       expect("error" in txError! && (txError.error.cause as Error).message).toBe("tx reverted");
+    });
+
+    test("emits TransactionError with SigningRejectedError when the wallet rejects", async ({
+      createSDK,
+      signer,
+      tokenAddress,
+    }) => {
+      const walletError = Object.assign(
+        new Error(`User rejected the request.\nRequest Arguments:\n  data: 0x${"ab".repeat(64)}`),
+        { name: "UserRejectedRequestError", cause: { code: 4001 } },
+      );
+      vi.mocked(signer.writeContract).mockRejectedValue(walletError);
+      const { token, events } = setupSdkWithEvents({ createSDK, tokenAddress });
+
+      const error = await token
+        .confidentialTransfer("0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address, 100n, {
+          skipBalanceCheck: true,
+        })
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(SigningRejectedError);
+      expect(error).toMatchObject({
+        cause: walletError,
+        operation: "transfer",
+        rpcCode: 4001,
+        walletErrorName: "UserRejectedRequestError",
+      });
+      const txError = events.find((e) => e.type === ZamaSDKEvents.TransactionError);
+      expect(txError).toMatchObject({ operation: "transfer", error });
     });
 
     test("maps an HCU limit revert from writeContract to its typed error", async ({

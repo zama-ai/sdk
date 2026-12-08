@@ -154,6 +154,7 @@ export class WrappedToken extends Token {
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
    * @throws if the ERC-20 balance is less than `amount`. {@link InsufficientERC20BalanceError}
    * @throws if the ERC-20 approval or shield transaction reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    *
    * @example
    * ```ts
@@ -457,6 +458,7 @@ export class WrappedToken extends Token {
    *   dropped or replaced. Its saved entry is kept. {@link UnwrapNotMinedError}
    * @throws if the unwrap receipt could not be read. Its saved entry is kept.
    *   {@link TransactionOutcomeUnknownError}
+   * @throws if the user rejects the finalize transaction in the wallet. {@link SigningRejectedError}
    *
    * @example
    * ```ts
@@ -655,6 +657,7 @@ export class WrappedToken extends Token {
    *   account. The funds arrived, so treat it as completion. {@link UnshieldAlreadyFinalizedError}
    * @throws if the finalize reverts, including for a request id of another
    *   wrapper or when the ownership check cannot be read. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    *
    * @example
    * ```ts

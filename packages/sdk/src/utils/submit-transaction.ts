@@ -1,12 +1,7 @@
 import type { Hex } from "viem";
-import {
-  SigningRejectedError,
-  TransactionOutcomeUnknownError,
-  TransactionRevertedError,
-  ZamaError,
-} from "../errors";
+import { TransactionOutcomeUnknownError, TransactionRevertedError, ZamaError } from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
-import { wrapSigningError } from "../errors/signing";
+import { isUserRejection, wrapSigningError } from "../errors/signing";
 import type { TransactionOperation, ZamaSDKEventInput } from "../events/sdk-events";
 import { transactionOperationMetadata, ZamaSDKEvents } from "../events/sdk-events";
 import type {
@@ -30,9 +25,9 @@ import { swallow } from "./swallow";
  * it will throw, then throws it. Existing `ZamaError` instances are rethrown
  * as-is. Any other failure after the signer returned a hash becomes
  * `TransactionOutcomeUnknownError`, since the transaction may still be mined.
- * A failure before the signer returns a hash becomes the matching HCU-limit
- * error, or `TransactionRevertedError` otherwise. The original error is the
- * `cause`.
+ * A failure before the signer returns a hash becomes `SigningRejectedError` if
+ * the user rejected it in the wallet, else the matching HCU-limit error, else
+ * `TransactionRevertedError`. The original error is the `cause`.
  */
 export async function submitTransaction(params: {
   operation: TransactionOperation;
@@ -84,9 +79,8 @@ function toTransactionFailure(
       { cause: error },
     );
   }
-  const signing = wrapSigningError(error, { operation });
-  if (signing instanceof SigningRejectedError) {
-    return signing;
+  if (isUserRejection(error)) {
+    return wrapSigningError(error, { operation });
   }
   return (
     matchHcuRevert(error, operation) ??

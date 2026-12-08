@@ -563,6 +563,7 @@ export class Token {
    * @throws if balance validation requires decryption that is not possible. {@link BalanceCheckUnavailableError}
    * @throws if FHE encryption fails. {@link EncryptionFailedError}
    * @throws if the on-chain transfer reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    *
    * @example
    * ```ts
@@ -694,6 +695,7 @@ export class Token {
    * @throws if balance validation requires decryption that is not possible. {@link BalanceCheckUnavailableError}
    * @throws if FHE encryption fails. {@link EncryptionFailedError}
    * @throws if the on-chain transfer reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    *
    * @example
    * ```ts
