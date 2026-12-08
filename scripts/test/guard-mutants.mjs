@@ -35,8 +35,8 @@ const MUTANTS = [
   {
     guard: "R-WALLET-REJECT",
     file: "packages/sdk/src/utils/submit-transaction.ts",
-    find: "  if (signing instanceof SigningRejectedError) {",
-    replace: "  if (signing instanceof SigningRejectedError && false) {",
+    find: "  if (isUserRejection(error)) {",
+    replace: "  if (isUserRejection(error) && false) {",
   },
   {
     guard: "R-RESUME-FINALIZED",
@@ -47,8 +47,8 @@ const MUTANTS = [
   {
     guard: "I-UNSHIELD-ONCE",
     file: "packages/sdk/src/token/wrapped-token.ts",
-    find: "await this.submitTransaction({ operation, config, beforeReceipt });",
-    replace: "await this.submitTransaction({ operation, config });",
+    find: "        config,\n        beforeReceipt,\n      });",
+    replace: "        config,\n      });",
   },
   {
     guard: "R-CHAIN",
