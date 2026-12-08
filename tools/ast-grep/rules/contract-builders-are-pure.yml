@@ -4,9 +4,9 @@ severity: error
 url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   A contract call builder returns { address, abi, functionName, args } and does nothing else.
-  Read the chain or send the transaction in the caller (Token, the /viem or /ethers subpath).
+  Read the chain or send the transaction in the caller: Token, VaultClient, or the /viem and /ethers adapters.
 note: >-
-  Builders are composed by the adapters and by host apps, so they can't read the chain or send.
+  Token, VaultClient and the adapters turn builders into reads and prepared calls, and host apps compose the exported token builders, so a builder can't read the chain or send.
 metadata:
   added: 2026-12-07
 files:

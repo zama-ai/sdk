@@ -3,8 +3,8 @@ language: TypeScript
 severity: error
 url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
-  A hook wraps a query or mutation options factory from packages/sdk/src/query/.
-  Put the queryFn or mutationFn in the factory, and the logic in a Token or ZamaSDK method.
+  A hook wraps an options factory from @zama-fhe/sdk/query or @zama-fhe/sdk/vaults.
+  Put the queryFn or mutationFn in the factory, and the logic in a Token, ZamaSDK or VaultClient method.
 note: >-
   Three layers: SDK method, options factory, hook. Other frameworks reuse the factory.
 metadata:
@@ -35,8 +35,8 @@ language: Tsx
 severity: error
 url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
-  A hook wraps a query or mutation options factory from packages/sdk/src/query/.
-  Put the queryFn or mutationFn in the factory, and the logic in a Token or ZamaSDK method.
+  A hook wraps an options factory from @zama-fhe/sdk/query or @zama-fhe/sdk/vaults.
+  Put the queryFn or mutationFn in the factory, and the logic in a Token, ZamaSDK or VaultClient method.
 note: >-
   Three layers: SDK method, options factory, hook. Other frameworks reuse the factory.
 metadata:

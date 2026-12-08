@@ -3,9 +3,9 @@ language: TypeScript
 severity: error
 url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
-  Build the query key with zamaQueryKeys (packages/sdk/src/query/query-keys.ts), not an array literal.
+  Build the query key with zamaQueryKeys or vaultQueryKeys, not an array literal.
 note: >-
-  zamaQueryKeys checksums every address. A hand-built key with different casing misses the cache.
+  The key factories checksum every address. A hand-built key with different casing misses the cache.
 metadata:
   added: 2026-12-07
 files:
@@ -55,9 +55,9 @@ language: Tsx
 severity: error
 url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
-  Build the query key with zamaQueryKeys (packages/sdk/src/query/query-keys.ts), not an array literal.
+  Build the query key with zamaQueryKeys or vaultQueryKeys, not an array literal.
 note: >-
-  zamaQueryKeys checksums every address. A hand-built key with different casing misses the cache.
+  The key factories checksum every address. A hand-built key with different casing misses the cache.
 metadata:
   added: 2026-12-07
 files:
