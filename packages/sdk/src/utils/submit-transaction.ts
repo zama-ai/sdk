@@ -64,14 +64,14 @@ export async function submitTransaction(params: {
 
   let sentHash: Hex | undefined;
   try {
-    requireCheckedSender(operation, signer, checked);
+    const { address: sender } = requireCheckedSender(operation, signer, checked);
     const txHash = await signer.writeContract(config);
     sentHash = txHash;
     emit(metadata.submittedEvent(txHash));
     void swallow(`${operation}: onSubmitted`, () => onSubmitted?.(txHash), logger);
     await swallow(`${operation}: beforeReceipt`, () => beforeReceipt?.(txHash), logger);
     const receipt = await provider.waitForTransactionReceipt(txHash);
-    if (receipt.status === "reverted" || userOperationFailed(receipt, signer)) {
+    if (receipt.status === "reverted" || userOperationFailed(receipt, sender)) {
       throw new TransactionRevertedError(`Transaction ${txHash} reverted during ${operation}`);
     }
     return { txHash, receipt };
@@ -91,7 +91,7 @@ function requireCheckedSender(
   operation: TransactionOperation,
   signer: GenericSigner,
   expected: CheckedSender,
-): void {
+): WalletAccount {
   const current = signer.requireWalletAccount(operation);
   if (current.chainId !== expected.chainId) {
     throw new ChainMismatchError({
@@ -109,6 +109,7 @@ function requireCheckedSender(
       actualAddress: current.address,
     });
   }
+  return current;
 }
 
 // Same signature in EntryPoint v0.6, v0.7 and v0.8.
@@ -116,8 +117,7 @@ const userOperationEventAbi = parseAbi([
   "event UserOperationEvent(bytes32 indexed userOpHash, address indexed sender, address indexed paymaster, uint256 nonce, bool success, uint256 actualGasCost, uint256 actualGasUsed)",
 ]);
 
-function userOperationFailed(receipt: TransactionReceipt, signer: GenericSigner): boolean {
-  const sender = signer.walletAccount.getSnapshot()?.address;
+function userOperationFailed(receipt: TransactionReceipt, sender: Hex | undefined): boolean {
   if (sender === undefined) {
     return false;
   }
