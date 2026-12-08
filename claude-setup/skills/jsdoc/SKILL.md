@@ -127,7 +127,7 @@ Document non-standard defaults that diverge from framework conventions:
 ```ts
 // GOOD — documents a surprising default
 /**
- * Decrypt FHE ciphertext handles using the connected wallet's credentials.
+ * Decrypt encrypted values using the connected wallet's credentials.
  * The query is **disabled by default** — pass `enabled: true` to trigger decryption.
  */
 ```
@@ -266,7 +266,7 @@ Just the tag. No description — internal consumers can read the code.
 ```ts
 // GOOD — pure internal re-export
 /** @internal */
-export type DecryptedHandlesMap = Map<EncryptedValue, ClearValue>;
+export type DecryptedValuesMap = Map<EncryptedValue, ClearValue>;
 
 // GOOD — internal event emitter on a base class (trivial, name is clear)
 /** @internal */
@@ -274,12 +274,12 @@ protected emit(partial: ZamaSDKEventInput): void {
 
 // BAD — verbose description on an @internal export
 /**
- * Re-exported alias used by tests and helpers for arbitrary-handle decryption.
- * Use {@link ZamaSDK.userDecrypt} directly in application code.
+ * Re-exported alias used by tests and helpers for arbitrary-value decryption.
+ * Use {@link Decryption.decryptValues} directly in application code.
  *
  * @internal
  */
-export type DecryptedHandlesMap = Map<EncryptedValue, ClearValue>;
+export type DecryptedValuesMap = Map<EncryptedValue, ClearValue>;
 
 // BAD — protected extension point reduced to bare @internal (loses error contract)
 /** @internal */
