@@ -150,6 +150,23 @@ export class DecryptionService {
     delegateAddress: Address,
     opts?: DelegatedDecryptOptions,
   ): Promise<Record<EncryptedValue, ClearValue>> {
+    // Captured once: a propagation retry that starts after a clear must not cache its values.
+    return this.#delegatedDecryptValues(
+      encryptedInputs,
+      delegatorAddress,
+      delegateAddress,
+      opts,
+      this.#cache.writer(),
+    );
+  }
+
+  async #delegatedDecryptValues(
+    encryptedInputs: EncryptedInput[],
+    delegatorAddress: Address,
+    delegateAddress: Address,
+    opts: DelegatedDecryptOptions | undefined,
+    cacheWriter: CacheWriter,
+  ): Promise<Record<EncryptedValue, ClearValue>> {
     const normalizedDelegator = getAddress(delegatorAddress);
     const normalizedDelegate = getAddress(delegateAddress);
     // One evict-and-regrant across the whole propagation-retry loop, not one
@@ -157,7 +174,6 @@ export class DecryptionService {
     // fresh wallet prompt per 2s attempt while the upstream validity cache
     // keeps serving the revoked context.
     const recovery: RecoveryBudget = { spent: false };
-    const cacheWriter = this.#cache.writer();
     return this.#withPropagationRetry(opts?.waitForPropagation ?? true, () =>
       this.#decrypt(
         encryptedInputs,
@@ -237,12 +253,16 @@ export class DecryptionService {
     if (items.length === 0) {
       return { items };
     }
+    // Shared by the batch attempt and the per-item fallback: a fallback that starts after a
+    // clear must not cache its values.
+    const cacheWriter = this.#cache.writer();
     try {
-      const decrypted = await this.delegatedDecryptValues(
+      const decrypted = await this.#delegatedDecryptValues(
         items.map(({ encryptedValue, contractAddress }) => ({ encryptedValue, contractAddress })),
         delegatorAddress,
         delegateAddress,
         { waitForPropagation, operation },
+        cacheWriter,
       );
       for (const item of items) {
         this.#setHandleResult(item, decrypted);
@@ -277,11 +297,12 @@ export class DecryptionService {
           // The batch attempt above already rode out the propagation window for
           // the whole set; fail fast here so a still-unsynced delegation records
           // a per-item error instead of each item re-spending the full budget.
-          const decrypted = await this.delegatedDecryptValues(
+          const decrypted = await this.#delegatedDecryptValues(
             [{ encryptedValue: item.encryptedValue, contractAddress: item.contractAddress }],
             delegatorAddress,
             delegateAddress,
             { waitForPropagation: false, operation },
+            cacheWriter,
           );
           this.#setHandleResult(item, decrypted);
         } catch (error) {

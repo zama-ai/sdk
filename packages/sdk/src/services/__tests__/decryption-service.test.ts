@@ -364,6 +364,46 @@ describe("DecryptionService", () => {
     ]);
   });
 
+  test("delegatedBatchDecryptHandlesAs does not cache values when the cache is cleared during the batch attempt", async ({
+    cachingService,
+    decryptionService,
+    provider,
+    relayer,
+    delegatorAddress,
+    delegateAddress,
+  }) => {
+    vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+    vi.mocked(relayer.decryptValues)
+      .mockImplementationOnce(async () => {
+        await cachingService.clearForRequester(delegateAddress);
+        throw new Error("batch failed");
+      })
+      .mockRejectedValueOnce(new Error("batch failed"))
+      .mockResolvedValueOnce([{ type: "uint64", value: 10n } as TypedValue])
+      .mockResolvedValueOnce([{ type: "uint64", value: 20n } as TypedValue]);
+
+    const result = await decryptionService.delegatedBatchDecryptHandlesAs({
+      encryptedInputs: handles([
+        [HANDLE_A, CONTRACT_A],
+        [HANDLE_B, CONTRACT_B],
+      ]),
+      delegatorAddress,
+      delegateAddress,
+      maxConcurrency: 1,
+    });
+
+    expect(result.items).toEqual([
+      { encryptedValue: HANDLE_A, contractAddress: CONTRACT_A, value: 10n },
+      { encryptedValue: HANDLE_B, contractAddress: CONTRACT_B, value: 20n },
+    ]);
+    await expect(
+      cachingService.get(delegateAddress, CONTRACT_A, HANDLE_A, delegatorAddress),
+    ).resolves.toBeNull();
+    await expect(
+      cachingService.get(delegateAddress, CONTRACT_B, HANDLE_B, delegatorAddress),
+    ).resolves.toBeNull();
+  });
+
   test("delegatedBatchDecryptHandlesAs records missing non-zero relayer values as item errors", async ({
     decryptionService,
     provider,
@@ -873,6 +913,43 @@ describe("DecryptionService", () => {
 
         await expect(promise).resolves.toEqual({ [HANDLE_A]: 7n });
         expect(relayer.decryptValues).toHaveBeenCalledTimes(3);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    test("delegatedDecryptValues does not cache a value when the cache is cleared before a propagation retry", async ({
+      cachingService,
+      decryptionService,
+      provider,
+      relayer,
+      delegatorAddress,
+      delegateAddress,
+    }) => {
+      vi.useFakeTimers();
+      try {
+        vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+        vi.mocked(relayer.decryptValues)
+          .mockImplementationOnce(async () => {
+            await cachingService.clearForRequester(delegateAddress);
+            throw new Error(
+              `User ${delegatorAddress} is not authorized to decrypt handle ${HANDLE_A}!`,
+            );
+          })
+          .mockResolvedValueOnce([{ type: "uint64", value: 7n } as TypedValue]);
+
+        const promise = decryptionService.delegatedDecryptValues(
+          handles([[HANDLE_A, CONTRACT_A]]),
+          delegatorAddress,
+          delegateAddress,
+        );
+        await vi.advanceTimersByTimeAsync(2_000);
+
+        await expect(promise).resolves.toEqual({ [HANDLE_A]: 7n });
+        expect(relayer.decryptValues).toHaveBeenCalledTimes(2);
+        await expect(
+          cachingService.get(delegateAddress, CONTRACT_A, HANDLE_A, delegatorAddress),
+        ).resolves.toBeNull();
       } finally {
         vi.useRealTimers();
       }
