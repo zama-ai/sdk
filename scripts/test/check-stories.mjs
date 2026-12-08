@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Checks that every e2e test says why it exists, and that test/STORIES.md and test/INVARIANTS.md match the tags.
-// A test carries at least one tag: `@story:<ID>` (a criterion in STORIES.md), `@guard:<ID>` (a row in INVARIANTS.md)
-// or `@regression:#<PR>` (the pull request that fixed the bug it pins).
+// A test carries at least one tag: `@story:<ID>` (a criterion in STORIES.md) or `@guard:<ID>` (a row in INVARIANTS.md).
 // Every criterion marked `covered` has a test, and every tagged criterion is marked `covered`.
 // Every INVARIANTS.md row that names an e2e test is tagged by that test, a row that names a unit test names a file that exists,
 // and the Mutant column matches the guards in scripts/test/guard-mutants.mjs.
@@ -89,11 +88,7 @@ function justificationTags(options) {
   const tags = tagValues(options);
   const withPrefix = (prefix) =>
     tags.filter((value) => value.startsWith(prefix)).map((value) => value.slice(prefix.length));
-  return {
-    stories: withPrefix("@story:"),
-    guards: withPrefix("@guard:"),
-    regressions: withPrefix("@regression:"),
-  };
+  return { stories: withPrefix("@story:"), guards: withPrefix("@guard:") };
 }
 
 function tagValues(options) {
@@ -122,8 +117,8 @@ function check(criteria, invariants, guarded, tests) {
   }
   for (const test of tests) {
     const where = `${test.file}:${test.line}`;
-    if (test.stories.length + test.guards.length + test.regressions.length === 0) {
-      errors.push(`${where}: "${test.title}" has no @story, @guard or @regression tag`);
+    if (test.stories.length + test.guards.length === 0) {
+      errors.push(`${where}: "${test.title}" has no @story or @guard tag`);
     }
     for (const id of test.guards) {
       const row = invariants.get(id);
@@ -133,11 +128,6 @@ function check(criteria, invariants, guarded, tests) {
         errors.push(
           `${where}: tagged @guard:${id}, but test/INVARIANTS.md:${row.line} names another test`,
         );
-      }
-    }
-    for (const pr of test.regressions) {
-      if (!/^#\d+$/.test(pr)) {
-        errors.push(`${where}: @regression:${pr} must name a pull request as #<number>`);
       }
     }
     for (const id of test.stories) {
