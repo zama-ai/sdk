@@ -1,4 +1,4 @@
-import { isAddressEqual, parseAbi, parseEventLogs, type Hex, type Log } from "viem";
+import { getAddress, isAddressEqual, type Address, type Hex } from "viem";
 import {
   ChainMismatchError,
   TransactionOutcomeUnknownError,
@@ -8,6 +8,7 @@ import {
 } from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
 import { isUserRejection, wrapSigningError } from "../errors/signing";
+import { eventTopic, topicToAddress, wordToBigInt } from "../events/log-decoding";
 import type { TransactionOperation, ZamaSDKEventInput } from "../events/sdk-events";
 import { transactionOperationMetadata, ZamaSDKEvents } from "../events/sdk-events";
 import type {
@@ -113,20 +114,21 @@ function requireCheckedSender(
 }
 
 // Same signature in EntryPoint v0.6, v0.7 and v0.8.
-const userOperationEventAbi = parseAbi([
-  "event UserOperationEvent(bytes32 indexed userOpHash, address indexed sender, address indexed paymaster, uint256 nonce, bool success, uint256 actualGasCost, uint256 actualGasUsed)",
-]);
+const USER_OPERATION_EVENT = eventTopic(
+  "UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)",
+);
 
-function userOperationFailed(receipt: TransactionReceipt, sender: Hex | undefined): boolean {
-  if (sender === undefined) {
-    return false;
-  }
+function userOperationFailed(receipt: TransactionReceipt, sender: Address): boolean {
+  const account = getAddress(sender);
   // A bundle can carry other accounts' operations, so only the signer's own count.
-  return parseEventLogs({
-    abi: userOperationEventAbi,
-    logs: receipt.logs as Log[],
-    args: { sender },
-  }).some((log) => !log.args.success);
+  return receipt.logs.some(
+    ({ topics: [topic, , senderTopic], data }) =>
+      topic === USER_OPERATION_EVENT &&
+      senderTopic !== undefined &&
+      topicToAddress(senderTopic) === account &&
+      // Data words: nonce, success, actualGasCost, actualGasUsed.
+      wordToBigInt(data, 1) === 0n,
+  );
 }
 
 function toTransactionFailure(

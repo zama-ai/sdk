@@ -1,18 +1,8 @@
 import type { EncryptValuesReturnType } from "@fhevm/sdk/actions/encrypt";
 import type { TypedValue } from "@fhevm/sdk/types";
-import {
-  encodeAbiParameters,
-  encodeEventTopics,
-  getAddress,
-  pad,
-  parseAbiParameters,
-  zeroAddress,
-  type Address,
-  type Hex,
-} from "viem";
-import { entryPoint08Abi, entryPoint08Address } from "viem/account-abstraction";
+import { getAddress, type Address } from "viem";
 import { TransactionRevertedError, ZamaError, ZamaErrorCode } from "../../errors";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import { describe, expect, test, userOperationLog, vi } from "../../test-fixtures";
 import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
 
 describe("Token", () => {
@@ -411,23 +401,6 @@ describe("Token", () => {
     describe("receipt with a UserOperationEvent", () => {
       const OPERATOR = "0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C" as Address;
       const OTHER_ACCOUNT = "0x7777777777777777777777777777777777777777" as Address;
-
-      function userOperationLog(sender: Address, success: boolean) {
-        return {
-          address: entryPoint08Address,
-          topics: encodeEventTopics({
-            abi: entryPoint08Abi,
-            eventName: "UserOperationEvent",
-            args: { userOpHash: pad("0x01"), sender, paymaster: zeroAddress },
-          }) as Hex[],
-          data: encodeAbiParameters(parseAbiParameters("uint256, bool, uint256, uint256"), [
-            0n,
-            success,
-            0n,
-            0n,
-          ]),
-        };
-      }
 
       test("throws TransactionRevertedError when the signer's operation failed", async ({
         provider,

@@ -75,3 +75,4 @@ export {
 
 export { afterEach, beforeEach, describe, expect, vi, type Mock } from "vitest";
 export { joinedLog, mockEncryptedLegs, mockJoinBalance, mockJoinReceipt } from "./vaults";
+export { userOperationLog } from "./user-operation";

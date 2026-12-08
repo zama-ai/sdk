@@ -316,6 +316,8 @@ matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed. T
 
 An on-chain transaction reverted, either before submission or in the block it was mined in. The error `.message` includes the revert reason when available; a receipt reports no reason, only the transaction hash.
 
+With a smart-account (ERC-4337) wallet, it is also thrown when the account's user operation failed, even though the bundle transaction that carried it succeeded.
+
 ```ts
 matchZamaError(error, {
   TRANSACTION_REVERTED: (e) => showError(`Transaction reverted: ${e.message}`),
