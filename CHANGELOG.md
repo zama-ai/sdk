@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.10.0-beta.4](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.3...v3.10.0-beta.4) (2026-12-08)
+
+### Bug Fixes
+
+- **sdk:** do not cache a decrypted value after its cache was cleared ([#1091](https://github.com/zama-ai/sdk/issues/1091)) ([ac4a77e]())
+
 ## [3.10.0-beta.3](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.2...v3.10.0-beta.3) (2026-12-08)
 
 ### Bug Fixes
