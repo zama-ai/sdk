@@ -38,6 +38,7 @@ import type {
   TransactionResult,
   TransferCallbacks,
   TransferOptions,
+  WalletAccount,
   WriteContractConfig,
 } from "../types";
 import type { ZamaSDK } from "../zama-sdk";
@@ -605,6 +606,7 @@ export class Token {
 
     return this.submitTransaction({
       operation: "transfer",
+      account,
       config: confidentialTransferContract(
         this.address,
         normalizedTo,
@@ -665,6 +667,7 @@ export class Token {
 
     return this.submitTransaction({
       operation: "transferFrom",
+      account,
       config: confidentialTransferFromContract(
         this.address,
         normalizedFrom,
@@ -746,6 +749,7 @@ export class Token {
 
     return this.submitTransaction({
       operation: "transferAndCall",
+      account,
       config: confidentialTransferAndCallContract(
         this.address,
         normalizedTo,
@@ -817,6 +821,7 @@ export class Token {
 
     return this.submitTransaction({
       operation: "transferFromAndCall",
+      account,
       config: confidentialTransferFromAndCallContract(
         this.address,
         normalizedFrom,
@@ -924,15 +929,18 @@ export class Token {
   protected async submitTransaction(params: {
     operation: TransactionOperation;
     config: WriteContractConfig;
+    /** The account the operation's checks ran for; see {@link submitSdkTransaction}. */
+    account?: WalletAccount;
     onSubmitted?: (txHash: Hex) => void;
     beforeReceipt?: (txHash: Hex) => Promise<void>;
   }): Promise<TransactionResult> {
-    const { operation, config, onSubmitted, beforeReceipt } = params;
+    const { operation, config, account, onSubmitted, beforeReceipt } = params;
     return submitSdkTransaction({
       operation,
       signer: this.#requireSigner(operation),
       provider: this.sdk.provider,
       config,
+      account,
       emit: (input) => this.emit(input),
       onSubmitted,
       beforeReceipt,

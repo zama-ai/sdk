@@ -709,6 +709,7 @@ export class VaultClient {
         signer,
         provider: this.#sdk.provider,
         config,
+        account: { address: account, chainId },
         onSubmitted: index === planned.length - 1 ? options?.onJoinSubmitted : undefined,
         emit: (event) => this.#sdk.emitEvent(event, call.to),
         logger: this.#sdk.logger,

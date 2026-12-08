@@ -1,5 +1,10 @@
-import type { Hex } from "viem";
-import { TransactionOutcomeUnknownError, TransactionRevertedError, ZamaError } from "../errors";
+import { isAddressEqual, type Hex } from "viem";
+import {
+  ChainMismatchError,
+  TransactionOutcomeUnknownError,
+  TransactionRevertedError,
+  ZamaError,
+} from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
 import { isUserRejection, wrapSigningError } from "../errors/signing";
 import type { TransactionOperation, ZamaSDKEventInput } from "../events/sdk-events";
@@ -9,6 +14,7 @@ import type {
   GenericProvider,
   GenericSigner,
   TransactionResult,
+  WalletAccount,
   WriteContractConfig,
 } from "../types";
 import { swallow } from "./swallow";
@@ -34,6 +40,11 @@ export async function submitTransaction(params: {
   signer: GenericSigner;
   provider: GenericProvider;
   config: WriteContractConfig;
+  /**
+   * The account the operation's checks ran for. Nothing is sent if the wallet
+   * has since switched to another account or chain.
+   */
+  account?: WalletAccount;
   emit: (input: ZamaSDKEventInput) => void;
   /** Not awaited. Use `beforeReceipt` for work that must finish before the receipt wait. */
   onSubmitted?: (txHash: Hex) => void;
@@ -41,11 +52,15 @@ export async function submitTransaction(params: {
   beforeReceipt?: (txHash: Hex) => Promise<void>;
   logger: GenericLogger;
 }): Promise<TransactionResult> {
-  const { operation, signer, provider, config, emit, onSubmitted, beforeReceipt, logger } = params;
+  const { operation, signer, provider, config, account, emit, onSubmitted, beforeReceipt, logger } =
+    params;
   const metadata = transactionOperationMetadata[operation];
 
   let sentHash: Hex | undefined;
   try {
+    if (account) {
+      requireSameWalletAccount(operation, signer, account);
+    }
     const txHash = await signer.writeContract(config);
     sentHash = txHash;
     emit(metadata.submittedEvent(txHash));
@@ -61,6 +76,27 @@ export async function submitTransaction(params: {
 
     emit({ type: ZamaSDKEvents.TransactionError, operation, error: failure });
     throw failure;
+  }
+}
+
+function requireSameWalletAccount(
+  operation: TransactionOperation,
+  signer: GenericSigner,
+  expected: WalletAccount,
+): void {
+  const current = signer.requireWalletAccount(operation);
+  if (current.chainId !== expected.chainId) {
+    throw new ChainMismatchError({
+      operation,
+      signerChainId: current.chainId,
+      providerChainId: expected.chainId,
+    });
+  }
+  if (!isAddressEqual(current.address, expected.address)) {
+    throw new TransactionRevertedError(
+      `The wallet switched from ${expected.address} to ${current.address} during ${operation}, ` +
+        "so the transaction was not sent",
+    );
   }
 }
 
