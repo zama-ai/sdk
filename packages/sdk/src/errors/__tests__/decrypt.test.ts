@@ -341,6 +341,13 @@ describe("wrapDecryptError", () => {
       expect(wrapped.cause).toBe(revert);
       expect(wrapped.retryable).toBe(false);
     });
+
+    test("does not map a relayer error that names InvalidKmsContext to RevokedKmsContextError", () => {
+      const relayerError = Object.assign(new Error("InvalidKmsContext"), {
+        name: "RelayerResponseApiError",
+      });
+      expect(wrapDecryptError(relayerError, "fallback")).not.toBeInstanceOf(RevokedKmsContextError);
+    });
   });
 
   describe("passthrough set is exhaustive (SDK-248)", () => {
