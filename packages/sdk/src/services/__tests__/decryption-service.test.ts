@@ -139,6 +139,23 @@ describe("DecryptionService", () => {
     expect(relayer.decryptValues).toHaveBeenCalledOnce();
   });
 
+  test("a decrypt running when the cache is cleared returns its value without caching it", async ({
+    cachingService,
+    decryptionService,
+    relayer,
+    userAddress,
+  }) => {
+    vi.mocked(relayer.decryptValues).mockImplementationOnce(async () => {
+      await cachingService.clearForRequester(userAddress);
+      return [{ type: "uint64", value: 10n } as TypedValue];
+    });
+
+    await expect(
+      decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+    ).resolves.toEqual({ [HANDLE_A]: 10n });
+    await expect(cachingService.get(userAddress, CONTRACT_A, HANDLE_A)).resolves.toBeNull();
+  });
+
   test("decryptValues forwards per-call signal and timeout to the relayer", async ({
     createDecryptionService,
     relayer,

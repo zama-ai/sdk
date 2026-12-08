@@ -158,6 +158,7 @@ export class DecryptionService {
     // fresh wallet prompt per 2s attempt while the upstream validity cache
     // keeps serving the revoked context.
     const recovery: RecoveryBudget = { spent: false };
+    const cacheClearCount = this.#cache.clearCount;
     return this.#withPropagationRetry(opts?.waitForPropagation ?? true, () =>
       this.#decrypt(
         encryptedInputs,
@@ -170,7 +171,7 @@ export class DecryptionService {
               delegateAddress: normalizedDelegate,
             }),
           errorMessage: "Failed to decrypt delegated encrypted values",
-          cacheClearCount: this.#cache.clearCount,
+          cacheClearCount,
         },
         { operation: opts?.operation },
         recovery,

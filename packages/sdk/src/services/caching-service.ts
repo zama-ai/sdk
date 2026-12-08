@@ -97,13 +97,12 @@ export class CachingService {
     return this.#get(this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator));
   }
 
-  /** Number of clears so far. */
   get clearCount(): number {
     return this.#clearCount;
   }
 
   /**
-   * @param clearCount - {@link clearCount} when the value was requested. The
+   * @param clearCount - {@link CachingService.clearCount} when the value was requested. The
    *   value is not stored if a clear ran since then.
    */
   async set(
@@ -117,17 +116,13 @@ export class CachingService {
     try {
       const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
       const entry = await this.#codec.encode(key, CacheValueSchema.parse(value));
-      this.#indexWriteQueue = this.#indexWriteQueue.then(async () => {
-        if (clearCount !== this.#clearCount) {
-          return;
-        }
-        try {
-          await this.#storage.set(key, entry);
-          await this.#addToIndex(key);
-        } catch (error) {
-          this.#logger.warn("CachingService.set failed", { error });
-        }
-      });
+      this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
+        clearCount === this.#clearCount
+          ? this.#doSet(key, entry).catch((error) => {
+              this.#logger.warn("CachingService.set failed", { error });
+            })
+          : undefined,
+      );
       await this.#indexWriteQueue;
     } catch (error) {
       this.#logger.warn("CachingService.set failed", { error });
@@ -209,6 +204,11 @@ export class CachingService {
       }),
     );
     await this.#indexWriteQueue;
+  }
+
+  async #doSet(key: string, entry: CacheEntry): Promise<void> {
+    await this.#storage.set(key, entry);
+    await this.#addToIndex(key);
   }
 
   async #doDelete(key: string): Promise<void> {
