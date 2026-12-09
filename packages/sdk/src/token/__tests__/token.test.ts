@@ -574,7 +574,7 @@ describe("Token", () => {
     });
   });
 
-  // shield / unshield balance-validation lives on WrappedToken — see
+  // shield / unshield balance-validation lives on WrappedToken; see
   // wrapped-token.test.ts for the ERC-20 and confidential balance checks.
 
   describe("decryptBalanceAs", () => {

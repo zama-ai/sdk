@@ -29,7 +29,7 @@ function PortfolioBalance({
   tokenAddresses: `0x${string}`[];
   delegatorAddress: `0x${string}`;
 }) {
-  // Build Token instances using the SDK factory (not hooks — hooks cannot be called in a loop)
+  // Build Token instances using the SDK factory (not hooks: hooks cannot be called in a loop)
   const sdk = useZamaSDK();
   const tokens = useMemo(
     () => tokenAddresses.map((addr) => sdk.createToken(addr)),
@@ -132,7 +132,7 @@ await batchDecryptAs({
 
 ## Return Type
 
-`data` resolves to `Map<Address, bigint>` — a map from each token address to its decrypted balance.
+`data` resolves to `Map<Address, bigint>`, a map from each token address to its decrypted balance.
 
 {% include ".gitbook/includes/mutation-result.md" %}
 
