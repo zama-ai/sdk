@@ -170,7 +170,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `SignerNotConfiguredError`                | `SIGNER_NOT_CONFIGURED`                  | SDK operation needs a signer but none is configured                                                                                       |
 | `WalletNotConnectedError`                 | `WALLET_NOT_CONNECTED`                   | Signer exists but has no connected wallet account                                                                                         |
 | `WalletAccountNotReadyError`              | `WALLET_ACCOUNT_NOT_READY`               | Async signer adapter has not resolved its account yet                                                                                     |
-| `WalletAccountChangedError`               | `WALLET_ACCOUNT_CHANGED`                 | The wallet switched accounts after a write's checks ran; the SDK did not send the next transaction                                        |
+| `WalletAccountChangedError`               | `WALLET_ACCOUNT_CHANGED`                 | The wallet switched accounts during a write or a decrypt, so the SDK stopped it                                                           |
 | `ChainMismatchError`                      | `CHAIN_MISMATCH`                         | Signer and provider are on different chains, or the signer is not on the vault group's or batch's `chainId`                               |
 | `AclPausedError`                          | `ACL_PAUSED`                             | ACL contract is paused                                                                                                                    |
 
@@ -216,7 +216,7 @@ Thrown when an async signer adapter has not resolved its wallet account yet. The
 
 **Code:** `WALLET_ACCOUNT_CHANGED`
 
-Thrown when the wallet switches to another account during a write, after the SDK checked balances and allowances for the previous one. The SDK does not send the next transaction; transactions it already sent in the same call, such as an approval, stay on chain. The error carries `operation`, `expectedAddress` (the account that was checked) and `actualAddress` (the wallet's account when the transaction was about to be sent). A chain switch during a write throws [`ChainMismatchError`](#chainmismatcherror) instead.
+Thrown when the wallet switches to another account during an operation that runs for the previous one. A write does not send its next transaction; transactions it already sent in the same call, such as an approval, stay on chain. A decrypt signs no permit for the new account and returns no values. The error carries `operation`, `expectedAddress` (the account the operation runs for) and `actualAddress` (the wallet's account when the switch was detected). A chain switch during a write throws [`ChainMismatchError`](#chainmismatcherror) instead.
 
 ```ts
 matchZamaError(error, {

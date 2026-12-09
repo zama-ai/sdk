@@ -13,6 +13,7 @@ import {
   RpcRateLimitError,
   SigningFailedError,
   SigningRejectedError,
+  WalletAccountChangedError,
   ZamaError,
   wrapDecryptError,
 } from "../index";
@@ -380,6 +381,15 @@ describe("wrapDecryptError", () => {
       [InvalidTransportKeyPairError, () => new InvalidTransportKeyPairError("stale key pair")],
       [RevokedKmsContextError, () => new RevokedKmsContextError("revoked context")],
       [PermitCheckUnavailableError, () => new PermitCheckUnavailableError("backend offline")],
+      [
+        WalletAccountChangedError,
+        () =>
+          new WalletAccountChangedError({
+            operation: "grantPermit",
+            expectedAddress: "0x1111111111111111111111111111111111111111",
+            actualAddress: "0x2222222222222222222222222222222222222222",
+          }),
+      ],
     ];
 
     test("every entry in DECRYPT_PASSTHROUGH_ERROR_TYPES has a passthrough example", () => {

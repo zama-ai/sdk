@@ -433,7 +433,12 @@ export class DecryptionService {
       return result;
     }
 
-    let credentials = await this.#credentialService.grantPermit(allContracts, strategy.delegator);
+    // The permit's signer decides whose values the relayer returns, so it must be the requester.
+    let credentials = await this.#credentialService.grantPermit(
+      allContracts,
+      strategy.delegator,
+      strategy.requesterAddress,
+    );
 
     const byContract = new Map<Address, EncryptedValue[]>();
     for (const h of uncached) {
@@ -483,6 +488,7 @@ export class DecryptionService {
             allContracts,
             strategy.delegator,
             staleSignatures,
+            strategy.requesterAddress,
           );
         } catch (recoveryError) {
           // A re-grant the signer cannot complete must not mask the revocation:

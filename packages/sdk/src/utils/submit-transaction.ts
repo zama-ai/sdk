@@ -1,9 +1,8 @@
-import { isAddressEqual, type Hex } from "viem";
+import type { Hex } from "viem";
 import {
   ChainMismatchError,
   TransactionOutcomeUnknownError,
   TransactionRevertedError,
-  WalletAccountChangedError,
   ZamaError,
 } from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
@@ -18,6 +17,7 @@ import type {
   WalletAccount,
   WriteContractConfig,
 } from "../types";
+import { requireSameAccount } from "./alignment";
 import { swallow } from "./swallow";
 
 /**
@@ -98,13 +98,7 @@ function requireCheckedSender(
       targetChainId: expected.chainId,
     });
   }
-  if (expected.address !== undefined && !isAddressEqual(current.address, expected.address)) {
-    throw new WalletAccountChangedError({
-      operation,
-      expectedAddress: expected.address,
-      actualAddress: current.address,
-    });
-  }
+  requireSameAccount(operation, current.address, expected.address);
 }
 
 function toTransactionFailure(

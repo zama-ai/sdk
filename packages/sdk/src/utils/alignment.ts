@@ -1,7 +1,9 @@
+import { isAddressEqual, type Address } from "viem";
 import {
   ChainMismatchError,
   ConfigurationError,
   SignerNotConfiguredError,
+  WalletAccountChangedError,
   WalletAccountNotReadyError,
 } from "../errors";
 import type { GenericProvider, GenericSigner, WalletAccount } from "../types";
@@ -36,6 +38,26 @@ export async function requireAlignedWalletAccount(
     throw new ChainMismatchError({ operation, signerChainId: account.chainId, providerChainId });
   }
   return account;
+}
+
+/**
+ * Throws when the wallet's account is not `expected`, the account an operation
+ * runs for. Does nothing when `expected` is `undefined`.
+ *
+ * @internal
+ */
+export function requireSameAccount(
+  operation: string,
+  actual: Address,
+  expected: Address | undefined,
+): void {
+  if (expected !== undefined && !isAddressEqual(actual, expected)) {
+    throw new WalletAccountChangedError({
+      operation,
+      expectedAddress: expected,
+      actualAddress: actual,
+    });
+  }
 }
 
 /**

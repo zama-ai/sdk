@@ -10,6 +10,7 @@ import { RelayerRequestFailedError } from "./relayer";
 import { DelegationNotPropagatedError } from "./delegation";
 import { NotEntitledError } from "./entitlement";
 import { RpcRateLimitError } from "./rpc";
+import { WalletAccountChangedError } from "./signer";
 import { SigningRejectedError, SigningFailedError } from "./signing";
 import {
   extractHttpStatus,
@@ -62,6 +63,7 @@ export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
   InvalidTransportKeyPairError,
   RevokedKmsContextError,
   PermitCheckUnavailableError,
+  WalletAccountChangedError,
 ] as const;
 
 /**

@@ -9,11 +9,12 @@ import {
   RpcRateLimitError,
   SigningFailedError,
   SigningRejectedError,
+  WalletAccountChangedError,
 } from "../../errors";
 import type { EncryptedInput } from "../../query/user-decrypt";
 import type { EncryptedValue } from "../../relayer/types";
 import { describe, expect, test, vi } from "../../test-fixtures";
-import { TEST_TKMS_VERSION } from "../../test-fixtures/constants";
+import { TEST_TKMS_VERSION, USER } from "../../test-fixtures/constants";
 import { LoggerService } from "../logger-service";
 
 import { CachingService } from "../caching-service";
@@ -31,6 +32,9 @@ function handles(items: Array<[EncryptedValue, Address]>): EncryptedInput[] {
 }
 
 describe("DecryptionService", () => {
+  // The delegate decrypts with its own wallet, so it is the signer's account.
+  test.override({ delegateAddress: USER });
+
   test("decryptValues returns zero handles without credentials or relayer calls", async ({
     decryptionService,
     relayer,
@@ -154,6 +158,91 @@ describe("DecryptionService", () => {
       decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
     ).resolves.toEqual({ [HANDLE_A]: 10n });
     await expect(cachingService.get(userAddress, CONTRACT_A, HANDLE_A)).resolves.toBeNull();
+  });
+
+  describe("wallet switches account during the decrypt", () => {
+    const OTHER_ACCOUNT = getAddress("0x7777777777777777777777777777777777777777") as Address;
+
+    test("decryptValues stops before signing a permit for the new account", async ({
+      cachingService,
+      decryptionService,
+      relayer,
+      signer,
+      userAddress,
+    }) => {
+      vi.spyOn(cachingService, "get").mockImplementationOnce(async () => {
+        vi.mocked(signer.requireWalletAccount).mockReturnValue({
+          address: OTHER_ACCOUNT,
+          chainId: 31337,
+        });
+        return null;
+      });
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).rejects.toMatchObject({
+        constructor: WalletAccountChangedError,
+        expectedAddress: userAddress,
+        actualAddress: OTHER_ACCOUNT,
+      });
+      expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+      vi.mocked(cachingService.get).mockRestore();
+      await expect(cachingService.get(userAddress, CONTRACT_A, HANDLE_A)).resolves.toBeNull();
+    });
+
+    test("delegatedDecryptValues stops before signing a permit for the new account", async ({
+      cachingService,
+      decryptionService,
+      provider,
+      relayer,
+      signer,
+      delegatorAddress,
+      delegateAddress,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+      vi.spyOn(cachingService, "get").mockImplementationOnce(async () => {
+        vi.mocked(signer.requireWalletAccount).mockReturnValue({
+          address: OTHER_ACCOUNT,
+          chainId: 31337,
+        });
+        return null;
+      });
+
+      await expect(
+        decryptionService.delegatedDecryptValues(
+          handles([[HANDLE_A, CONTRACT_A]]),
+          delegatorAddress,
+          delegateAddress,
+        ),
+      ).rejects.toBeInstanceOf(WalletAccountChangedError);
+      expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+    });
+
+    test("a permit re-grant after a revoked KMS context stops too", async ({
+      credentialService,
+      decryptionService,
+      relayer,
+      signer,
+      userAddress,
+    }) => {
+      await credentialService.grantPermit([CONTRACT_A]);
+      const signedBefore = vi.mocked(relayer.signDecryptionPermit).mock.calls.length;
+      vi.mocked(relayer.decryptValues).mockImplementationOnce(async () => {
+        vi.mocked(signer.requireWalletAccount).mockReturnValue({
+          address: OTHER_ACCOUNT,
+          chainId: 31337,
+        });
+        throw new RevokedKmsContextError("revoked context");
+      });
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).rejects.toBeInstanceOf(WalletAccountChangedError);
+      expect(relayer.signDecryptionPermit).toHaveBeenCalledTimes(signedBefore);
+      expect(relayer.decryptValues).toHaveBeenCalledOnce();
+    });
   });
 
   test("decryptValues forwards per-call signal and timeout to the relayer", async ({
@@ -708,6 +797,7 @@ describe("DecryptionService", () => {
         [CONTRACT_A],
         undefined,
         granted.permissions.map((p) => p.serializedPermit.signature),
+        userAddress,
       );
     });
 

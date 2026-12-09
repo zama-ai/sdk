@@ -77,6 +77,7 @@ export class Decryption {
    * @returns A record mapping each encrypted value to its decrypted clear-text value.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account during the decrypt. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -361,6 +362,7 @@ export class Decryption {
    * @returns Per-entry results, each with a value or an error.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account during the decrypt. {@link WalletAccountChangedError}
    * @throws A failure that affects the whole session (rejected signature, RPC
    * rate limit, revoked KMS context, stored permits that cannot be checked)
    * rejects the call instead of landing in a per-entry error.

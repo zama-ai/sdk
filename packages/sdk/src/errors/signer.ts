@@ -71,14 +71,15 @@ export class WalletAccountNotReadyError extends SignerRequiredError {
 }
 
 /**
- * Thrown when the wallet switched to another account after a write's checks
- * ran for the previous one. That transaction was not sent; transactions an
- * operation sent before it, such as an approval, stay on chain.
+ * Thrown when the wallet switched to another account during an operation that
+ * runs for the previous one. A write does not send its next transaction;
+ * transactions it sent before, such as an approval, stay on chain. A decrypt
+ * signs no permit for the new account and returns no values.
  */
 export class WalletAccountChangedError extends SignerRequiredError {
-  /** The account the checks ran for. */
+  /** The account the operation runs for. */
   readonly expectedAddress: Address;
-  /** The wallet's account when the transaction was about to be sent. */
+  /** The wallet's account when the switch was detected. */
   readonly actualAddress: Address;
 
   constructor(
@@ -93,7 +94,7 @@ export class WalletAccountChangedError extends SignerRequiredError {
       ZamaErrorCode.WalletAccountChanged,
       operation,
       `The wallet switched from ${expectedAddress} to ${actualAddress} during ${operation}, ` +
-        "so the transaction was not sent.",
+        "so it stopped.",
       options,
     );
     this.name = "WalletAccountChangedError";
