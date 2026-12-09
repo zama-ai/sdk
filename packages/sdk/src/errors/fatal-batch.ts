@@ -6,6 +6,7 @@ import {
 } from "./credential";
 import { ConfigurationError } from "./relayer";
 import { RpcRateLimitError } from "./rpc";
+import { WalletAccountChangedError } from "./signer";
 import { SigningRejectedError, SigningFailedError } from "./signing";
 
 export const fatalBatchErrors = {
@@ -20,5 +21,8 @@ export const fatalBatchErrors = {
 
 /** Systemic failures abort a batch because retrying each item would repeat the same failure. */
 export function isFatalBatchError(error: unknown): boolean {
-  return Object.values(fatalBatchErrors).some((Constructor) => error instanceof Constructor);
+  return (
+    error instanceof WalletAccountChangedError ||
+    Object.values(fatalBatchErrors).some((Constructor) => error instanceof Constructor)
+  );
 }

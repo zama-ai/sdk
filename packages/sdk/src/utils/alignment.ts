@@ -41,9 +41,10 @@ export async function requireAlignedWalletAccount(
 }
 
 /**
- * Throws when the wallet's account is not `expected`, the account an operation
+ * Checks that the wallet's account is `expected`, the account an operation
  * runs for. Does nothing when `expected` is `undefined`.
  *
+ * @throws if `actual` is not `expected`. {@link WalletAccountChangedError}
  * @internal
  */
 export function requireSameAccount(

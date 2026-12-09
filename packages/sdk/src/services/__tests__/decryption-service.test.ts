@@ -220,6 +220,38 @@ describe("DecryptionService", () => {
       expect(relayer.decryptValues).not.toHaveBeenCalled();
     });
 
+    test("delegatedBatchDecryptHandlesAs rejects instead of retrying each entry", async ({
+      cachingService,
+      decryptionService,
+      provider,
+      relayer,
+      signer,
+      delegatorAddress,
+      delegateAddress,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+      vi.spyOn(cachingService, "get").mockImplementationOnce(async () => {
+        vi.mocked(signer.requireWalletAccount).mockReturnValue({
+          address: OTHER_ACCOUNT,
+          chainId: 31337,
+        });
+        return null;
+      });
+
+      await expect(
+        decryptionService.delegatedBatchDecryptHandlesAs({
+          encryptedInputs: handles([
+            [HANDLE_A, CONTRACT_A],
+            [HANDLE_B, CONTRACT_B],
+          ]),
+          delegatorAddress,
+          delegateAddress,
+        }),
+      ).rejects.toBeInstanceOf(WalletAccountChangedError);
+      expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+    });
+
     test("a permit re-grant after a revoked KMS context stops too", async ({
       credentialService,
       decryptionService,

@@ -176,7 +176,11 @@ export class CredentialService {
     return this.#signer;
   }
 
-  /** The wallet's account. Throws if it is not `expected`. */
+  /**
+   * The wallet's checksummed address.
+   *
+   * @throws if the wallet's account is not `expected`. {@link WalletAccountChangedError}
+   */
   #walletAddress(operation: string, expected?: Address): ChecksummedAddress {
     const { address } = this.#requireSigner(operation).requireWalletAccount(operation);
     requireSameAccount(operation, address, expected);

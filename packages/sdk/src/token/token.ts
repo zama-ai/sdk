@@ -270,8 +270,8 @@ export class Token {
    * @returns `{ results, errors }` partitioning the per-token outcomes.
    * @throws A failure that affects the whole session (rejected signature,
    * misconfiguration, RPC rate limit, key unwrapping failure, revoked KMS
-   * context, stored permits that cannot be checked) rejects the call instead
-   * of landing in `errors`.
+   * context, stored permits that cannot be checked, a wallet account switch)
+   * rejects the call instead of landing in `errors`.
    *
    * @example
    * ```ts
@@ -372,8 +372,8 @@ export class Token {
    * @throws if the delegation has expired. {@link DelegationExpiredError}
    * @throws if any decryption fails and no `onError` is provided. {@link DecryptionFailedError}
    * @throws A failure that affects the whole session (rejected signature, RPC
-   * rate limit, revoked KMS context, stored permits that cannot be checked)
-   * rejects the call even when `onError` is provided.
+   * rate limit, revoked KMS context, stored permits that cannot be checked, a
+   * wallet account switch) rejects the call even when `onError` is provided.
    *
    * @example
    * ```ts

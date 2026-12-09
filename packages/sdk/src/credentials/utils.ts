@@ -41,7 +41,6 @@ export function toJsonSafeEip712<T extends { domain: Record<string, unknown> }>(
   return { ...eip712, domain: { ...eip712.domain, chainId: chainId.toString() } };
 }
 
-/** `cache`'s value for `key`, computed and stored on a miss. */
 export async function memoized<K, V extends {} | null>(
   cache: Map<K, V>,
   key: K,
