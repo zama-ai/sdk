@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import { ZamaError, ZamaErrorCode, retryAfterSeconds } from "../base";
-import { fatalBatchErrors, isFatalBatchError } from "../fatal-batch";
+import { isFatalBatchError } from "../fatal-batch";
 import { InvalidTransportKeyPairError } from "../credential";
-import { reviveZamaError } from "../revive";
+import { revivableErrors, reviveZamaError } from "../revive";
 
-test.each(Object.values(fatalBatchErrors))(
+test.each(Object.values(revivableErrors))(
   "callback revival preserves batch-fatal class and canonical retryability: %s",
   (Constructor) => {
     const original = new Constructor("callback failed");
