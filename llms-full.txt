@@ -5743,8 +5743,8 @@ const { results, errors } = await Token.batchBalancesOf(tokens, userAddress);
 // `results` is Map<Address, bigint> for tokens that decrypted successfully,
 // `errors` is Map<Address, ZamaError> for tokens that failed. A failure that
 // affects the whole session (rejected signature, RPC rate limit, revoked KMS
-// context, stored permits that cannot be checked) rejects the call instead of
-// filling `errors`.
+// context, stored permits that cannot be checked, a wallet account switch)
+// rejects the call instead of filling `errors`.
 for (const [address, balance] of results) {
   console.log(address, balance);
 }
@@ -6378,7 +6378,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `SIGNER_NOT_CONFIGURED`             | `SignerNotConfiguredError`             | The SDK was built without a signer. Pass one to `createConfig`, or connect a wallet.                                                                                                                                                                                                                                          |
 | `WALLET_NOT_CONNECTED`              | `WalletNotConnectedError`              | A signer exists but no wallet account is connected. Prompt the user to connect.                                                                                                                                                                                                                                               |
 | `WALLET_ACCOUNT_NOT_READY`          | `WalletAccountNotReadyError`           | The wallet adapter is still resolving its account. Wait for the connection to settle, then retry.                                                                                                                                                                                                                             |
-| `WALLET_ACCOUNT_CHANGED`            | `WalletAccountChangedError`            | The wallet switched accounts during a write, so the SDK did not send the next transaction. Ask the user to switch back, or start again from the new account.                                                                                                                                                                  |
+| `WALLET_ACCOUNT_CHANGED`            | `WalletAccountChangedError`            | The wallet switched accounts during a write, a decrypt or a permit grant, so the SDK stopped before sending, decrypting or signing for the new account. Ask the user to switch back, or start again from the new account.                                                                                                     |
 | `CHAIN_MISMATCH`                    | `ChainMismatchError`                   | The wallet is on a different chain than the operation targets. Prompt the user to switch networks.                                                                                                                                                                                                                            |
 
 ### 5. Distinguish "no balance" from "zero balance"
@@ -8359,7 +8359,10 @@ const tokens = addresses.map((a) => sdk.createToken(a));
 
 // Without `onError`, a single failing token rejects the whole call and discards the
 // map. Pass `onError` for a partial result: it's called once per failed token and its
-// return value becomes that token's entry. `maxConcurrency` caps parallel decryptions.
+// return value becomes that token's entry. A failure that affects the whole session
+// (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot
+// be checked, a wallet account switch) still rejects the call. `maxConcurrency` caps
+// parallel decryptions.
 const balances = await Token.batchDecryptBalancesAs(tokens, {
   delegatorAddress: "0xDelegator",
   maxConcurrency: 3,
@@ -11716,7 +11719,7 @@ const pairs = await registry.getTokenPairs();
 
 `(contractAddresses: Address[]) => Promise<void>`
 
-Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror); the next call generates a new key pair.
+Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror); the next call generates a new key pair. When the wallet switches to another account before a signature prompt, the call throws a [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror); permits already signed stay stored.
 
 ```ts
 // Sign once for three tokens, then decrypt individually
@@ -11744,7 +11747,7 @@ Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and ski
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<void>`
 
-Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), and an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted).
+Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted), and a [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror) when the wallet switches to another account before a signature prompt.
 
 ```ts
 await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
@@ -12187,7 +12190,7 @@ const isWrapper = await token.isWrapper();
 
 `(tokens: Token[], owner: Address) => Promise<BatchBalancesResult>`
 
-Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked) rejects the call instead.
+Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) rejects the call instead.
 
 ### Token.batchDecryptBalancesAs _(static)_
 
@@ -12869,6 +12872,7 @@ const prepared = await vaults.prepareDeposit(STABLE, {
 - [`VaultBatcherReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#vaultbatcherreadfailederror) when a batcher of any vault of the target cannot be read. Retryable when the cause is.
 - [`InsufficientConfidentialBalanceError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#insufficientconfidentialbalanceerror) when the balance is below `amount`.
 - [`BalanceCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#balancecheckunavailableerror) when the balance cannot be decrypted: no signer is connected, or `account` is not the signer. Pass `skipBalanceCheck: true`.
+- [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror) when the wallet switches to another account during the balance check.
 
 ### prepareRedeem
 
@@ -14463,7 +14467,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `SignerNotConfiguredError`                | `SIGNER_NOT_CONFIGURED`                  | SDK operation needs a signer but none is configured                                                                                       |
 | `WalletNotConnectedError`                 | `WALLET_NOT_CONNECTED`                   | Signer exists but has no connected wallet account                                                                                         |
 | `WalletAccountNotReadyError`              | `WALLET_ACCOUNT_NOT_READY`               | Async signer adapter has not resolved its account yet                                                                                     |
-| `WalletAccountChangedError`               | `WALLET_ACCOUNT_CHANGED`                 | The wallet switched accounts after a write's checks ran; the SDK did not send the next transaction                                        |
+| `WalletAccountChangedError`               | `WALLET_ACCOUNT_CHANGED`                 | The wallet switched accounts during a write, a decrypt or a permit grant; the SDK stopped before acting for the new account               |
 | `ChainMismatchError`                      | `CHAIN_MISMATCH`                         | Signer and provider are on different chains, or the signer is not on the vault group's or batch's `chainId`                               |
 | `AclPausedError`                          | `ACL_PAUSED`                             | ACL contract is paused                                                                                                                    |
 
@@ -14509,7 +14513,13 @@ Thrown when an async signer adapter has not resolved its wallet account yet. The
 
 **Code:** `WALLET_ACCOUNT_CHANGED`
 
-Thrown when the wallet switches to another account during a write, after the SDK checked balances and allowances for the previous one. The SDK does not send the next transaction; transactions it already sent in the same call, such as an approval, stay on chain. The error carries `operation`, `expectedAddress` (the account that was checked) and `actualAddress` (the wallet's account when the transaction was about to be sent). A chain switch during a write throws [`ChainMismatchError`](#chainmismatcherror) instead.
+Thrown when the wallet switches to another account while an operation runs for the previous one:
+
+- **Write:** the SDK does not send the next transaction. Transactions it already sent in the same call, such as an approval, stay on chain. A switch during the balance check before a write reports `operation` as `decryptValues` or `grantPermit`, or as `batchBalancesOf` for a vault join. A chain switch throws [`ChainMismatchError`](#chainmismatcherror) instead.
+- **Decrypt, direct or delegated:** the SDK stops before it signs or loads a permit, and returns no value. `Token.balanceOf`, `Token.batchBalancesOf`, and query refetches for the previous account (`useDecryptValues`, `useConfidentialBalance`, `useConfidentialBalances`) stop before they decrypt or read a cached value.
+- **Permit grant:** the SDK stops before the next signature prompt. Permits it already signed stay stored.
+
+The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`.
 
 ```ts
 matchZamaError(error, {
@@ -16893,7 +16903,7 @@ Re-fetch when the browser tab regains focus. Defaults to `true`.
 
 ## Return Type
 
-The `data` property is `BatchBalancesResult | undefined`: an object with `results: Map<Address, bigint>` (successfully decrypted balances) and `errors: Map<Address, ZamaError>` (per-token errors).
+The `data` property is `BatchBalancesResult | undefined`: an object with `results: Map<Address, bigint>` (successfully decrypted balances) and `errors: Map<Address, ZamaError>` (per-token errors). A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) errors the query instead of filling `errors`.
 
 ### `data`
 
@@ -23104,7 +23114,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 `useDecryptValues` chains two internal queries:
 
 1. **Signer address**: resolves the connected wallet address.
-2. **Decrypt**: calls `sdk.decryption.decryptValues(inputs)` which checks the persistent cache, then hits the relayer for any uncached entries.
+2. **Decrypt**: decrypts for the wallet address in the query key, checking the persistent cache first and calling the relayer for any uncached entries. If the wallet is on another account, the query errors with [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror) instead of decrypting for the new account.
 
 
 > [!WARNING]
@@ -24313,7 +24323,7 @@ Maximum number of concurrent decrypt calls. Default: `Infinity`.
 
 `(error: Error, address: Address) => bigint`
 
-Called when decryption fails for a single token. Return a fallback value.
+Called when decryption fails for a single token. Return a fallback value. A failure that affects the whole session, such as a rejected signature or a wallet account switch, still rejects the mutation.
 
 ```ts
 await batchDecryptAs({

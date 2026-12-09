@@ -77,6 +77,8 @@ export class Decryption {
    * @returns A record mapping each encrypted value to its decrypted clear-text value.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet has switched to another account when the decrypt needs a permit.
+   *   {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -90,17 +92,38 @@ export class Decryption {
     encryptedInput: EncryptedInput[],
     options?: RelayerRequestOptions,
   ): Promise<Record<EncryptedValue, ClearValue>> {
+    return this.#decryptValues(encryptedInput, options);
+  }
+
+  /**
+   * {@link decryptValues} for `account`, the wallet account the caller resolved earlier.
+   *
+   * @throws if the wallet's account is not `account`, before any cached value is read.
+   *   {@link WalletAccountChangedError}
+   * @internal
+   */
+  async decryptValuesForAccount(
+    encryptedInput: EncryptedInput[],
+    account: Address,
+    options?: RelayerRequestOptions,
+  ): Promise<Record<EncryptedValue, ClearValue>> {
+    return this.#decryptValues(encryptedInput, options, account);
+  }
+
+  async #decryptValues(
+    encryptedInput: EncryptedInput[],
+    options: RelayerRequestOptions | undefined,
+    expected?: Address,
+  ): Promise<Record<EncryptedValue, ClearValue>> {
     const service = this.#requireDecryptionService("decryptValues");
-    const account = await requireAlignedWalletAccount(
+    // Cached values are scoped to the requester, so only the wallet's own account may read them.
+    const { address } = await requireAlignedWalletAccount(
       "decryptValues",
       this.#signer,
       this.#provider,
+      expected,
     );
-    return service.decryptValues(
-      encryptedInput,
-      account.address,
-      withOperation(options, "decrypt-values"),
-    );
+    return service.decryptValues(encryptedInput, address, withOperation(options, "decrypt-values"));
   }
 
   /**
@@ -117,6 +140,8 @@ export class Decryption {
    *   gateway propagation window ({@link DelegatedDecryptOptions.waitForPropagation});
    *   pass `{ waitForPropagation: false }` to fail fast instead.
    * @returns Map of encrypted value → clear-text value.
+   * @throws if the wallet has switched to another account when the decrypt needs a permit.
+   *   {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -362,8 +387,8 @@ export class Decryption {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
    * @throws A failure that affects the whole session (rejected signature, RPC
-   * rate limit, revoked KMS context, stored permits that cannot be checked)
-   * rejects the call instead of landing in a per-entry error.
+   * rate limit, revoked KMS context, stored permits that cannot be checked, a
+   * wallet account switch) rejects the call instead of landing in a per-entry error.
    *
    * @example
    * ```ts

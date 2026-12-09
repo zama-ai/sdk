@@ -176,7 +176,6 @@
         "packages/sdk/src/query/confidential-balances.ts",
         "packages/sdk/src/relayer/cleartext/relayer-cleartext.ts",
         "packages/sdk/src/relayer/relayer-utils.ts",
-        "packages/sdk/src/token/batch-balances.ts",
         "packages/sdk/src/token/token.ts",
         "packages/sdk/src/viem/viem-signer.ts",
         "packages/sdk/src/worker/worker.node-pool.ts"

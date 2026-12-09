@@ -338,7 +338,7 @@ const pairs = await registry.getTokenPairs();
 
 `(contractAddresses: Address[]) => Promise<void>`
 
-Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](errors.md#invalidtransportkeypairerror); the next call generates a new key pair.
+Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](errors.md#invalidtransportkeypairerror); the next call generates a new key pair. When the wallet switches to another account before a signature prompt, the call throws a [`WalletAccountChangedError`](errors.md#walletaccountchangederror); permits already signed stay stored.
 
 ```ts
 // Sign once for three tokens, then decrypt individually
@@ -366,7 +366,7 @@ Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and ski
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<void>`
 
-Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), and an [`InvalidTransportKeyPairError`](errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted).
+Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), an [`InvalidTransportKeyPairError`](errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted), and a [`WalletAccountChangedError`](errors.md#walletaccountchangederror) when the wallet switches to another account before a signature prompt.
 
 ```ts
 await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);

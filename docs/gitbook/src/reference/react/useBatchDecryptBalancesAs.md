@@ -117,7 +117,7 @@ Maximum number of concurrent decrypt calls. Default: `Infinity`.
 
 `(error: Error, address: Address) => bigint`
 
-Called when decryption fails for a single token. Return a fallback value.
+Called when decryption fails for a single token. Return a fallback value. A failure that affects the whole session, such as a rejected signature or a wallet account switch, still rejects the mutation.
 
 ```ts
 await batchDecryptAs({

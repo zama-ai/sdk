@@ -21,7 +21,7 @@ import {
   test as baseTest,
   VALID_INPUT_PROOF,
 } from "../../test-fixtures";
-import { Token } from "../../token";
+import * as batchBalances from "../../token/batch-balances";
 import type { GenericProvider } from "../../types";
 import { vaultBatcherAbi } from "../abi/vault-batcher.abi";
 import { vaultRouterAbi } from "../abi/vault-router.abi";
@@ -177,7 +177,7 @@ function mockChain(
         throw new Error(`Unexpected read of ${functionName}`);
     }
   });
-  vi.spyOn(Token, "batchBalancesOf").mockImplementation(async (tokens) => ({
+  vi.spyOn(batchBalances, "batchBalancesOf").mockImplementation(async (tokens) => ({
     results: new Map(tokens.map(({ address }) => [address, answers.balance ?? 1_000_000n])),
     errors: new Map(),
   }));
@@ -425,7 +425,7 @@ describe("prepareDeposit", () => {
         vaultId: "beta",
       });
       await expect(joining).rejects.toThrow(message);
-      expect(Token.batchBalancesOf).not.toHaveBeenCalled();
+      expect(batchBalances.batchBalancesOf).not.toHaveBeenCalled();
     },
   );
 
@@ -482,7 +482,33 @@ describe("prepareDeposit", () => {
         amount: 10n,
       }),
     ).rejects.toThrow(BalanceCheckUnavailableError);
-    expect(Token.batchBalancesOf).not.toHaveBeenCalled();
+    expect(batchBalances.batchBalancesOf).not.toHaveBeenCalled();
+  });
+
+  test("refuses the balance check when the wallet switches account after the snapshot", async ({
+    sdk,
+    provider,
+    relayer,
+    signer,
+  }) => {
+    mockChain(provider);
+    mockEncryption(relayer);
+    vi.mocked(batchBalances.batchBalancesOf).mockRestore();
+    vi.mocked(signer.requireWalletAccount).mockReturnValue({ address: FRIEND, chainId: CHAIN_ID });
+    await expect(
+      createVaultClient(sdk).prepareDeposit(STABLE, {
+        vaultId: "alpha",
+        account: USER,
+        amount: 10n,
+      }),
+    ).rejects.toMatchObject({
+      name: "WalletAccountChangedError",
+      operation: "batchBalancesOf",
+      expectedAddress: USER,
+      actualAddress: FRIEND,
+    });
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
   test("reads each leg's token from its batcher", async ({ sdk, provider, relayer }) => {

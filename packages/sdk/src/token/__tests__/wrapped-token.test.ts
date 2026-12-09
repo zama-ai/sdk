@@ -668,7 +668,7 @@ describe("WrappedToken", () => {
 
       await wrappedToken.unshield(50n);
 
-      expect(decryptBalance).toHaveBeenCalledWith(userAddress, "unshield");
+      expect(decryptBalance).toHaveBeenCalledWith(userAddress, "unshield", userAddress);
     });
 
     test("unshieldAll orchestrates unwrapAll → receipt → finalizeUnwrap", async ({

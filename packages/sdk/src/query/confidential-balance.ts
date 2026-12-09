@@ -37,9 +37,12 @@ export function confidentialBalanceQueryOptions(
       signerContext.walletAccount,
     ),
     queryFn: async (context) => {
-      const [, { owner: keyOwner }] = context.queryKey;
+      const [, { owner: keyOwner, walletAddress }] = context.queryKey;
       assertNonNullable(keyOwner, "confidentialBalanceQueryOptions: owner");
-      return token.balanceOf(keyOwner);
+      // Decrypt for the keyed account so another account's values are never cached under its key.
+      return walletAddress === undefined
+        ? token.balanceOf(keyOwner)
+        : token.decryptBalance(keyOwner, "balance-of", walletAddress);
     },
     enabled:
       Boolean(config.account) &&

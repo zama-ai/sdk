@@ -19,6 +19,7 @@ import type { TransactionOperation } from "../events/sdk-events";
 import type { EncryptedValue } from "../relayer/types";
 import type { TelemetryOperation } from "../telemetry";
 import { Token } from "../token";
+import { batchBalancesOf } from "../token/batch-balances";
 import type {
   ContractAbi,
   GenericSigner,
@@ -796,7 +797,7 @@ export class VaultClient {
         const tokens = [...new Set(legs.map((leg) => leg.token))].map(
           (address) => new Token(this.#sdk, address),
         );
-        const { results, errors } = await Token.batchBalancesOf(tokens, owner);
+        const { results, errors } = await batchBalancesOf(tokens, owner, account);
         const balance = results.get(target.token);
         if (balance === undefined) {
           throw (

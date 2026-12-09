@@ -5,6 +5,7 @@ import {
 } from "./credential";
 import { ConfigurationError } from "./relayer";
 import { RpcRateLimitError } from "./rpc";
+import { WalletAccountChangedError } from "./signer";
 import { SigningRejectedError, SigningFailedError } from "./signing";
 
 const fatalBatchErrors = [
@@ -15,6 +16,7 @@ const fatalBatchErrors = [
   KeyWrappingError,
   RevokedKmsContextError,
   PermitCheckUnavailableError,
+  WalletAccountChangedError,
 ];
 
 /** Systemic failures abort a batch because retrying each item would repeat the same failure. */

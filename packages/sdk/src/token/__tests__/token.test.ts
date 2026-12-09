@@ -1,7 +1,12 @@
 import type { EncryptValuesReturnType } from "@fhevm/sdk/actions/encrypt";
 import type { TypedValue } from "@fhevm/sdk/types";
 import { getAddress, type Address } from "viem";
-import { TransactionRevertedError, ZamaError, ZamaErrorCode } from "../../errors";
+import {
+  TransactionRevertedError,
+  WalletAccountChangedError,
+  ZamaError,
+  ZamaErrorCode,
+} from "../../errors";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
 
@@ -56,6 +61,33 @@ describe("Token", () => {
           args: [getAddress(otherAddress)],
         }),
       );
+    });
+
+    test("refuses to decrypt for another account after a switch during the balance read", async ({
+      relayer,
+      signer,
+      token,
+      handle,
+      userAddress,
+      provider,
+    }) => {
+      const account = signer.walletAccount.getSnapshot()!.address;
+      const other = "0x5555555555555555555555555555555555555555" as Address;
+      vi.mocked(provider.readContract).mockImplementation(async () => {
+        vi.mocked(signer.requireWalletAccount).mockReturnValue({ address: other, chainId: 31337 });
+        return handle;
+      });
+
+      const error = await token.balanceOf(userAddress).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(WalletAccountChangedError);
+      expect(error).toMatchObject({
+        operation: "decryptValues",
+        expectedAddress: account,
+        actualAddress: other,
+      });
+      expect(signer.signTypedData).not.toHaveBeenCalled();
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
     });
   });
 

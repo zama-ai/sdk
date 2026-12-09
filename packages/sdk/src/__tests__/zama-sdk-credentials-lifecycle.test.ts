@@ -110,7 +110,7 @@ describe("ZamaSDK credentials lifecycle", () => {
 
       // Permits are keyed by the router's active chain, so the switch has to go
       // through the router. Signer/provider chains are aligned to the same id
-      // to satisfy `requireChainAlignment` in `grantPermit`.
+      // to pass the chain-alignment check in `grantPermit`.
       function buildSDK(chainId: number) {
         const account = { address, chainId };
         const signer = createMockSigner({

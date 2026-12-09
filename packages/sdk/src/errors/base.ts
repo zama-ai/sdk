@@ -92,7 +92,7 @@ export const ZamaErrorCode = {
   WalletNotConnected: "WALLET_NOT_CONNECTED",
   /** Wallet account discovery is still resolving. */
   WalletAccountNotReady: "WALLET_ACCOUNT_NOT_READY",
-  /** The wallet switched to another account after a write's checks ran, so the write was not sent. */
+  /** The wallet switched to another account during an operation, so the SDK stopped it. */
   WalletAccountChanged: "WALLET_ACCOUNT_CHANGED",
   /** Wrapping or unwrapping the transport private key with `transportKeyPairDerivationSecret` failed. */
   KeyWrappingFailed: "KEY_WRAPPING_FAILED",

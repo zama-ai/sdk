@@ -2,30 +2,42 @@ import { type Address, getAddress } from "viem";
 import { ConfigurationError, DecryptionFailedError, isFatalBatchError, ZamaError } from "../errors";
 import type { EncryptedValue } from "../relayer/types";
 import { toError } from "../utils";
-import { requireChainAlignment } from "../utils/alignment";
+import { requireAlignedWalletAccount } from "../utils/alignment";
 import { assertBigint } from "../utils/assertions";
 import { pLimit } from "../utils/concurrency";
 import { isEncryptedValueZero } from "../utils/handles";
 import type { ZamaSDK } from "../zama-sdk";
 import type { BatchBalancesResult, BatchDecryptAsOptions, Token } from "./token";
 
-/** {@link Token.batchBalancesOf}. */
+/**
+ * {@link Token.batchBalancesOf}, for `account` when given.
+ *
+ * @throws if `account` is given and the wallet's account is not it.
+ *   {@link WalletAccountChangedError}
+ */
 export async function batchBalancesOf(
   tokens: Token[],
   owner: Address,
+  account?: Address,
 ): Promise<BatchBalancesResult> {
+  if (tokens.length === 0) {
+    return { results: new Map(), errors: new Map() };
+  }
+  const sdk = assertSameSdk(tokens);
+  // Pins one account for every decrypt and refuses a chain or account switch before any prompt.
+  const { address } = await requireAlignedWalletAccount(
+    "batchBalancesOf",
+    sdk.signer,
+    sdk.provider,
+    account,
+  );
   const results = new Map<Address, bigint>();
   const errors = new Map<Address, ZamaError>();
-  if (tokens.length === 0) {
-    return { results, errors };
-  }
-
-  const sdk = assertSameSdk(tokens);
-  // Fail fast on chain mismatch before prompting the wallet for a signature.
-  await requireChainAlignment("batchBalancesOf", sdk.signer, sdk.provider);
-  // Pre-authorize the full token set in one wallet signature so subsequent
-  // per-token decryptValues calls reuse the cached credentials.
-  await sdk.permits.grantPermit(tokens.map((t) => t.address));
+  // Grant every token up front so the per-token decrypts reuse the permits.
+  await sdk.permits.grantPermitForAccount(
+    tokens.map((t) => t.address),
+    address,
+  );
 
   // `pLimit` cannot cancel calls that already started. The shared flag stops
   // the queued tokens from starting once a fatal error is seen, so they do
@@ -41,11 +53,11 @@ export async function batchBalancesOf(
       try {
         return {
           status: "fulfilled" as const,
-          value: await t.decryptBalance(owner, "batch-balances-of"),
+          value: await t.decryptBalance(owner, "batch-balances-of", address),
         };
       } catch (reason) {
-        // A fatal error (rejected signature, revoked KMS context, rate
-        // limit) would fail every token: stop the batch.
+        // A fatal error (rejected signature, revoked KMS context, rate limit,
+        // wallet account switch) would fail every token: stop the batch.
         if (isFatalBatchError(reason)) {
           aborted = true;
           fatal ??= reason;
@@ -63,10 +75,10 @@ export async function batchBalancesOf(
     throw fatal;
   }
 
-  for (let i = 0; i < tokens.length; i++) {
-    const tokenAddress = tokens[i]!.address;
-    const outcome = outcomes[i]!;
-    if (outcome.status === "aborted") {
+  for (const [index, token] of tokens.entries()) {
+    const tokenAddress = token.address;
+    const outcome = outcomes[index];
+    if (!outcome || outcome.status === "aborted") {
       continue;
     }
     if (outcome.status === "fulfilled") {
@@ -256,14 +268,14 @@ async function readBalanceHandlesBatch(
 }
 
 /** Verify all tokens share the same SDK instance and return it. */
-function assertSameSdk(tokens: Token[]): ZamaSDK {
-  const sdk = tokens[0]!.sdk;
-  for (let i = 1; i < tokens.length; i++) {
-    if (tokens[i]!.sdk !== sdk) {
-      throw new ConfigurationError(
-        "All tokens in a batch operation must share the same ZamaSDK instance",
-      );
-    }
+function assertSameSdk([first, ...rest]: Token[]): ZamaSDK {
+  if (first === undefined) {
+    throw new ConfigurationError("A batch operation needs at least one token");
   }
-  return sdk;
+  if (rest.some((token) => token.sdk !== first.sdk)) {
+    throw new ConfigurationError(
+      "All tokens in a batch operation must share the same ZamaSDK instance",
+    );
+  }
+  return first.sdk;
 }

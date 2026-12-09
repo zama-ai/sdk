@@ -80,8 +80,7 @@ export interface BatchBalancesResult {
  * it extends `Token` with wrapper-specific operations.
  *
  * Decryption, credentials, caching, and event emission are handled by the
- * owning {@link ZamaSDK}: this class only exposes token-scoped helpers
- * that delegate to `sdk.decryption.decryptValues` and `sdk.permits.grantPermit`.
+ * owning {@link ZamaSDK}.
  */
 export class Token {
   /** The SDK instance this token operates through. */
@@ -150,6 +149,8 @@ export class Token {
    * @param owner - Balance owner address.
    * @returns The decrypted plaintext balance as a bigint.
    * @throws if FHE decryption fails. {@link DecryptionFailedError}
+   * @throws if the wallet switches to another account before the decrypt starts.
+   *   {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -157,19 +158,27 @@ export class Token {
    * ```
    */
   async balanceOf(owner: Address): Promise<bigint> {
-    return this.decryptBalance(owner, "balance-of");
+    const { signer, provider } = this.sdk;
+    const account = await requireAlignedWalletAccount("decryptValues", signer, provider);
+    return this.decryptBalance(owner, "balance-of", account.address);
   }
 
   /**
-   * {@link balanceOf} with the telemetry label of the public method that needs the balance.
+   * {@link balanceOf} for `account` under the caller's telemetry label.
    *
+   * @throws if the wallet's account is not `account`. {@link WalletAccountChangedError}
    * @internal
    */
-  async decryptBalance(owner: Address, telemetryOperation: TelemetryOperation): Promise<bigint> {
+  async decryptBalance(
+    owner: Address,
+    telemetryOperation: TelemetryOperation,
+    account: Address,
+  ): Promise<bigint> {
     const ownerAddress = getAddress(owner);
     const encryptedValue = await this.readConfidentialBalanceOf(ownerAddress);
-    const result = await this.sdk.decryption.decryptValues(
+    const result = await this.sdk.decryption.decryptValuesForAccount(
       [{ encryptedValue, contractAddress: this.address }],
+      account,
       { operation: telemetryOperation },
     );
     const value = result[encryptedValue];
@@ -212,6 +221,8 @@ export class Token {
    * @throws if no active delegation exists. {@link DelegationNotFoundError}
    * @throws if the delegation has expired. {@link DelegationExpiredError}
    * @throws if delegated decryption fails. {@link DecryptionFailedError}
+   * @throws if the wallet has switched to another account when the decrypt needs a permit.
+   *   {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -256,9 +267,9 @@ export class Token {
 
   /**
    * Decrypt confidential balances for multiple tokens in parallel, returning
-   * successes and per-token errors separately. Pre-authorizes all token
-   * addresses in a single wallet signature, then delegates each decrypt to
-   * `sdk.decryption.decryptValues`.
+   * successes and per-token errors separately. Grants permits for every token
+   * up front, then decrypts each balance for the wallet account connected when
+   * the call started.
    *
    * Tokens that fail to decrypt land in `errors`; the batch keeps going.
    *
@@ -266,9 +277,9 @@ export class Token {
    * @param owner - Balance owner address.
    * @returns `{ results, errors }` partitioning the per-token outcomes.
    * @throws A failure that affects the whole session (rejected signature,
-   * misconfiguration, RPC rate limit, key unwrapping failure, revoked KMS
-   * context, stored permits that cannot be checked) rejects the call instead
-   * of landing in `errors`.
+   *   misconfiguration, RPC rate limit, key unwrapping failure, revoked KMS
+   *   context, stored permits that cannot be checked, a wallet account switch)
+   *   rejects the call instead of landing in `errors`.
    *
    * @example
    * ```ts
@@ -296,8 +307,8 @@ export class Token {
    * @throws if the delegation has expired. {@link DelegationExpiredError}
    * @throws if any decryption fails and no `onError` is provided. {@link DecryptionFailedError}
    * @throws A failure that affects the whole session (rejected signature, RPC
-   * rate limit, revoked KMS context, stored permits that cannot be checked)
-   * rejects the call even when `onError` is provided.
+   * rate limit, revoked KMS context, stored permits that cannot be checked, a
+   * wallet account switch) rejects the call even when `onError` is provided.
    *
    * @example
    * ```ts
@@ -688,7 +699,7 @@ export class Token {
       tokenAddress: this.address,
       amount,
       account,
-      readBalance: (owner) => this.decryptBalance(owner, telemetryOperation),
+      readBalance: (owner) => this.decryptBalance(owner, telemetryOperation, account),
     });
   }
 

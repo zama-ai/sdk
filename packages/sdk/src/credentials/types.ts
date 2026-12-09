@@ -148,3 +148,18 @@ export interface SignedPreparedPermit {
   /** `eth_signTypedData_v4` signature over `prepared.eip712`. */
   signature: Hex;
 }
+
+export interface GrantPermitOptions {
+  /** The wallet account the caller resolved; permits are granted only while the wallet is on it. */
+  signer: Address;
+  /** Grant a delegated permit to decrypt this account's values instead of the signer's own. */
+  delegator?: Address;
+}
+
+export interface RecoverPermitsOptions extends GrantPermitOptions {
+  /**
+   * Signatures of the permits the failed decrypt used. Omitted or empty makes recovery
+   * unconditional.
+   */
+  staleSignatures?: readonly Hex[];
+}
