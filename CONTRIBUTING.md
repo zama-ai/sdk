@@ -75,8 +75,10 @@ pnpm lint         # oxlint + ast-grep rules
 pnpm format:check # oxfmt formatting
 pnpm test:run     # Unit tests
 pnpm build        # Build output
-pnpm test:stories # if you changed e2e tests, test/STORIES.md, test/INVARIANTS.md or scripts/test/guard-mutants.mjs (needs pnpm examples:install once)
+pnpm test:stories # if you changed e2e tests, test/STORIES.md, test/INVARIANTS.md or scripts/test/guard-mutants.mjs (needs pnpm build:sdk, and pnpm examples:install once)
 ```
+
+In Claude Code, a Stop hook runs `pnpm test:stories` when the checkout has uncommitted changes to these files, any file under the e2e test directories, the Playwright configs, `test/playwright/fixtures`, `scripts/test/check-stories.mjs` or `scripts/examples/examples.mjs`.
 
 4. Open a pull request
 
@@ -162,7 +164,7 @@ pnpm e2e:test
 ```bash
 pnpm e2e:test:node     # SDK flows on one anvil per Playwright worker; a test over 5 s fails
 pnpm examples:install  # once, so test:stories can list the examples' e2e tests
-pnpm test:stories      # e2e tags match test/STORIES.md and test/INVARIANTS.md (own CI job, needs a build)
+pnpm test:stories      # e2e tags match test/STORIES.md and test/INVARIANTS.md (own CI job, needs pnpm build:sdk)
 pnpm test:guards unit  # puts back one known bug per `Mutant: yes` guard and expects a unit test to fail
 pnpm test:guards e2e   # same against the node e2e tests (builds the SDK first)
 ```

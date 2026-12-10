@@ -1,7 +1,7 @@
 # User stories
 
 Each acceptance criterion has an ID. Every e2e test says why it exists with at least one tag: `@story:<ID>` for a criterion below, or `@guard:<ID>` for a row in [`INVARIANTS.md`](INVARIANTS.md). Tag only the criteria the test asserts. A test for a fixed bug tags the criterion whose behavior broke. If no criterion fits, write one or delete the test.
-`pnpm test:stories` (needs `pnpm build:sdk`, and `pnpm examples:install` once) fails when an e2e test has none of these tags, a tag names nothing, no Playwright config runs a spec file, a criterion line does not parse or repeats an ID, or a status below disagrees with the tags.
+In Claude Code, a Stop hook and the `pre-push-review` skill run `pnpm test:stories` (needs `pnpm build:sdk`, and `pnpm examples:install` once). It fails when an e2e test has none of these tags, a tag names nothing, no Playwright config runs a spec file, a criterion line does not parse or repeats an ID, or a status below disagrees with the tags.
 
 Status: `covered` (a test that is not declared skipped tags it), `gap` (no test yet), `not-in-browser` (needs a runtime the e2e lanes do not have).
 

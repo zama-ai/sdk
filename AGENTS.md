@@ -14,8 +14,7 @@ pnpm typecheck
 pnpm lint             # oxlint and the ast-grep rules
 pnpm format
 pnpm e2e:test         # needs a build first
-pnpm examples:install # once, before test:stories
-pnpm test:stories     # needs a build; after changing e2e tests, test/STORIES.md, test/INVARIANTS.md or scripts/test/guard-mutants.mjs
+pnpm test:stories     # the Stop hook and pre-push-review run it; needs pnpm build:sdk, and pnpm examples:install once
 pnpm llm:build        # after editing docs/gitbook or public JSDoc
 pnpm api-report       # after changing a public export
 pnpm docs:check-links # after editing docs/gitbook

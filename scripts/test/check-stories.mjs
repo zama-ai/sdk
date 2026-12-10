@@ -11,12 +11,6 @@ import { listExamples } from "../examples/examples.mjs";
 
 export const root = fileURLToPath(new URL("../..", import.meta.url));
 const STATUSES = new Set(["covered", "gap", "not-in-browser"]);
-// The per-app nextjs and vite configs are left out: they rerun the main config's specs.
-const WORKSPACE_CONFIGS = [
-  "playwright.config.ts",
-  "playwright.node.config.ts",
-  "playwright.live.config.ts",
-];
 
 export function parseStories(markdown) {
   const criteria = new Map();
@@ -248,10 +242,11 @@ async function main() {
   const exampleDirs = listExamples()
     .filter((example) => example.e2e)
     .map((example) => `examples/${example.name}`);
-  const configs = [
-    ...WORKSPACE_CONFIGS.map((config) => `test/playwright/${config}`),
-    ...exampleDirs.map((dir) => `${dir}/playwright.config.ts`),
-  ];
+  const configs = ["test/playwright", ...exampleDirs].flatMap((dir) =>
+    readdirSync(join(root, dir))
+      .filter((name) => /^playwright.*\.config\.ts$/.test(name))
+      .map((name) => `${dir}/${name}`),
+  );
   const results = await Promise.all(configs.map(listConfig));
   const listErrors = results.flatMap((result) => result.errors);
   // Without every config's tests, coverage and missing-tag reports would be wrong.

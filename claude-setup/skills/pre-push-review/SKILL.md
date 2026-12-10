@@ -61,7 +61,7 @@ For each verified finding:
 
    Prefer, in order: a type or API change, an import boundary (internals that cannot be imported), a targeted lint or ast-grep rule. Do not add a proposed rule in this branch, and never add rules to the lane skills from this step.
 
-Then run `pnpm lint`, `pnpm typecheck`, and `pnpm test:run <touched dirs>` for `packages/` and `scripts/`, and `pnpm test:stories` (after `pnpm build:sdk`) when the diff touches e2e specs, `test/STORIES.md`, `test/INVARIANTS.md` or `scripts/test/guard-mutants.mjs`. For other dirs, such as `clients/rust`, run the commands `CONTRIBUTING.md` gives. Commit with a conventional message that describes the change, not the review.
+Then run `pnpm lint`, `pnpm typecheck`, and `pnpm test:run <touched dirs>` for `packages/` and `scripts/`, and always `pnpm test:stories` (needs `pnpm build:sdk`, and `pnpm examples:install` once). For other dirs, such as `clients/rust`, run the commands `CONTRIBUTING.md` gives. Commit with a conventional message that describes the change, not the review.
 
 If the fixes changed more than a few lines, run steps 2 to 4 once more on the new range. Stop after two rounds and list what is left.
 
