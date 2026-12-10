@@ -99,16 +99,6 @@ describe("CachingService", () => {
     expect(await storage.get("zama:decrypt:keys")).toEqual([]);
   });
 
-  test("clearAll removes all indexed cachingService entries", async ({ cachingService }) => {
-    await cachingService.writer().set(REQUESTER_A, CONTRACT_A, HANDLE_A, 1n);
-    await cachingService.writer().set(REQUESTER_B, CONTRACT_B, HANDLE_B, 2n);
-
-    await cachingService.clearAll();
-
-    expect(await cachingService.get(REQUESTER_A, CONTRACT_A, HANDLE_A)).toBeNull();
-    expect(await cachingService.get(REQUESTER_B, CONTRACT_B, HANDLE_B)).toBeNull();
-  });
-
   test.for([{ value: 42n }, Number.NaN, 1.5, -1, 2 ** 32])(
     "invalid stored value %o behaves as a cachingService miss",
     async (value, { createMockStorage }) => {

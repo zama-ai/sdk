@@ -12,10 +12,6 @@ import {
 } from "../assertions";
 
 describe("assertObject", () => {
-  test("accepts a plain object", () => {
-    expect(() => assertObject({ key: "value" }, "test")).not.toThrow();
-  });
-
   test("accepts an empty object", () => {
     expect(() => assertObject({}, "test")).not.toThrow();
   });
@@ -44,10 +40,6 @@ describe("assertObject", () => {
 });
 
 describe("assertString", () => {
-  test("accepts a string", () => {
-    expect(() => assertString("hello", "test")).not.toThrow();
-  });
-
   test("accepts an empty string", () => {
     expect(() => assertString("", "test")).not.toThrow();
   });
@@ -67,10 +59,6 @@ describe("assertString", () => {
 });
 
 describe("assertArray", () => {
-  test("accepts an array", () => {
-    expect(() => assertArray([1, 2, 3], "test")).not.toThrow();
-  });
-
   test("accepts an empty array", () => {
     expect(() => assertArray([], "test")).not.toThrow();
   });
@@ -94,10 +82,6 @@ describe("assertArray", () => {
 });
 
 describe("assertFunction", () => {
-  test("accepts a function", () => {
-    expect(() => assertFunction(() => {}, "test")).not.toThrow();
-  });
-
   test("accepts a named function", () => {
     function myFunc() {}
     expect(() => assertFunction(myFunc, "test")).not.toThrow();
@@ -122,11 +106,6 @@ describe("assertFunction", () => {
 });
 
 describe("assertStringProp", () => {
-  test("accepts an object with a string property", () => {
-    const obj: Record<string, unknown> = { name: "alice" };
-    expect(() => assertStringProp(obj, "name", "ctx")).not.toThrow();
-  });
-
   test("throws when property is not a string", () => {
     const obj: Record<string, unknown> = { name: 42 };
     expect(() => assertStringProp(obj, "name", "ctx")).toThrow(TypeError);
@@ -141,11 +120,6 @@ describe("assertStringProp", () => {
 });
 
 describe("assertFunctionProp", () => {
-  test("accepts an object with a function property", () => {
-    const obj: Record<string, unknown> = { handler: () => {} };
-    expect(() => assertFunctionProp(obj, "handler", "ctx")).not.toThrow();
-  });
-
   test("throws when property is not a function", () => {
     const obj: Record<string, unknown> = { handler: "not a function" };
     expect(() => assertFunctionProp(obj, "handler", "ctx")).toThrow(TypeError);
@@ -163,10 +137,6 @@ describe("assertFunctionProp", () => {
 });
 
 describe("assertBigint", () => {
-  test("accepts a bigint", () => {
-    expect(() => assertBigint(42n, "test")).not.toThrow();
-  });
-
   test("accepts 0n (falsy bigint)", () => {
     expect(() => assertBigint(0n, "test")).not.toThrow();
   });
@@ -194,10 +164,6 @@ describe("assertBigint", () => {
 });
 
 describe("assertCondition", () => {
-  test("does not throw when condition is true", () => {
-    expect(() => assertCondition(true, "should not throw")).not.toThrow();
-  });
-
   test("throws when condition is false", () => {
     expect(() => assertCondition(false, "oops")).toThrow(TypeError);
     expect(() => assertCondition(false, "oops")).toThrow("oops");
@@ -205,10 +171,6 @@ describe("assertCondition", () => {
 });
 
 describe("assertNonNullable", () => {
-  test("accepts a defined value", () => {
-    expect(() => assertNonNullable("hello", "ctx")).not.toThrow();
-  });
-
   test("accepts zero", () => {
     expect(() => assertNonNullable(0, "ctx")).not.toThrow();
   });

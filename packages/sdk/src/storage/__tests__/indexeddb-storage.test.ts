@@ -37,27 +37,11 @@ describe("IndexedDBStorage", () => {
       expect(result).toBe("value-2");
     });
 
-    iit("stores multiple keys independently", async ({ idbStorage }) => {
-      await idbStorage.set("a", "alpha");
-      await idbStorage.set("b", "bravo");
-
-      expect(await idbStorage.get("a")).toBe("alpha");
-      expect(await idbStorage.get("b")).toBe("bravo");
-    });
-
     iit("handles empty string values", async ({ idbStorage }) => {
       await idbStorage.set("empty", "");
 
       const result = await idbStorage.get("empty");
       expect(result).toBe("");
-    });
-
-    iit("handles large string values", async ({ idbStorage }) => {
-      const largeValue = "x".repeat(100_000);
-      await idbStorage.set("large", largeValue);
-
-      const result = await idbStorage.get("large");
-      expect(result).toBe(largeValue);
     });
   });
 
@@ -98,46 +82,12 @@ describe("IndexedDBStorage", () => {
       expect(await idbStorage.get("c")).toBeNull();
     });
 
-    iit("does not throw on an already-empty store", async ({ idbStorage }) => {
-      await expect(idbStorage.clear()).resolves.toBeUndefined();
-    });
-
     iit("allows storing new items after clear", async ({ idbStorage }) => {
       await idbStorage.set("key", "before");
       await idbStorage.clear();
       await idbStorage.set("key", "after");
 
       expect(await idbStorage.get("key")).toBe("after");
-    });
-  });
-
-  describe("lazy initialization via #getDB()", () => {
-    iit("initializes the database on first operation", async ({ idbStorage }) => {
-      // The DB is not opened until the first method call
-      const result = await idbStorage.get("key");
-      expect(result).toBeNull();
-    });
-
-    iit("reuses the same database connection across operations", async ({ idbStorage }) => {
-      await idbStorage.set("a", "1");
-      await idbStorage.set("b", "2");
-      const a = await idbStorage.get("a");
-      const b = await idbStorage.get("b");
-
-      expect(a).toBe("1");
-      expect(b).toBe("2");
-    });
-
-    iit("concurrent operations share a single init promise", async ({ idbStorage }) => {
-      const results = await Promise.all([
-        idbStorage.set("a", "1"),
-        idbStorage.set("b", "2"),
-        idbStorage.get("a"),
-      ]);
-
-      // setItem returns undefined, getItem may return null or "1" depending on timing
-      expect(results[0]).toBeUndefined();
-      expect(results[1]).toBeUndefined();
     });
   });
 

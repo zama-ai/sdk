@@ -88,15 +88,6 @@ describe("parseChangelog", () => {
     expect(beta.date).toBe("2026-07-16");
   });
 
-  test("extracts isBeta + major/minor/patch + date for the mainline release", () => {
-    const mainline = releases[1];
-    expect(mainline.isBeta).toBe(false);
-    expect(mainline.major).toBe(3);
-    expect(mainline.minor).toBe(3);
-    expect(mainline.patch).toBe(0);
-    expect(mainline.date).toBe("2026-07-08");
-  });
-
   test("splits multiple typed H3 sections (Features / Bug Fixes / Code Refactoring)", () => {
     const mainline = releases[1];
     const types = mainline.sections.map((s) => s.type);

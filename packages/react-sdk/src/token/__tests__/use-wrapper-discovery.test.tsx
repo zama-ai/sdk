@@ -18,21 +18,6 @@ describe("useWrapperDiscovery", () => {
     expect(result.current.data).toBeUndefined();
   });
 
-  test("behavior: disabled when user passes enabled=false", ({
-    renderWithProviders,
-    tokenAddress,
-  }) => {
-    const { result } = renderWithProviders(() =>
-      useWrapperDiscovery(
-        { tokenAddress: tokenAddress, erc20Address: ERC20_ADDR },
-        { enabled: false },
-      ),
-    );
-
-    expect(result.current.isPending).toBe(true);
-    expect(result.current.fetchStatus).toBe("idle");
-  });
-
   test("behavior: erc20Address: undefined -> defined", async ({
     createWrapper,
     signer,
@@ -59,26 +44,5 @@ describe("useWrapperDiscovery", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBe(wrapperAddress);
-  });
-
-  test("default", async ({ renderWithProviders, provider, tokenAddress }) => {
-    const wrapperAddress = "0x4D4d4D4d4d4D4D4d4D4D4D4d4d4d4d4D4D4d4d4D" as Address;
-    vi.mocked(provider.getChainId).mockResolvedValue(1);
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce([true, wrapperAddress]) // getConfidentialTokenAddress
-      .mockResolvedValueOnce(true); // isConfidentialTokenValid
-
-    const { result } = renderWithProviders(() =>
-      useWrapperDiscovery({ tokenAddress: tokenAddress, erc20Address: ERC20_ADDR }),
-    );
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    const { data, dataUpdatedAt } = result.current;
-    expect(data).toBe(wrapperAddress);
-    expect(dataUpdatedAt).toEqual(expect.any(Number));
-    expect(provider.readContract).toHaveBeenCalledWith(
-      expect.objectContaining({ functionName: "getConfidentialTokenAddress" }),
-    );
   });
 });

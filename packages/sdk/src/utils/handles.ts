@@ -1,5 +1,4 @@
 import type { EncryptedValue } from "../relayer/types";
-import { encryptionBitsFromFheTypeId, isFheTypeId } from "./fhe-type";
 
 /** All-zero encrypted-value sentinel — a 32-byte zero handle representing the cleartext value `0`. */
 export const ZERO_ENCRYPTED_VALUE =
@@ -23,6 +22,18 @@ export const MAX_DECRYPTION_REQUEST_BITS = 2048;
 /** Max encryption bit width among all currently-known FHE types (euint256). */
 const MAX_KNOWN_ENCRYPTION_BITS = 256;
 
+/** Encryption bit width per FHE type id: ebool, euint8 to euint128, eaddress, euint256 (id 1 is retired). */
+const ENCRYPTION_BITS_BY_FHE_TYPE_ID: Readonly<Record<number, number>> = {
+  0: 2,
+  2: 8,
+  3: 16,
+  4: 32,
+  5: 64,
+  6: 128,
+  7: 160,
+  8: 256,
+};
+
 /**
  * Cleartext bit cost of decrypting a single handle, derived from its FHE
  * type (encoded at bits 8-15 of the handle — the same layout `@fhevm/sdk`'s
@@ -44,7 +55,7 @@ export function encryptionBitsForHandle(encryptedValue: EncryptedValue): number 
     return MAX_KNOWN_ENCRYPTION_BITS;
   }
   const typeByte = Number((handleValue >> 8n) & 0xffn);
-  return isFheTypeId(typeByte) ? encryptionBitsFromFheTypeId(typeByte) : MAX_KNOWN_ENCRYPTION_BITS;
+  return ENCRYPTION_BITS_BY_FHE_TYPE_ID[typeByte] ?? MAX_KNOWN_ENCRYPTION_BITS;
 }
 
 /**

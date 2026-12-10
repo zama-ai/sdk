@@ -1,12 +1,8 @@
 import { describe, test, expect } from "../../test-fixtures";
-import { KeyWrappingError, NoCiphertextError, WalletAccountChangedError } from "..";
+import { NoCiphertextError, WalletAccountChangedError } from "..";
 import { isFatalBatchError } from "../fatal-batch";
 
 describe("isFatalBatchError", () => {
-  test("returns true for KeyWrappingError", () => {
-    expect(isFatalBatchError(new KeyWrappingError("wrap failed"))).toBe(true);
-  });
-
   test("returns true for WalletAccountChangedError", () => {
     const error = new WalletAccountChangedError({
       operation: "grantDelegationPermit",

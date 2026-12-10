@@ -19,6 +19,7 @@
       "Bash(pnpm test)",
       "Bash(pnpm test:*)",
       "Bash(pnpm e2e:*)",
+      "Bash(pnpm examples:install)",
       "Bash(pnpm format)",
       "Bash(pnpm format:*)",
       "Bash(pnpm llm:build)",
@@ -62,6 +63,11 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-llm-build.mjs",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-stories.mjs",
             "timeout": 120
           }
         ]

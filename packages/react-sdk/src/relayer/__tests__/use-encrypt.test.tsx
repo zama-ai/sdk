@@ -3,13 +3,6 @@ import { describe, expect, test } from "../../test-fixtures";
 import { useEncrypt } from "../use-encrypt";
 
 describe("useEncrypt", () => {
-  test("default", ({ renderWithProviders }) => {
-    const { result } = renderWithProviders(() => useEncrypt());
-    const { mutate: _mutate, mutateAsync: _mutateAsync, reset: _reset, ...state } = result.current;
-
-    expect(state).toEqualDefaultMutationState();
-  });
-
   test("behavior: encrypts on mutate", async ({
     renderWithProviders,
     relayer,

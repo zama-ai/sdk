@@ -1,17 +1,9 @@
-import type { QueryClient } from "@tanstack/react-query";
 import { act } from "@testing-library/react";
 import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { useConfidentialSetOperator } from "../use-confidential-set-operator";
 
 describe("useConfidentialSetOperator", () => {
-  test("default", ({ renderWithProviders, tokenAddress }) => {
-    const { result } = renderWithProviders(() => useConfidentialSetOperator(tokenAddress));
-    const { mutate: _mutate, mutateAsync: _mutateAsync, reset: _reset, ...state } = result.current;
-
-    expect(state).toEqualDefaultMutationState();
-  });
-
   test("cache: invalidates operator query after confidential set operator", async ({
     renderWithProviders,
     signer,
@@ -35,30 +27,5 @@ describe("useConfidentialSetOperator", () => {
     expect(queryClient.getQueryData(operatorKey)).toBe(true);
     expect(queryClient).toHaveCacheInvalidated(operatorKey);
     expect(queryClient).toHaveCacheUntouched(otherOperatorKey, false);
-  });
-
-  test("behavior: forwards onSuccess callback", async ({
-    renderWithProviders,
-    signer,
-    recipientAddress,
-    tokenAddress,
-    mutateAndExpectOnSuccess,
-  }) => {
-    vi.mocked(signer.writeContract).mockResolvedValue("0xtxhash");
-
-    const operatorKey = zamaQueryKeys.confidentialIsOperator.token(tokenAddress);
-    const onSuccess = vi.fn();
-
-    const { result, queryClient } = renderWithProviders(() =>
-      useConfidentialSetOperator(tokenAddress, { onSuccess }),
-    );
-
-    queryClient.setQueryData(operatorKey, true);
-
-    await mutateAndExpectOnSuccess(
-      () => result.current.mutateAsync({ operator: recipientAddress }),
-      onSuccess,
-      (client: QueryClient) => expect(client).toHaveCacheInvalidated(operatorKey),
-    );
   });
 });

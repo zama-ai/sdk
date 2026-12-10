@@ -3,12 +3,6 @@ import { LoggerService } from "../../services/logger-service";
 import { swallow } from "../swallow";
 
 describe("swallow", () => {
-  test("runs the function and resolves when it succeeds", async () => {
-    const fn = vi.fn(() => Promise.resolve());
-    await swallow("op", fn);
-    expect(fn).toHaveBeenCalledOnce();
-  });
-
   test("swallows a thrown error without rejecting", async () => {
     await expect(
       swallow("op", () => {

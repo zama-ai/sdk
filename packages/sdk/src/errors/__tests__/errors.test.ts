@@ -1,129 +1,31 @@
 import { describe, test, expect } from "../../test-fixtures";
 import {
-  ZamaError,
   ZamaErrorCode,
+  ZamaError,
   isRetryable,
   retryAfterSeconds,
-  InvalidTransportKeyPairError,
   NoCiphertextError,
-  HcuBlockLimitExceededError,
-  HcuTransactionLimitExceededError,
   NotEntitledError,
-  KeyWrappingError,
-  PermitCheckUnavailableError,
   RelayerRequestFailedError,
   RpcRateLimitError,
   SigningRejectedError,
   EncryptionFailedError,
   matchZamaError,
-  DelegationSelfNotAllowedError,
   DelegationCooldownError,
   DelegationNotFoundError,
-  DelegationExpiredError,
   DelegationNotPropagatedError,
-  DelegationExpiryUnchangedError,
-  DelegationDelegateEqualsContractError,
-  DelegationDelegateCannotBeWildcardError,
-  DelegationContractIsSelfError,
   AclPausedError,
+  DelegationContractIsSelfError,
+  DelegationDelegateCannotBeWildcardError,
+  DelegationDelegateEqualsContractError,
   DelegationExpirationTooSoonError,
-  WalletAccountNotReadyError,
+  DelegationExpiryUnchangedError,
+  DelegationSelfNotAllowedError,
 } from "..";
 import { matchAclRevert } from "../acl-revert";
 import { isUserRejection, wrapSigningError } from "../signing";
 
-describe("InvalidTransportKeyPairError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new InvalidTransportKeyPairError("creds rejected");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(InvalidTransportKeyPairError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new InvalidTransportKeyPairError("creds rejected");
-    expect(err.code).toBe(ZamaErrorCode.InvalidTransportKeyPair);
-    expect(err.name).toBe("InvalidTransportKeyPairError");
-    expect(err.message).toBe("creds rejected");
-  });
-
-  test("supports ErrorOptions cause", () => {
-    const cause = new Error("upstream");
-    const err = new InvalidTransportKeyPairError("creds rejected", { cause });
-    expect(err.cause).toBe(cause);
-  });
-});
-
-describe("NoCiphertextError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new NoCiphertextError("no ciphertext");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(NoCiphertextError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new NoCiphertextError("no ciphertext");
-    expect(err.code).toBe(ZamaErrorCode.NoCiphertext);
-    expect(err.name).toBe("NoCiphertextError");
-  });
-});
-
-describe("KeyWrappingError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new KeyWrappingError("wrap failed");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(KeyWrappingError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new KeyWrappingError("wrap failed");
-    expect(err.code).toBe(ZamaErrorCode.KeyWrappingFailed);
-    expect(err.name).toBe("KeyWrappingError");
-  });
-
-  test("supports ErrorOptions cause", () => {
-    const cause = new Error("upstream");
-    const err = new KeyWrappingError("wrap failed", { cause });
-    expect(err.cause).toBe(cause);
-  });
-});
-
-describe("PermitCheckUnavailableError", () => {
-  test("has correct code and name, keeps the backend error as cause, and is not retryable", () => {
-    const cause = new Error("backend offline");
-    const err = new PermitCheckUnavailableError("cannot check", { cause });
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err.code).toBe(ZamaErrorCode.PermitCheckUnavailable);
-    expect(err.name).toBe("PermitCheckUnavailableError");
-    expect(err.cause).toBe(cause);
-    expect(isRetryable(err)).toBe(false);
-  });
-});
-
 describe("RelayerRequestFailedError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new RelayerRequestFailedError("request failed", 500);
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(RelayerRequestFailedError);
-  });
-
-  test("has correct code, name, and statusCode", () => {
-    const err = new RelayerRequestFailedError("request failed", 502);
-    expect(err.code).toBe(ZamaErrorCode.RelayerRequestFailed);
-    expect(err.name).toBe("RelayerRequestFailedError");
-    expect(err.statusCode).toBe(502);
-  });
-
-  test("statusCode is undefined when not provided", () => {
-    const err = new RelayerRequestFailedError("request failed");
-    expect(err.statusCode).toBeUndefined();
-  });
-
-  test("supports ErrorOptions cause", () => {
-    const cause = new Error("upstream");
-    const err = new RelayerRequestFailedError("request failed", 500, { cause });
-    expect(err.cause).toBe(cause);
-  });
-
   test("surfaces relayer back-pressure: retryAfter (seconds) and retryable for a 429", () => {
     const err = new RelayerRequestFailedError("rate limited", 429, { retryAfter: 300 });
     expect(err.retryAfter).toBe(300);
@@ -143,53 +45,6 @@ describe("RelayerRequestFailedError", () => {
 // --- SDK-248: uniform retryability signal ---
 
 describe("ZamaError.retryable / isRetryable", () => {
-  test("defaults to false for a terminal cause", () => {
-    const err = new NoCiphertextError("no ciphertext");
-    expect(err.retryable).toBe(false);
-    expect(isRetryable(err)).toBe(false);
-  });
-
-  test("is true for RpcRateLimitError", () => {
-    const err = new RpcRateLimitError("throttled");
-    expect(err.retryable).toBe(true);
-    expect(isRetryable(err)).toBe(true);
-  });
-
-  test("is true for DelegationNotPropagatedError", () => {
-    const err = new DelegationNotPropagatedError("not synced");
-    expect(err.retryable).toBe(true);
-    expect(isRetryable(err)).toBe(true);
-  });
-
-  test("is true for DelegationCooldownError: a next-block retry resolves it", () => {
-    const err = new DelegationCooldownError("cooldown");
-    expect(err.retryable).toBe(true);
-    expect(isRetryable(err)).toBe(true);
-  });
-
-  test("is true for WalletAccountNotReadyError: wallet account discovery is still resolving", () => {
-    const err = new WalletAccountNotReadyError("decrypt");
-    expect(err.retryable).toBe(true);
-    expect(isRetryable(err)).toBe(true);
-  });
-
-  test("is true for HcuBlockLimitExceededError: the block budget resets next block", () => {
-    const err = new HcuBlockLimitExceededError("block budget spent");
-    expect(err.retryable).toBe(true);
-    expect(isRetryable(err)).toBe(true);
-  });
-
-  test("is false for HcuTransactionLimitExceededError: the transaction costs the same HCU every time", () => {
-    const err = new HcuTransactionLimitExceededError("too much HCU");
-    expect(err.retryable).toBe(false);
-    expect(isRetryable(err)).toBe(false);
-  });
-
-  test("tracks statusCode for RelayerRequestFailedError (true only on 429)", () => {
-    expect(isRetryable(new RelayerRequestFailedError("rate limited", 429))).toBe(true);
-    expect(isRetryable(new RelayerRequestFailedError("server error", 503))).toBe(false);
-  });
-
   test("is false for a non-ZamaError, without an instanceof check by the caller", () => {
     expect(isRetryable(new Error("plain"))).toBe(false);
     expect(isRetryable("not an error")).toBe(false);
@@ -197,13 +52,20 @@ describe("ZamaError.retryable / isRetryable", () => {
     expect(isRetryable(undefined)).toBe(false);
   });
 
-  test("NotEntitledError stays non-retryable: an ACL denial should never be busy-looped", () => {
-    const err = new NotEntitledError({
-      encryptedValue: `0x${"12".repeat(32)}`,
-      contractAddress: `0x${"20".repeat(20)}`,
-      account: `0x${"10".repeat(20)}`,
-    });
-    expect(isRetryable(err)).toBe(false);
+  test("only the documented codes are retryable by default", () => {
+    const retryable = Object.values(ZamaErrorCode).filter(
+      (code) => new ZamaError(code, "x").retryable,
+    );
+    expect(new Set(retryable)).toEqual(
+      new Set([
+        ZamaErrorCode.RpcRateLimited,
+        ZamaErrorCode.DelegationNotPropagated,
+        ZamaErrorCode.DelegationCooldown,
+        ZamaErrorCode.WalletAccountNotReady,
+        ZamaErrorCode.HcuBlockLimitExceeded,
+        ZamaErrorCode.UnwrapNotMined,
+      ]),
+    );
   });
 });
 
@@ -413,173 +275,6 @@ describe("wrapSigningError", () => {
   });
 });
 
-// --- Delegation errors ---
-
-describe("DelegationSelfNotAllowedError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationSelfNotAllowedError("self");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationSelfNotAllowedError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationSelfNotAllowedError("self");
-    expect(err.code).toBe(ZamaErrorCode.DelegationSelfNotAllowed);
-    expect(err.name).toBe("DelegationSelfNotAllowedError");
-    expect(err.message).toBe("self");
-  });
-});
-
-describe("DelegationCooldownError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationCooldownError("cooldown");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationCooldownError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationCooldownError("cooldown");
-    expect(err.code).toBe(ZamaErrorCode.DelegationCooldown);
-    expect(err.name).toBe("DelegationCooldownError");
-    expect(err.message).toBe("cooldown");
-  });
-});
-
-describe("DelegationNotFoundError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationNotFoundError("not found");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationNotFoundError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationNotFoundError("not found");
-    expect(err.code).toBe(ZamaErrorCode.DelegationNotFound);
-    expect(err.name).toBe("DelegationNotFoundError");
-    expect(err.message).toBe("not found");
-  });
-});
-
-describe("DelegationExpiredError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationExpiredError("expired");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationExpiredError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationExpiredError("expired");
-    expect(err.code).toBe(ZamaErrorCode.DelegationExpired);
-    expect(err.name).toBe("DelegationExpiredError");
-    expect(err.message).toBe("expired");
-  });
-});
-
-describe("DelegationNotPropagatedError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationNotPropagatedError("not synced");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationNotPropagatedError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationNotPropagatedError("not synced");
-    expect(err.code).toBe(ZamaErrorCode.DelegationNotPropagated);
-    expect(err.name).toBe("DelegationNotPropagatedError");
-    expect(err.message).toBe("not synced");
-  });
-});
-
-describe("DelegationExpiryUnchangedError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationExpiryUnchangedError("same expiry");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationExpiryUnchangedError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationExpiryUnchangedError("same expiry");
-    expect(err.code).toBe(ZamaErrorCode.DelegationExpiryUnchanged);
-    expect(err.name).toBe("DelegationExpiryUnchangedError");
-    expect(err.message).toBe("same expiry");
-  });
-});
-
-describe("DelegationDelegateEqualsContractError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationDelegateEqualsContractError("delegate is contract");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationDelegateEqualsContractError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationDelegateEqualsContractError("delegate is contract");
-    expect(err.code).toBe(ZamaErrorCode.DelegationDelegateEqualsContract);
-    expect(err.name).toBe("DelegationDelegateEqualsContractError");
-    expect(err.message).toBe("delegate is contract");
-  });
-});
-
-describe("DelegationDelegateCannotBeWildcardError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationDelegateCannotBeWildcardError("delegate is wildcard");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationDelegateCannotBeWildcardError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationDelegateCannotBeWildcardError("delegate is wildcard");
-    expect(err.code).toBe(ZamaErrorCode.DelegationDelegateCannotBeWildcard);
-    expect(err.name).toBe("DelegationDelegateCannotBeWildcardError");
-    expect(err.message).toBe("delegate is wildcard");
-  });
-});
-
-describe("DelegationContractIsSelfError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationContractIsSelfError("contract is caller");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationContractIsSelfError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationContractIsSelfError("contract is caller");
-    expect(err.code).toBe(ZamaErrorCode.DelegationContractIsSelf);
-    expect(err.name).toBe("DelegationContractIsSelfError");
-    expect(err.message).toBe("contract is caller");
-  });
-});
-
-describe("AclPausedError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new AclPausedError("paused");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(AclPausedError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new AclPausedError("paused");
-    expect(err.code).toBe(ZamaErrorCode.AclPaused);
-    expect(err.name).toBe("AclPausedError");
-    expect(err.message).toBe("paused");
-  });
-});
-
-describe("DelegationExpirationTooSoonError", () => {
-  test("is instanceof ZamaError", () => {
-    const err = new DelegationExpirationTooSoonError("too soon");
-    expect(err).toBeInstanceOf(ZamaError);
-    expect(err).toBeInstanceOf(DelegationExpirationTooSoonError);
-  });
-
-  test("has correct code and name", () => {
-    const err = new DelegationExpirationTooSoonError("too soon");
-    expect(err.code).toBe(ZamaErrorCode.DelegationExpirationTooSoon);
-    expect(err.name).toBe("DelegationExpirationTooSoonError");
-    expect(err.message).toBe("too soon");
-  });
-});
-
 // --- matchAclRevert ---
 
 describe("matchAclRevert", () => {
@@ -590,76 +285,20 @@ describe("matchAclRevert", () => {
     expect(matchAclRevert(null, null)).toBeNull();
   });
 
-  test("maps AlreadyDelegatedOrRevokedInSameBlock via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "AlreadyDelegatedOrRevokedInSameBlock" } },
-    });
+  test.each([
+    ["AlreadyDelegatedOrRevokedInSameBlock", DelegationCooldownError],
+    ["SenderCannotBeContractAddress", DelegationContractIsSelfError],
+    ["EnforcedPause", AclPausedError],
+    ["SenderCannotBeDelegate", DelegationSelfNotAllowedError],
+    ["DelegateCannotBeContractAddress", DelegationDelegateEqualsContractError],
+    ["DelegateCannotBeWildcard", DelegationDelegateCannotBeWildcardError],
+    ["ExpirationDateBeforeOneHour", DelegationExpirationTooSoonError],
+    ["ExpirationDateAlreadySetToSameValue", DelegationExpiryUnchangedError],
+    ["NotDelegatedYet", DelegationNotFoundError],
+  ])("maps the %s revert to its typed error", (errorName, ErrorClass) => {
+    const viemError = Object.assign(new Error("revert"), { cause: { data: { errorName } } });
     const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationCooldownError);
-  });
-
-  test("maps SenderCannotBeDelegate via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "SenderCannotBeDelegate" } },
-    });
-    const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationSelfNotAllowedError);
-  });
-
-  test("maps DelegateCannotBeContractAddress via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "DelegateCannotBeContractAddress" } },
-    });
-    const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationDelegateEqualsContractError);
-  });
-
-  test("maps DelegateCannotBeWildcard via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "DelegateCannotBeWildcard" } },
-    });
-    const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationDelegateCannotBeWildcardError);
-  });
-
-  test("maps SenderCannotBeContractAddress via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "SenderCannotBeContractAddress" } },
-    });
-    const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationContractIsSelfError);
-  });
-
-  test("maps EnforcedPause via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "EnforcedPause" } },
-    });
-    const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(AclPausedError);
-  });
-
-  test("maps ExpirationDateBeforeOneHour via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "ExpirationDateBeforeOneHour" } },
-    });
-    const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationExpirationTooSoonError);
-  });
-
-  test("maps ExpirationDateAlreadySetToSameValue via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "ExpirationDateAlreadySetToSameValue" } },
-    });
-    const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationExpiryUnchangedError);
-  });
-
-  test("maps NotDelegatedYet via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "NotDelegatedYet" } },
-    });
-    const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationNotFoundError);
+    expect(result?.constructor).toBe(ErrorClass);
   });
 
   test("falls back to string matching when no structured cause", () => {

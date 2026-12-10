@@ -4,7 +4,6 @@ import { test as base, type BrowserContext } from "@playwright/test";
 import { hardhat } from "@zama-fhe/sdk/chains";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Address } from "@zama-fhe/sdk";
 import {
   createTestClient,
   formatUnits,
@@ -15,7 +14,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
-import deployments from "../../../contracts/deployments.json" with { type: "json" };
+import { DEPLOYED, testErc20Abi } from "./deployments";
 import { MINTED, NEXTJS_ANVIL_PORT, TEST_PRIVATE_KEY } from "./constants";
 
 const mockCdnBundle = readFileSync(resolve(import.meta.dirname, "relayer-sdk-cdn.mjs"), "utf-8");
@@ -24,28 +23,7 @@ const privateKey = TEST_PRIVATE_KEY;
 
 const account = privateKeyToAccount(privateKey);
 
-const contracts = {
-  USDT: deployments.USDT as Address,
-  cUSDT: deployments.cUSDT as Address,
-  USDC: deployments.erc20 as Address,
-  cUSDC: deployments.cToken as Address,
-  wrappersRegistry: deployments.wrappersRegistry as Address,
-  confidentialReceiver: deployments.confidentialReceiver as Address,
-  acl: hardhat.aclContractAddress as Address,
-} as const;
-
-const mintAbi = [
-  {
-    type: "function",
-    name: "mint",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "account", type: "address" },
-      { name: "amount", type: "uint256" },
-    ],
-    outputs: [],
-  },
-] as const;
+const contracts = { ...DEPLOYED, acl: hardhat.aclContractAddress } as const;
 
 function createViemClient(port: number) {
   return createTestClient({
@@ -59,16 +37,6 @@ function createViemClient(port: number) {
 }
 
 type ViemClient = ReturnType<typeof createViemClient>;
-
-const erc20BalanceOfAbi = [
-  {
-    type: "function",
-    name: "balanceOf",
-    stateMutability: "view",
-    inputs: [{ name: "account", type: "address" }],
-    outputs: [{ name: "", type: "uint256" }],
-  },
-] as const;
 
 export interface ConfidentialBalances {
   cUSDT: bigint;
@@ -107,7 +75,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use((tokenAddress: `0x${string}`, owner: `0x${string}` = account.address) =>
       viemClient.readContract({
         address: tokenAddress,
-        abi: erc20BalanceOfAbi,
+        abi: testErc20Abi,
         functionName: "balanceOf",
         args: [owner],
       }),
@@ -130,14 +98,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     const nonce = await viemClient.getTransactionCount({ address: account.address });
     const usdcHash = await viemClient.writeContract({
       address: contracts.USDC,
-      abi: mintAbi,
+      abi: testErc20Abi,
       functionName: "mint",
       args: [account.address, MINTED],
       nonce,
     });
     const usdtHash = await viemClient.writeContract({
       address: contracts.USDT,
-      abi: mintAbi,
+      abi: testErc20Abi,
       functionName: "mint",
       args: [account.address, MINTED],
       nonce: nonce + 1,

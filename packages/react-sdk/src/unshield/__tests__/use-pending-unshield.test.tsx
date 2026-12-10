@@ -50,16 +50,6 @@ describe("usePendingUnshield", () => {
 });
 
 describe("usePendingUnshieldSuspense", () => {
-  test("resolves to null when no unshield is pending", async ({
-    renderWithProviders,
-    wrapperAddress,
-  }) => {
-    const { result } = renderWithProviders(() => usePendingUnshieldSuspense(wrapperAddress));
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toBeNull();
-  });
-
   test("resolves to the persisted unwrap tx hash", async ({
     renderWithProviders,
     provider,

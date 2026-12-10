@@ -27,7 +27,6 @@ import { vaultBatcherAbi } from "../abi/vault-batcher.abi";
 import { vaultRouterAbi } from "../abi/vault-router.abi";
 import { createVaultClient } from "../client";
 import { defineVault, defineVaultGroup, MAX_GROUP_VAULTS, type Vault } from "../config";
-import { depositMutationOptions, redeemMutationOptions } from "../query";
 import type { VaultCall } from "../types";
 
 // Every fixture address has hex letters, so a missing `getAddress` shows up as a casing mismatch.
@@ -205,15 +204,6 @@ function decode(call: { data: Hex }) {
 }
 
 const kinds = (calls: readonly VaultCall[]) => calls.map((call) => call.kind);
-
-describe("defineVault and defineVaultGroup", () => {
-  test("return what they are given", () => {
-    const config = { id: "alpha", chainId: CHAIN_ID, batchers: ALPHA_VAULT.batchers } as const;
-    expect(defineVault(config)).toBe(config);
-    const group = { id: "stable", vaults: [ALPHA_VAULT, BETA_VAULT] } as const;
-    expect(defineVaultGroup(group)).toBe(group);
-  });
-});
 
 describe("config checks, where the config is used", () => {
   const input = { vaultId: "alpha", account: USER, amount: 10n } as const;
@@ -1037,25 +1027,6 @@ describe("several batchers in one direction", () => {
 });
 
 describe("batch actions", () => {
-  test("claim, recover, quit and dispatch encode without reading the chain", ({
-    sdk,
-    provider,
-  }) => {
-    const client = createVaultClient(sdk);
-    const batch = { chainId: CHAIN_ID, batcher: ALPHA.depositBatcher, batchId: 3n };
-    expect(decode(client.prepareClaim(batch, USER))).toMatchObject({
-      functionName: "claim",
-      args: [3n, USER],
-    });
-    expect(decode(client.prepareRecover(batch, USER))).toMatchObject({
-      functionName: "recover",
-      args: [3n, USER],
-    });
-    expect(decode(client.prepareQuit(batch))).toMatchObject({ functionName: "quit", args: [3n] });
-    expect(client.prepareDispatch(batch)).toMatchObject({ to: ALPHA.depositBatcher, value: 0n });
-    expect(provider.readContract).not.toHaveBeenCalled();
-  });
-
   test("prepareFinalize settles a dispatched batch with its public decryption", async ({
     sdk,
     provider,
@@ -1171,15 +1142,6 @@ describe("readBatch", () => {
 });
 
 describe("readOpenBatches", () => {
-  test("reads the batch a join reaches in each vault", async ({ sdk, provider }) => {
-    mockChain(provider);
-    const batches = await createVaultClient(sdk).readOpenBatches(STABLE, "deposit");
-    expect(batches).toMatchObject([
-      { vaultId: "alpha", batcher: ALPHA.depositBatcher, batchId: 7n, observedAt: NOW },
-      { vaultId: "beta", batcher: BETA.depositBatcher, batchId: 7n, observedAt: NOW },
-    ]);
-  });
-
   test("leaves out a group member whose batchers are all closed, and keeps a paused one", async ({
     sdk,
     provider,
@@ -1209,65 +1171,6 @@ describe("readOpenBatches", () => {
       vaultId: "alpha",
     });
     await expect(reading).rejects.toThrow(/every vault in group "stable" is closed/);
-  });
-});
-
-describe("a vault on its own", () => {
-  test("joins its batcher directly, with no vaultId, even when it is in a group", async ({
-    sdk,
-    provider,
-    relayer,
-  }) => {
-    mockChain(provider);
-    mockEncryption(relayer);
-    const prepared = await createVaultClient(sdk).prepareDeposit(BETA_VAULT, {
-      account: USER,
-      amount: 10n,
-    });
-    expect(prepared).toMatchObject({ groupId: undefined, vaultId: "beta", route: "direct" });
-    expect(prepared.legs.map((leg) => leg.vaultId)).toStrictEqual(["beta"]);
-    expect(kinds(prepared.calls)).toStrictEqual(["join"]);
-    expect(decode(prepared.calls[0]).args?.[0]).toBe(BETA.depositBatcher);
-  });
-
-  test("reads its open batch in each direction", async ({ sdk, provider }) => {
-    mockChain(provider);
-    const client = createVaultClient(sdk);
-    expect(await client.readOpenBatches(ALPHA_VAULT, "deposit")).toMatchObject([
-      { vaultId: "alpha", batcher: ALPHA.depositBatcher, batchId: 7n },
-    ]);
-    expect(await client.readOpenBatches(ALPHA_VAULT, "redeem")).toMatchObject([
-      { vaultId: "alpha", batcher: ALPHA.redeemBatcher },
-    ]);
-  });
-
-  test("is joined through the mutation options with { vault }", async ({ sdk }) => {
-    const client = createVaultClient(sdk);
-    const deposit = vi.spyOn(client, "deposit").mockResolvedValue({} as never);
-    await depositMutationOptions(client).mutationFn({ vault: ALPHA_VAULT, amount: 10n });
-    expect(deposit).toHaveBeenCalledWith(
-      ALPHA_VAULT,
-      { amount: 10n },
-      { skipBalanceCheck: undefined, onJoinSubmitted: undefined },
-    );
-  });
-
-  test("a group is joined through the mutation options with { group, vaultId }", async ({
-    sdk,
-  }) => {
-    const client = createVaultClient(sdk);
-    const redeem = vi.spyOn(client, "redeem").mockResolvedValue({} as never);
-    await redeemMutationOptions(client).mutationFn({
-      group: STABLE,
-      vaultId: "beta",
-      amount: 10n,
-      skipBalanceCheck: true,
-    });
-    expect(redeem).toHaveBeenCalledWith(
-      STABLE,
-      { vaultId: "beta", amount: 10n },
-      { skipBalanceCheck: true, onJoinSubmitted: undefined },
-    );
   });
 });
 

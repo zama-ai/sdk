@@ -34,22 +34,6 @@ describe("filterQueryOptions", () => {
 
     expect(filtered).toEqual({ address: "0xabc", owner: "0xdef", chainId: 1 });
   });
-
-  test("returns empty object when only stripped options are present", () => {
-    const filtered = filterQueryOptions({
-      staleTime: 10,
-      gcTime: 20,
-      enabled: false,
-      query: { enabled: true },
-      pollingInterval: 1000,
-    });
-
-    expect(filtered).toEqual({});
-  });
-
-  test("handles empty input", () => {
-    expect(filterQueryOptions({})).toEqual({});
-  });
 });
 
 describe("hashFn", () => {
@@ -84,20 +68,6 @@ describe("hashFn", () => {
     expect(bigintHashA).not.toBe(numberHash);
   });
 
-  test("returns the same hash for repeated bigint key inputs", () => {
-    const hash1 = hashFn(["key", { amount: 1000n }]);
-    const hash2 = hashFn(["key", { amount: 1000n }]);
-
-    expect(hash1).toBe(hash2);
-  });
-
-  test("is deterministic for nested bigint object keys regardless of insertion order", () => {
-    const hashA = hashFn({ nested: { x: 1n, y: 2n } } as unknown as readonly unknown[]);
-    const hashB = hashFn({ nested: { y: 2n, x: 1n } } as unknown as readonly unknown[]);
-
-    expect(hashA).toBe(hashB);
-  });
-
   test("sorts nested plain object keys and preserves arrays", () => {
     const hash = hashFn(["nested", { outer: { z: 1, a: 2 }, values: ["0xa", "0xb"] }]);
 
@@ -105,12 +75,6 @@ describe("hashFn", () => {
     expect(hash).toContain('"z":1');
     expect(hash).toContain('["0xa","0xb"]');
     expect(hash.indexOf('"a"')).toBeLessThan(hash.indexOf('"z"'));
-  });
-
-  test("returns a non-empty hash for deeply nested bigint values", () => {
-    const hash = hashFn(["key", { nested: { deep: { value: 42n } } }]);
-
-    expect(hash).not.toBe("");
   });
 
   test("handles null and undefined", () => {

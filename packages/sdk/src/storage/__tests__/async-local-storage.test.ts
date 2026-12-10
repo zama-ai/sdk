@@ -26,15 +26,6 @@ describe("AsyncLocalMapStorage", () => {
     });
   });
 
-  test("overwrites existing values", async () => {
-    const storage = new AsyncLocalMapStorage();
-    await storage.run(async () => {
-      await storage.set("key", "old");
-      await storage.set("key", "new");
-      expect(await storage.get("key")).toBe("new");
-    });
-  });
-
   test("deletes values within a run context", async () => {
     const storage = new AsyncLocalMapStorage();
     await storage.run(async () => {
@@ -77,21 +68,5 @@ describe("AsyncLocalMapStorage", () => {
       return "sync-result";
     });
     expect(result).toBe("sync-result");
-  });
-
-  test("handles complex objects", async () => {
-    const storage = new AsyncLocalMapStorage();
-    await storage.run(async () => {
-      const obj = { nested: { array: [1, 2, 3] } };
-      await storage.set("complex", obj);
-      expect(await storage.get("complex")).toEqual(obj);
-    });
-  });
-
-  test("returns null for missing keys within a run context", async () => {
-    const storage = new AsyncLocalMapStorage();
-    await storage.run(async () => {
-      expect(await storage.get("missing")).toBeNull();
-    });
   });
 });

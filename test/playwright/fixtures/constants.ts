@@ -32,3 +32,6 @@ export const HERMETIC_TEST_IGNORE: string[] = [
   "**/*.node.spec.ts",
   "**/*-live.spec.ts",
 ];
+
+/** First anvil port of the per-worker chains in the node world lane. */
+export const WORLD_ANVIL_BASE_PORT = 8600;

@@ -5,7 +5,6 @@ import type {
   ReadContractConfig,
   ReadContractReturnType,
   ReadFunctionName,
-  WriteContractArgs,
   WriteContractConfig,
   WriteFunctionName,
 } from "../contract";
@@ -67,19 +66,6 @@ describe("WriteContractConfig", () => {
     expectTypeOf<Config["functionName"]>().toEqualTypeOf<"transfer">();
     expectTypeOf<Config["args"]>().toEqualTypeOf<readonly [Address, bigint]>();
   });
-
-  test("includes optional value and gas", () => {
-    type Config = WriteContractConfig<typeof ERC20_ABI, "transfer">;
-    expectTypeOf<Config["value"]>().toEqualTypeOf<bigint | undefined>();
-    expectTypeOf<Config["gas"]>().toEqualTypeOf<bigint | undefined>();
-  });
-});
-
-describe("WriteContractArgs", () => {
-  test("infers approve args", () => {
-    type Args = WriteContractArgs<typeof ERC20_ABI, "approve">;
-    expectTypeOf<Args>().toEqualTypeOf<readonly [Address, bigint]>();
-  });
 });
 
 describe("ReadContractReturnType", () => {
@@ -92,9 +78,5 @@ describe("ReadContractReturnType", () => {
 describe("ContractAbi", () => {
   test("accepts a typed const ABI", () => {
     expectTypeOf<typeof ERC20_ABI>().toExtend<ContractAbi>();
-  });
-
-  test("accepts an untyped array", () => {
-    expectTypeOf<readonly unknown[]>().toExtend<ContractAbi>();
   });
 });

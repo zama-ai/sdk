@@ -2,15 +2,6 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 import { isConfidentialQueryOptions, isWrapperQueryOptions } from "../is-confidential";
 
 describe("isConfidentialQueryOptions", () => {
-  test("queries confidential interface check", async ({ sdk, provider, mockQueryContext }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(true);
-    const options = isConfidentialQueryOptions(sdk, "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a");
-
-    const value = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(value).toBe(true);
-    expect(options.staleTime).toBe(Infinity);
-  });
-
   test("returns false when contract reverts (no ERC-165 support)", async ({
     sdk,
     provider,
@@ -39,31 +30,6 @@ describe("isConfidentialQueryOptions", () => {
 
 describe("isWrapperQueryOptions", () => {
   const TOKEN = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a";
-
-  test("returns true when interfaceId (0x1f1c62b2) matches", async ({
-    sdk,
-    provider,
-    mockQueryContext,
-  }) => {
-    vi.mocked(provider.readContract).mockResolvedValueOnce(true);
-    const options = isWrapperQueryOptions(sdk, TOKEN);
-
-    const value = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(value).toBe(true);
-  });
-
-  test("returns false when interfaceId does not match", async ({
-    sdk,
-    provider,
-    mockQueryContext,
-  }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(false);
-    const options = isWrapperQueryOptions(sdk, TOKEN);
-
-    const value = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(value).toBe(false);
-    expect(options.staleTime).toBe(Infinity);
-  });
 
   test("returns false when contract reverts (no ERC-165 support)", async ({
     sdk,

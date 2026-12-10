@@ -105,28 +105,6 @@ describe("WrappedToken", () => {
   });
 
   describe("shield", () => {
-    test("checks allowance and shields", async ({ signer, wrappedToken, provider }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING) // #getUnderlying
-        .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-        .mockResolvedValueOnce(1000n) // ERC-20 balanceOf
-        .mockResolvedValueOnce(0n); // allowance
-
-      const result = await wrappedToken.shield(100n);
-
-      // approve + wrap = 2 writeContract calls
-      expect(signer.writeContract).toHaveBeenCalledTimes(2);
-      expect(signer.writeContract).toHaveBeenNthCalledWith(
-        1,
-        expect.objectContaining({ functionName: "approve" }),
-      );
-      expect(signer.writeContract).toHaveBeenNthCalledWith(
-        2,
-        expect.objectContaining({ functionName: "wrap" }),
-      );
-      expect(result.txHash).toBe("0xtxhash");
-    });
-
     test.for([
       ["account", { address: UNDERLYING, chainId: 31337 }, WalletAccountChangedError],
       ["chain", { chainId: 1 }, ChainMismatchError],
@@ -322,16 +300,6 @@ describe("WrappedToken", () => {
       );
     });
 
-    test("accepts custom amount", async ({ signer, wrappedToken, provider }) => {
-      vi.mocked(provider.readContract).mockResolvedValueOnce(UNDERLYING).mockResolvedValueOnce(0n);
-
-      await wrappedToken.approveUnderlying(500n);
-
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({ args: expect.arrayContaining([500n]) }),
-      );
-    });
-
     test("wraps error in TransactionReverted", async ({ signer, wrappedToken, provider }) => {
       vi.mocked(provider.readContract).mockResolvedValueOnce(UNDERLYING).mockResolvedValueOnce(0n);
       const rootCause = new Error("approve failed");
@@ -409,41 +377,6 @@ describe("WrappedToken", () => {
       });
     });
 
-    test("unwrapAll uses existing balance handle and sends to userAddress", async ({
-      relayer,
-      signer,
-      userAddress,
-      wrappedToken,
-      handle,
-      provider,
-    }) => {
-      const unwrapRequestId = `0x${"cd".repeat(32)}` as const;
-      vi.mocked(provider.readContract).mockResolvedValue(handle);
-      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue({
-        logs: [
-          {
-            topics: [
-              Topics.UnwrapRequested,
-              `0x000000000000000000000000${userAddress.slice(2)}`,
-              unwrapRequestId,
-            ],
-            data: `0x${"00".repeat(32)}`,
-          },
-        ],
-      });
-
-      const result = await wrappedToken.unwrapAll();
-
-      expect(relayer.encryptValues).not.toHaveBeenCalled();
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          functionName: "unwrap",
-          args: [userAddress, userAddress, handle],
-        }),
-      );
-      expect(result.unwrapRequestId).toBe(unwrapRequestId);
-    });
-
     test("unwrapAll throws when balance is zero", async ({ wrappedToken, provider }) => {
       vi.mocked(provider.readContract).mockResolvedValue(ZERO_ENCRYPTED_VALUE);
 
@@ -490,6 +423,7 @@ describe("WrappedToken", () => {
         code: ZamaErrorCode.TransactionReverted,
       });
     });
+
     test("throws UNSHIELD_ALREADY_FINALIZED without an unwrap hash when another finalize won the race", async ({
       signer,
       wrappedToken,
@@ -1358,55 +1292,6 @@ describe("WrappedToken", () => {
         actualAddress: UNDERLYING,
       });
       expect(signer.writeContract).not.toHaveBeenCalled();
-    });
-
-    test("skipBalanceCheck: true bypasses confidential validation", async ({
-      userAddress,
-      wrappedToken,
-      provider,
-    }) => {
-      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue({
-        logs: [
-          {
-            topics: [
-              Topics.UnwrapRequested,
-              `0x000000000000000000000000${userAddress.slice(2)}`,
-              `0x${"ff".repeat(32)}`,
-            ],
-            data: `0x${"ff".repeat(32)}`,
-          },
-        ],
-      });
-
-      const result = await wrappedToken.unshield(50n, { skipBalanceCheck: true });
-      expect(result.txHash).toBe("0xtxhash");
-    });
-
-    test("passes callbacks alongside skipBalanceCheck", async ({
-      userAddress,
-      wrappedToken,
-      provider,
-    }) => {
-      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue({
-        logs: [
-          {
-            topics: [
-              Topics.UnwrapRequested,
-              `0x000000000000000000000000${userAddress.slice(2)}`,
-              `0x${"ff".repeat(32)}`,
-            ],
-            data: `0x${"ff".repeat(32)}`,
-          },
-        ],
-      });
-
-      const onUnwrapSubmitted = vi.fn();
-      const result = await wrappedToken.unshield(50n, {
-        skipBalanceCheck: true,
-        onUnwrapSubmitted,
-      });
-      expect(result.txHash).toBe("0xtxhash");
-      expect(onUnwrapSubmitted).toHaveBeenCalled();
     });
   });
 

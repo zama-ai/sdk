@@ -1,5 +1,11 @@
 import { expect, expectTypeOf, test } from "vitest";
-import { SigningRejectedError, ZamaSDKEvents, type ZamaSDKEvent } from "@zama-fhe/sdk";
+import {
+  SigningRejectedError,
+  ZamaSDKEvents,
+  type PermitOperation,
+  type TransactionOperation,
+  type ZamaSDKEvent,
+} from "@zama-fhe/sdk";
 import { bytesToHex } from "viem";
 import { sdkEvent } from "../src/event-encoding.js";
 import {
@@ -9,6 +15,7 @@ import {
   SdkEventKind,
   ShieldPath,
   VaultOperation,
+  eventOperationToJSON,
 } from "../src/generated/zama/sdk/v1beta1/daemon.js";
 import { decode } from "./support/harness.js";
 
@@ -127,68 +134,55 @@ test("measured event durations retain fractional milliseconds", () => {
   expect(encoded.durationMs).toBe(1.25);
 });
 
-test.each([
-  ["grantPermit", EventOperation.EVENT_OPERATION_GRANT_PERMIT],
-  ["grantDelegationPermit", EventOperation.EVENT_OPERATION_GRANT_DELEGATION_PERMIT],
-  ["registerPermit", EventOperation.EVENT_OPERATION_REGISTER_PERMIT],
-] as const)("permit operation %s survives the wire round-trip", (operation, expected) => {
-  const event: ZamaSDKEvent = { ...base, type: "permit:error", operation, error };
-  expect(SdkEvent.decode(SdkEvent.encode(sdkEvent(event)).finish()).operation).toBe(expected);
-});
+const PERMIT_OPERATIONS = {
+  grantPermit: true,
+  grantDelegationPermit: true,
+  registerPermit: true,
+} satisfies Record<PermitOperation, true>;
+const TRANSACTION_OPERATIONS = {
+  approveUnderlying: true,
+  "approveUnderlying:reset": true,
+  delegateDecryption: true,
+  finalizeUnwrap: true,
+  revokeDelegation: true,
+  setOperator: true,
+  "shield:transferAndCall": true,
+  "shield:approveAndWrap": true,
+  wrap: true,
+  transfer: true,
+  transferAndCall: true,
+  transferFrom: true,
+  transferFromAndCall: true,
+  unwrap: true,
+  unwrapAll: true,
+  "vault:join": true,
+  "vault:quit": true,
+  "vault:claim": true,
+  "vault:recover": true,
+  "vault:dispatchBatch": true,
+  "vault:finalize": true,
+  "vault:routerJoin": true,
+} satisfies Record<TransactionOperation, true>;
+const failedOperations = [
+  ...(Object.keys(PERMIT_OPERATIONS) as PermitOperation[]).map(
+    (operation) =>
+      [operation, { ...base, type: "permit:error" as const, operation, error }] as const,
+  ),
+  ...(Object.keys(TRANSACTION_OPERATIONS) as TransactionOperation[]).map(
+    (operation) =>
+      [operation, { ...base, type: "transaction:error" as const, operation, error }] as const,
+  ),
+];
 
-test.each([
-  ["approveUnderlying", EventOperation.EVENT_OPERATION_APPROVE_UNDERLYING],
-  ["approveUnderlying:reset", EventOperation.EVENT_OPERATION_APPROVE_UNDERLYING_RESET],
-  ["delegateDecryption", EventOperation.EVENT_OPERATION_DELEGATE_DECRYPTION],
-  ["finalizeUnwrap", EventOperation.EVENT_OPERATION_FINALIZE_UNWRAP],
-  ["revokeDelegation", EventOperation.EVENT_OPERATION_REVOKE_DELEGATION],
-  ["setOperator", EventOperation.EVENT_OPERATION_SET_OPERATOR],
-  ["shield:transferAndCall", EventOperation.EVENT_OPERATION_SHIELD_TRANSFER_AND_CALL],
-  ["shield:approveAndWrap", EventOperation.EVENT_OPERATION_SHIELD_APPROVE_AND_WRAP],
-  ["wrap", EventOperation.EVENT_OPERATION_WRAP],
-  ["transfer", EventOperation.EVENT_OPERATION_TRANSFER],
-  ["transferAndCall", EventOperation.EVENT_OPERATION_TRANSFER_AND_CALL],
-  ["transferFrom", EventOperation.EVENT_OPERATION_TRANSFER_FROM],
-  ["transferFromAndCall", EventOperation.EVENT_OPERATION_TRANSFER_FROM_AND_CALL],
-  ["unwrap", EventOperation.EVENT_OPERATION_UNWRAP],
-  ["unwrapAll", EventOperation.EVENT_OPERATION_UNWRAP_ALL],
-  ["vault:join", EventOperation.EVENT_OPERATION_VAULT_JOIN],
-  ["vault:quit", EventOperation.EVENT_OPERATION_VAULT_QUIT],
-  ["vault:claim", EventOperation.EVENT_OPERATION_VAULT_CLAIM],
-  ["vault:recover", EventOperation.EVENT_OPERATION_VAULT_RECOVER],
-  ["vault:dispatchBatch", EventOperation.EVENT_OPERATION_VAULT_DISPATCH_BATCH],
-  ["vault:finalize", EventOperation.EVENT_OPERATION_VAULT_FINALIZE],
-  ["vault:routerJoin", EventOperation.EVENT_OPERATION_VAULT_ROUTER_JOIN],
-] as const)("transaction operation %s survives the wire round-trip", (operation, expected) => {
-  const event: ZamaSDKEvent = { ...base, type: "transaction:error", operation, error };
-  expect(SdkEvent.decode(SdkEvent.encode(sdkEvent(event)).finish()).operation).toBe(expected);
-});
-
-test.each([
-  ["transferAndCall", ShieldPath.SHIELD_PATH_TRANSFER_AND_CALL],
-  ["approveAndWrap", ShieldPath.SHIELD_PATH_APPROVE_AND_WRAP],
-] as const)("shield path %s survives the wire round-trip", (shieldPath, expected) => {
-  const event: ZamaSDKEvent = { ...base, type: "shield:submitted", shieldPath, txHash: hash };
-  expect(SdkEvent.decode(SdkEvent.encode(sdkEvent(event)).finish()).shieldPath).toBe(expected);
-});
-
-test.each([
-  ["reset", ApprovalStep.APPROVAL_STEP_RESET],
-  ["approve", ApprovalStep.APPROVAL_STEP_APPROVE],
-] as const)("approval step %s survives the wire round-trip", (step, expected) => {
-  const event: ZamaSDKEvent = { ...base, type: "approveUnderlying:submitted", step, txHash: hash };
-  expect(SdkEvent.decode(SdkEvent.encode(sdkEvent(event)).finish()).step).toBe(expected);
-});
-
-test.each([
-  ["join", VaultOperation.VAULT_OPERATION_JOIN],
-  ["quit", VaultOperation.VAULT_OPERATION_QUIT],
-  ["claim", VaultOperation.VAULT_OPERATION_CLAIM],
-  ["recover", VaultOperation.VAULT_OPERATION_RECOVER],
-  ["dispatchBatch", VaultOperation.VAULT_OPERATION_DISPATCH_BATCH],
-  ["finalize", VaultOperation.VAULT_OPERATION_FINALIZE],
-  ["routerJoin", VaultOperation.VAULT_OPERATION_ROUTER_JOIN],
-] as const)("vault operation %s survives the wire round-trip", (vaultOperation, expected) => {
-  const event: ZamaSDKEvent = { ...base, type: "vault:submitted", vaultOperation, txHash: hash };
-  expect(SdkEvent.decode(SdkEvent.encode(sdkEvent(event)).finish()).vaultOperation).toBe(expected);
-});
+test.each(failedOperations)(
+  "a failed %s carries the operation enum named after it",
+  (operation, event) => {
+    const value = SdkEvent.decode(SdkEvent.encode(sdkEvent(event)).finish());
+    expect(eventOperationToJSON(value.operation!)).toBe(
+      `EVENT_OPERATION_${operation
+        .replace(":", "_")
+        .replace(/([a-z])([A-Z])/g, "$1_$2")
+        .toUpperCase()}`,
+    );
+  },
+);

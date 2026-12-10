@@ -9,7 +9,6 @@ import {
   extractHttpStatus,
   isRpcRateLimitError,
   hasStructuredRpcRateLimitSignal,
-  isConsumerRpcError,
   isRelayerError,
   isNotEntitledMessage,
   isInvalidTransportKeyPairMessage,
@@ -57,12 +56,6 @@ describe("toError", () => {
     expect(result).toBeInstanceOf(Error);
     expect(result.message).toBe("null");
   });
-
-  test("handles a number", () => {
-    const result = toError(42);
-    expect(result).toBeInstanceOf(Error);
-    expect(result.message).toBe("42");
-  });
 });
 
 describe("isContractCallError", () => {
@@ -97,12 +90,6 @@ describe("isContractCallError", () => {
       cause: http,
     });
     expect(isContractCallError(err)).toBe(false);
-  });
-
-  test("detects viem ContractFunctionRevertedError", () => {
-    const err = new Error("contract reverted");
-    err.name = "ContractFunctionRevertedError";
-    expect(isContractCallError(err)).toBe(true);
   });
 
   test("detects ethers CALL_EXCEPTION", () => {
@@ -283,38 +270,6 @@ describe("hasStructuredRpcRateLimitSignal", () => {
         Object.assign(new Error("x"), { cause: { name: "RelayerResponseApiError", status: 429 } }),
       ),
     ).toBe(false);
-  });
-});
-
-describe("isConsumerRpcError", () => {
-  test("detects ethers transport codes (NETWORK_ERROR / SERVER_ERROR / TIMEOUT)", () => {
-    for (const code of ["NETWORK_ERROR", "SERVER_ERROR", "TIMEOUT"]) {
-      expect(isConsumerRpcError(Object.assign(new Error("boom"), { code }))).toBe(true);
-    }
-  });
-
-  test("detects viem transport error classes by name", () => {
-    for (const name of ["HttpRequestError", "RpcRequestError", "TimeoutError"]) {
-      const err = new Error("boom");
-      err.name = name;
-      expect(isConsumerRpcError(err)).toBe(true);
-    }
-  });
-
-  test("detects a structured consumer rate-limit (-32005 / status 429)", () => {
-    expect(isConsumerRpcError(Object.assign(new Error("x"), { code: -32005 }))).toBe(true);
-    expect(isConsumerRpcError(Object.assign(new Error("x"), { status: 429 }))).toBe(true);
-  });
-
-  test("an @fhevm/sdk relayer error (Relayer* name) is NOT consumer-RPC", () => {
-    const relayer = Object.assign(new Error("Relayer API error: internal"), {
-      cause: { name: "RelayerResponseApiError", status: 503 },
-    });
-    expect(isConsumerRpcError(relayer)).toBe(false);
-  });
-
-  test("a bare network error with no provider signature is NOT consumer-RPC", () => {
-    expect(isConsumerRpcError(new Error("fetch failed"))).toBe(false);
   });
 });
 

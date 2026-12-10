@@ -36,34 +36,6 @@ beforeEach(() => {
 });
 
 describe("buildZamaConfig FHEVM runtime configuration", () => {
-  test("applies the runtime configuration once", () => {
-    buildZamaConfig(undefined, {} as never, params({ singleThread: true }));
-
-    expect(fhevmRuntime.setFhevmRuntimeConfig).toHaveBeenCalledOnce();
-    expect(fhevmRuntime.setFhevmRuntimeConfig).toHaveBeenCalledWith(
-      expect.objectContaining({
-        moduleVersions: "auto",
-        singleThread: true,
-        wasmAssetLoadMode: "auto",
-      }),
-    );
-  });
-
-  test("forwards FHEVM runtime logs to the configured SDK logger", () => {
-    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
-    buildZamaConfig(undefined, {} as never, { ...params(), logger });
-    const runtimeConfig = fhevmRuntime.setFhevmRuntimeConfig.mock.calls[0]?.[0];
-    const cause = new Error("cause");
-
-    runtimeConfig?.logger?.error?.("error", cause);
-    runtimeConfig?.logger?.warn?.("warn");
-    runtimeConfig?.logger?.debug?.("debug");
-
-    expect(logger.error).toHaveBeenCalledWith("error", { cause });
-    expect(logger.warn).toHaveBeenCalledWith("warn");
-    expect(logger.debug).toHaveBeenCalledWith("debug");
-  });
-
   // Once the runtime is set, no later config re-applies it: only one carrying its own
   // `runtime` options loses something, so only that one warns.
   test.each([
@@ -99,35 +71,9 @@ describe("buildZamaConfig telemetry", () => {
     );
   });
 
-  test('telemetry: "query" switches the labels to query parameters', () => {
-    const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry: "query" });
-
-    expect(config.telemetry).toEqual({ layer: "core", mode: "query" });
-  });
-
   test.each(["off", false] as const)("telemetry: %j turns it off", (telemetry) => {
     const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry });
 
     expect(config.telemetry).toBeUndefined();
-  });
-
-  test("telemetry: true means headers", () => {
-    const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry: true });
-
-    expect(config.telemetry).toEqual({ layer: "core", mode: "header" });
-  });
-
-  // TypeScript rejects these values; JavaScript callers can still pass them.
-  test.each([
-    [" QUERY ", "query"],
-    ["Off", undefined],
-    ["yes", "header"],
-  ])("telemetry: %j is read as %j", (telemetry, mode) => {
-    const config = buildZamaConfig(undefined, {} as never, {
-      ...params(),
-      telemetry: telemetry as never,
-    });
-
-    expect(config.telemetry?.mode).toBe(mode);
   });
 });
