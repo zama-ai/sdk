@@ -168,9 +168,21 @@ export class WrappedToken extends Token {
 
     const isPayableToken = await this.isPayable();
     const underlying = await this.#getUnderlying();
-    const userAddress = getAddress(account.address);
+    // Runs on both shield paths and every wallet type: a public read needs no signature.
+    await this.#assertErc20Balance(underlying, getAddress(account.address), amount, "shield");
 
-    // ERC-20 balance check always runs (public read, no signing needed, works for all wallet types)
+    if (isPayableToken) {
+      return this.#shieldViaTransferAndCall(amount, underlying, account, options);
+    }
+    return this.#shieldViaApproveAndWrap(amount, account, options);
+  }
+
+  async #assertErc20Balance(
+    underlying: Address,
+    userAddress: Address,
+    amount: bigint,
+    operation: "shield" | "wrap",
+  ): Promise<void> {
     let erc20Balance: bigint;
     try {
       erc20Balance = await this.sdk.provider.readContract(
@@ -181,7 +193,7 @@ export class WrappedToken extends Token {
         throw error;
       }
       throw new ERC20ReadFailedError(
-        `Could not read ERC-20 balance for shield validation (token: ${underlying})`,
+        `Could not read ERC-20 balance for ${operation} validation (token: ${underlying})`,
         { cause: toError(error) },
       );
     }
@@ -191,11 +203,6 @@ export class WrappedToken extends Token {
         { requested: amount, available: erc20Balance, token: underlying },
       );
     }
-
-    if (isPayableToken) {
-      return this.#shieldViaTransferAndCall(amount, underlying, account, options);
-    }
-    return this.#shieldViaApproveAndWrap(amount, account, options);
   }
 
   async #shieldViaTransferAndCall(
@@ -250,27 +257,7 @@ export class WrappedToken extends Token {
     const account = await requireAlignedWalletAccount("wrap", this.sdk.signer, this.sdk.provider);
     const underlying = await this.#getUnderlying();
     const userAddress = getAddress(account.address);
-
-    let erc20Balance: bigint;
-    try {
-      erc20Balance = await this.sdk.provider.readContract(
-        balanceOfContract(underlying, userAddress),
-      );
-    } catch (error) {
-      if (error instanceof ZamaError) {
-        throw error;
-      }
-      throw new ERC20ReadFailedError(
-        `Could not read ERC-20 balance for wrap validation (token: ${underlying})`,
-        { cause: toError(error) },
-      );
-    }
-    if (erc20Balance < amount) {
-      throw new InsufficientERC20BalanceError(
-        `Insufficient ERC-20 balance: requested ${amount}, available ${erc20Balance} (token: ${underlying})`,
-        { requested: amount, available: erc20Balance, token: underlying },
-      );
-    }
+    await this.#assertErc20Balance(underlying, userAddress, amount, "wrap");
 
     let allowance: bigint;
     try {

@@ -17,8 +17,8 @@ const MUTANTS = [
   {
     guard: "R-SHIELD-BALANCE",
     file: "packages/sdk/src/token/wrapped-token.ts",
-    find: "    if (erc20Balance < amount) {\n      throw new InsufficientERC20BalanceError(\n        `Insufficient ERC-20 balance: requested ${amount}, available ${erc20Balance} (token: ${underlying})`,\n        { requested: amount, available: erc20Balance, token: underlying },\n      );\n    }\n\n    if (isPayableToken)",
-    replace: "    if (isPayableToken)",
+    find: "    if (erc20Balance < amount) {",
+    replace: "    if (erc20Balance < 0n) {",
   },
   {
     guard: "R-UNSHIELD-BALANCE",
