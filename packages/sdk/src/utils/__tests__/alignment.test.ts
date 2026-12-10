@@ -6,10 +6,7 @@ import {
 } from "../../errors";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { USER } from "../../test-fixtures/constants";
-import {
-  requireAlignedWalletAccount,
-  requireSignerAccount,
-} from "../alignment";
+import { requireAlignedWalletAccount, requireSignerAccount } from "../alignment";
 
 const OTHER = "0x2222222222222222222222222222222222222222";
 

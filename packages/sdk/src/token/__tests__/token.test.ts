@@ -218,9 +218,7 @@ describe("Token", () => {
       token,
       tokenAddress,
     }) => {
-      await token.confidentialTransferAndCall(RECIPIENT, 100n, DATA, {
-        skipBalanceCheck: true,
-      });
+      await token.confidentialTransferAndCall(RECIPIENT, 100n, DATA, { skipBalanceCheck: true });
 
       expect(relayer.encryptValues).toHaveBeenCalledWith({
         values: [{ value: 100n, type: "euint64" }],
