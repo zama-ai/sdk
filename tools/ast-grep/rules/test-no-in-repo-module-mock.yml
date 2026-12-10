@@ -6,9 +6,9 @@ message: >-
   through the public interface, or test the behaviour end to end.
 note: >-
   A test that mocks the repo's own modules checks what the code calls, not what it
-  does, and breaks whenever an internal file moves. The listed files predate the
-  rule. The unshield-recovery self-test swaps modules on purpose to put known
-  bugs back.
+  does, and breaks whenever an internal file moves. Ignored files are exempt until
+  they drop their module mocks. The unshield-recovery self-test swaps modules on
+  purpose to put known bugs back.
 metadata:
   added: 2026-12-07
 files:
@@ -24,7 +24,6 @@ ignores:
   - packages/react-sdk/src/__tests__/config.test.ts
   - packages/sdk/src/node/__tests__/config.test.ts
   - packages/sdk/src/relayer/__tests__/fhevm-relayer.test.ts
-  - packages/sdk/src/worker/__tests__/encrypt-worker-client.*.test.ts
 rule:
   kind: call_expression
   all:
@@ -41,6 +40,10 @@ severity: error
 message: >-
   Don't replace a module of this repo with `vi.mock` or `vi.doMock`. Pass a fake
   through the public interface, or test the behaviour end to end.
+note: >-
+  A test that mocks the repo's own modules checks what the code calls, not what it
+  does, and breaks whenever an internal file moves. Ignored files are exempt until
+  they drop their module mocks.
 metadata:
   added: 2026-12-07
 files:

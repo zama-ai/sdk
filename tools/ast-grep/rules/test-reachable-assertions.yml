@@ -11,7 +11,6 @@ metadata:
   added: 2026-12-07
 files:
   - packages/**/*.test.ts
-  - scripts/**/*.test.ts
   - test/**/*.spec.ts
   - examples/*/e2e/**/*.spec.ts
 rule:

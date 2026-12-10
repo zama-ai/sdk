@@ -1,6 +1,7 @@
 import {
   test,
   expect,
+  failNetworksRequest,
   MOCK_CTOKEN1_ADDRESS,
   NETWORKS,
   WRONG_CHAIN_ID,
@@ -202,7 +203,7 @@ test.describe("network list unavailable", () => {
         chainId: SEPOLIA_CHAIN_ID_HEX,
         requestAccounts: [TEST_ADDRESS],
       });
-      await page.route("**/api/networks", (route) => route.fulfill({ status: 500 }));
+      const restoreNetworks = await failNetworksRequest(page);
       await page.goto("/");
       await page.getByRole("button", { name: "Connect Wallet" }).click({ force: true });
 
@@ -212,7 +213,7 @@ test.describe("network list unavailable", () => {
       });
       await expect(page.getByText(/unsupported network/)).toHaveCount(0);
 
-      await page.unroute("**/api/networks");
+      await restoreNetworks();
       await page.getByRole("button", { name: "Retry" }).click();
       await expect(page.getByText("Balances")).toBeVisible();
     },

@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page, type Route } from "@playwright/test";
 import { decodeFunctionData, encodeAbiParameters, parseAbi, type Hex } from "viem";
 
 // Networks the suite can mock: the wallet's chain ID, the RPC host the app's network table
@@ -367,6 +367,14 @@ interface TestFixtures {
    * before the first script runs, so it covers the whole page load.
    */
   cspViolations: () => Promise<string[]>;
+}
+
+/** Makes the app's network list endpoint answer 500 until the returned function is called. */
+export async function failNetworksRequest(page: Page): Promise<() => Promise<void>> {
+  const url = "**/api/networks";
+  const fail = (route: Route) => route.fulfill({ status: 500 });
+  await page.route(url, fail);
+  return () => page.unroute(url, fail);
 }
 
 export const test = base.extend<TestFixtures>({
