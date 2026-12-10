@@ -16,6 +16,8 @@ Covers: connect wallet, shield ERC-20 → confidential, confidential transfer, u
 
 ## Setup
 
+Run the following commands from `examples/react-ethers`.
+
 ```bash
 cp .env.example .env.local
 # No changes needed for Sepolia testnet — defaults are pre-configured.
