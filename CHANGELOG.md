@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.10.0-beta.6](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.5...v3.10.0-beta.6) (2026-12-10)
+
+### Bug Fixes
+
+- **sdk:** pin one wallet account through decrypts, permits and balance reads ([#1096](https://github.com/zama-ai/sdk/issues/1096)) ([e56e42b]())
+
 ## [3.10.0-beta.5](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.4...v3.10.0-beta.5) (2026-12-08)
 
 ### Features
