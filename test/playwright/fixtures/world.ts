@@ -12,7 +12,6 @@
  */
 import { test as base } from "@playwright/test";
 import {
-  type Address,
   type FheChain,
   type GenericStorage,
   type RelayerConfig,
@@ -23,9 +22,11 @@ import {
 import { anvil } from "@zama-fhe/sdk/chains";
 import { cleartext } from "@zama-fhe/sdk/node";
 import { createConfig } from "@zama-fhe/sdk/viem";
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess, type ChildProcessByStdio } from "node:child_process";
 import { once } from "node:events";
+import type { Readable } from "node:stream";
 import {
+  type Address,
   createPublicClient,
   createTestClient,
   createWalletClient,
@@ -35,47 +36,31 @@ import {
   UserRejectedRequestError,
   walletActions,
 } from "viem";
-import { generatePrivateKey, privateKeyToAccount, toAccount } from "viem/accounts";
+import {
+  generatePrivateKey,
+  type LocalAccount,
+  privateKeyToAccount,
+  toAccount,
+} from "viem/accounts";
 import { foundry } from "viem/chains";
-import deployments from "../../../contracts/deployments.json" with { type: "json" };
 import { NODE_ANVIL_PORT, WORLD_ANVIL_BASE_PORT } from "./constants";
+import { DEPLOYED, testErc20Abi } from "./deployments";
 
 /** Underlying ERC-20 and its confidential wrapper, by symbol. */
 export const TOKENS = {
-  USDT: { underlying: deployments.USDT, wrapper: deployments.cUSDT },
-  USDC: { underlying: deployments.erc20, wrapper: deployments.cToken },
-  ERC1363: { underlying: deployments.ERC1363, wrapper: deployments.cERC1363 },
-} as Record<"USDT" | "USDC" | "ERC1363", { underlying: Address; wrapper: Address }>;
+  USDT: { underlying: DEPLOYED.USDT, wrapper: DEPLOYED.cUSDT },
+  USDC: { underlying: DEPLOYED.USDC, wrapper: DEPLOYED.cUSDC },
+  ERC1363: { underlying: DEPLOYED.ERC1363, wrapper: DEPLOYED.cERC1363 },
+} as const;
 
 export type TokenSymbol = keyof typeof TOKENS;
 
 const DECIMALS = 6;
 export const units = (whole: number | string) => parseUnits(String(whole), DECIMALS);
 
-const erc20Abi = [
-  {
-    type: "function",
-    name: "mint",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "account", type: "address" },
-      { name: "amount", type: "uint256" },
-    ],
-    outputs: [],
-  },
-  {
-    type: "function",
-    name: "balanceOf",
-    stateMutability: "view",
-    inputs: [{ name: "account", type: "address" }],
-    outputs: [{ name: "", type: "uint256" }],
-  },
-] as const;
-
-/** Fault switches. Each `*Next` fault fires once, on the next matching call. */
+/** Relayer faults. Each fires on the next call to its method only. */
 export class Faults {
-  #relayer = new Map<string, Error>();
-  #signatures = 0;
+  readonly #relayer = new Map<string, Error>();
 
   /** The relayer refuses the next call to `method` (e.g. `decryptPublicValuesWithSignatures`). */
   refuseNextRelayer(method: keyof RelayerSDK, error = new Error(`relayer refused ${method}`)) {
@@ -99,42 +84,32 @@ export class Faults {
     this.refuseNextRelayer(method, error);
   }
 
-  /** The user rejects the next `count` signature prompts in their wallet. */
-  rejectNextSignatures(count = 1) {
-    this.#signatures += count;
+  /** Wraps `config` so each relayer it creates fails the calls queued on these faults. */
+  wrap(config: RelayerConfig): RelayerConfig {
+    return {
+      type: config.type,
+      createRelayer: (...args) => {
+        const relayer = config.createRelayer(...args);
+        return new Proxy(relayer, {
+          get: (target, prop) => {
+            const value = Reflect.get(target, prop, target);
+            if (typeof value !== "function" || typeof prop !== "string") return value;
+            return (...params: unknown[]) => {
+              const fault = this.#take(prop);
+              if (fault) return Promise.reject(fault);
+              return value.apply(target, params);
+            };
+          },
+        });
+      },
+    };
   }
 
-  takeRelayer(method: string): Error | undefined {
+  #take(method: string): Error | undefined {
     const error = this.#relayer.get(method);
     this.#relayer.delete(method);
     return error;
   }
-
-  takeSignatureRejection(): boolean {
-    if (this.#signatures === 0) return false;
-    this.#signatures--;
-    return true;
-  }
-}
-
-function faultyRelayer(config: RelayerConfig, faults: Faults): RelayerConfig {
-  return {
-    type: config.type,
-    createRelayer: (...args) => {
-      const relayer = config.createRelayer(...args);
-      return new Proxy(relayer, {
-        get(target, prop) {
-          const value = Reflect.get(target, prop, target);
-          if (typeof value !== "function" || typeof prop !== "string") return value;
-          return (...params: unknown[]) => {
-            const fault = faults.takeRelayer(prop);
-            if (fault) return Promise.reject(fault);
-            return value.apply(target, params);
-          };
-        },
-      });
-    },
-  };
 }
 
 /** A device's saved data, as the app's storage keeps it. */
@@ -170,12 +145,52 @@ export interface WalletPrompts {
   transaction: number;
 }
 
+/** One sign-in's wallet connection: signs with the user's key, counts its prompts and rejects them on demand. */
+export class WalletConnection {
+  readonly account: LocalAccount;
+  /** Prompts shown since this sign-in, by kind. */
+  readonly prompts: WalletPrompts = { message: 0, typedData: 0, transaction: 0 };
+  readonly #owner: string;
+  #rejections = 0;
+
+  constructor(owner: string, privateKey: `0x${string}`) {
+    this.#owner = owner;
+    const key = privateKeyToAccount(privateKey);
+    this.account = toAccount({
+      address: key.address,
+      signMessage: async (args) => {
+        this.#prompt("message");
+        return key.signMessage(args);
+      },
+      signTypedData: async (args) => {
+        this.#prompt("typedData");
+        return key.signTypedData(args);
+      },
+      signTransaction: async (tx, options) => {
+        this.#prompt("transaction");
+        return key.signTransaction(tx, options);
+      },
+    });
+  }
+
+  /** The user rejects the next `count` prompts of this connection. */
+  rejectNext(count = 1) {
+    this.#rejections += count;
+  }
+
+  #prompt(kind: keyof WalletPrompts) {
+    this.prompts[kind]++;
+    if (this.#rejections === 0) return;
+    this.#rejections--;
+    throw new UserRejectedRequestError(new Error(`${this.#owner} rejected the request`));
+  }
+}
+
 /** An app user: their own key, wallet, storage and SDK instance. */
 export class User {
   readonly address: Address;
   readonly sdk: ZamaSDK;
-  /** Wallet prompts this user has seen, by kind. */
-  readonly prompts: WalletPrompts = { message: 0, typedData: 0, transaction: 0 };
+  readonly wallet: WalletConnection;
 
   constructor(
     readonly name: string,
@@ -184,30 +199,9 @@ export class User {
     readonly storage: DeviceStorage,
     private readonly options: UserOptions = {},
   ) {
-    const key = privateKeyToAccount(privateKey);
-    this.address = key.address;
-    const faults = world.faults;
-    const prompt = (kind: keyof WalletPrompts) => {
-      this.prompts[kind]++;
-      if (faults.takeSignatureRejection()) {
-        throw new UserRejectedRequestError(new Error(`${name} rejected the request`));
-      }
-    };
-    const account = toAccount({
-      address: key.address,
-      signMessage: async (args) => {
-        prompt("message");
-        return key.signMessage(args);
-      },
-      signTypedData: async (args) => {
-        prompt("typedData");
-        return key.signTypedData(args);
-      },
-      signTransaction: async (tx, options) => {
-        prompt("transaction");
-        return key.signTransaction(tx, options);
-      },
-    });
+    this.wallet = new WalletConnection(name, privateKey);
+    const { account } = this.wallet;
+    this.address = account.address;
     const transport = http(world.rpcUrl);
     const walletChain =
       options.walletChainId === undefined ? foundry : { ...foundry, id: options.walletChainId };
@@ -215,7 +209,7 @@ export class User {
       chains: [world.chain],
       publicClient: createPublicClient({ chain: foundry, transport }),
       walletClient: createWalletClient({ account, chain: walletChain, transport }),
-      relayers: { [world.chain.id]: faultyRelayer(cleartext(), faults) },
+      relayers: { [world.chain.id]: world.faults.wrap(cleartext()) },
       storage,
     });
     this.sdk = new ZamaSDK(config);
@@ -233,7 +227,7 @@ export class User {
   publicBalance(symbol: TokenSymbol): Promise<bigint> {
     return this.world.admin.readContract({
       address: TOKENS[symbol].underlying,
-      abi: erc20Abi,
+      abi: testErc20Abi,
       functionName: "balanceOf",
       args: [this.address],
     });
@@ -247,16 +241,12 @@ export class User {
   /** The same user after a page reload: new SDK instance, same key and storage. */
   reload(): User {
     this.sdk.terminate();
-    return this.world.adopt(
-      new User(this.name, this.world, this.privateKey, this.storage, this.options),
-    );
+    return this.world.signIn(this.name, this.privateKey, this.storage, this.options);
   }
 
   /** The same account on another device: same key, its own empty storage. */
   otherDevice(): User {
-    return this.world.adopt(
-      new User(this.name, this.world, this.privateKey, new DeviceStorage(), this.options),
-    );
+    return this.world.signIn(this.name, this.privateKey, new DeviceStorage(), this.options);
   }
 }
 
@@ -273,18 +263,28 @@ export class World {
       .extend(walletActions);
   }
 
-  /** A fresh account with gas, an empty memory storage and its own SDK. */
+  /** A fresh account with gas, `funds` of public tokens, an empty memory storage and its own SDK. */
   async user(
     name: string,
     funds: Partial<Record<TokenSymbol, bigint>> = {},
     options: UserOptions = {},
   ): Promise<User> {
-    const user = this.adopt(
-      new User(name, this, generatePrivateKey(), new DeviceStorage(), options),
-    );
+    const user = this.signIn(name, generatePrivateKey(), new DeviceStorage(), options);
     await this.admin.setBalance({ address: user.address, value: 10n ** 20n });
     for (const [symbol, amount] of Object.entries(funds))
       await user.fund(symbol as TokenSymbol, amount);
+    return user;
+  }
+
+  /** Signs `name` in with `privateKey` and `storage`; the world terminates the SDK when the test ends. */
+  signIn(
+    name: string,
+    privateKey: `0x${string}`,
+    storage: DeviceStorage,
+    options: UserOptions = {},
+  ): User {
+    const user = new User(name, this, privateKey, storage, options);
+    this.#users.push(user);
     return user;
   }
 
@@ -298,18 +298,13 @@ export class World {
     return Number((await this.admin.getBlock()).timestamp);
   }
 
-  adopt(user: User): User {
-    this.#users.push(user);
-    return user;
-  }
-
   async mint(token: Address, to: Address, amount: bigint) {
     const [sender] = await this.admin.getAddresses();
     const hash = await this.admin.writeContract({
       account: sender!,
       chain: foundry,
       address: token,
-      abi: erc20Abi,
+      abi: testErc20Abi,
       functionName: "mint",
       args: [to, amount],
     });
@@ -330,25 +325,64 @@ async function startWorkerChain(port: number): Promise<ChildProcess> {
   const state = await template.dumpState();
   const child = spawn(
     "anvil",
-    ["--port", String(port), "--chain-id", "31337", "--disable-code-size-limit", "--silent"],
-    { stdio: "ignore" },
+    ["--port", String(port), "--chain-id", "31337", "--disable-code-size-limit"],
+    { stdio: ["ignore", "pipe", "pipe"] },
   );
-  const client = createTestClient({
-    chain: foundry,
-    mode: "anvil",
-    transport: http(`http://127.0.0.1:${port}`, { retryCount: 50, retryDelay: 100 }),
-  });
-  const exited = once(child, "exit").then(() => {
-    throw new Error(`anvil on port ${port} exited before it loaded the chain state`);
-  });
-  exited.catch(() => {});
   try {
-    await Promise.race([client.loadState({ state }), exited]);
+    await listening(child, port);
+    const client = createTestClient({
+      chain: foundry,
+      mode: "anvil",
+      transport: http(`http://127.0.0.1:${port}`),
+    });
+    await client.loadState({ state });
   } catch (error) {
     child.kill();
     throw error;
   }
   return child;
+}
+
+/** Resolves once `child` itself listens on `port`, so a foreign process on that port never answers for it. */
+function listening(
+  child: ChildProcessByStdio<null, Readable, Readable>,
+  port: number,
+): Promise<void> {
+  const ready = `Listening on 127.0.0.1:${port}`;
+  let stdout = "";
+  let stderr = "";
+  return new Promise((resolve, reject) => {
+    const onStderr = (chunk: string) => (stderr += chunk);
+    const onStdout = (chunk: string) => {
+      stdout += chunk;
+      if (!stdout.includes(ready)) return;
+      clearTimeout(deadline);
+      child.off("exit", onExit);
+      child.off("error", onError);
+      // Anvil logs every request once ready; reading without a listener keeps its pipes from filling.
+      child.stdout.off("data", onStdout).resume();
+      child.stderr.off("data", onStderr).resume();
+      resolve();
+    };
+    const onExit = (code: number | null, signal: NodeJS.Signals | null) => {
+      clearTimeout(deadline);
+      const status = signal ?? `code ${code}`;
+      const reason = stderr.trim() || "no stderr";
+      reject(new Error(`anvil on port ${port} exited (${status}) before listening: ${reason}`));
+    };
+    const onError = (error: Error) => {
+      clearTimeout(deadline);
+      reject(error);
+    };
+    const deadline = setTimeout(
+      () => reject(new Error(`anvil on port ${port} printed no "${ready}" within 30 s`)),
+      30_000,
+    );
+    child.stderr.setEncoding("utf8").on("data", onStderr);
+    child.stdout.setEncoding("utf8").on("data", onStdout);
+    child.once("exit", onExit);
+    child.once("error", onError);
+  });
 }
 
 export interface WorldWorkerFixtures {
@@ -365,7 +399,7 @@ export const worldTest = base.extend<WorldFixtures, WorldWorkerFixtures>({
       const port = WORLD_ANVIL_BASE_PORT + workerInfo.parallelIndex;
       const chain = await startWorkerChain(port);
       await use(`http://127.0.0.1:${port}`);
-      if (chain.exitCode === null) {
+      if (chain.exitCode === null && chain.signalCode === null) {
         chain.kill();
         await once(chain, "exit");
       }

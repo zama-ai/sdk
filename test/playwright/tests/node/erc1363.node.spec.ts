@@ -21,7 +21,7 @@ test(
 
     await alice.token("ERC1363").shield(units(100));
 
-    expect(alice.prompts.transaction).toBe(1);
+    expect(alice.wallet.prompts.transaction).toBe(1);
     expect(await alice.publicBalance("ERC1363")).toBe(0n);
     expect(await alice.confidentialBalance("ERC1363")).toBe(units(100));
   },
@@ -36,7 +36,7 @@ test(
 
     await alice.token("ERC1363").shield(units(100), { to: bob.address });
 
-    expect(alice.prompts.transaction).toBe(1);
+    expect(alice.wallet.prompts.transaction).toBe(1);
     expect(await bob.confidentialBalance("ERC1363")).toBe(units(100));
   },
 );
@@ -49,7 +49,7 @@ test(
 
     await alice.token("USDT").shield(units(100));
 
-    expect(alice.prompts.transaction).toBe(2);
+    expect(alice.wallet.prompts.transaction).toBe(2);
   },
 );
 

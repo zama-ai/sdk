@@ -190,7 +190,7 @@ Status: `covered` (a test tags it), `gap` (no test yet), `not-in-browser` (needs
 
 ## S-NODE: non-browser runtimes
 
-- S-NODE-1 [gap]: Given a Node app with the SDK on anvil, when it shields and reads, then it works.
+- S-NODE-1 [covered]: Given a Node app with the SDK on anvil, when it shields and reads, then it works.
 - S-NODE-2 [not-in-browser]: Given a Go or Rust client, when it talks to `sdk-daemon` over the Unix socket, then operations work.
 
 ## S-APP: example apps (not SDK)

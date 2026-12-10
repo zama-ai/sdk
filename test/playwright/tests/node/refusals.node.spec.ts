@@ -21,7 +21,7 @@ test(
       InsufficientERC20BalanceError,
     );
 
-    expect(alice.prompts.transaction).toBe(0);
+    expect(alice.wallet.prompts.transaction).toBe(0);
     expect(await alice.publicBalance("USDT")).toBe(units(10));
   },
 );
@@ -32,13 +32,13 @@ test(
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     await alice.token("USDT").approveUnderlying(units(3));
-    const sent = alice.prompts.transaction;
+    const sent = alice.wallet.prompts.transaction;
 
     await expect(alice.token("USDT").wrap(units(5))).rejects.toBeInstanceOf(
       InsufficientAllowanceError,
     );
 
-    expect(alice.prompts.transaction).toBe(sent);
+    expect(alice.wallet.prompts.transaction).toBe(sent);
     expect(await alice.publicBalance("USDT")).toBe(units(10));
   },
 );
@@ -55,7 +55,7 @@ test(
 
     await expect(alice.token("USDT").wrap(units(5))).rejects.toBeInstanceOf(ChainMismatchError);
 
-    expect(alice.prompts.transaction).toBe(0);
+    expect(alice.wallet.prompts.transaction).toBe(0);
     expect(await alice.publicBalance("USDT")).toBe(units(10));
   },
 );
@@ -67,13 +67,13 @@ test(
     const alice = await world.user("alice", { USDT: units(10) });
     const bob = await world.user("bob");
     await alice.token("USDT").shield(units(10));
-    const sent = alice.prompts.transaction;
+    const sent = alice.wallet.prompts.transaction;
 
     await expect(
       alice.token("USDT").confidentialTransfer(bob.address, units(11)),
     ).rejects.toBeInstanceOf(InsufficientConfidentialBalanceError);
 
-    expect(alice.prompts.transaction).toBe(sent);
+    expect(alice.wallet.prompts.transaction).toBe(sent);
     expect(await alice.confidentialBalance("USDT")).toBe(units(10));
     expect(await bob.confidentialBalance("USDT")).toBe(0n);
   },
@@ -84,7 +84,7 @@ test(
   { tag: ["@story:S-ERR-1", "@guard:R-WALLET-REJECT"] },
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
-    world.faults.rejectNextSignatures();
+    alice.wallet.rejectNext();
 
     await expect(alice.token("USDT").shield(units(5))).rejects.toBeInstanceOf(SigningRejectedError);
 
@@ -101,7 +101,7 @@ test(
     const bob = await world.user("bob");
     await alice.token("USDT").shield(units(10));
     await alice.confidentialBalance("USDT");
-    world.faults.rejectNextSignatures();
+    alice.wallet.rejectNext();
 
     await expect(
       alice.token("USDT").confidentialTransfer(bob.address, units(4)),
@@ -117,13 +117,13 @@ test(
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     await alice.token("USDT").shield(units(10));
-    const sent = alice.prompts.transaction;
+    const sent = alice.wallet.prompts.transaction;
 
     await expect(alice.token("USDT").unshield(units(11))).rejects.toBeInstanceOf(
       InsufficientConfidentialBalanceError,
     );
 
-    expect(alice.prompts.transaction).toBe(sent);
+    expect(alice.wallet.prompts.transaction).toBe(sent);
     expect(await alice.confidentialBalance("USDT")).toBe(units(10));
   },
 );
@@ -155,13 +155,13 @@ test(
     expect(await reloaded.publicBalance("USDT")).toBe(units(40));
     expect(await reloaded.confidentialBalance("USDT")).toBe(units(60));
     expect(await reloaded.token("USDT").getPendingUnshield()).toBeNull();
-    const sent = reloaded.prompts.transaction;
+    const sent = reloaded.wallet.prompts.transaction;
     // A finalized request is recognised on-chain, without the relayer.
     world.faults.refuseNextRelayer("decryptPublicValuesWithSignatures");
     await expect(reloaded.token("USDT").resumeUnshield(pending!)).rejects.toBeInstanceOf(
       UnshieldAlreadyFinalizedError,
     );
-    expect(reloaded.prompts.transaction).toBe(sent);
+    expect(reloaded.wallet.prompts.transaction).toBe(sent);
     expect(await reloaded.publicBalance("USDT")).toBe(units(40));
   },
 );
@@ -175,11 +175,11 @@ test(
 
     await alice.confidentialBalance("USDT");
     await alice.confidentialBalance("USDT");
-    expect(alice.prompts.typedData).toBe(1);
+    expect(alice.wallet.prompts.typedData).toBe(1);
 
     const reloaded = alice.reload();
     expect(await reloaded.confidentialBalance("USDT")).toBe(units(10));
-    expect(reloaded.prompts.typedData).toBe(0);
+    expect(reloaded.wallet.prompts.typedData).toBe(0);
   },
 );
 
@@ -189,7 +189,7 @@ test(
   async ({ world }) => {
     const alice = await world.user("alice", { USDT: units(10) });
     await alice.token("USDT").shield(units(10));
-    world.faults.rejectNextSignatures();
+    alice.wallet.rejectNext();
 
     await expect(alice.confidentialBalance("USDT")).rejects.toBeInstanceOf(SigningRejectedError);
     expect(await alice.confidentialBalance("USDT")).toBe(units(10));

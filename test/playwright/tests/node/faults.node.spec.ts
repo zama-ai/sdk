@@ -45,7 +45,7 @@ test(
 
     const reloaded = alice.reload();
     expect(await reloaded.token("USDT").getPendingUnshield()).toBeNull();
-    expect(reloaded.prompts).toEqual({ message: 0, typedData: 0, transaction: 0 });
+    expect(reloaded.wallet.prompts).toEqual({ message: 0, typedData: 0, transaction: 0 });
     expect(await reloaded.publicBalance("USDT")).toBe(units(40));
   },
 );
@@ -62,7 +62,7 @@ test(
     const reloaded = alice.reload();
 
     expect(await reloaded.confidentialBalance("USDT")).toBe(units(10));
-    expect(reloaded.prompts.typedData).toBe(1);
+    expect(reloaded.wallet.prompts.typedData).toBe(1);
     expect(await reloaded.token("USDT").getPendingUnshield()).toBeNull();
   },
 );

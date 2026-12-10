@@ -12,7 +12,7 @@ export default defineConfig({
   forbidOnly: CI,
   retries: 0,
   reporter: CI ? "github" : "list",
-  expect: { timeout: 10000 },
+  expect: { timeout: 2_000 },
   // Speed budget: a node test that runs longer than 5 s fails.
   projects: [{ name: "node", timeout: 5000 }],
   webServer: [
