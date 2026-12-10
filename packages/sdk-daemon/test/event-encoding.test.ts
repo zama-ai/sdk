@@ -1,5 +1,11 @@
 import { expect, expectTypeOf, test } from "vitest";
-import { SigningRejectedError, ZamaSDKEvents, type ZamaSDKEvent } from "@zama-fhe/sdk";
+import {
+  SigningRejectedError,
+  ZamaSDKEvents,
+  type PermitOperation,
+  type TransactionOperation,
+  type ZamaSDKEvent,
+} from "@zama-fhe/sdk";
 import { bytesToHex } from "viem";
 import { sdkEvent } from "../src/event-encoding.js";
 import {
@@ -9,6 +15,7 @@ import {
   SdkEventKind,
   ShieldPath,
   VaultOperation,
+  eventOperationToJSON,
 } from "../src/generated/zama/sdk/v1beta1/daemon.js";
 import { decode } from "./support/harness.js";
 
@@ -126,3 +133,56 @@ test("measured event durations retain fractional milliseconds", () => {
   const encoded = SdkEvent.decode(SdkEvent.encode(sdkEvent(event)).finish());
   expect(encoded.durationMs).toBe(1.25);
 });
+
+const PERMIT_OPERATIONS = {
+  grantPermit: true,
+  grantDelegationPermit: true,
+  registerPermit: true,
+} satisfies Record<PermitOperation, true>;
+const TRANSACTION_OPERATIONS = {
+  approveUnderlying: true,
+  "approveUnderlying:reset": true,
+  delegateDecryption: true,
+  finalizeUnwrap: true,
+  revokeDelegation: true,
+  setOperator: true,
+  "shield:transferAndCall": true,
+  "shield:approveAndWrap": true,
+  wrap: true,
+  transfer: true,
+  transferAndCall: true,
+  transferFrom: true,
+  transferFromAndCall: true,
+  unwrap: true,
+  unwrapAll: true,
+  "vault:join": true,
+  "vault:quit": true,
+  "vault:claim": true,
+  "vault:recover": true,
+  "vault:dispatchBatch": true,
+  "vault:finalize": true,
+  "vault:routerJoin": true,
+} satisfies Record<TransactionOperation, true>;
+const failedOperations = [
+  ...(Object.keys(PERMIT_OPERATIONS) as PermitOperation[]).map(
+    (operation) =>
+      [operation, { ...base, type: "permit:error" as const, operation, error }] as const,
+  ),
+  ...(Object.keys(TRANSACTION_OPERATIONS) as TransactionOperation[]).map(
+    (operation) =>
+      [operation, { ...base, type: "transaction:error" as const, operation, error }] as const,
+  ),
+];
+
+test.each(failedOperations)(
+  "a failed %s carries the operation enum named after it",
+  (operation, event) => {
+    const value = SdkEvent.decode(SdkEvent.encode(sdkEvent(event)).finish());
+    expect(eventOperationToJSON(value.operation!)).toBe(
+      `EVENT_OPERATION_${operation
+        .replace(":", "_")
+        .replace(/([a-z])([A-Z])/g, "$1_$2")
+        .toUpperCase()}`,
+    );
+  },
+);

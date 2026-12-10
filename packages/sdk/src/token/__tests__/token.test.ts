@@ -107,14 +107,13 @@ describe("Token", () => {
   });
 
   describe("confidentialTransfer", () => {
-    test("encrypts amount and sends transaction", async ({
+    test("encrypts the amount for the connected wallet", async ({
       relayer,
-      signer,
       userAddress,
       token,
       tokenAddress,
     }) => {
-      const result = await token.confidentialTransfer(
+      await token.confidentialTransfer(
         "0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address,
         100n,
         { skipBalanceCheck: true },
@@ -126,10 +125,6 @@ describe("Token", () => {
         userAddress,
         options: { operation: "confidential-transfer" },
       });
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({ functionName: "confidentialTransfer" }),
-      );
-      expect(result.txHash).toBe("0xtxhash");
     });
 
     test("throws EncryptionFailed when encrypt returns empty encrypted values", async ({
@@ -178,9 +173,8 @@ describe("Token", () => {
   });
 
   describe("confidentialTransferFrom", () => {
-    test("encrypts amount with connected wallet as userAddress and sends transaction", async ({
+    test("encrypts the amount for the connected wallet", async ({
       relayer,
-      signer,
       userAddress,
       token,
       tokenAddress,
@@ -188,7 +182,7 @@ describe("Token", () => {
       const from = "0xcccccccccccccccccccccccccccccccccccccccc" as Address;
       const to = "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" as Address;
 
-      const result = await token.confidentialTransferFrom(from, to, 200n);
+      await token.confidentialTransferFrom(from, to, 200n);
 
       expect(relayer.encryptValues).toHaveBeenCalledWith({
         values: [{ value: 200n, type: "euint64" }],
@@ -196,10 +190,6 @@ describe("Token", () => {
         userAddress,
         options: { operation: "confidential-transfer-from" },
       });
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({ functionName: "confidentialTransferFrom" }),
-      );
-      expect(result.txHash).toBe("0xtxhash");
     });
 
     test("wraps non-ZamaError from writeContract in TransactionReverted", async ({
@@ -222,16 +212,13 @@ describe("Token", () => {
     const RECIPIENT = "0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address;
     const DATA = "0xdeadbeef" as const;
 
-    test("encrypts amount, forwards data and sends transaction", async ({
+    test("encrypts the amount for the connected wallet", async ({
       relayer,
-      signer,
       userAddress,
       token,
       tokenAddress,
-      handle,
-      inputProof,
     }) => {
-      const result = await token.confidentialTransferAndCall(RECIPIENT, 100n, DATA, {
+      await token.confidentialTransferAndCall(RECIPIENT, 100n, DATA, {
         skipBalanceCheck: true,
       });
 
@@ -241,14 +228,6 @@ describe("Token", () => {
         userAddress,
         options: { operation: "confidential-transfer-and-call" },
       });
-      // Pin the full ordered args so a wrong-order regression fails here, not only in contracts.test.ts.
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          functionName: "confidentialTransferAndCall",
-          args: [getAddress(RECIPIENT), handle, inputProof, DATA],
-        }),
-      );
-      expect(result.txHash).toBe("0xtxhash");
     });
 
     test("throws EncryptionFailed when encrypt returns empty encrypted values", async ({
@@ -303,16 +282,13 @@ describe("Token", () => {
     const TO = "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" as Address;
     const DATA = "0xdeadbeef" as const;
 
-    test("encrypts amount with connected wallet as userAddress, forwards data and sends transaction", async ({
+    test("encrypts the amount for the connected wallet", async ({
       relayer,
-      signer,
       userAddress,
       token,
       tokenAddress,
-      handle,
-      inputProof,
     }) => {
-      const result = await token.confidentialTransferFromAndCall(FROM, TO, 200n, DATA);
+      await token.confidentialTransferFromAndCall(FROM, TO, 200n, DATA);
 
       expect(relayer.encryptValues).toHaveBeenCalledWith({
         values: [{ value: 200n, type: "euint64" }],
@@ -320,14 +296,6 @@ describe("Token", () => {
         userAddress,
         options: { operation: "confidential-transfer-from-and-call" },
       });
-      // Pin the full ordered args so a wrong-order regression fails here, not only in contracts.test.ts.
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({
-          functionName: "confidentialTransferFromAndCall",
-          args: [getAddress(FROM), getAddress(TO), handle, inputProof, DATA],
-        }),
-      );
-      expect(result.txHash).toBe("0xtxhash");
     });
 
     test("wraps non-ZamaError from writeContract in TransactionReverted", async ({

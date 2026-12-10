@@ -1,6 +1,7 @@
 import { describe, test, expect } from "../../test-fixtures";
 import {
   ZamaErrorCode,
+  ZamaError,
   isRetryable,
   retryAfterSeconds,
   NoCiphertextError,
@@ -14,6 +15,12 @@ import {
   DelegationNotFoundError,
   DelegationNotPropagatedError,
   AclPausedError,
+  DelegationContractIsSelfError,
+  DelegationDelegateCannotBeWildcardError,
+  DelegationDelegateEqualsContractError,
+  DelegationExpirationTooSoonError,
+  DelegationExpiryUnchangedError,
+  DelegationSelfNotAllowedError,
 } from "..";
 import { matchAclRevert } from "../acl-revert";
 import { isUserRejection, wrapSigningError } from "../signing";
@@ -43,6 +50,22 @@ describe("ZamaError.retryable / isRetryable", () => {
     expect(isRetryable("not an error")).toBe(false);
     expect(isRetryable(null)).toBe(false);
     expect(isRetryable(undefined)).toBe(false);
+  });
+
+  test("only the documented codes are retryable by default", () => {
+    const retryable = Object.values(ZamaErrorCode).filter(
+      (code) => new ZamaError(code, "x").retryable,
+    );
+    expect(new Set(retryable)).toEqual(
+      new Set([
+        ZamaErrorCode.RpcRateLimited,
+        ZamaErrorCode.DelegationNotPropagated,
+        ZamaErrorCode.DelegationCooldown,
+        ZamaErrorCode.WalletAccountNotReady,
+        ZamaErrorCode.HcuBlockLimitExceeded,
+        ZamaErrorCode.UnwrapNotMined,
+      ]),
+    );
   });
 });
 
@@ -262,12 +285,20 @@ describe("matchAclRevert", () => {
     expect(matchAclRevert(null, null)).toBeNull();
   });
 
-  test("maps AlreadyDelegatedOrRevokedInSameBlock via structured viem error", () => {
-    const viemError = Object.assign(new Error("revert"), {
-      cause: { data: { errorName: "AlreadyDelegatedOrRevokedInSameBlock" } },
-    });
+  test.each([
+    ["AlreadyDelegatedOrRevokedInSameBlock", DelegationCooldownError],
+    ["SenderCannotBeContractAddress", DelegationContractIsSelfError],
+    ["EnforcedPause", AclPausedError],
+    ["SenderCannotBeDelegate", DelegationSelfNotAllowedError],
+    ["DelegateCannotBeContractAddress", DelegationDelegateEqualsContractError],
+    ["DelegateCannotBeWildcard", DelegationDelegateCannotBeWildcardError],
+    ["ExpirationDateBeforeOneHour", DelegationExpirationTooSoonError],
+    ["ExpirationDateAlreadySetToSameValue", DelegationExpiryUnchangedError],
+    ["NotDelegatedYet", DelegationNotFoundError],
+  ])("maps the %s revert to its typed error", (errorName, ErrorClass) => {
+    const viemError = Object.assign(new Error("revert"), { cause: { data: { errorName } } });
     const result = matchAclRevert(viemError, viemError);
-    expect(result).toBeInstanceOf(DelegationCooldownError);
+    expect(result?.constructor).toBe(ErrorClass);
   });
 
   test("falls back to string matching when no structured cause", () => {
