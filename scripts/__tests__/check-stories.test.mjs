@@ -1,103 +1,96 @@
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { check, findTests, findTestsInFiles, parseStories } from "../test/check-stories.mjs";
+import { check, parseStories, readLists, root, unlistedSpecs } from "../test/check-stories.mjs";
 
 const covered = (id) => new Map([[id, { status: "covered", line: 1 }]]);
 
-describe("findTests", () => {
-  test("finds a test whose title is a template literal and quotes its source", () => {
-    const tests = findTests(
-      `import { test } from "@playwright/test";
-for (const id of ["a"]) {
-  test(\`rejects \${id}\`, () => {});
-}`,
-      "loop.spec.ts",
-    );
-    expect(tests).toMatchObject([{ title: "`rejects ${id}`", line: 3, stories: [], guards: [] }]);
+const spec = (title, { file = "a.spec.ts", line = 1, tags = [], statuses = ["passed"] } = {}) => ({
+  title,
+  file,
+  line,
+  tags,
+  tests: statuses.map((expectedStatus) => ({ expectedStatus })),
+});
+// A config's list output whose one loaded file, a.spec.ts, holds `specs` and `suites`.
+const listing = (specs, { suites = [] } = {}) => ({
+  config: "test/playwright/playwright.config.ts",
+  list: {
+    config: { rootDir: join(root, "test/playwright/tests") },
+    suites: [{ file: "a.spec.ts", specs, suites }],
+  },
+});
+
+describe("readLists", () => {
+  test("reads tags merged from describe blocks, with repo-relative files", () => {
+    const tests = readLists([
+      listing([], { suites: [{ specs: [spec("t", { tags: ["story:S-A-1", "guard:R-X"] })] }] }),
+    ]);
+    expect(tests).toEqual([
+      {
+        file: "test/playwright/tests/a.spec.ts",
+        where: "test/playwright/tests/a.spec.ts:1",
+        title: "t",
+        skipped: false,
+        stories: ["S-A-1"],
+        guards: ["R-X"],
+      },
+    ]);
   });
 
-  test("finds tests through an aliased fixtures export and a local extend", () => {
-    const tests = findTests(
-      `import { worldTest } from "../fixtures/world";
-import { test as base } from "@playwright/test";
-const custom = base.extend({});
-worldTest("one", () => {});
-custom.only("two", () => {});
-custom.fail("three", () => {});`,
-      "alias.spec.ts",
-    );
-    expect(tests.map((found) => found.title)).toEqual(["one", "two", "three"]);
-  });
-
-  test("ignores describe, step, hooks, conditional skips and unrelated calls", () => {
-    const tests = findTests(
-      `import { test } from "@playwright/test";
-import { other } from "./helpers";
-test.describe("group", () => {
-  test.beforeEach(async () => {});
-  test.skip(true, "reason");
-  other("not a test", () => {});
-  test("real", async () => {
-    await test.step("step", async () => {});
-  });
-});`,
-      "shape.spec.ts",
-    );
-    expect(tests.map((found) => found.title)).toEqual(["real"]);
-  });
-
-  test("marks test.skip, test.fixme and test.fail tests as skipped", () => {
-    const tests = findTests(
-      `import { test } from "@playwright/test";
-test("runs", () => {});
-test.skip("skipped", () => {});
-test.fixme("fixme", () => {});
-test.fail("fail", () => {});`,
-      "skip.spec.ts",
-    );
+  test("marks tests not expected to pass as skipped", () => {
+    const tests = readLists([
+      listing([
+        spec("skip", { line: 1, statuses: ["skipped"] }),
+        spec("fail", { line: 2, statuses: ["failed"] }),
+      ]),
+    ]);
     expect(tests.map((found) => [found.title, found.skipped])).toEqual([
-      ["runs", false],
-      ["skipped", true],
-      ["fixme", true],
+      ["skip", true],
       ["fail", true],
     ]);
   });
 
-  test("applies tags and skips from nested describes to the tests inside", () => {
-    const tests = findTests(
-      `import { test } from "@playwright/test";
-test.describe("outer", { tag: "@story:S-A-1" }, () => {
-  test.describe.skip("inner", { tag: ["@guard:R-X"] }, () => {
-    test("leaf", { tag: ["@story:S-A-2"] }, () => {});
-  });
-});`,
-      "nested.spec.ts",
-    );
-    expect(tests).toMatchObject([
-      { title: "leaf", skipped: true, stories: ["S-A-1", "S-A-2"], guards: ["R-X"] },
+  test("keeps one test per spec across projects and configs, running when any project runs it", () => {
+    const tests = readLists([
+      listing([spec("t", { statuses: ["skipped", "passed"] })]),
+      listing([spec("t", { statuses: ["skipped"] })]),
     ]);
+    expect(tests).toMatchObject([{ title: "t", skipped: false }]);
+  });
+
+  test("files a test registered by a helper module under the spec that loads it", () => {
+    const tests = readLists([listing([spec("t", { file: "helpers.ts", line: 4 })])]);
+    expect(tests).toMatchObject([
+      { file: "test/playwright/tests/a.spec.ts", where: "test/playwright/tests/helpers.ts:4" },
+    ]);
+  });
+
+  test("keeps a test line registered under two describes as two tests", () => {
+    const tests = readLists([
+      listing([], {
+        suites: [
+          { title: "first", specs: [spec("t", { file: "helpers.ts", tags: ["story:S-A-1"] })] },
+          { title: "second", specs: [spec("t", { file: "helpers.ts", tags: ["story:S-A-2"] })] },
+        ],
+      }),
+    ]);
+    expect(tests.map((found) => found.stories)).toEqual([["S-A-1"], ["S-A-2"]]);
   });
 });
 
-describe("findTestsInFiles", () => {
-  test("reports a spec file in which no test is found", () => {
-    const { tests, errors } = findTestsInFiles([
-      {
-        file: "found.spec.ts",
-        source: 'import { test } from "@playwright/test";\ntest("t", () => {});',
-      },
-      { file: "unread.spec.ts", source: 'import { it } from "vitest";\nit("t", () => {});' },
-    ]);
-    expect(tests.map((found) => found.file)).toEqual(["found.spec.ts"]);
-    expect(errors).toEqual([
-      "unread.spec.ts: no tests found; the story check cannot read how this file defines its tests",
-    ]);
+describe("unlistedSpecs", () => {
+  test("reports a spec file that no config lists", () => {
+    const tests = readLists([listing([spec("t")])]);
+    expect(
+      unlistedSpecs(["test/playwright/tests/a.spec.ts", "test/playwright/tests/b.spec.ts"], tests),
+    ).toEqual(["test/playwright/tests/b.spec.ts: no Playwright config runs this spec"]);
   });
 });
 
 describe("check", () => {
   const fakeTest = (overrides) => ({
-    file: "a.spec.ts",
-    line: 1,
+    file: "test/playwright/tests/a.spec.ts",
+    where: "a.spec.ts:1",
     title: "t",
     skipped: false,
     stories: [],
@@ -108,7 +101,7 @@ describe("check", () => {
   test("a skipped test does not cover a criterion but still needs a tag", () => {
     const errors = check(covered("S-A-1"), new Map(), new Set(), [
       fakeTest({ skipped: true, stories: ["S-A-1"] }),
-      fakeTest({ line: 2, skipped: true }),
+      fakeTest({ where: "a.spec.ts:2", skipped: true }),
     ]);
     expect(errors).toEqual([
       'a.spec.ts:2: "t" has no @story or @guard tag',
@@ -147,21 +140,6 @@ describe("check", () => {
     ]);
   });
 
-  test("a test.fail test does not cover a criterion or satisfy a guard row", () => {
-    const tests = findTests(
-      `import { test } from "@playwright/test";
-test.fail("t", { tag: ["@story:S-A-1", "@guard:R-X"] }, () => {});`,
-      "a.spec.ts",
-    );
-    const invariants = new Map([
-      ["R-X", { line: 7, mutant: "no", e2e: { file: "a.spec.ts", title: "t" }, unitFiles: [] }],
-    ]);
-    expect(check(covered("S-A-1"), invariants, new Set(), tests)).toEqual([
-      "test/STORIES.md:1: S-A-1 is marked covered but no running test tags it",
-      'test/INVARIANTS.md:7: R-X names "t", which is skipped',
-    ]);
-  });
-
   test("a running test covers its criterion", () => {
     expect(
       check(covered("S-A-1"), new Map(), new Set(), [fakeTest({ stories: ["S-A-1"] })]),
@@ -188,6 +166,8 @@ describe("parseStories", () => {
 
   test("reports an unknown status", () => {
     const { errors } = parseStories("- S-A-1 [done]: unknown status");
-    expect(errors).toEqual(['test/STORIES.md:1: S-A-1 has unknown status "done"']);
+    expect(errors).toEqual([
+      'test/STORIES.md:1: S-A-1 has unknown status "done"; use covered, gap, not-in-browser',
+    ]);
   });
 });
