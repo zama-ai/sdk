@@ -156,6 +156,26 @@ pnpm test:coverage
 pnpm e2e:test
 ```
 
+### User stories and guards
+
+```bash
+pnpm e2e:test:node     # SDK flows on one anvil per Playwright worker; a test over 5 s fails
+pnpm test:stories      # e2e tags match test/STORIES.md and test/INVARIANTS.md (part of pnpm lint)
+pnpm test:guards unit  # puts back one known bug per `Mutant: yes` guard and expects a unit test to fail
+pnpm test:guards e2e   # same against the node e2e tests (builds the SDK first)
+```
+
+Tag each e2e test, or its `describe` block, with the criteria it checks, `@story:<ID>` from `test/STORIES.md` or `@guard:<ID>` from `test/INVARIANTS.md`, and mark a story `covered` when a test that is not skipped tags it:
+
+```ts
+test("shield moves the balance", { tag: ["@story:S-SHIELD-1"] }, async ({ world }) => {});
+```
+
+- `test:stories` fails: add the tag, add the criterion, or fix its status.
+- `test:guards` reports a survivor: add a test that checks that guard's result.
+- `test:guards` reports "no longer matches": the guarded code moved; update its `find` text in `scripts/test/guard-mutants.mjs`.
+- `test:guards` refuses to start: a mutant file has uncommitted changes, often a mutant a killed run left behind; restore it.
+
 ### Daemon and native clients
 
 The daemon is in `packages/sdk-daemon`, the clients in `clients/go` and `clients/rust`, and the wire contract in `proto/`. Toolchains: Go from `clients/go/go.mod`, Rust from `rust-toolchain.toml`. Run commands from the repository root unless noted.

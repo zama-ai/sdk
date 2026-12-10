@@ -1,7 +1,7 @@
 import { expect, units, worldTest as test } from "../../fixtures/world";
 
 test(
-  "a shielded balance is private to its owner and moves with a confidential transfer",
+  "a shielded balance moves with a confidential transfer",
   {
     tag: [
       "@story:S-NODE-1",

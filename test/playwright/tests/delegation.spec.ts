@@ -176,9 +176,8 @@ test(
     //    real, non-zero balance rather than short-circuiting on a zero handle.
     await fundAccount1(viemClient, account1Client, account1.address, contracts, shieldAmount);
 
-    // 2. The delegation call below names only the wildcard address, never cUSDT,
-    //    so a successful decrypt proves the grant covers a
-    //    contract it never mentioned.
+    // 2. The delegation names only the wildcard address, so a successful decrypt
+    //    proves the grant covers contracts it does not name.
     const hash = await account1Client.writeContract({
       address: contracts.acl,
       abi: aclDelegateAbi,
