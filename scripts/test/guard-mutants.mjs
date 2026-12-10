@@ -2,7 +2,7 @@
 // Puts back one known bug at a time in a guard or refusal and checks that a test lane fails.
 // A surviving mutant means no test checks that guard any more.
 // Usage: node scripts/test/guard-mutants.mjs [unit|e2e]
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -17,8 +17,8 @@ const MUTANTS = [
   {
     guard: "R-SHIELD-BALANCE",
     file: "packages/sdk/src/token/wrapped-token.ts",
-    find: "    if (erc20Balance < amount) {",
-    replace: "    if (erc20Balance < 0n) {",
+    find: '    await this.#assertErc20Balance(underlying, getAddress(account.address), amount, "shield");\n',
+    replace: "",
   },
   {
     guard: "R-UNSHIELD-BALANCE",
@@ -59,6 +59,28 @@ const MUTANTS = [
 ];
 
 const lanes = process.argv.slice(2).length > 0 ? process.argv.slice(2) : Object.keys(LANES);
+const unknownLanes = lanes.filter((lane) => !Object.hasOwn(LANES, lane));
+if (unknownLanes.length > 0) {
+  console.error(
+    `Unknown lane ${unknownLanes.join(", ")}. Lanes: ${Object.keys(LANES).join(", ")}.`,
+  );
+  process.exit(1);
+}
+const mutantFiles = [...new Set(MUTANTS.map((mutant) => mutant.file))];
+const diff = spawnSync("git", ["diff", "--quiet", "HEAD", "--", ...mutantFiles], {
+  cwd: root,
+  stdio: ["ignore", "ignore", "inherit"],
+});
+if (diff.status === 1) {
+  console.error(
+    `Uncommitted changes in ${mutantFiles.join(", ")}. Commit them, or restore a mutant a killed run left behind.`,
+  );
+  process.exit(1);
+}
+if (diff.status !== 0) {
+  console.error(`git diff failed (exit ${diff.status}); run this from a git checkout.`);
+  process.exit(1);
+}
 for (const lane of lanes) {
   try {
     execSync(LANES[lane], { cwd: root, stdio: "ignore" });
@@ -98,6 +120,7 @@ for (const mutant of MUTANTS) {
     survivors++;
   }
 }
+// dist/ still holds the last mutant's build.
 if (lanes.includes("e2e")) {
   execSync("pnpm build:sdk", { cwd: root, stdio: "ignore" });
 }
