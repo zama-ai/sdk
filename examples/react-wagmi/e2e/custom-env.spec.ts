@@ -161,7 +161,7 @@ test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
   });
 
   for (const chainId of ["abc", "0", "-1", "1.5", "1e3x"]) {
-    test(`rejects ${chainId} as the gateway chain ID`, () => {
+    test(`rejects ${chainId} as the gateway chain ID`, { tag: ["@story:S-APP-4"] }, () => {
       expect(() => loadEnvironment({ NEXT_PUBLIC_ZAMA_GATEWAY_CHAIN_ID: chainId })).toThrow(
         /NEXT_PUBLIC_ZAMA_GATEWAY_CHAIN_ID must be a positive integer/,
       );
