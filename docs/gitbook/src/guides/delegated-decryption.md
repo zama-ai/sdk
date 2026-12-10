@@ -323,7 +323,10 @@ const tokens = addresses.map((a) => sdk.createToken(a));
 
 // Without `onError`, a single failing token rejects the whole call and discards the
 // map. Pass `onError` for a partial result: it's called once per failed token and its
-// return value becomes that token's entry. `maxConcurrency` caps parallel decryptions.
+// return value becomes that token's entry. A failure that affects the whole session
+// (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot
+// be checked, a wallet account switch) still rejects the call. `maxConcurrency` caps
+// parallel decryptions.
 const balances = await Token.batchDecryptBalancesAs(tokens, {
   delegatorAddress: "0xDelegator",
   maxConcurrency: 3,

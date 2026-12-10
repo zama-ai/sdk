@@ -120,6 +120,7 @@ const prepared = await vaults.prepareDeposit(STABLE, {
 - [`VaultBatcherReadFailedError`](errors.md#vaultbatcherreadfailederror) when a batcher of any vault of the target cannot be read. Retryable when the cause is.
 - [`InsufficientConfidentialBalanceError`](errors.md#insufficientconfidentialbalanceerror) when the balance is below `amount`.
 - [`BalanceCheckUnavailableError`](errors.md#balancecheckunavailableerror) when the balance cannot be decrypted: no signer is connected, or `account` is not the signer. Pass `skipBalanceCheck: true`.
+- [`WalletAccountChangedError`](errors.md#walletaccountchangederror) when the wallet switches to another account during the balance check.
 
 ### prepareRedeem
 

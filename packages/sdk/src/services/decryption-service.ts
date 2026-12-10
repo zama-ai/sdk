@@ -338,6 +338,7 @@ export class DecryptionService {
     credentials: SerializedTransportKeyPairWithPermissions,
     contractAddress: Address,
     encryptedValues: EncryptedValue[],
+    requesterAddress: Address,
     options?: RelayerRequestOptions,
   ): Promise<DecryptValuesReturnType> {
     const permit = resolvePermit(credentials, contractAddress);
@@ -353,7 +354,7 @@ export class DecryptionService {
       // evict it so the next resolveCredentials regenerates and re-signs.
       // wrapDecryptError maps the raw message to InvalidTransportKeyPairError.
       if (error instanceof Error && isInvalidTransportKeyPairMessage(error.message)) {
-        await this.#credentialService.evictTransportKeyPair();
+        await this.#credentialService.evictTransportKeyPair(requesterAddress);
       }
       throw error;
     }
@@ -433,7 +434,8 @@ export class DecryptionService {
       return result;
     }
 
-    let credentials = await this.#credentialService.grantPermit(allContracts, strategy.delegator);
+    const grant = { signer: strategy.requesterAddress, delegator: strategy.delegator };
+    let credentials = await this.#credentialService.grantPermit(allContracts, grant);
 
     const byContract = new Map<Address, EncryptedValue[]>();
     for (const h of uncached) {
@@ -479,11 +481,10 @@ export class DecryptionService {
         // awaiting so a failing re-grant cannot re-arm the budget.
         recovery.spent = true;
         try {
-          credentials = await this.#credentialService.recoverPermits(
-            allContracts,
-            strategy.delegator,
+          credentials = await this.#credentialService.recoverPermits(allContracts, {
+            ...grant,
             staleSignatures,
-          );
+          });
         } catch (recoveryError) {
           // A re-grant the signer cannot complete must not mask the revocation:
           // the caller's remedy is a new permit, not a signing fix. A user
@@ -597,7 +598,13 @@ export class DecryptionService {
     // exact contract + ACL actor. Already-typed errors pass straight through.
     let decrypted: DecryptValuesReturnType;
     try {
-      decrypted = await this.#decryptValues(credentials, contractAddress, encryptedValues, options);
+      decrypted = await this.#decryptValues(
+        credentials,
+        contractAddress,
+        encryptedValues,
+        strategy.requesterAddress,
+        options,
+      );
     } catch (error) {
       throw wrapDecryptError(error, strategy.errorMessage, {
         isDelegated: strategy.delegator !== undefined,

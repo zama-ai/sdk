@@ -44,7 +44,7 @@ const test = baseTest.extend<{ fakeTime: void }>({
  * `KeypairVault` + `PermissionStore` split:
  *
  *  1. Permit expiry triggers a fresh signature, but the FHE keypair is reused.
- *  2. Permits are chain-scoped — switching chains forces a fresh signature on
+ *  2. Permits are chain-scoped: switching chains forces a fresh signature on
  *     the new chain without invalidating the original chain's permit.
  *  3. Reload round-trip: a new SDK reading the same storage finds the existing
  *     permit and does not prompt for re-signature.
@@ -68,14 +68,14 @@ describe("ZamaSDK credentials lifecycle", () => {
     expect(signer.signTypedData).toHaveBeenCalledOnce();
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
 
-    // Advance just past the permit lifetime — keypair (default 30d) is still alive.
+    // Advance just past the permit lifetime; the keypair (default 30d) is still alive.
     vi.advanceTimersByTime(PERMIT_DURATION_MS + 1);
 
     await sdk.permits.grantPermit([CONTRACT_A]);
 
     // Permit expired → fresh signature requested.
     expect(signer.signTypedData).toHaveBeenCalledTimes(2);
-    // Keypair survived the permit expiry — the relayer was NOT asked to mint a new one.
+    // Keypair survived the permit expiry, so the relayer was NOT asked to mint a new one.
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
   });
 
@@ -110,7 +110,7 @@ describe("ZamaSDK credentials lifecycle", () => {
 
       // Permits are keyed by the router's active chain, so the switch has to go
       // through the router. Signer/provider chains are aligned to the same id
-      // to satisfy `requireChainAlignment` in `grantPermit`.
+      // to pass the chain-alignment check in `grantPermit`.
       function buildSDK(chainId: number) {
         const account = { address, chainId };
         const signer = createMockSigner({
@@ -146,12 +146,12 @@ describe("ZamaSDK credentials lifecycle", () => {
       expect(sdkB.signer!.signTypedData).toHaveBeenCalledOnce();
       expect(await sdkB.permits.hasPermit([CONTRACT_A])).toBe(true);
 
-      // Switch back to chain A — the original permit must still be honored.
+      // Switch back to chain A: the original permit must still be honored.
       const sdkA2 = buildSDK(CHAIN_A);
 
       expect(await sdkA2.permits.hasPermit([CONTRACT_A])).toBe(true);
       await sdkA2.permits.grantPermit([CONTRACT_A]);
-      // No fresh signature requested — the chain-A permit is still cached.
+      // No fresh signature requested: the chain-A permit is still cached.
       expect(sdkA2.signer!.signTypedData).not.toHaveBeenCalled();
     });
   });
@@ -335,14 +335,14 @@ describe("ZamaSDK credentials lifecycle", () => {
       expect(signerA.signTypedData).toHaveBeenCalledOnce();
       expect(await sdkA.permits.hasPermit([CONTRACT_A, CONTRACT_B])).toBe(true);
 
-      // Tear down SDK A — drop references and stop using it. We do NOT call
+      // Tear down SDK A: drop references and stop using it. We do NOT call
       // `terminate()` because that would call `relayer.terminate()` on the
       // shared mock relayer (it wouldn't actually do anything destructive,
       // but the contract under test is "build a new SDK and read storage").
       sdkA.dispose();
 
       // Build SDK B against the SAME storage. Same signer address, same
-      // chainId, fresh signer/relayer mocks — so call counts on SDK B's
+      // chainId, fresh signer/relayer mocks, so call counts on SDK B's
       // signer start at zero.
       const signerB = createMockSigner();
       const providerB = createMockProvider();
@@ -358,7 +358,7 @@ describe("ZamaSDK credentials lifecycle", () => {
 
       await sdkB.permits.grantPermit([CONTRACT_A, CONTRACT_B]);
 
-      // SDK B must NOT have prompted for a signature — the persisted permit
+      // SDK B must NOT have prompted for a signature: the persisted permit
       // signed by SDK A is still live.
       expect(signerB.signTypedData).not.toHaveBeenCalled();
       // Likewise the keypair must not have been regenerated; SDK B's relayer

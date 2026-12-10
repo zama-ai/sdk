@@ -29,7 +29,7 @@ function PortfolioBalance({
   tokenAddresses: `0x${string}`[];
   delegatorAddress: `0x${string}`;
 }) {
-  // Build Token instances using the SDK factory (not hooks — hooks cannot be called in a loop)
+  // Build Token instances using the SDK factory (not hooks: hooks cannot be called in a loop)
   const sdk = useZamaSDK();
   const tokens = useMemo(
     () => tokenAddresses.map((addr) => sdk.createToken(addr)),
@@ -117,7 +117,7 @@ Maximum number of concurrent decrypt calls. Default: `Infinity`.
 
 `(error: Error, address: Address) => bigint`
 
-Called when decryption fails for a single token. Return a fallback value.
+Called when decryption fails for a single token. Return a fallback value. A failure that affects the whole session, such as a rejected signature or a wallet account switch, still rejects the mutation.
 
 ```ts
 await batchDecryptAs({
@@ -132,7 +132,7 @@ await batchDecryptAs({
 
 ## Return Type
 
-`data` resolves to `Map<Address, bigint>` — a map from each token address to its decrypted balance.
+`data` resolves to `Map<Address, bigint>`, a map from each token address to its decrypted balance.
 
 {% include ".gitbook/includes/mutation-result.md" %}
 

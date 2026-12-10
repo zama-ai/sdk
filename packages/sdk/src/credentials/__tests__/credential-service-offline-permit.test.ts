@@ -409,7 +409,7 @@ describe("CredentialService.batchRegisterPermits", () => {
     await credentialService.batchRegisterPermits([{ prepared, signature }]);
     await credentialService.batchRegisterPermits([{ prepared, signature }]);
 
-    const { permissions } = await credentialService.grantPermit([A]);
+    const { permissions } = await credentialService.grantPermit([A], { signer: USER });
     expect(permissions).toHaveLength(1);
   });
 

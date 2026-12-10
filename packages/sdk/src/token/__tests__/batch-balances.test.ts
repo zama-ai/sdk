@@ -3,10 +3,12 @@ import {
   DecryptionFailedError,
   RevokedKmsContextError,
   RpcRateLimitError,
+  WalletAccountChangedError,
   type ZamaError,
 } from "../../errors";
 import type { EncryptedValue } from "../../relayer/types";
 import { describe, expect, test, vi } from "../../test-fixtures";
+import { batchBalancesOf } from "../batch-balances";
 import { Token } from "../token";
 import type { ZamaSDK } from "../../zama-sdk";
 import type { TypedValue } from "@fhevm/sdk/types";
@@ -79,6 +81,88 @@ describe("Token.batchBalancesOf", () => {
     expect(attempts.length).toBeLessThanOrEqual(CONCURRENCY);
   });
 
+  test("rejects the batch when the wallet switches account", async ({ sdk }) => {
+    const tokens = makeTokens(sdk);
+    const fatal = new WalletAccountChangedError({
+      operation: "grantPermit",
+      expectedAddress: OWNER,
+      actualAddress: tokenAddressAt(TOKEN_COUNT),
+    });
+    const { attempts } = stubBalances(tokens, async (index) => {
+      if (index === 0) {
+        throw fatal;
+      }
+      return BigInt(index);
+    });
+
+    await expect(Token.batchBalancesOf(tokens, OWNER)).rejects.toBe(fatal);
+    expect(attempts.length).toBeLessThanOrEqual(CONCURRENCY);
+  });
+
+  test("refuses another account before the pre-grant prompt", async ({ sdk, relayer, signer }) => {
+    const tokens = makeTokens(sdk, 3);
+    const account = signer.walletAccount.getSnapshot()!.address;
+    const other = tokenAddressAt(TOKEN_COUNT);
+    vi.mocked(signer.requireWalletAccount).mockReturnValue({ address: other, chainId: 31337 });
+
+    await expect(batchBalancesOf(tokens, OWNER, account)).rejects.toMatchObject({
+      name: "WalletAccountChangedError",
+      operation: "batchBalancesOf",
+      expectedAddress: account,
+      actualAddress: other,
+    });
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    expect(relayer.decryptValues).not.toHaveBeenCalled();
+  });
+
+  test("refuses every token for another account after a switch past the pre-grant", async ({
+    sdk,
+    provider,
+    relayer,
+    signer,
+  }) => {
+    const tokens = makeTokens(sdk, 3);
+    const account = signer.walletAccount.getSnapshot()!.address;
+    const other = tokenAddressAt(TOKEN_COUNT);
+    vi.mocked(provider.readContract).mockImplementation(async (call: unknown) => {
+      vi.mocked(signer.requireWalletAccount).mockReturnValue({ address: other, chainId: 31337 });
+      const { address } = call as { address: Address };
+      return handleAt(tokens.findIndex((t) => t.address === getAddress(address)));
+    });
+
+    await expect(batchBalancesOf(tokens, OWNER, account)).rejects.toMatchObject({
+      name: "WalletAccountChangedError",
+      expectedAddress: account,
+      actualAddress: other,
+    });
+    expect(signer.signTypedData).toHaveBeenCalledOnce();
+    expect(relayer.decryptValues).not.toHaveBeenCalled();
+  });
+
+  test("public batch refuses every token for another account after a switch past the pre-grant", async ({
+    sdk,
+    provider,
+    relayer,
+    signer,
+  }) => {
+    const tokens = makeTokens(sdk, 3);
+    const account = signer.walletAccount.getSnapshot()!.address;
+    const other = tokenAddressAt(TOKEN_COUNT);
+    vi.mocked(provider.readContract).mockImplementation(async (call: unknown) => {
+      vi.mocked(signer.requireWalletAccount).mockReturnValue({ address: other, chainId: 31337 });
+      const { address } = call as { address: Address };
+      return handleAt(tokens.findIndex((t) => t.address === getAddress(address)));
+    });
+
+    await expect(Token.batchBalancesOf(tokens, OWNER)).rejects.toMatchObject({
+      name: "WalletAccountChangedError",
+      expectedAddress: account,
+      actualAddress: other,
+    });
+    expect(signer.signTypedData).toHaveBeenCalledOnce();
+    expect(relayer.decryptValues).not.toHaveBeenCalled();
+  });
+
   test("rejects without partial results when a fatal error follows successes", async ({ sdk }) => {
     const tokens = makeTokens(sdk);
     const fatal = new RpcRateLimitError("throttled");
@@ -95,7 +179,7 @@ describe("Token.batchBalancesOf", () => {
     expect(attempts.length).toBeLessThan(TOKEN_COUNT);
   });
 
-  test("partitions non-fatal errors without aborting the batch", async ({ sdk }) => {
+  test("partitions non-fatal errors without aborting the batch", async ({ sdk, signer }) => {
     const tokens = makeTokens(sdk);
     const perTokenError = new DecryptionFailedError("no value");
     const { attempts } = stubBalances(tokens, async (index) => {
@@ -110,7 +194,8 @@ describe("Token.batchBalancesOf", () => {
     expect(attempts.length).toBe(TOKEN_COUNT);
     expect(results.size).toBe(TOKEN_COUNT - 1);
     expect(errors.get(tokens[0]!.address)).toBe(perTokenError);
-    expect(tokens[1]!.decryptBalance).toHaveBeenCalledWith(OWNER, "batch-balances-of");
+    const account = signer.walletAccount.getSnapshot()!.address;
+    expect(tokens[1]!.decryptBalance).toHaveBeenCalledWith(OWNER, "batch-balances-of", account);
   });
 
   test("wraps a non-ZamaError per-token failure as DecryptionFailedError", async ({ sdk }) => {

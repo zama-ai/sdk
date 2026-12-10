@@ -1,10 +1,18 @@
 import {
   ChainMismatchError,
   SignerNotConfiguredError,
+  WalletAccountChangedError,
   WalletAccountNotReadyError,
 } from "../../errors";
 import { describe, expect, test, vi } from "../../test-fixtures";
-import { requireAlignedWalletAccount, requireChainAlignment } from "../alignment";
+import { USER } from "../../test-fixtures/constants";
+import {
+  requireAlignedWalletAccount,
+  requireChainAlignment,
+  requireSignerAccount,
+} from "../alignment";
+
+const OTHER = "0x2222222222222222222222222222222222222222";
 
 describe("requireAlignedWalletAccount", () => {
   test("throws SignerNotConfiguredError when no signer is provided", async ({
@@ -82,6 +90,63 @@ describe("requireAlignedWalletAccount", () => {
 
     await expect(requireAlignedWalletAccount("op", signer, provider)).rejects.toThrow("boom");
     expect(refreshWalletAccount).not.toHaveBeenCalled();
+  });
+
+  test("returns the wallet account when it is the expected one, in any address case", async ({
+    createMockSigner,
+    createMockProvider,
+  }) => {
+    const account = await requireAlignedWalletAccount(
+      "op",
+      createMockSigner(),
+      createMockProvider(),
+      USER.toLowerCase() as typeof USER,
+    );
+
+    expect(account.address).toBe(USER);
+  });
+
+  test("throws WalletAccountChangedError when the wallet is not on the expected account", async ({
+    createMockSigner,
+    createMockProvider,
+  }) => {
+    await expect(
+      requireAlignedWalletAccount("op", createMockSigner(), createMockProvider(), OTHER),
+    ).rejects.toMatchObject({
+      name: "WalletAccountChangedError",
+      operation: "op",
+      expectedAddress: OTHER,
+      actualAddress: USER,
+    });
+  });
+
+  test("reports a chain switch before an account switch", async ({
+    createMockSigner,
+    createMockProvider,
+  }) => {
+    const provider = createMockProvider({ getChainId: vi.fn().mockResolvedValue(1) });
+
+    await expect(
+      requireAlignedWalletAccount("op", createMockSigner(), provider, OTHER),
+    ).rejects.toBeInstanceOf(ChainMismatchError);
+  });
+});
+
+describe("requireSignerAccount", () => {
+  test("throws SignerNotConfiguredError when no signer is provided", () => {
+    expect(() => requireSignerAccount("op", undefined)).toThrow(SignerNotConfiguredError);
+  });
+
+  test("returns the wallet account when it is the expected one", ({ createMockSigner }) => {
+    expect(requireSignerAccount("op", createMockSigner(), USER)).toMatchObject({ address: USER });
+  });
+
+  test("throws WalletAccountChangedError when the wallet is not on the expected account", ({
+    createMockSigner,
+  }) => {
+    expect(() => requireSignerAccount("op", createMockSigner(), OTHER)).toThrow(
+      WalletAccountChangedError,
+    );
   });
 });
 

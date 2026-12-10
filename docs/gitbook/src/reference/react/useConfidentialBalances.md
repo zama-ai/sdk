@@ -118,12 +118,12 @@ const { data } = useConfidentialBalances({
 
 ## Return Type
 
-The `data` property is `BatchBalancesResult | undefined` -- an object with `results: Map<Address, bigint>` (successfully decrypted balances) and `errors: Map<Address, ZamaError>` (per-token errors).
+The `data` property is `BatchBalancesResult | undefined`: an object with `results: Map<Address, bigint>` (successfully decrypted balances) and `errors: Map<Address, ZamaError>` (per-token errors). A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) errors the query instead of filling `errors`.
 
 {% include ".gitbook/includes/query-result.md" %}
 
 ## Related
 
-- [useConfidentialBalance](./useConfidentialBalance.md) -- single-token variant
+- [useConfidentialBalance](./useConfidentialBalance.md): single-token variant
 - [Check Balances guide](../../guides/check-balances.md)
-- [Query Keys](./query-keys.md) -- `zamaQueryKeys.confidentialBalances`
+- [Query Keys](./query-keys.md): `zamaQueryKeys.confidentialBalances`

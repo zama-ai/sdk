@@ -2,7 +2,7 @@ import type { Address, Hex } from "viem";
 import type { ChecksummedAddress } from "../schemas/primitives";
 
 /**
- * Serialized transport key pair — ML-KEM public + private key as hex, the shape
+ * Serialized transport key pair: ML-KEM public + private key as hex, the shape
  * we persist and hand to the decrypt path. Mirrors `@fhevm/sdk`'s
  * `serializeTransportKeyPair` output; the private half is plaintext, so treat it
  * as sensitive.
@@ -10,12 +10,12 @@ import type { ChecksummedAddress } from "../schemas/primitives";
 export interface SerializedTransportKeyPair {
   /** ML-KEM public key, hex-encoded. */
   publicKey: Hex;
-  /** ML-KEM private key, hex-encoded (plaintext — treat as sensitive). */
+  /** ML-KEM private key, hex-encoded (plaintext, so treat as sensitive). */
   privateKey: Hex;
   /**
    * The TKMS version the key pair was generated under, passed back to
    * `parseTransportKeyPair` so the private key deserializes under the right
-   * version after a KMS/TKMS rotation. Optional — key pairs serialized before
+   * version after a KMS/TKMS rotation. Optional, since key pairs serialized before
    * this tag existed carry none.
    */
   tkmsVersion?: string;
@@ -24,7 +24,7 @@ export interface SerializedTransportKeyPair {
 /**
  * Persisted transport key pair entry with a bounded lifetime.
  *
- * The shape mirrors {@link StoredTransportKeyPairSchema} — a `.test-d.ts` guard
+ * The shape mirrors {@link StoredTransportKeyPairSchema}. A `.test-d.ts` guard
  * asserts the two stay in sync, so the schema can remain an internal detail.
  *
  * @internal
@@ -52,7 +52,7 @@ export interface SerializedPermitEip712 {
 
 /**
  * The reusable serialized `@fhevm/sdk` decryption permit persisted inside a
- * {@link Permission} — passed verbatim to `parseSignedDecryptionPermit`.
+ * {@link Permission}, passed verbatim to `parseSignedDecryptionPermit`.
  *
  * Mirrors {@link SerializedPermitSchema}; kept in sync by a `.test-d.ts` guard.
  */
@@ -90,7 +90,7 @@ export interface Permission {
 
 /**
  * Credentials resolved for a decrypt operation: the transport key pair plus the
- * permits covering the requested contracts. A live, in-memory bundle — not a
+ * permits covering the requested contracts. A live, in-memory bundle, not a
  * storage record. {@link resolvePermit} extracts one {@link ResolvedPermit} from
  * it per contract.
  */
@@ -100,7 +100,7 @@ export interface SerializedTransportKeyPairWithPermissions {
 }
 
 /**
- * Offline `preparePermit` / `batchPreparePermits` request — `grantPermit`'s
+ * Offline `preparePermit` / `batchPreparePermits` request: `grantPermit`'s
  * parameters split around the wallet signature. `signer` and `delegator` are
  * explicit addresses, not read from a connected wallet: preparing works
  * without a configured signer, which is the point of the offline flow.
@@ -117,19 +117,19 @@ export interface PreparePermitRequest {
 }
 
 /**
- * Offline permit flow, phase 1 output — the unsigned EIP-712 typed data
+ * Offline permit flow, phase 1 output: the unsigned EIP-712 typed data
  * {@link registerPermit} needs to verify and persist the signature an
  * out-of-process signer returns for it.
  *
  * Deliberately minimal: `chainId`, `contracts`, `startTimestamp`,
  * `durationDays`, and the transport public key are all readable off
  * {@link eip712}'s `domain`/`message` directly (and, once registered, off the
- * signature-verified payload) — carrying separate top-level copies would only
+ * signature-verified payload). Carrying separate top-level copies would only
  * create two sources of truth that could disagree. Read them from `eip712`
  * for display/logging use.
  *
  * `version` pins the permit shape (`1` while the SDK targets protocol ≤0.13)
- * so a future V2 flow is additive, not breaking. JSON-safe — ships across a
+ * so a future V2 flow is additive, not breaking. JSON-safe, so it ships across a
  * process boundary as-is.
  */
 export interface PreparedPermit {
@@ -147,4 +147,19 @@ export interface SignedPreparedPermit {
   prepared: PreparedPermit;
   /** `eth_signTypedData_v4` signature over `prepared.eip712`. */
   signature: Hex;
+}
+
+export interface GrantPermitOptions {
+  /** The wallet account the caller resolved; permits are granted only while the wallet is on it. */
+  signer: Address;
+  /** Grant a delegated permit to decrypt this account's values instead of the signer's own. */
+  delegator?: Address;
+}
+
+export interface RecoverPermitsOptions extends GrantPermitOptions {
+  /**
+   * Signatures of the permits the failed decrypt used. Omitted or empty makes recovery
+   * unconditional.
+   */
+  staleSignatures?: readonly Hex[];
 }
