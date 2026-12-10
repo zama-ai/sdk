@@ -133,9 +133,10 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-DELEGATE-6 [covered]: Given a revoked delegation, when D decrypts, then it fails.
 - S-DELEGATE-7 [covered]: Given no delegation, when D decrypts, then a typed error.
 - S-DELEGATE-8 [covered]: Given an expired delegation, when D decrypts, then `DelegationExpiredError`.
-- S-DELEGATE-9 [covered]: Given bad input (self, delegate == contract, wildcard as delegate, expiry < 1 h, unchanged expiry, same-block cooldown, revoke without grant), when the app calls the SDK, then the matching `Delegation*Error` and no tx.
+- S-DELEGATE-9 [covered]: Given bad input (self, delegate == contract, wildcard as delegate, expiry < 1 h, unchanged expiry, revoke without grant), when the app calls the SDK, then the matching `Delegation*Error` and no tx.
 - S-DELEGATE-10 [gap]: Given ACL propagation to the gateway is not done yet, when D decrypts, then `DelegationNotPropagatedError` or a wait.
 - S-DELEGATE-11 [covered]: Given a wildcard delegation, when D decrypts any contract, then it works.
+- S-DELEGATE-12 [gap]: Given a delegate or revoke for a (delegator, delegate, contract) already changed in the current block, when the app calls the SDK, then `DelegationCooldownError` and no tx.
 
 ## S-REGISTRY: wrapper discovery
 

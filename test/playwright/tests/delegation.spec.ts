@@ -386,49 +386,6 @@ test(
 );
 
 test(
-  "should reject delegation with expiry in the past",
-  { tag: ["@story:S-DELEGATE-9"] },
-  async ({ account, viemClient, contracts, confidentialBalances, anvilPort }) => {
-    expect(confidentialBalances.cUSDT).toBeGreaterThan(0n);
-
-    const { client: account1Client } = createAccount1Client(anvilPort);
-
-    // ACL reverts ExpirationDateInThePast when expirationDate <= block.timestamp
-    const latestBlock = await viemClient.getBlock();
-    const pastExpiry = latestBlock.timestamp - 60n;
-
-    await expect(
-      account1Client.writeContract({
-        address: contracts.acl,
-        abi: aclDelegateAbi,
-        functionName: "delegateForUserDecryption",
-        args: [account.address, contracts.cUSDT, pastExpiry],
-      }),
-    ).rejects.toThrow();
-  },
-);
-
-test(
-  "should reject revocation when no delegation exists",
-  { tag: ["@story:S-DELEGATE-9"] },
-  async ({ account, contracts, confidentialBalances, anvilPort }) => {
-    expect(confidentialBalances.cUSDT).toBeGreaterThan(0n);
-
-    const { client: account1Client } = createAccount1Client(anvilPort);
-
-    // Account #1 never delegated, so revocation should revert with NotDelegatedYet
-    await expect(
-      account1Client.writeContract({
-        address: contracts.acl,
-        abi: aclRevokeAbi,
-        functionName: "revokeDelegationForUserDecryption",
-        args: [account.address, contracts.cUSDT],
-      }),
-    ).rejects.toThrow();
-  },
-);
-
-test(
   "should fail to decrypt as delegate after revocation",
   { tag: ["@story:S-DELEGATE-2", "@story:S-DELEGATE-6"] },
   async ({ page, account, viemClient, contracts, anvilPort }) => {
