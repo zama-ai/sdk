@@ -3,11 +3,11 @@
 FROM dhi.io/node:24-debian13-dev@sha256:a89b0c42962dcb7359bfd76dfeb3bbcd101b1652661ba20b602fe538925b746e AS build
 # The dev image ships bash; don't depend on /bin/sh being present.
 SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
-RUN npm install --global pnpm@12.29.0
 WORKDIR /workspace
 ENV CI=1
 # Releases don't change these files, so the fetched store stays cached until dependencies change.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 RUN pnpm fetch
 COPY . .
 # The private runtime directories are created here: COPY keeps their 0700 mode, and a new named volume copies it.
