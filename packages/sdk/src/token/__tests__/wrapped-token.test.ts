@@ -13,9 +13,16 @@ import {
   ZamaErrorCode,
 } from "../../errors";
 import { Topics } from "../../events";
-import { describe, expect, test, userOperationLog, vi } from "../../test-fixtures";
+import {
+  beforeExecutionLog,
+  describe,
+  expect,
+  test,
+  userOperationLog,
+  vi,
+} from "../../test-fixtures";
 import type { GenericProvider } from "../../types";
-import type { TransactionReceipt } from "../../types/transaction";
+import type { RawLog, TransactionReceipt } from "../../types/transaction";
 import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
 import {
   loadPendingUnshields,
@@ -58,18 +65,17 @@ function mockUnwrapReads(
 }
 
 function receiptWithUnwrapRequested(userAddress: Address, emitter?: Address): TransactionReceipt {
+  return { logs: [unwrapRequestedLog(userAddress, REQUEST_ID, emitter)] };
+}
+
+const OTHER_ACCOUNT = "0x7777777777777777777777777777777777777777" as Address;
+const OTHER_REQUEST_ID = `0x${"ee".repeat(32)}` as const;
+
+function unwrapRequestedLog(receiver: Address, requestId: Hex, emitter?: Address): RawLog {
   return {
-    logs: [
-      {
-        ...(emitter === undefined ? {} : { address: emitter }),
-        topics: [
-          Topics.UnwrapRequested,
-          `0x000000000000000000000000${userAddress.slice(2)}`,
-          REQUEST_ID,
-        ],
-        data: REQUEST_ID,
-      },
-    ],
+    ...(emitter === undefined ? {} : { address: emitter }),
+    topics: [Topics.UnwrapRequested, `0x000000000000000000000000${receiver.slice(2)}`, requestId],
+    data: requestId,
   };
 }
 
@@ -349,6 +355,28 @@ describe("WrappedToken", () => {
       );
       expect(result.txHash).toBe("0xtxhash");
       expect(result.unwrapRequestId).toBe(unwrapRequestId);
+    });
+
+    test("unwrap returns the signer's request id when another account's unwrap shares the bundle", async ({
+      userAddress,
+      wrappedToken,
+      wrapperAddress,
+      provider,
+    }) => {
+      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue({
+        status: "success",
+        logs: [
+          beforeExecutionLog(),
+          unwrapRequestedLog(OTHER_ACCOUNT, OTHER_REQUEST_ID, wrapperAddress),
+          userOperationLog(OTHER_ACCOUNT, true),
+          unwrapRequestedLog(userAddress, REQUEST_ID, wrapperAddress),
+          userOperationLog(userAddress, true),
+        ],
+      });
+
+      const result = await wrappedToken.unwrap(50n);
+
+      expect(result.unwrapRequestId).toBe(REQUEST_ID);
     });
 
     test("unwrap throws when the receipt has no UnwrapRequested event", async ({
@@ -783,7 +811,7 @@ describe("WrappedToken", () => {
       expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([]);
     });
 
-    test("unshield clears the pending entry when its user operation failed before the unwrap request", async ({
+    test("unshield clears the pending entry when its user operation failed in a bundle with another account's unwrap", async ({
       signer,
       userAddress,
       wrappedToken,
@@ -794,7 +822,12 @@ describe("WrappedToken", () => {
       vi.mocked(signer.writeContract).mockResolvedValue(UNWRAP_TX);
       vi.mocked(provider.waitForTransactionReceipt).mockResolvedValue({
         status: "success",
-        logs: [userOperationLog(userAddress, false)],
+        logs: [
+          beforeExecutionLog(),
+          unwrapRequestedLog(OTHER_ACCOUNT, OTHER_REQUEST_ID, wrapperAddress),
+          userOperationLog(OTHER_ACCOUNT, true),
+          userOperationLog(userAddress, false),
+        ],
       });
 
       await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(

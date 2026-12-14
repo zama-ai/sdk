@@ -1,4 +1,4 @@
-import { getAddress, type Address, type Hex } from "viem";
+import type { Hex } from "viem";
 import {
   ChainMismatchError,
   TransactionOutcomeUnknownError,
@@ -7,20 +7,19 @@ import {
 } from "../errors";
 import { matchHcuRevert } from "../errors/hcu-revert";
 import { isUserRejection, wrapSigningError } from "../errors/signing";
-import { eventTopic, topicToAddress, wordToBigInt } from "../events/log-decoding";
 import type { TransactionOperation, ZamaSDKEventInput } from "../events/sdk-events";
 import { transactionOperationMetadata, ZamaSDKEvents } from "../events/sdk-events";
 import type {
   GenericLogger,
   GenericProvider,
   GenericSigner,
-  TransactionReceipt,
   TransactionResult,
   WalletAccount,
   WriteContractConfig,
 } from "../types";
 import { requireSameAccount } from "./alignment";
 import { swallow } from "./swallow";
+import { userOperationReceipt } from "./user-operation";
 
 /**
  * Shared write-transaction pipeline for SDK calls that submit a transaction.
@@ -38,8 +37,8 @@ import { swallow } from "./swallow";
  * the user rejected it in the wallet, else the matching HCU-limit error, else
  * `TransactionRevertedError`. The original error is the `cause`.
  *
- * A receipt from a smart-account wallet also counts as reverted when the
- * ERC-4337 EntryPoint reports that the signer's user operation failed.
+ * For a smart-account (ERC-4337) write, the receipt holds only the signer's
+ * user operation, and a failed user operation counts as a revert.
  */
 export async function submitTransaction(params: {
   operation: TransactionOperation;
@@ -71,8 +70,8 @@ export async function submitTransaction(params: {
     emit(metadata.submittedEvent(txHash));
     void swallow(`${operation}: onSubmitted`, () => onSubmitted?.(txHash), logger);
     await swallow(`${operation}: beforeReceipt`, () => beforeReceipt?.(txHash), logger);
-    const receipt = await provider.waitForTransactionReceipt(txHash);
-    if (receipt.status === "reverted" || userOperationFailed(receipt, sender)) {
+    const receipt = userOperationReceipt(await provider.waitForTransactionReceipt(txHash), sender);
+    if (receipt.status === "reverted") {
       throw new TransactionRevertedError(`Transaction ${txHash} reverted during ${operation}`);
     }
     return { txHash, receipt };
@@ -107,24 +106,6 @@ function requireCheckedSender(
     requireSameAccount(operation, expected.address, current.address);
   }
   return current;
-}
-
-// Same signature in EntryPoint v0.6, v0.7 and v0.8.
-const USER_OPERATION_EVENT = eventTopic(
-  "UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)",
-);
-
-function userOperationFailed(receipt: TransactionReceipt, sender: Address): boolean {
-  const account = getAddress(sender);
-  // A bundle can carry other accounts' operations, so only the signer's own count.
-  return receipt.logs.some(
-    ({ topics: [topic, , senderTopic], data }) =>
-      topic === USER_OPERATION_EVENT &&
-      senderTopic !== undefined &&
-      topicToAddress(senderTopic) === account &&
-      // Data words: nonce, success, actualGasCost, actualGasUsed.
-      wordToBigInt(data, 1) === 0n,
-  );
 }
 
 function toTransactionFailure(

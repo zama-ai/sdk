@@ -27,3 +27,12 @@ export function userOperationLog(sender: Address, success: boolean): RawLog {
     ]),
   };
 }
+
+/** The EntryPoint `BeforeExecution` log that ends the validation phase of a bundle. */
+export function beforeExecutionLog(): RawLog {
+  return {
+    address: entryPoint08Address,
+    topics: encodeEventTopics({ abi: entryPoint08Abi, eventName: "BeforeExecution" }) as Hex[],
+    data: "0x",
+  };
+}
