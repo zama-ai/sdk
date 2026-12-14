@@ -7,6 +7,8 @@ WORKDIR /workspace
 ENV CI=1
 # Releases don't change these files, so the fetched store stays cached until dependencies change.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# The root packageManager field pins pnpm.
+# hadolint ignore=DL3016
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 RUN pnpm fetch
 COPY . .
