@@ -8,7 +8,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
-    "codemod": "^1.18.7",
+    "codemod": "^2.2.1",
     "typescript": "6.0.3"
   }
 }
