@@ -8,10 +8,10 @@
   },
   "dependencies": {
     "@zama-fhe/sdk": "^3.9.2",
-    "viem": "^2.58.10"
+    "viem": "^2.58.13"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "tsx": "^4.23.15",
     "typescript": "7.0.2"
   }
