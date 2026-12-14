@@ -849,7 +849,9 @@ describe("WrappedToken", () => {
         .mockResolvedValueOnce(receiptWithUnwrapRequested(userAddress))
         .mockResolvedValue({ status: "success", logs: [userOperationLog(userAddress, false)] });
 
-      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toThrow();
+      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(
+        TransactionRevertedError,
+      );
       expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([UNWRAP_TX]);
     });
 
