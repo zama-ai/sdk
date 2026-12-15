@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.10.0-beta.7](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.6...v3.10.0-beta.7) (2026-12-15)
+
+### Bug Fixes
+
+- **sdk:** fail the write when the smart account's user operation failed ([#1093](https://github.com/zama-ai/sdk/issues/1093)) ([0fd5b1f]())
+
 ## [3.10.0-beta.6](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.5...v3.10.0-beta.6) (2026-12-10)
 
 ### Bug Fixes
