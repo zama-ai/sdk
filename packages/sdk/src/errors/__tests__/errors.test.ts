@@ -61,6 +61,7 @@ describe("ZamaError.retryable / isRetryable", () => {
         ZamaErrorCode.DelegationNotPropagated,
         ZamaErrorCode.DelegationCooldown,
         ZamaErrorCode.WalletAccountNotReady,
+        ZamaErrorCode.GlobalHcuRateLimitExceeded,
         ZamaErrorCode.HcuBlockLimitExceeded,
         ZamaErrorCode.UnwrapNotMined,
       ]),

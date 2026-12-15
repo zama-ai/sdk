@@ -221,6 +221,17 @@ export const INVALID_KMS_CONTEXT_SELECTOR = "0x77ddbe81";
 /** Revert-data fields across clients: viem's `raw`/`signature`, ethers' `data`. */
 const REVERT_DATA_KEYS = ["data", "raw", "signature"] as const;
 
+/** A wrapper can carry just the selector while its cause has the full uint256 argument. */
+export function findRevertUint256(error: unknown, selector: string): bigint | undefined {
+  const matches = (value: unknown): value is string =>
+    typeof value === "string" &&
+    value.toLowerCase().startsWith(selector) &&
+    /^0x[0-9a-f]{72}$/i.test(value);
+  const node = findInErrorChain(error, (n) => REVERT_DATA_KEYS.some((key) => matches(n[key])));
+  const data = node && REVERT_DATA_KEYS.map((key) => node[key]).find(matches);
+  return data ? BigInt(`0x${data.slice(10)}`) : undefined;
+}
+
 function nodeHasRevert(node: Record<string, unknown>, selector: string, name: string): boolean {
   for (const key of REVERT_DATA_KEYS) {
     const value = node[key];

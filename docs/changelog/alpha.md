@@ -72,6 +72,8 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 **Breaking: `NoCiphertextError`, its `NO_CIPHERTEXT` code, and `ZamaErrorCode.NoCiphertext` are removed.** The relayer returns HTTP 400 when it rejects a request, never for a missing ciphertext. A 400 now throws [`RelayerRequestFailedError`](../gitbook/src/reference/sdk/errors.md#relayerrequestfailederror) with `statusCode: 400` (still non-retryable), and the daemon reports it as `RELAYER_REQUEST_FAILED`. If you match `NO_CIPHERTEXT`, match `RELAYER_REQUEST_FAILED` instead. In TypeScript, check `statusCode` to distinguish a 400; daemon clients do not receive an HTTP status, only `retryable: false`.
 
+**Global HCU rate limits.** On chains with a time-based FHE compute budget, a busy network can now return [`GlobalHcuRateLimitExceededError`](../gitbook/src/reference/sdk/errors.md#globalhcuratelimitexceedederror) (`GLOBAL_HCU_RATE_LIMIT_EXCEEDED`). Use `retryAfterSeconds(error)` to decide when to simulate again. Chains with a per-block budget still return `HcuBlockLimitExceededError` (`HCU_BLOCK_LIMIT_EXCEEDED`).
+
 ## Decryption
 
 **Breaking: `Token.batchDecryptBalancesAs` and `useBatchDecryptBalancesAs` return `{ results, errors }`.** Previously, they returned a `Map<Address, bigint>`. Read balances from `results` and per-token failures from `errors`. Before, one failed token rejected the whole call unless you passed `onError`, which is now removed.

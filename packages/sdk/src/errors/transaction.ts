@@ -49,6 +49,18 @@ export class TransactionReplacedError extends ZamaError {
   }
 }
 
+/** The global HCU meter has too little capacity left for this operation. */
+export class GlobalHcuRateLimitExceededError extends ZamaError {
+  /** Seconds before simulating again, if supplied. Other transactions can use the freed capacity. */
+  readonly retryAfter: number | undefined;
+
+  constructor(message: string, options?: ErrorOptions & { retryAfter?: number }) {
+    super(ZamaErrorCode.GlobalHcuRateLimitExceeded, message, options);
+    this.name = "GlobalHcuRateLimitExceededError";
+    this.retryAfter = options?.retryAfter;
+  }
+}
+
 /**
  * The transaction needs more FHE compute (HCU) than the current block has
  * left. The budget resets every block, so a retry in the next block can succeed.
