@@ -67,7 +67,7 @@ describe("createConfig validation", () => {
     ).toThrow("transportKeyPairTTL must be a positive integer number of seconds");
   });
 
-  test("rejects a permitTTL above the V1 permit maximum of 365 days at createConfig", ({
+  test("rejects a permitTTL above the permit maximum of 365 days at createConfig", ({
     relayer,
     provider,
   }) => {
@@ -86,7 +86,7 @@ describe("createConfig validation", () => {
         provider,
         permitTTL: 366,
       }),
-    ).toThrow("permitTTL must not exceed the V1 permit maximum of 365 days");
+    ).toThrow("permitTTL must not exceed the permit maximum of 365 days");
   });
 
   test("rejects invalid transportKeyPairTTL even without a signer", ({ relayer, provider }) => {

@@ -277,11 +277,6 @@ export interface RelayerSDK extends Pick<
    * permit: the signer-less counterpart to {@link FhevmClient.signDecryptionPermit}.
    * Not exposed on `@fhevm/sdk`'s client decorator, so it's called directly
    * against the base client rather than through a decorated method.
-   *
-   * Backs the offline permit flow (`Offline.preparePermit`): the SDK builds
-   * the typed data here and hands it to an out-of-process signer for
-   * `eth_signTypedData_v4`. Reads the chain's KMS signers context on-chain to
-   * resolve the active protocol version: signer-offline, not network-offline.
    */
   createUnsignedLegacyDecryptionPermitEip712(
     parameters: CreateUnsignedLegacyDecryptionPermitEip712Parameters,

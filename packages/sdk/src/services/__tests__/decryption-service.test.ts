@@ -438,6 +438,28 @@ describe("DecryptionService", () => {
       expect(retryPermit.signature).toBe(freshSignature);
     });
 
+    test("recovers the same way when the permit names a stale KMS context", async ({
+      decryptionService,
+      relayer,
+      userAddress,
+    }) => {
+      // From KMSVerifier 0.4.0, @fhevm/sdk checks the permit against its cached
+      // KMS context instead of reading the chain, and throws this error.
+      const stalePermit = Object.assign(new Error("sign a new permit"), {
+        name: "InvalidSignedPermitError",
+      });
+      vi.mocked(relayer.decryptValues)
+        .mockRejectedValueOnce(stalePermit)
+        .mockResolvedValueOnce([{ type: "uint64", value: 10n } as TypedValue]);
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).resolves.toEqual({ [HANDLE_A]: 10n });
+
+      expect(relayer.decryptValues).toHaveBeenCalledTimes(2);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
+    });
+
     test("retries only the still-unresolved chunks after a partial first pass", async ({
       decryptionService,
       relayer,

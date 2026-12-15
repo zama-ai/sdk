@@ -337,7 +337,7 @@ export class CredentialService {
    *
    * @throws if `request.contracts` exceeds {@link MAX_CONTRACTS_PER_PERMIT} (not checked
    *   for a wildcard request), is empty, `request.delegator` equals `request.signer`, or
-   *   `request.durationDays` exceeds the V1 permit maximum of 365 days. {@link ConfigurationError}
+   *   `request.durationDays` exceeds the permit maximum of 365 days. {@link ConfigurationError}
    * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
    * @throws if a concurrent rotation replaces the transport key pair while this
@@ -375,7 +375,7 @@ export class CredentialService {
    * request yields a single permit; an address list is chunked per {@link MAX_CONTRACTS_PER_PERMIT}.
    *
    * @throws if `request.contracts` is empty, `request.delegator` equals
-   *   `request.signer`, or `request.durationDays` exceeds the V1 permit maximum
+   *   `request.signer`, or `request.durationDays` exceeds the permit maximum
    *   of 365 days. {@link ConfigurationError}
    * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
@@ -399,7 +399,7 @@ export class CredentialService {
     // PermitTTLSchema caps at MAX_V1_PERMIT_DURATION_DAYS, so an explicit
     // request.durationDays is bounded here, and the this.#permitTTL fallback
     // is bounded the same way at config-build time: no separate check needed.
-    // Reused as-is for a V2 request too: there's no separate V2 TTL config yet.
+    // V2 permits reuse this day-based cap: there's no separate V2 TTL config yet.
     const durationDays =
       request.durationDays !== undefined
         ? parseSchema(PermitTTLSchema, request.durationDays)

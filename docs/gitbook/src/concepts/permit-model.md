@@ -81,7 +81,7 @@ Batch all contract addresses you expect to need into a single `permits.grantPerm
 
 ## Wildcard (V2) permits
 
-Everything above describes the V1 permit model: a bounded, explicit list of up to 10 contract addresses per permit. `@zama-fhe/sdk` also supports V2 (unified) permits, which add one capability on top of that model: a **wildcard permit**, requested by passing the exported `WILDCARD_PERMIT` sentinel instead of a contract list —
+Everything above describes a permit scoped to a bounded, explicit list of up to 10 contract addresses. V2 (unified) permits, which the SDK signs, add one capability on top of that model: a **wildcard permit**, requested by passing the exported `WILDCARD_PERMIT` sentinel instead of a contract list:
 
 ```ts
 import { WILDCARD_PERMIT } from "@zama-fhe/sdk";

@@ -7329,7 +7329,7 @@ Every permit is verified before any is stored, so a permit that fails verificati
 
 
 > [!WARNING]
-> **Register promptly.** `prepared.eip712.message` carries the permit's validity window (`startTimestamp` + `durationDays`, or `durationSeconds` for a V2 permit); if approval takes long enough that the window elapses before you call `registerPermit`, it throws `PreparedPermitExpiredError` (`PREPARED_PERMIT_EXPIRED`) — call `preparePermit` again for a fresh window. The same applies to `batchRegisterPermits`: all chunks share one validity window, and one expired permit fails the whole batch. Registering also checks that the chain embedded in `prepared.eip712.domain` matches the SDK's active chain (`PreparedPermitChainMismatchError`, `PREPARED_PERMIT_CHAIN_MISMATCH`) and that the transport key pair hasn't changed since prepare (`TransportKeyPairChangedError`, `TRANSPORT_KEY_PAIR_CHANGED`, e.g. after a TTL expiry) — see the [Offline reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/Offline.md#preparepermit) for details.
+> **Register promptly.** `prepared.eip712.message` carries the permit's validity window (`startTimestamp` + `durationSeconds`); if approval takes long enough that the window elapses before you call `registerPermit`, it throws `PreparedPermitExpiredError` (`PREPARED_PERMIT_EXPIRED`). Call `preparePermit` again for a fresh window. The same applies to `batchRegisterPermits`: all chunks share one validity window, and one expired permit fails the whole batch. Registering also checks that the chain embedded in `prepared.eip712.domain` matches the SDK's active chain (`PreparedPermitChainMismatchError`, `PREPARED_PERMIT_CHAIN_MISMATCH`) and that the transport key pair hasn't changed since prepare (`TransportKeyPairChangedError`, `TRANSPORT_KEY_PAIR_CHANGED`, e.g. after a TTL expiry). See the [Offline reference](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/Offline.md#preparepermit) for details.
 
 
 ### Offline wildcard (V2) permits
@@ -7345,7 +7345,7 @@ const prepared = await sdk.offline.preparePermit({
 });
 ```
 
-The rest of the flow — signing `prepared.eip712` and calling `registerPermit` — is identical to the V1 example above. One difference worth knowing: a V2 permit's delegation is post-sign metadata rather than part of the signed message (see [Wildcard (V2) permits](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits)), so a delegated V2 request carries `prepared.delegatorAddress` at the top level of the prepared payload instead of inside `prepared.eip712.message` — `registerPermit` reads it from there automatically, so no extra step is needed on your part.
+The rest of the flow, signing `prepared.eip712` and calling `registerPermit`, is identical to the contract-list example above. One difference worth knowing: a V2 permit's delegation is post-sign metadata rather than part of the signed message (see [Wildcard (V2) permits](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits)), so a delegated V2 request carries `prepared.delegatorAddress` at the top level of the prepared payload instead of inside `prepared.eip712.message`. `registerPermit` reads it from there automatically, so no extra step is needed on your part.
 
 
 > [!INFO]
@@ -16111,26 +16111,27 @@ const prepared = await sdk.offline.preparePermit({
 
 `request` fields:
 
-| Field          | Type        | Default                                       | Meaning                                             |
-| -------------- | ----------- | --------------------------------------------- | --------------------------------------------------- |
-| `signer`       | `Address`   | required                                      | address expected to sign the returned `eip712`      |
-| `contracts`    | `Address[]` | required, max 10 (see `batchPreparePermits`)  | contract addresses to authorize                     |
-| `delegator`    | `Address`   | none — self permit; must differ from `signer` | delegator address, for a delegated permit           |
-| `durationDays` | `number`    | the SDK's configured `permitTTL`, max 365     | permit validity window in days, a V1 protocol limit |
+| Field          | Type        | Default                                       | Meaning                                        |
+| -------------- | ----------- | --------------------------------------------- | ---------------------------------------------- |
+| `signer`       | `Address`   | required                                      | address expected to sign the returned `eip712` |
+| `contracts`    | `Address[]` | required, max 10 (see `batchPreparePermits`)  | contract addresses to authorize                |
+| `delegator`    | `Address`   | none (self permit); must differ from `signer` | delegator address, for a delegated permit      |
+| `durationDays` | `number`    | the SDK's configured `permitTTL`, max 365     | permit validity window in days                 |
 
 Signer-optional, like `prepare`: `request.signer` is an explicit address, not a connected wallet account — resolving the transport key pair needs no configured signer. It is signer-offline, not network-offline: building the typed data still reads the chain's KMS signers context on-chain, so the provider must be reachable.
 
 Returns a `PreparedPermit`. Every field is JSON-safe, so the object crosses a process boundary as-is:
 
-| Field           | Type                     | Meaning                                                                  |
-| --------------- | ------------------------ | ------------------------------------------------------------------------ |
-| `version`       | `1`                      | permit format version; pins the V1 shape so a future V2 flow is additive |
-| `eip712`        | `SerializedPermitEip712` | the EIP-712 typed data to sign with `eth_signTypedData_v4`               |
-| `signerAddress` | `Address`                | checksummed `request.signer`                                             |
+| Field              | Type                     | Meaning                                                     |
+| ------------------ | ------------------------ | ----------------------------------------------------------- |
+| `version`          | `2`                      | permit format version (V2, unified)                         |
+| `eip712`           | `SerializedPermitEip712` | the EIP-712 typed data to sign with `eth_signTypedData_v4`  |
+| `signerAddress`    | `Address`                | checksummed `request.signer`                                |
+| `delegatorAddress` | `Address \| undefined`   | delegator, for a delegated permit; absent for a self permit |
 
 **Throws:**
 
-- [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#configurationerror) - `request.contracts` is empty or exceeds 10 addresses, `request.delegator` equals `request.signer` (self-delegation), or `request.durationDays` exceeds the V1 permit maximum of 365 days
+- [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#configurationerror) - `request.contracts` is empty or exceeds 10 addresses, `request.delegator` equals `request.signer` (self-delegation), or `request.durationDays` exceeds the permit maximum of 365 days
 - [`KeyWrappingError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#keywrappingerror) - the transport key pair could not be wrapped or unwrapped
 - [`TransportKeyPairChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transportkeypairchangederror) - a concurrent `permits.revokeTransportKeyPair()` rotated the transport key pair while this call was generating one
 
@@ -16394,7 +16395,7 @@ import { sepolia, mainnet } from "@zama-fhe/sdk/chains";
 > **Deprecated.** Read `registryAddress` from the chain presets instead (e.g. `sepolia.registryAddress`). This export will be removed in the next major version.
 
 
-A convenience export of built-in registry addresses for every built-in chain with a deployed registry (Mainnet, Polygon, Sepolia, BNB Smart Chain Testnet) as a `Record<number, Address>` map. Used internally by the [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md) class.
+A convenience export of built-in registry addresses for every built-in chain with a deployed registry (Mainnet, Polygon, Sepolia, Hoodi, BNB Smart Chain Testnet) as a `Record<number, Address>` map. Used internally by the [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md) class.
 
 ```ts
 // Deprecated
@@ -19754,12 +19755,12 @@ function PrepareCustodyPermit({
 
 `PreparePermitRequest`
 
-| Field          | Type        | Default                                         | Meaning                                             |
-| -------------- | ----------- | ----------------------------------------------- | --------------------------------------------------- |
-| `signer`       | `Address`   | required                                        | address expected to sign the returned `eip712`      |
-| `contracts`    | `Address[]` | required, max 10 (see `useBatchPreparePermits`) | contract addresses to authorize                     |
-| `delegator`    | `Address`   | none — self permit; must differ from `signer`   | delegator address, for a delegated permit           |
-| `durationDays` | `number`    | the SDK's configured `permitTTL`, max 365       | permit validity window in days, a V1 protocol limit |
+| Field          | Type        | Default                                         | Meaning                                        |
+| -------------- | ----------- | ----------------------------------------------- | ---------------------------------------------- |
+| `signer`       | `Address`   | required                                        | address expected to sign the returned `eip712` |
+| `contracts`    | `Address[]` | required, max 10 (see `useBatchPreparePermits`) | contract addresses to authorize                |
+| `delegator`    | `Address`   | none (self permit); must differ from `signer`   | delegator address, for a delegated permit      |
+| `durationDays` | `number`    | the SDK's configured `permitTTL`, max 365       | permit validity window in days                 |
 
 Signer-optional: `request.signer` is an explicit address, not a connected wallet account — building the typed data needs no configured signer, only a reachable provider (it reads the chain's KMS signers context on-chain).
 
@@ -19827,7 +19828,7 @@ Reset the mutation state back to its initial values. Clears `data`, `error`, and
 
 **Throws:**
 
-- [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#configurationerror) - `request.contracts` is empty or exceeds 10 addresses, `request.delegator` equals `request.signer`, or `request.durationDays` exceeds the V1 permit maximum of 365 days
+- [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#configurationerror) - `request.contracts` is empty or exceeds 10 addresses, `request.delegator` equals `request.signer`, or `request.durationDays` exceeds the permit maximum of 365 days
 - [`TransportKeyPairChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transportkeypairchangederror) - a concurrent `permits.revokeTransportKeyPair()` rotated the transport key pair while this call was generating one
 
 ## Related
@@ -19952,7 +19953,7 @@ Reset the mutation state back to its initial values. Clears `data`, `error`, and
 
 **Throws:**
 
-- [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#configurationerror) - `request.contracts` is empty, `request.delegator` equals `request.signer`, or `request.durationDays` exceeds the V1 permit maximum of 365 days
+- [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#configurationerror) - `request.contracts` is empty, `request.delegator` equals `request.signer`, or `request.durationDays` exceeds the permit maximum of 365 days
 - [`TransportKeyPairChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transportkeypairchangederror) - a concurrent `permits.revokeTransportKeyPair()` rotated the transport key pair while this call was generating one
 
 ## Related
@@ -26665,7 +26666,7 @@ This means users see fewer wallet popups over time. As they interact with more c
 
 ## Wildcard (V2) permits
 
-Everything above describes the V1 permit model: a bounded, explicit list of up to 10 contract addresses per permit. `@zama-fhe/sdk` also supports V2 (unified) permits, which add one capability on top of that model: a **wildcard permit**, requested by passing the exported `WILDCARD_PERMIT` sentinel instead of a contract list —
+Everything above describes a permit scoped to a bounded, explicit list of up to 10 contract addresses. V2 (unified) permits, which the SDK signs, add one capability on top of that model: a **wildcard permit**, requested by passing the exported `WILDCARD_PERMIT` sentinel instead of a contract list:
 
 ```ts
 import { WILDCARD_PERMIT } from "@zama-fhe/sdk";

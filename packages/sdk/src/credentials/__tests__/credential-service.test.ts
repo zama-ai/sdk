@@ -89,7 +89,7 @@ async function storeUnverifiedPermit(
   });
 }
 
-/** Contracts named by each EIP-712 payload the signer was asked to sign, V1 or V2. */
+/** Contracts named by each EIP-712 payload the signer was asked to sign. */
 function signedContracts(signer: { signTypedData: unknown }): unknown[] {
   return vi
     .mocked(
@@ -406,7 +406,6 @@ describe("CredentialService.grantPermit wildcard", () => {
     expect(permission?.version).toBe(2);
     expect(permission?.contractAddresses).toEqual([]);
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
   });
 
   test("reuses an existing wildcard permit without re-prompting", async ({
@@ -473,17 +472,15 @@ describe("CredentialService.grantPermit wildcard", () => {
     const error = await credentialService.grantPermit(WILDCARD_PERMIT).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(UnifiedPermitNotSupportedError);
     expect((error as Error).message).toContain("protocol v0.14");
-    expect((error as Error).message).not.toContain("contract list");
     expect(signer.signTypedData).not.toHaveBeenCalled();
   });
 });
 
-describe("CredentialService.grantPermit version selection", () => {
+describe("CredentialService.grantPermit signing", () => {
   test("signs V2 for a plain contract list", async ({ credentialService, relayer }) => {
     const result = await credentialService.grantPermit([A]);
 
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
     expect(result.permissions).toHaveLength(1);
     const [permission] = result.permissions;
     expect(permission?.version).toBe(2);
@@ -536,7 +533,6 @@ describe("CredentialService.grantPermit version selection", () => {
     const result = await credentialService.grantPermit([A], DELEGATOR);
 
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
     expect(result.permissions[0]?.version).toBe(2);
     expect(result.permissions[0]?.contractAddresses).toEqual([A]);
   });
@@ -553,7 +549,7 @@ describe("CredentialService.grantPermit version selection", () => {
     expect(second.permissions.map((p) => p.version)).toEqual([2]);
   });
 
-  test("widening an existing V2 permit stays V2, never silently downgrades to V1", async ({
+  test("widening an existing permit re-signs one permit covering the union", async ({
     credentialService,
     relayer,
     signer,
@@ -565,7 +561,6 @@ describe("CredentialService.grantPermit version selection", () => {
     const result = await credentialService.grantPermit([A, B, C]);
 
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
-    expect(relayer.signDecryptionPermit).not.toHaveBeenCalled();
     expect(result.permissions).toHaveLength(1);
     expect(result.permissions[0]?.version).toBe(2);
     expect(result.permissions[0]?.contractAddresses).toEqual([A, B, C]);
