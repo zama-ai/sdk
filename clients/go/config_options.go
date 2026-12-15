@@ -171,6 +171,25 @@ type RelayerOptions struct {
 	BatchRPCCalls    *bool
 	ModuleVersions   ModuleVersions
 	FHEEncryptionKey *FHEEncryptionKey
+	Cache            *CacheOptions
+}
+
+// CacheOptions sets how long the daemon caches chain values, in milliseconds.
+// A zero TTL turns that cache off; a nil field keeps the default.
+type CacheOptions struct {
+	KeyMaterialTTL        *uint32
+	KMSContextTTL         *uint32
+	CoprocessorSignersTTL *uint32
+	RefreshRetryDelay     *uint32
+}
+
+func (options CacheOptions) wire() *pb.CacheOptions {
+	return &pb.CacheOptions{
+		KeyMaterialTtl:        options.KeyMaterialTTL,
+		KmsContextTtl:         options.KMSContextTTL,
+		CoprocessorSignersTtl: options.CoprocessorSignersTTL,
+		RefreshRetryDelay:     options.RefreshRetryDelay,
+	}
 }
 
 func (options RelayerOptions) wire() *pb.RelayerOptions {
@@ -184,6 +203,9 @@ func (options RelayerOptions) wire() *pb.RelayerOptions {
 	}
 	if options.FHEEncryptionKey != nil {
 		result.FheEncryptionKey = options.FHEEncryptionKey.wire()
+	}
+	if options.Cache != nil {
+		result.Cache = options.Cache.wire()
 	}
 	return result
 }

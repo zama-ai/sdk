@@ -825,6 +825,21 @@ pub struct RelayerOptions {
     pub module_versions: ::core::option::Option<ModuleVersions>,
     #[prost(message, optional, tag = "5")]
     pub fhe_encryption_key: ::core::option::Option<FheEncryptionKey>,
+    #[prost(message, optional, tag = "6")]
+    pub cache: ::core::option::Option<CacheOptions>,
+}
+/// Whole milliseconds.
+#[allow(clippy::all)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CacheOptions {
+    #[prost(uint32, optional, tag = "1")]
+    pub key_material_ttl: ::core::option::Option<u32>,
+    #[prost(uint32, optional, tag = "2")]
+    pub kms_context_ttl: ::core::option::Option<u32>,
+    #[prost(uint32, optional, tag = "3")]
+    pub coprocessor_signers_ttl: ::core::option::Option<u32>,
+    #[prost(uint32, optional, tag = "4")]
+    pub refresh_retry_delay: ::core::option::Option<u32>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

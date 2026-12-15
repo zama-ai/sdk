@@ -150,6 +150,7 @@ test("preserves runtime, relayer, empty maps, zeroes, and explicit false", () =>
                 timeout: 0,
                 batchRpcCalls: false,
                 moduleVersions: { selection: { $case: "pinned", pinned: {} } },
+                cache: { kmsContextTtl: 0, refreshRetryDelay: 500 },
               },
             }),
           ],
@@ -176,6 +177,7 @@ test("preserves runtime, relayer, empty maps, zeroes, and explicit false", () =>
     timeout: 0,
     batchRpcCalls: false,
     moduleVersions: {},
+    cache: { kmsContext: { ttl: 0 }, refreshRetryDelay: 500 },
   });
 });
 
@@ -254,6 +256,7 @@ test("supports cleartext and rejects incomplete typed selections", () => {
       batchRpcCalls: false,
       moduleVersions: { selection: { $case: "auto", auto: {} } },
       fheEncryptionKey: undefined,
+      cache: undefined,
     },
   });
   expect(cleartext).toHaveBeenLastCalledWith({ batchRpcCalls: false, moduleVersions: "auto" });
@@ -320,6 +323,7 @@ test("forwards prefetched encryption key bytes without base64 adaptation", () =>
         crsBytes: { id: "crs", capacity: 1, bytes: Buffer.from([4, 5]) },
         metadata: { relayerUrl: "https://relayer.invalid", chainId },
       },
+      cache: undefined,
     },
   });
   expect(node).toHaveBeenLastCalledWith({
@@ -341,6 +345,7 @@ test("rejects an incomplete prefetched encryption key envelope", () => {
         batchRpcCalls: undefined,
         moduleVersions: undefined,
         fheEncryptionKey: { publicKeyBytes: undefined, crsBytes: undefined, metadata: undefined },
+        cache: undefined,
       },
     }),
   ).toThrow("requires public key, CRS and metadata");
@@ -360,6 +365,7 @@ test("rejects an invalid prefetched CRS capacity", () => {
           crsBytes: { id: "crs", capacity: -1, bytes: Buffer.alloc(0) },
           metadata: { relayerUrl: "https://relayer.invalid", chainId },
         },
+        cache: undefined,
       },
     }),
   ).toThrow("CRS capacity must be an unsigned 32-bit integer.");

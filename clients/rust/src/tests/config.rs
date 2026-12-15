@@ -295,6 +295,10 @@ fn config_preserves_presence_and_raw_key_bytes() {
                     relayer_url: "https://relayer.invalid".into(),
                 },
             }),
+            cache: Some(crate::CacheOptions {
+                kms_context_ttl: Some(0),
+                ..Default::default()
+            }),
             ..Default::default()
         }),
     }
@@ -305,6 +309,9 @@ fn config_preserves_presence_and_raw_key_bytes() {
     );
     let options = relayer.options.unwrap();
     assert_eq!(options.batch_rpc_calls, Some(false));
+    let cache = options.cache.unwrap();
+    assert_eq!(cache.kms_context_ttl, Some(0));
+    assert_eq!(cache.key_material_ttl, None);
     assert!(matches!(
         options.module_versions.unwrap().selection,
         Some(module_versions::Selection::Pinned(_))

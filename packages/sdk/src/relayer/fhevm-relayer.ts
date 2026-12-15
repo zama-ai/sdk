@@ -113,7 +113,7 @@ export class FhevmRelayer implements RelayerSDK {
       assertKeyVerification(config.chain);
     }
     this.#chain = config.chain;
-    const { timeout, debug, batchRpcCalls, moduleVersions, fheEncryptionKey } =
+    const { timeout, debug, batchRpcCalls, moduleVersions, fheEncryptionKey, cache } =
       config.options ?? {};
     const auth = this.#chain.auth ? toFhevmAuth(this.#chain.auth) : undefined;
     const verifier = keyVerificationChain(this.#chain);
@@ -124,6 +124,7 @@ export class FhevmRelayer implements RelayerSDK {
         batchRpcCalls,
         moduleVersions,
         fheEncryptionKey,
+        cache,
         keyVerification: verifier && {
           chain: toFhevmChain(verifier),
           client: createPublicClient({ transport: toTransport(verifier.network) }),

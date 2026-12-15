@@ -36,6 +36,7 @@ func TestConfigOptionsAreSentAsTypedProtobuf(t *testing.T) {
 			Transport: RelayerNode,
 			Options: &RelayerOptions{
 				Debug: &no, BatchRPCCalls: &no,
+				Cache: &CacheOptions{KMSContextTTL: &zero},
 				ModuleVersions: PinnedModuleVersions{
 					TFHE: "1.6.2", KMS: "0.13.20-0", CheckCompatibility: CompatibilityCheckWarn,
 				},
@@ -80,6 +81,9 @@ func TestConfigOptionsAreSentAsTypedProtobuf(t *testing.T) {
 	relayer := wire.Relayers.Entries[chainID]
 	if relayer == nil || relayer.Transport != pb.RelayerTransport_RELAYER_TRANSPORT_NODE || relayer.Options == nil || relayer.Options.BatchRpcCalls == nil || *relayer.Options.BatchRpcCalls {
 		t.Fatal("relayer configuration changed")
+	}
+	if cache := relayer.Options.Cache; cache == nil || cache.KmsContextTtl == nil || *cache.KmsContextTtl != 0 || cache.KeyMaterialTtl != nil {
+		t.Fatal("relayer cache options changed")
 	}
 	key := relayer.Options.FheEncryptionKey
 	if key == nil || !proto.Equal(key.PublicKeyBytes, &pb.FhePublicKeyBytes{Id: "key", Bytes: []byte{0, 255}}) || !proto.Equal(key.CrsBytes, &pb.FheCrsBytes{Id: "crs", Capacity: 2048, Bytes: []byte{128}}) {

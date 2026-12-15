@@ -490,6 +490,14 @@ message RelayerOptions {
   optional bool batch_rpc_calls = 3;
   ModuleVersions module_versions = 4;
   FheEncryptionKey fhe_encryption_key = 5;
+  CacheOptions cache = 6;
+}
+// Whole milliseconds.
+message CacheOptions {
+  optional uint32 key_material_ttl = 1;
+  optional uint32 kms_context_ttl = 2;
+  optional uint32 coprocessor_signers_ttl = 3;
+  optional uint32 refresh_retry_delay = 4;
 }
 message FheEncryptionKey {
   FhePublicKeyBytes public_key_bytes = 1;
