@@ -482,16 +482,15 @@ matchZamaError(error, {
 
 **Code:** `REVOKED_KMS_CONTEXT`
 
-The KMS context the permit was signed under has been revoked on-chain, so the permit is permanently unusable. The SDK recovers automatically: it evicts the dead permit, re-grants under the current context (one wallet prompt), and retries the decrypt once. This error surfaces in two cases: the retry failed the same way (typically because the on-chain validity check is cached for up to 15 minutes, so a just-revoked context can keep failing across that window), or the re-grant itself failed because the configured signer cannot sign (the signing failure is attached as `cause`).
+The KMS context the permit was signed under has been revoked on-chain, so the permit is permanently unusable. The SDK recovers automatically: it evicts the dead permit, re-grants under the current context (one wallet prompt), and retries the decrypt once. This error surfaces in two cases: the retry failed the same way (for example because the RPC node had not seen the context switch yet), or the re-grant itself failed because the configured signer cannot sign (the signing failure is attached as `cause`).
 
 ```ts
 matchZamaError(error, {
-  REVOKED_KMS_CONTEXT: () =>
-    showError("Decryption key context was rotated. Retry in a few minutes."),
+  REVOKED_KMS_CONTEXT: () => showError("Decryption key context was rotated. Retry later."),
 });
 ```
 
-**How to handle:** `cause` is always present, check its type to tell the two cases apart. If `cause` is a `SigningFailedError`, the re-grant failed: establish a new permit before retrying; the other permits of the scope were kept. In a session whose signer cannot sign, that means re-running the [offline permit flow](../../guides/offline.md#offline-permits): `preparePermit`, sign out-of-process, `registerPermit`. Otherwise the retry failed against the cached validity window: wait ~15 minutes and trigger the decrypt again, the SDK re-runs the recovery on the next call. No manual credential cleanup is needed, the dead permit was already evicted.
+**How to handle:** `cause` is always present, check its type to tell the two cases apart. If `cause` is a `SigningFailedError`, the re-grant failed: establish a new permit before retrying; the other permits of the scope were kept. In a session whose signer cannot sign, that means re-running the [offline permit flow](../../guides/offline.md#offline-permits): `preparePermit`, sign out-of-process, `registerPermit`. Otherwise trigger the decrypt again later: the SDK re-runs the recovery on the next call. No manual credential cleanup is needed, the dead permit was already evicted.
 
 ### TransportKeyPairExpiredError
 

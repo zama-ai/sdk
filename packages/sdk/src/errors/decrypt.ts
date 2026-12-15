@@ -98,9 +98,9 @@ export function wrapDecryptError(
     return new RevokedKmsContextError(
       "The permit's KMS context is no longer current, so the permit is no longer usable. " +
         "The SDK evicts the permit and re-grants automatically; if this error surfaced, the retry " +
-        "failed the same way. The context check can be cached for up to 15 minutes, so a " +
-        "just-revoked context can keep failing across that window. Retry after the window; the " +
-        "SDK re-runs the recovery on the next decrypt, no manual cleanup is needed.",
+        "failed the same way, for example because the RPC node had not seen the context switch " +
+        "yet. Retry later; the SDK re-runs the recovery on the next decrypt, no manual cleanup is " +
+        "needed.",
       { cause: error },
     );
   }

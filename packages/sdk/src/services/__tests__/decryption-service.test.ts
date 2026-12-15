@@ -540,9 +540,8 @@ describe("DecryptionService", () => {
       relayer,
       userAddress,
     }) => {
-      // The @fhevm/sdk validity cache can serve a stale "valid" verdict for up
-      // to 15 minutes, so the retry may re-hit the same revert. One recovery
-      // only: evict, re-grant, retry, then surface.
+      // The retry may re-hit the same revert (e.g. a lagging RPC node). One
+      // recovery only: evict, re-grant, retry, then surface.
       vi.mocked(relayer.decryptValues).mockRejectedValue(revokedContextRevert());
 
       await expect(
