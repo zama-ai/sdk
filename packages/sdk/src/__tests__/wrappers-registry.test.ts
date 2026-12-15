@@ -1,6 +1,7 @@
-import { type Address, getAddress, zeroAddress } from "viem";
+import { AbiDecodingZeroDataError, type Address, getAddress, zeroAddress } from "viem";
 import { ConfigurationError, TokenListReadFailedError } from "../errors";
-import { sepolia } from "../chains";
+import { mainnet, sepolia } from "../chains";
+import { onTestFinished } from "vitest";
 import { describe, expect, test, vi } from "../test-fixtures";
 import { mockRegistry } from "../test-fixtures/registry";
 import { WrappersRegistry } from "../wrappers-registry";
@@ -151,9 +152,34 @@ describe("WrappersRegistry", () => {
       await expect(registry.getUnderlyingToken(OTHER_C_TOKEN)).resolves.toBeNull();
       await expect(registry.getTokenAddress(OTHER_C_TOKEN)).resolves.toEqual([false, zeroAddress]);
     });
+
+    test("returns null for an address with no code", async ({ provider }) => {
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
+      // What EthersProvider throws when the call returns no data.
+      vi.mocked(provider.readContract).mockRejectedValueOnce(new AbiDecodingZeroDataError());
+      const registry = new WrappersRegistry({ provider });
+
+      await expect(registry.getUnderlyingToken(OTHER_C_TOKEN)).resolves.toBeNull();
+    });
   });
 
   describe("listPairs from a token list", () => {
+    test("reads the preset's list with the preset's registry", async ({ provider }) => {
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
+      const pair = { tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN };
+      const fetchList = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (url) =>
+          url === mainnet.tokenListUrl
+            ? new Response(JSON.stringify({ tokens: [entry(pair)] }))
+            : new Response(null, { status: 404 }),
+        );
+      onTestFinished(() => fetchList.mockRestore());
+      const registry = new WrappersRegistry({ provider });
+
+      await expect(registry.listPairs()).resolves.toMatchObject({ items: [valid(pair)], total: 1 });
+    });
+
     test("lists the token list entries the registry maps the same way", async ({ provider }) => {
       mockRegistry(provider, 2, listedPairs);
       const registry = new WrappersRegistry({
@@ -311,6 +337,7 @@ describe("WrappersRegistry", () => {
     test("reads it when the registry replaces the preset's", async ({ provider }) => {
       mockRegistry(provider, 1, listedPairs);
       const fetchList = vi.spyOn(globalThis, "fetch");
+      onTestFinished(() => fetchList.mockRestore());
       const registry = new WrappersRegistry({
         provider,
         registryAddresses: { [1]: CUSTOM_REGISTRY },

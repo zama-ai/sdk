@@ -117,6 +117,9 @@ interface RegistryEntry {
 
 type ListedPair = Omit<TokenWrapperPair, "isValid">;
 
+/** The metadata part of a {@link TokenWrapperPairWithMetadata}, cached apart from the pair. */
+type PairMetadata = Omit<TokenWrapperPairWithMetadata, keyof TokenWrapperPair>;
+
 /** The fields of a Token Lists entry the registry reads. */
 const TokenListEntrySchema = z.object({
   chainId: z.number(),
@@ -472,23 +475,26 @@ export class WrappersRegistry {
     pair: TokenWrapperPair,
   ): Promise<TokenWrapperPairWithMetadata> {
     const cacheKey = `metadata:${chainId}:${pair.tokenAddress}:${pair.confidentialTokenAddress}`;
-    const cached = this.#getCached<TokenWrapperPairWithMetadata>(cacheKey);
-    if (cached !== undefined) {
-      return cached;
+    let metadata = this.#getCached<PairMetadata>(cacheKey);
+    if (metadata === undefined) {
+      try {
+        metadata = this.#setCached(cacheKey, await this.#readMetadata(pair));
+      } catch {
+        metadata = this.#setCached(
+          cacheKey,
+          {
+            metadataFailed: true as const,
+            underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
+            confidential: { name: "Unknown", symbol: "???", decimals: 0 },
+          },
+          NEGATIVE_CACHE_TTL_MS,
+        );
+      }
     }
-    try {
-      return this.#setCached(cacheKey, await this.#pairWithMetadata(pair));
-    } catch {
-      const unknown = Object.assign({}, pair, {
-        metadataFailed: true as const,
-        underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
-        confidential: { name: "Unknown", symbol: "???", decimals: 0 },
-      });
-      return this.#setCached(cacheKey, unknown, NEGATIVE_CACHE_TTL_MS);
-    }
+    return { ...pair, ...metadata };
   }
 
-  async #pairWithMetadata(pair: TokenWrapperPair): Promise<TokenWrapperPairWithMetadata> {
+  async #readMetadata(pair: TokenWrapperPair): Promise<PairMetadata> {
     const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = await Promise.all([
       this.provider.readContract(nameContract(pair.tokenAddress)),
       this.provider.readContract(symbolContract(pair.tokenAddress)),
@@ -500,7 +506,6 @@ export class WrappersRegistry {
     ]);
 
     return {
-      ...pair,
       underlying: { name: uName, symbol: uSymbol, decimals: uDecimals, totalSupply: uTotalSupply },
       confidential: { name: cName, symbol: cSymbol, decimals: cDecimals },
     };

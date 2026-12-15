@@ -22,6 +22,7 @@ function nodeIsContractRevert(node: Record<string, unknown>): boolean {
   if (
     node.name === "ContractFunctionRevertedError" ||
     node.name === "ContractFunctionZeroDataError" ||
+    node.name === "AbiDecodingZeroDataError" ||
     node.code === "CALL_EXCEPTION"
   ) {
     return true;
