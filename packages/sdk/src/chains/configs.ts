@@ -1,4 +1,3 @@
-import { zeroAddress } from "viem";
 import type { FheChain } from "./types";
 
 /**
@@ -82,22 +81,23 @@ export const polygonAmoy = Object.freeze({
  * Hoodi testnet configuration (chainId 560048).
  *
  * Hoodi does not have full FHE infrastructure: use it with `cleartext()` transport.
- * Contract addresses match the cleartext deployment.
+ * Contract addresses match the cleartext deployment. Ships without a wrappers
+ * registry: set `registryAddress` to your own deployment to use token operations.
  */
 export const hoodi = Object.freeze({
   id: 560048,
-  gatewayChainId: 10901,
+  gatewayChainId: 100733346448153,
   relayerUrl: "",
   network: "https://rpc.hoodi.ethpandaops.io",
-  aclContractAddress: "0x6D3FAf6f86e1fF9F3B0831Dda920AbA1cBd5bd68",
-  kmsContractAddress: "0x822BE20679CfAfdc352F05dEdfe12a07E912212e",
-  inputVerifierContractAddress: "0xf3D9A51f32D9bC23E1eECb0fAbF1f1DA4d9Bba26",
-  verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64",
-  verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810",
-  // TODO: point Hoodi at a deployment with a ProtocolConfig contract. Placeholder until then.
-  protocolConfigContractAddress: zeroAddress,
-  registryAddress: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f",
-  executorAddress: "0xC316692627de536368d82e9121F1D44a550894E6",
+  aclContractAddress: "0xC03f4C60d8486C6Be43fF5dD12bdC395357F9B5f",
+  kmsContractAddress: "0x2ffab77C66a8C1956029C4cB9F69BF6C567C34CE",
+  inputVerifierContractAddress: "0x5858a51C018958dc017e224da558f41E0Cf9D88B",
+  verifyingContractAddressDecryption: "0xEaaA2FC6BC259dF015Aa7Dc8e59e0B67df622721",
+  verifyingContractAddressInputVerification: "0x6189F6c0c3E40B4a3c72ec86262295D78d845297",
+  protocolConfigContractAddress: "0x76B667103277ca7D5EA7dD58D8f65e2F21B998a6",
+  // TODO: set the wrappers registry deployed on this stack.
+  registryAddress: undefined,
+  executorAddress: "0x99a173f222c87a6B9Ae5087aEA65E623DDd96B21",
 } as const satisfies FheChain);
 
 /**
