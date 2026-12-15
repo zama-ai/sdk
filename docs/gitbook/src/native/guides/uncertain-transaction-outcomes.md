@@ -17,6 +17,7 @@ Record every transaction hash in your wallet's write path, together with the acc
 | `SIGNING_REJECTED`                                                                     | Request another wallet action only after user approval                       |
 | `SIGNING_FAILED` or `CHAIN_MISMATCH` before broadcast                                  | Correct the wallet or provider configuration                                 |
 | `TRANSACTION_REVERTED`                                                                 | Inspect the revert and fix its cause before submitting another write         |
+| `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`                                                       | Wait for the suggested delay if present, then simulate again                 |
 | `HCU_BLOCK_LIMIT_EXCEEDED`                                                             | Nothing was sent; submit again in a later block                              |
 | `HCU_TRANSACTION_LIMIT_EXCEEDED`                                                       | Nothing was sent; split the work into smaller transactions                   |
 | `TRANSACTION_REPLACED`                                                                 | The wallet cancelled or replaced the write; it never ran                     |

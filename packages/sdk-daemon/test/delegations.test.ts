@@ -11,6 +11,7 @@ import {
   DelegationExpiryUnchangedError,
   DelegationNotFoundError,
   DelegationSelfNotAllowedError,
+  GlobalHcuRateLimitExceededError,
   HcuBlockLimitExceededError,
   revokeDelegationContract,
   SignerNotConfiguredError,
@@ -700,25 +701,33 @@ test("a pre-broadcast ACL revert reports TRANSACTION_REVERTED with the selector,
   }
 });
 
-test("a pre-broadcast HCU block-limit revert reports HCU_BLOCK_LIMIT_EXCEEDED as retryable on both sides", async () => {
-  const HCU_BLOCK_LIMIT_SELECTOR = toFunctionSelector("HCUBlockLimitExceeded()");
+test.each([
+  {
+    raw: toFunctionSelector("HCUBlockLimitExceeded()"),
+    ErrorClass: HcuBlockLimitExceededError,
+    code: "HCU_BLOCK_LIMIT_EXCEEDED",
+    delay: [],
+  },
+  {
+    raw: encodeErrorResult({
+      abi: parseAbi(["error GlobalHCURateLimitExceeded(uint256 retryAfterSeconds)"]),
+      args: [13n],
+    }),
+    ErrorClass: GlobalHcuRateLimitExceededError,
+    code: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED",
+    delay: ["13"],
+  },
+])("preserves $code and its retry hint", async ({ raw, ErrorClass, code, delay }) => {
   const env = await setup();
   try {
     expiry(env, MAX_UINT64);
     env.wallet.reply = () => ({
       $case: "executionRevert",
-      executionRevert: {
-        data: Buffer.from(HCU_BLOCK_LIMIT_SELECTOR.slice(2), "hex"),
-        message: "execution reverted",
-      },
+      executionRevert: { data: Buffer.from(raw.slice(2), "hex"), message: "execution reverted" },
     });
     env.directSigner.write.mockRejectedValue(
-      Object.assign(new Error(`Execution reverted (${HCU_BLOCK_LIMIT_SELECTOR})`), {
-        cause: {
-          data: undefined,
-          raw: HCU_BLOCK_LIMIT_SELECTOR,
-          signature: HCU_BLOCK_LIMIT_SELECTOR,
-        },
+      Object.assign(new Error(`Execution reverted (${raw.slice(0, 10)})`), {
+        cause: { data: undefined, raw, signature: raw.slice(0, 10) },
       }),
     );
     const directError = await failure(
@@ -730,9 +739,12 @@ test("a pre-broadcast HCU block-limit revert reports HCU_BLOCK_LIMIT_EXCEEDED as
     const remoteError = await failure(
       revoke(env, { contractAddress: bytes(TOKEN), delegateAddress: bytes(DELEGATE) }),
     );
-    expect(directError).toBeInstanceOf(HcuBlockLimitExceededError);
+    expect(directError).toBeInstanceOf(ErrorClass);
     expect(errorCode(remoteError)).toBe(errorCode(directError));
-    expect(errorCode(remoteError)).toBe("HCU_BLOCK_LIMIT_EXCEEDED");
+    expect(errorCode(remoteError)).toBe(code);
+    expect((remoteError as ServiceError).metadata.get("zama-error-retry-after-seconds")).toEqual(
+      delay,
+    );
     expect((remoteError as ServiceError).metadata.get("zama-error-retryable")[0]?.toString()).toBe(
       "true",
     );

@@ -8154,6 +8154,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.EncryptOffloadUnavailable]: EncryptOffloadUnavailableError;
     [ZamaErrorCode.EncryptionFailed]: EncryptionFailedError;
     [ZamaErrorCode.ERC20ReadFailed]: ERC20ReadFailedError;
+    [ZamaErrorCode.GlobalHcuRateLimitExceeded]: GlobalHcuRateLimitExceededError;
     [ZamaErrorCode.HcuBlockLimitExceeded]: HcuBlockLimitExceededError;
     [ZamaErrorCode.HcuTransactionLimitExceeded]: HcuTransactionLimitExceededError;
     [ZamaErrorCode.InsufficientAllowance]: InsufficientAllowanceError;
@@ -10765,6 +10766,14 @@ export function getTokenPairsSliceContract(registry: Address, fromIndex: bigint,
     readonly functionName: "getTokenConfidentialTokenPairsSlice";
     readonly args: readonly [bigint, bigint];
 };
+
+// @public
+export class GlobalHcuRateLimitExceededError extends ZamaError {
+    constructor(message: string, options?: ErrorOptions & {
+        retryAfter?: number;
+    });
+    readonly retryAfter: number | undefined;
+}
 
 // @public
 export const hardhat: Readonly<{
@@ -24684,6 +24693,7 @@ export const ZamaErrorCode: {
     readonly TransactionReverted: "TRANSACTION_REVERTED";
     readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
     readonly TransactionReplaced: "TRANSACTION_REPLACED";
+    readonly GlobalHcuRateLimitExceeded: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED";
     readonly HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED";
     readonly HcuTransactionLimitExceeded: "HCU_TRANSACTION_LIMIT_EXCEEDED";
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";

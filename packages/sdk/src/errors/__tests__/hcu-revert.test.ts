@@ -1,13 +1,51 @@
-import { keccak256, toBytes } from "viem";
+import { encodeErrorResult, keccak256, parseAbi, toBytes } from "viem";
 import { describe, expect, test } from "../../test-fixtures";
-import { HcuBlockLimitExceededError, HcuTransactionLimitExceededError } from "..";
+import {
+  GlobalHcuRateLimitExceededError,
+  HcuBlockLimitExceededError,
+  HcuTransactionLimitExceededError,
+  isRetryable,
+  retryAfterSeconds,
+} from "..";
 import { matchHcuRevert } from "../hcu-revert";
 
 const BLOCK_LIMIT = "0xad251174";
 const TX_LIMIT = "0x77e3c293";
 const DEPTH_LIMIT = "0xfc344870";
 
+const globalLimit = (seconds: bigint) =>
+  encodeErrorResult({
+    abi: parseAbi(["error GlobalHCURateLimitExceeded(uint256 retryAfterSeconds)"]),
+    args: [seconds],
+  });
+
 describe("matchHcuRevert", () => {
+  test("uses the contract's delay in seconds even when the outer error only has a selector", () => {
+    const raw = globalLimit(13n);
+    const error = {
+      message: `execution reverted: ${raw.slice(0, 10)}`,
+      info: { error: { data: raw } },
+    };
+    const mapped = matchHcuRevert(error, "wrap");
+    expect(mapped).toBeInstanceOf(GlobalHcuRateLimitExceededError);
+    expect(mapped?.cause).toBe(error);
+    expect(mapped?.message).toContain("13 s");
+    expect(isRetryable(mapped)).toBe(true);
+    expect(retryAfterSeconds(mapped)).toBe(13);
+  });
+
+  test.each([
+    { data: globalLimit(0n) },
+    { data: globalLimit(2n ** 53n + 1n) },
+    { data: globalLimit(13n).slice(0, -2) },
+    { signature: globalLimit(13n).slice(0, 10) },
+    { message: "GlobalHCURateLimitExceeded" },
+  ])("keeps the error retryable without inventing a delay for %o", (error) => {
+    const mapped = matchHcuRevert(error, "wrap");
+    expect(isRetryable(mapped)).toBe(true);
+    expect(retryAfterSeconds(mapped)).toBeUndefined();
+  });
+
   test("maps viem's undecodable revert (raw + signature on a nested cause)", () => {
     // No SDK ABI carries HCULimit's errors, so viem cannot decode an errorName.
     const error = Object.assign(new Error("execution reverted"), {
