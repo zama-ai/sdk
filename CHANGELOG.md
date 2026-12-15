@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.0.0-alpha.16](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.15...v4.0.0-alpha.16) (2026-12-15)
+
+### Features
+
+- **sdk:** refuse a write when the wallet switches account after its checks ([#1092](https://github.com/zama-ai/sdk/issues/1092)) ([6f23045]())
+
+### Bug Fixes
+
+- **sdk:** do not cache a decrypted value after its cache was cleared ([#1091](https://github.com/zama-ai/sdk/issues/1091)) ([ac4a77e]())
+- **sdk:** fail the write when the smart account's user operation failed ([#1093](https://github.com/zama-ai/sdk/issues/1093)) ([0fd5b1f]())
+- **sdk:** pin one wallet account through decrypts, permits and balance reads ([#1096](https://github.com/zama-ai/sdk/issues/1096)) ([e56e42b]())
+- **sdk:** read a revoked KMS context only from host-chain errors ([#1090](https://github.com/zama-ai/sdk/issues/1090)) ([e4c1f3b]())
+- **sdk:** report a transaction the user rejects in the wallet as SigningRejectedError ([#1079](https://github.com/zama-ai/sdk/issues/1079)) ([f4563dd]())
+
 ## [3.10.0-beta.7](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.6...v3.10.0-beta.7) (2026-12-15)
 
 ### Bug Fixes
