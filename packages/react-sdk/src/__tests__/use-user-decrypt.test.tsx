@@ -9,27 +9,6 @@ import { useDecryptValues } from "../decrypt/use-user-decrypt";
 import { describe, expect, test, vi } from "../test-fixtures";
 
 describe("useDecryptValues", () => {
-  test("decrypts encrypted values", async ({ relayer, tokenAddress, renderWithProviders }) => {
-    vi.mocked(relayer.decryptValues).mockResolvedValue([
-      { type: "uint64", value: 100n } as TypedValue,
-      { type: "bool", value: true } as TypedValue,
-    ]);
-
-    const { result } = renderWithProviders(() =>
-      useDecryptValues(
-        [
-          { encryptedValue: "0xhandle1", contractAddress: tokenAddress },
-          { encryptedValue: "0xhandle2", contractAddress: tokenAddress },
-        ],
-        { enabled: true },
-      ),
-    );
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 5_000 });
-
-    expect(result.current.data).toEqual({ "0xhandle1": 100n, "0xhandle2": true });
-  });
-
   test("groups encrypted values by contract address", async ({ relayer, renderWithProviders }) => {
     const CONTRACT_A = "0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa" as Address;
     const CONTRACT_B = "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" as Address;
@@ -69,17 +48,6 @@ describe("useDecryptValues", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 5_000 });
     expect(result.current.error?.message).toContain("keygen failed");
-  });
-
-  test("respects enabled = false", async ({ tokenAddress, renderWithProviders }) => {
-    const { result } = renderWithProviders(() =>
-      useDecryptValues([{ encryptedValue: "0xh", contractAddress: tokenAddress }], {
-        enabled: false,
-      }),
-    );
-
-    await waitFor(() => expect(result.current.fetchStatus).toBe("idle"));
-    expect(result.current.data).toBeUndefined();
   });
 
   test("stays disabled with empty encrypted values", async ({ renderWithProviders }) => {

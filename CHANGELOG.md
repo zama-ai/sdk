@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.10.0-beta.7](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.6...v3.10.0-beta.7) (2026-12-15)
+
+### Bug Fixes
+
+- **sdk:** fail the write when the smart account's user operation failed ([#1093](https://github.com/zama-ai/sdk/issues/1093)) ([0fd5b1f]())
+
+## [3.10.0-beta.6](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.5...v3.10.0-beta.6) (2026-12-10)
+
+### Bug Fixes
+
+- **sdk:** pin one wallet account through decrypts, permits and balance reads ([#1096](https://github.com/zama-ai/sdk/issues/1096)) ([e56e42b]())
+
 ## [4.0.0-alpha.15](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.14...v4.0.0-alpha.15) (2026-12-08)
 
 ### Features
@@ -15,6 +27,35 @@
 - **sdk:** fail the receipt wait when the wallet cancels or replaces the transaction ([#1057](https://github.com/zama-ai/sdk/issues/1057)) ([c5bea1f]()), closes [zama-ai/sdk-internal#21]()
 - **sdk:** report a concurrent finalize in finalizeUnwrap as UnshieldAlreadyFinalizedError ([#1035](https://github.com/zama-ai/sdk/issues/1035)) ([92a4cd2]()), closes [#1034]()
 - **sdk:** sign and send with the account ViemSigner reports ([#1058](https://github.com/zama-ai/sdk/issues/1058)) ([b78d3fa]()), closes [zama-ai/sdk-internal#18]()
+
+### Build System
+
+- **sdk:** raise the zod floor to 4.6.6 ([#1089](https://github.com/zama-ai/sdk/issues/1089)) ([0b620dc]())
+
+## [3.10.0-beta.5](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.4...v3.10.0-beta.5) (2026-12-08)
+
+### Features
+
+- **sdk:** refuse a write when the wallet switches account after its checks ([#1092](https://github.com/zama-ai/sdk/issues/1092)) ([6f23045]())
+
+## [3.10.0-beta.4](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.3...v3.10.0-beta.4) (2026-12-08)
+
+### Bug Fixes
+
+- **sdk:** do not cache a decrypted value after its cache was cleared ([#1091](https://github.com/zama-ai/sdk/issues/1091)) ([ac4a77e]())
+
+## [3.10.0-beta.3](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.2...v3.10.0-beta.3) (2026-12-08)
+
+### Bug Fixes
+
+- **sdk:** read a revoked KMS context only from host-chain errors ([#1090](https://github.com/zama-ai/sdk/issues/1090)) ([e4c1f3b]())
+- **sdk:** report a transaction the user rejects in the wallet as SigningRejectedError ([#1079](https://github.com/zama-ai/sdk/issues/1079)) ([f4563dd]())
+
+## [3.10.0-beta.2](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.1...v3.10.0-beta.2) (2026-12-08)
+
+### Features
+
+- **sdk:** cache public clear values with decryptPublicValues({ proof: false }) ([#1072](https://github.com/zama-ai/sdk/issues/1072)) ([ef0c576]())
 
 ### Build System
 
@@ -74,6 +115,7 @@
 - **sdk:** report a failed receipt wait after broadcast as TransactionOutcomeUnknownError ([#1034](https://github.com/zama-ai/sdk/issues/1034)) ([b093bce]())
 - **sdk:** tag cached decrypted values when a derivation secret is set ([#1024](https://github.com/zama-ai/sdk/issues/1024)) ([00e4626]())
 - **sdk:** verify prepared offline transaction matches the checked chain and calldata ([#1021](https://github.com/zama-ai/sdk/issues/1021)) ([6e0ad6a]())
+
 ## [4.0.0-alpha.13](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.12...v4.0.0-alpha.13) (2026-12-02)
 
 ### Bug Fixes
@@ -112,6 +154,7 @@
 ### Code Refactoring
 
 - **sdk:** decrypt one public uint through one internal helper ([#1004](https://github.com/zama-ai/sdk/issues/1004)) ([f35e3ed]()), closes [#961]()
+
 ## [3.9.1-beta.8](https://github.com/zama-ai/sdk/compare/v3.9.1-beta.7...v3.9.1-beta.8) (2026-12-02)
 
 ### Bug Fixes

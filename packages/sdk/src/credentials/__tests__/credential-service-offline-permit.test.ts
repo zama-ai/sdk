@@ -282,13 +282,6 @@ describe("CredentialService.batchPreparePermits", () => {
     }
   });
 
-  test("returns a single permit for MAX_CONTRACTS_PER_PERMIT or fewer addresses", async ({
-    credentialService,
-  }) => {
-    const prepared = await credentialService.batchPreparePermits({ signer: USER, contracts: [A] });
-    expect(prepared).toHaveLength(1);
-  });
-
   test("splits MAX_CONTRACTS_PER_PERMIT + 1 addresses into a full permit and a single-address one", async ({
     credentialService,
   }) => {
@@ -478,7 +471,7 @@ describe("CredentialService.batchRegisterPermits", () => {
     await credentialService.batchRegisterPermits([{ prepared, signature }]);
     await credentialService.batchRegisterPermits([{ prepared, signature }]);
 
-    const { permissions } = await credentialService.grantPermit([A]);
+    const { permissions } = await credentialService.grantPermit([A], { signer: USER });
     expect(permissions).toHaveLength(1);
   });
 

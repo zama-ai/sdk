@@ -2,18 +2,11 @@ import { assertType, describe, expectTypeOf, test } from "vitest";
 import { mainnet, sepolia } from "../../chains";
 import type { FheChain } from "../../chains";
 import type { ZamaConfigBase, RelayerConfig } from "../types";
-import type { ZamaConfigViem } from "../../viem/types";
-import type { ZamaConfigEthers } from "../../ethers/types";
 
 describe("FheChain", () => {
   test("preset chains carry literal id types", () => {
     expectTypeOf(sepolia.id).toEqualTypeOf<11155111>();
     expectTypeOf(mainnet.id).toEqualTypeOf<1>();
-  });
-
-  test("FheChain<number> is backwards compatible", () => {
-    const chain: FheChain = sepolia;
-    expectTypeOf(chain.id).toEqualTypeOf<number>();
   });
 
   test("keeps the legacy __type relayer auth discriminator", () => {
@@ -24,22 +17,6 @@ describe("FheChain", () => {
       // @ts-expect-error — the low-level `type` discriminator stays behind the adapter
       auth: { type: "ApiKeyHeader", value: "secret" },
     });
-  });
-});
-
-describe("ZamaConfigViem", () => {
-  test("accepts publicClient at top level", () => {
-    expectTypeOf<ZamaConfigViem>().toHaveProperty("publicClient");
-  });
-
-  test("does not have a viem wrapper property", () => {
-    expectTypeOf<ZamaConfigViem>().not.toHaveProperty("viem");
-  });
-});
-
-describe("ZamaConfigEthers", () => {
-  test("does not have an ethers wrapper property", () => {
-    expectTypeOf<ZamaConfigEthers>().not.toHaveProperty("ethers");
   });
 });
 

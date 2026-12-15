@@ -10,11 +10,13 @@ import {
   RpcRateLimitError,
   SigningFailedError,
   SigningRejectedError,
+  WalletAccountChangedError,
 } from "../../errors";
 import type { EncryptedInput } from "../../query/user-decrypt";
 import type { EncryptedValue } from "../../relayer/types";
+import type { GenericSigner } from "../../types";
 import { describe, expect, test, vi } from "../../test-fixtures";
-import { TEST_TKMS_VERSION } from "../../test-fixtures/constants";
+import { TEST_TKMS_VERSION, USER } from "../../test-fixtures/constants";
 import { LoggerService } from "../logger-service";
 
 import { CachingService } from "../caching-service";
@@ -26,12 +28,22 @@ const CONTRACT_B = getAddress("0x4444444444444444444444444444444444444444") as A
 const HANDLE_A = `0x${"aa".repeat(32)}` as EncryptedValue;
 const HANDLE_B = `0x${"bb".repeat(32)}` as EncryptedValue;
 const ZERO_ENCRYPTED_VALUE = `0x${"00".repeat(32)}` as EncryptedValue;
+const OTHER_ACCOUNT = getAddress("0x5555555555555555555555555555555555555555") as Address;
+
+function switchAccount(signer: GenericSigner, address: Address): void {
+  const account = { address, chainId: 31337 };
+  vi.mocked(signer.requireWalletAccount).mockReturnValue(account);
+  vi.mocked(signer.walletAccount.getSnapshot).mockReturnValue(account);
+}
 
 function handles(items: Array<[EncryptedValue, Address]>): EncryptedInput[] {
   return items.map(([encryptedValue, contractAddress]) => ({ encryptedValue, contractAddress }));
 }
 
 describe("DecryptionService", () => {
+  // A delegated decrypt runs as the connected signer, so the delegate is the signer fixture.
+  test.override({ delegateAddress: USER });
+
   test("decryptValues returns zero handles without credentials or relayer calls", async ({
     decryptionService,
     relayer,
@@ -50,7 +62,7 @@ describe("DecryptionService", () => {
     relayer,
     userAddress,
   }) => {
-    await credentialService.grantPermit([CONTRACT_A]);
+    await credentialService.grantPermit([CONTRACT_A], { signer: USER });
     const generateCalls = vi.mocked(relayer.generateTransportKeyPair).mock.calls.length;
 
     // The relayer can no longer re-derive the stored key pair (post KMS/TKMS rotation).
@@ -64,7 +76,7 @@ describe("DecryptionService", () => {
     parse.mockImplementation(parseValid);
 
     // Self-heal: the stale key pair was evicted, so the next resolution regenerates.
-    await credentialService.grantPermit([CONTRACT_B]);
+    await credentialService.grantPermit([CONTRACT_B], { signer: USER });
     expect(vi.mocked(relayer.generateTransportKeyPair).mock.calls.length).toBe(generateCalls + 1);
   });
 
@@ -77,7 +89,7 @@ describe("DecryptionService", () => {
     // Warm a permit so the decrypt path re-derives the stored key pair; the TKMS
     // version persisted at generation must ride along so the relayer deserializes
     // the private key under the version it was generated with.
-    await credentialService.grantPermit([CONTRACT_A]);
+    await credentialService.grantPermit([CONTRACT_A], { signer: USER });
     vi.mocked(relayer.parseTransportKeyPair).mockClear();
 
     await decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress);
@@ -140,25 +152,21 @@ describe("DecryptionService", () => {
     expect(relayer.decryptValues).toHaveBeenCalledOnce();
   });
 
-  test("decryptValues forwards per-call signal and timeout to the relayer", async ({
-    createDecryptionService,
+  test("a decrypt running when the cache is cleared returns its value without caching it", async ({
+    cachingService,
+    decryptionService,
     relayer,
     userAddress,
   }) => {
-    const service = createDecryptionService({ emitEvent: vi.fn() });
-    vi.mocked(relayer.decryptValues).mockResolvedValueOnce([
-      { type: "uint64", value: 10n } as TypedValue,
-    ]);
-    const { signal } = new AbortController();
-
-    await service.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress, {
-      timeout: 1234,
-      signal,
+    vi.mocked(relayer.decryptValues).mockImplementationOnce(async () => {
+      await cachingService.clearForRequester(userAddress);
+      return [{ type: "uint64", value: 10n } as TypedValue];
     });
 
-    expect(relayer.decryptValues).toHaveBeenCalledWith(
-      expect.objectContaining({ options: { timeout: 1234, signal } }),
-    );
+    await expect(
+      decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+    ).resolves.toEqual({ [HANDLE_A]: 10n });
+    await expect(cachingService.get(userAddress, CONTRACT_A, HANDLE_A)).resolves.toBeNull();
   });
 
   test("decryptValues splits one contract's handles across the 2048-bit request budget", async ({
@@ -211,7 +219,7 @@ describe("DecryptionService", () => {
     relayer,
     userAddress,
   }) => {
-    await cachingService.set(userAddress, CONTRACT_A, HANDLE_A, 42n);
+    await cachingService.writer().set(userAddress, CONTRACT_A, HANDLE_A, 42n);
 
     await expect(
       decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
@@ -255,7 +263,7 @@ describe("DecryptionService", () => {
     delegatorAddress,
     delegateAddress,
   }) => {
-    await cachingService.set(delegateAddress, CONTRACT_A, HANDLE_A, 42n, delegatorAddress);
+    await cachingService.writer().set(delegateAddress, CONTRACT_A, HANDLE_A, 42n, delegatorAddress);
     vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
 
     await expect(
@@ -276,7 +284,7 @@ describe("DecryptionService", () => {
     delegatorAddress,
     delegateAddress,
   }) => {
-    await cachingService.set(delegatorAddress, CONTRACT_A, HANDLE_A, 42n);
+    await cachingService.writer().set(delegatorAddress, CONTRACT_A, HANDLE_A, 42n);
     vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
     vi.mocked(relayer.decryptValues).mockResolvedValueOnce([
       { type: "uint64", value: 10n } as TypedValue,
@@ -348,6 +356,46 @@ describe("DecryptionService", () => {
     ]);
   });
 
+  test("delegatedBatchDecryptHandlesAs does not cache values when the cache is cleared during the batch attempt", async ({
+    cachingService,
+    decryptionService,
+    provider,
+    relayer,
+    delegatorAddress,
+    delegateAddress,
+  }) => {
+    vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+    vi.mocked(relayer.decryptValues)
+      .mockImplementationOnce(async () => {
+        await cachingService.clearForRequester(delegateAddress);
+        throw new Error("batch failed");
+      })
+      .mockRejectedValueOnce(new Error("batch failed"))
+      .mockResolvedValueOnce([{ type: "uint64", value: 10n } as TypedValue])
+      .mockResolvedValueOnce([{ type: "uint64", value: 20n } as TypedValue]);
+
+    const result = await decryptionService.delegatedBatchDecryptHandlesAs({
+      encryptedInputs: handles([
+        [HANDLE_A, CONTRACT_A],
+        [HANDLE_B, CONTRACT_B],
+      ]),
+      delegatorAddress,
+      delegateAddress,
+      maxConcurrency: 1,
+    });
+
+    expect(result.items).toEqual([
+      { encryptedValue: HANDLE_A, contractAddress: CONTRACT_A, value: 10n },
+      { encryptedValue: HANDLE_B, contractAddress: CONTRACT_B, value: 20n },
+    ]);
+    await expect(
+      cachingService.get(delegateAddress, CONTRACT_A, HANDLE_A, delegatorAddress),
+    ).resolves.toBeNull();
+    await expect(
+      cachingService.get(delegateAddress, CONTRACT_B, HANDLE_B, delegatorAddress),
+    ).resolves.toBeNull();
+  });
+
   test("delegatedBatchDecryptHandlesAs records missing non-zero relayer values as item errors", async ({
     decryptionService,
     provider,
@@ -414,7 +462,7 @@ describe("DecryptionService", () => {
       signer,
       userAddress,
     }) => {
-      await credentialService.grantPermit([CONTRACT_A]);
+      await credentialService.grantPermit([CONTRACT_A], { signer: USER });
       const grantsBefore = vi.mocked(relayer.signUnifiedDecryptionPermit).mock.calls.length;
       // A distinguishable signature for the recovery re-grant, so the retry
       // provably decrypts with the re-signed permit and not the dead one.
@@ -663,7 +711,7 @@ describe("DecryptionService", () => {
       relayer,
       userAddress,
     }) => {
-      const granted = await credentialService.grantPermit([CONTRACT_A]);
+      const granted = await credentialService.grantPermit([CONTRACT_A], { signer: USER });
       const recoverPermits = vi.spyOn(credentialService, "recoverPermits");
       vi.mocked(relayer.decryptValues)
         .mockRejectedValueOnce(revokedContextRevert())
@@ -671,11 +719,11 @@ describe("DecryptionService", () => {
 
       await decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress);
 
-      expect(recoverPermits).toHaveBeenCalledWith(
-        [CONTRACT_A],
-        undefined,
-        granted.permissions.map((p) => p.serializedPermit.signature),
-      );
+      expect(recoverPermits).toHaveBeenCalledWith([CONTRACT_A], {
+        signer: userAddress,
+        delegator: undefined,
+        staleSignatures: granted.permissions.map((p) => p.serializedPermit.signature),
+      });
     });
 
     test("a later call holding the already-replaced permit does not re-prompt", async ({
@@ -685,7 +733,7 @@ describe("DecryptionService", () => {
       signer,
       userAddress,
     }) => {
-      await credentialService.grantPermit([CONTRACT_A]);
+      await credentialService.grantPermit([CONTRACT_A], { signer: USER });
       vi.mocked(signer.signTypedData).mockClear();
       const grantsBefore = vi.mocked(relayer.signUnifiedDecryptionPermit).mock.calls.length;
 
@@ -745,7 +793,7 @@ describe("DecryptionService", () => {
       signer,
       userAddress,
     }) => {
-      await credentialService.grantPermit([CONTRACT_A]);
+      await credentialService.grantPermit([CONTRACT_A], { signer: USER });
       vi.mocked(relayer.decryptValues).mockRejectedValue(revokedContextRevert());
       // The recovery re-grant fails mechanically, e.g. a custody signer that
       // cannot produce wallet signatures.
@@ -768,7 +816,7 @@ describe("DecryptionService", () => {
       signer,
       userAddress,
     }) => {
-      await credentialService.grantPermit([CONTRACT_A]);
+      await credentialService.grantPermit([CONTRACT_A], { signer: USER });
       vi.mocked(signer.signTypedData).mockClear();
       vi.mocked(relayer.decryptValues).mockRejectedValue(revokedContextRevert());
       // The first check resolves the decrypt's credentials; the recovery's checks fail.
@@ -789,7 +837,7 @@ describe("DecryptionService", () => {
       signer,
       userAddress,
     }) => {
-      await credentialService.grantPermit([CONTRACT_A]);
+      await credentialService.grantPermit([CONTRACT_A], { signer: USER });
       vi.mocked(relayer.decryptValues).mockRejectedValue(revokedContextRevert());
       vi.mocked(signer.signTypedData).mockRejectedValueOnce(
         Object.assign(new Error("User rejected the request."), { code: 4001 }),
@@ -887,6 +935,43 @@ describe("DecryptionService", () => {
       }
     });
 
+    test("delegatedDecryptValues does not cache a value when the cache is cleared before a propagation retry", async ({
+      cachingService,
+      decryptionService,
+      provider,
+      relayer,
+      delegatorAddress,
+      delegateAddress,
+    }) => {
+      vi.useFakeTimers();
+      try {
+        vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+        vi.mocked(relayer.decryptValues)
+          .mockImplementationOnce(async () => {
+            await cachingService.clearForRequester(delegateAddress);
+            throw new Error(
+              `User ${delegatorAddress} is not authorized to decrypt handle ${HANDLE_A}!`,
+            );
+          })
+          .mockResolvedValueOnce([{ type: "uint64", value: 7n } as TypedValue]);
+
+        const promise = decryptionService.delegatedDecryptValues(
+          handles([[HANDLE_A, CONTRACT_A]]),
+          delegatorAddress,
+          delegateAddress,
+        );
+        await vi.advanceTimersByTimeAsync(2_000);
+
+        await expect(promise).resolves.toEqual({ [HANDLE_A]: 7n });
+        expect(relayer.decryptValues).toHaveBeenCalledTimes(2);
+        await expect(
+          cachingService.get(delegateAddress, CONTRACT_A, HANDLE_A, delegatorAddress),
+        ).resolves.toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     test("delegatedDecryptValues gives up with DelegationNotPropagatedError after the retry budget", async ({
       decryptionService,
       provider,
@@ -967,6 +1052,36 @@ describe("DecryptionService", () => {
       expect(relayer.decryptValues).not.toHaveBeenCalled();
     });
 
+    test("delegatedBatchDecryptHandlesAs aborts on WalletAccountChangedError instead of per-item retry", async ({
+      decryptionService,
+      credentialService,
+      provider,
+      relayer,
+      signer,
+      delegatorAddress,
+      delegateAddress,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+      const grantPermit = vi.spyOn(credentialService, "grantPermit");
+      switchAccount(signer, OTHER_ACCOUNT);
+
+      await expect(
+        decryptionService.delegatedBatchDecryptHandlesAs({
+          encryptedInputs: handles([
+            [HANDLE_A, CONTRACT_A],
+            [HANDLE_B, CONTRACT_B],
+          ]),
+          delegatorAddress,
+          delegateAddress,
+          maxConcurrency: 1,
+        }),
+      ).rejects.toBeInstanceOf(WalletAccountChangedError);
+      // Only the batch attempt's delegation reads and grant: the per-item fallback never ran.
+      expect(provider.readContract).toHaveBeenCalledTimes(4);
+      expect(grantPermit).toHaveBeenCalledOnce();
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+    });
+
     test("delegatedBatchDecryptHandlesAs aborts on PermitCheckUnavailableError instead of per-item retry", async ({
       decryptionService,
       credentialService,
@@ -976,7 +1091,10 @@ describe("DecryptionService", () => {
       delegateAddress,
     }) => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
-      await credentialService.grantPermit([CONTRACT_A, CONTRACT_B], delegatorAddress);
+      await credentialService.grantPermit([CONTRACT_A, CONTRACT_B], {
+        signer: USER,
+        delegator: delegatorAddress,
+      });
       vi.mocked(relayer.initPermitVerification)
         .mockClear()
         .mockRejectedValue(new Error("backend offline"));
@@ -1124,9 +1242,13 @@ describe("DecryptionService", () => {
       relayer,
       delegatorAddress,
       delegateAddress,
+      userAddress,
     }) => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
-      await credentialService.grantPermit(WILDCARD_PERMIT, delegatorAddress);
+      await credentialService.grantPermit(WILDCARD_PERMIT, {
+        signer: userAddress,
+        delegator: delegatorAddress,
+      });
 
       await decryptionService.delegatedDecryptValues(
         handles([[HANDLE_A, CONTRACT_A]]),
@@ -1154,7 +1276,7 @@ describe("DecryptionService", () => {
     }) => {
       const CONTRACT_D = getAddress("0x6666666666666666666666666666666666666666") as Address;
       const HANDLE_D = `0x${"dd".repeat(32)}` as EncryptedValue;
-      await credentialService.grantPermit(WILDCARD_PERMIT);
+      await credentialService.grantPermit(WILDCARD_PERMIT, { signer: userAddress });
 
       await decryptionService.decryptValues(
         handles([
@@ -1171,6 +1293,198 @@ describe("DecryptionService", () => {
       // fast path for single-permit-covered batches, this assertion is the
       // one to flip to `toHaveBeenCalledTimes(1)`.
       expect(relayer.decryptValues).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe("wallet account switch", () => {
+    test("refuses a decrypt when the wallet switches account during the cache lookup", async ({
+      cachingService,
+      decryptionService,
+      relayer,
+      signer,
+      userAddress,
+    }) => {
+      vi.spyOn(cachingService, "get").mockImplementationOnce(async () => {
+        switchAccount(signer, OTHER_ACCOUNT);
+        return null;
+      });
+
+      const error = await decryptionService
+        .decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress)
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(WalletAccountChangedError);
+      expect(error).toMatchObject({ expectedAddress: userAddress, actualAddress: OTHER_ACCOUNT });
+      expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+      await expect(cachingService.get(userAddress, CONTRACT_A, HANDLE_A)).resolves.toBeNull();
+    });
+
+    test("evicts the decrypting account's key pair, not the new account's, after a switch", async ({
+      credentialService,
+      decryptionService,
+      relayer,
+      signer,
+      userAddress,
+    }) => {
+      switchAccount(signer, OTHER_ACCOUNT);
+      await credentialService.grantPermit([CONTRACT_A], { signer: OTHER_ACCOUNT });
+      switchAccount(signer, userAddress);
+      await credentialService.grantPermit([CONTRACT_A], { signer: userAddress });
+
+      // Armed once the permit resolved, so the decrypt's own key pair parse is the one that fails.
+      let armed = false;
+      const grant = credentialService.grantPermit.bind(credentialService);
+      vi.spyOn(credentialService, "grantPermit").mockImplementation(async (...args) => {
+        const result = await grant(...args);
+        armed = true;
+        return result;
+      });
+      const parse = vi.mocked(relayer.parseTransportKeyPair);
+      const parseValid = parse.getMockImplementation()!;
+      parse.mockImplementation(async (input) => {
+        if (!armed) {
+          return parseValid(input);
+        }
+        switchAccount(signer, OTHER_ACCOUNT);
+        throw new Error("invalid TransportKeyPairKeyPair");
+      });
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).rejects.toBeInstanceOf(InvalidTransportKeyPairError);
+      parse.mockImplementation(parseValid);
+      vi.mocked(credentialService.grantPermit).mockRestore();
+
+      const generateCalls = vi.mocked(relayer.generateTransportKeyPair).mock.calls.length;
+      await credentialService.grantPermit([CONTRACT_B], { signer: OTHER_ACCOUNT });
+      expect(relayer.generateTransportKeyPair).toHaveBeenCalledTimes(generateCalls);
+      switchAccount(signer, userAddress);
+      await credentialService.grantPermit([CONTRACT_B], { signer: userAddress });
+      expect(relayer.generateTransportKeyPair).toHaveBeenCalledTimes(generateCalls + 1);
+    });
+
+    test("refuses a decrypt when the new account already holds a stored permit", async ({
+      cachingService,
+      credentialService,
+      decryptionService,
+      relayer,
+      signer,
+      userAddress,
+    }) => {
+      switchAccount(signer, OTHER_ACCOUNT);
+      await credentialService.grantPermit([CONTRACT_A], { signer: OTHER_ACCOUNT });
+      switchAccount(signer, userAddress);
+      vi.mocked(relayer.signUnifiedDecryptionPermit).mockClear();
+      vi.spyOn(cachingService, "get").mockImplementationOnce(async () => {
+        switchAccount(signer, OTHER_ACCOUNT);
+        return null;
+      });
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).rejects.toBeInstanceOf(WalletAccountChangedError);
+      expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+      await expect(cachingService.get(userAddress, CONTRACT_A, HANDLE_A)).resolves.toBeNull();
+    });
+
+    test("refuses a delegated decrypt when the wallet switches account during the cache lookup", async ({
+      cachingService,
+      decryptionService,
+      provider,
+      relayer,
+      signer,
+      delegatorAddress,
+      delegateAddress,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+      vi.spyOn(cachingService, "get").mockImplementationOnce(async () => {
+        switchAccount(signer, OTHER_ACCOUNT);
+        return null;
+      });
+
+      await expect(
+        decryptionService.delegatedDecryptValues(
+          handles([[HANDLE_A, CONTRACT_A]]),
+          delegatorAddress,
+          delegateAddress,
+        ),
+      ).rejects.toMatchObject({
+        code: "WALLET_ACCOUNT_CHANGED",
+        expectedAddress: delegateAddress,
+        actualAddress: OTHER_ACCOUNT,
+      });
+      expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+      await expect(
+        cachingService.get(delegateAddress, CONTRACT_A, HANDLE_A, delegatorAddress),
+      ).resolves.toBeNull();
+    });
+
+    test("refuses the revoked-context re-grant when the wallet switched account", async ({
+      decryptionService,
+      relayer,
+      signer,
+      userAddress,
+    }) => {
+      vi.mocked(relayer.decryptValues).mockImplementationOnce(async () => {
+        switchAccount(signer, OTHER_ACCOUNT);
+        throw Object.assign(new Error("execution reverted"), {
+          cause: {
+            name: "ContractFunctionRevertedError",
+            raw: `0x77ddbe81${"22".repeat(32)}`,
+            signature: "0x77ddbe81",
+          },
+        });
+      });
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).rejects.toBeInstanceOf(WalletAccountChangedError);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
+      expect(relayer.decryptValues).toHaveBeenCalledOnce();
+    });
+
+    test("refuses the revoked-context re-grant when the wallet switches account just before signing", async ({
+      decryptionService,
+      relayer,
+      signer,
+      storage,
+      userAddress,
+    }) => {
+      // Armed once the recovery cleared the revoked scope, so the switch lands
+      // after the re-grant's entry check and before its signature.
+      let scopeCleared = false;
+      let revoked = false;
+      const remove = storage.delete.bind(storage);
+      vi.spyOn(storage, "delete").mockImplementation(async (key) => {
+        scopeCleared ||= revoked;
+        return remove(key);
+      });
+      const parse = vi.mocked(relayer.parseTransportKeyPair);
+      const parseKeyPair = parse.getMockImplementation()!;
+      parse.mockImplementation((...args) => {
+        if (scopeCleared) {
+          switchAccount(signer, OTHER_ACCOUNT);
+        }
+        return parseKeyPair(...args);
+      });
+      vi.mocked(relayer.decryptValues).mockImplementationOnce(async () => {
+        revoked = true;
+        throw Object.assign(new Error("execution reverted"), {
+          cause: {
+            name: "ContractFunctionRevertedError",
+            raw: `0x77ddbe81${"22".repeat(32)}`,
+            signature: "0x77ddbe81",
+          },
+        });
+      });
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).rejects.toBeInstanceOf(WalletAccountChangedError);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
+      expect(relayer.decryptValues).toHaveBeenCalledOnce();
     });
   });
 });

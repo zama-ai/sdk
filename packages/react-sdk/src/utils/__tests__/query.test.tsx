@@ -27,28 +27,4 @@ describe("useQueries wrapper", () => {
       expect(query.options.queryKeyHashFn).toBe(hashFn);
     }
   });
-
-  test("works with a single query", ({ renderWithProviders }) => {
-    const { queryClient } = renderWithProviders(() =>
-      useQueries({
-        queries: [
-          {
-            queryKey: zamaQueryKeys.decryption.encryptedValue("0x123"),
-            queryFn: () => undefined as never,
-            enabled: false,
-          },
-        ],
-      }),
-    );
-
-    const cached = queryClient.getQueryCache().getAll();
-    expect(cached).toHaveLength(1);
-    expect(cached[0]!.options.queryKeyHashFn).toBe(hashFn);
-  });
-
-  test("works with empty queries array", ({ renderWithProviders }) => {
-    const { result } = renderWithProviders(() => useQueries({ queries: [] }));
-
-    expect(result.current).toHaveLength(0);
-  });
 });

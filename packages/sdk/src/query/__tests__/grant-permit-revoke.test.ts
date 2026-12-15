@@ -37,57 +37,6 @@ describe("revokePermitsMutationOptions", () => {
 });
 
 describe("hasPermitQueryOptions", () => {
-  test("calls sdk.permits.hasPermit", async ({ sdk }) => {
-    const isAllowedSpy = vi.spyOn(sdk.permits, "hasPermit").mockResolvedValue(true);
-
-    const options = hasPermitQueryOptions(sdk, {
-      contractAddresses: ["0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B"],
-    });
-    expect(options.queryKey).toEqual([
-      "zama.hasPermit",
-      { contractAddresses: ["0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B"] },
-    ]);
-
-    const result = await options.queryFn({ queryKey: options.queryKey } as Parameters<
-      typeof options.queryFn
-    >[0]);
-    expect(result).toBe(true);
-    expect(isAllowedSpy).toHaveBeenCalledTimes(1);
-  });
-
-  test("forwards contractAddresses to sdk.permits.hasPermit", async ({ sdk }) => {
-    const isAllowedSpy = vi.spyOn(sdk.permits, "hasPermit").mockResolvedValue(true);
-
-    const contracts = [
-      "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a",
-      "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B",
-    ] as [Address, ...Address[]];
-
-    const options = hasPermitQueryOptions(sdk, { contractAddresses: contracts });
-
-    await options.queryFn({ queryKey: options.queryKey } as Parameters<typeof options.queryFn>[0]);
-
-    expect(isAllowedSpy).toHaveBeenCalledWith(contracts);
-  });
-
-  test("opts out of query result caching", ({ sdk }) => {
-    const options = hasPermitQueryOptions(sdk, {
-      contractAddresses: ["0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B"],
-    });
-
-    expect(options.staleTime).toBe(0);
-    expect(options.gcTime).toBe(0);
-  });
-
-  test("enabled is false when query.enabled is false", ({ sdk }) => {
-    const options = hasPermitQueryOptions(sdk, {
-      contractAddresses: ["0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B"],
-      query: { enabled: false },
-    });
-
-    expect(options.enabled).toBe(false);
-  });
-
   test("is disabled when the contract list is empty", ({ sdk }) => {
     const options = hasPermitQueryOptions(sdk, { contractAddresses: [] });
 

@@ -62,6 +62,7 @@ import {
   SignerNotConfiguredError,
   WalletNotConnectedError,
   WalletAccountNotReadyError,
+  WalletAccountChangedError,
   ChainMismatchError,
   AclPausedError,
 } from "@zama-fhe/sdk";
@@ -123,7 +124,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 
 | Error class                               | Code                                     | Description                                                                                                                               |
 | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `SigningRejectedError`                    | `SIGNING_REJECTED`                       | User rejected the wallet signature                                                                                                        |
+| `SigningRejectedError`                    | `SIGNING_REJECTED`                       | User rejected a wallet signature or transaction                                                                                           |
 | `SigningFailedError`                      | `SIGNING_FAILED`                         | Wallet signature failed (connectivity, firmware)                                                                                          |
 | `EncryptionFailedError`                   | `ENCRYPTION_FAILED`                      | FHE encryption failed in the WASM runtime                                                                                                 |
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                  |
@@ -173,6 +174,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `SignerNotConfiguredError`                | `SIGNER_NOT_CONFIGURED`                  | SDK operation needs a signer but none is configured                                                                                       |
 | `WalletNotConnectedError`                 | `WALLET_NOT_CONNECTED`                   | Signer exists but has no connected wallet account                                                                                         |
 | `WalletAccountNotReadyError`              | `WALLET_ACCOUNT_NOT_READY`               | Async signer adapter has not resolved its account yet                                                                                     |
+| `WalletAccountChangedError`               | `WALLET_ACCOUNT_CHANGED`                 | The wallet switched accounts during a write, a decrypt or a permit grant; the SDK stopped before acting for the new account               |
 | `ChainMismatchError`                      | `CHAIN_MISMATCH`                         | Signer and provider are on different chains, or the signer is not on the vault group's or batch's `chainId`                               |
 | `AclPausedError`                          | `ACL_PAUSED`                             | ACL contract is paused                                                                                                                    |
 
@@ -214,11 +216,31 @@ Thrown when an async signer adapter has not resolved its wallet account yet. The
 
 **How to handle:** Retry once the account resolves. The error is retryable, so `isRetryable(error)` is `true`.
 
+### WalletAccountChangedError
+
+**Code:** `WALLET_ACCOUNT_CHANGED`
+
+Thrown when the wallet switches to another account while an operation runs for the previous one:
+
+- **Write:** the SDK does not send the next transaction. Transactions it already sent in the same call, such as an approval, stay on chain. A switch during the balance check before a write reports `operation` as `decryptValues` or `grantPermit`, or as `batchBalancesOf` for a vault join. A chain switch throws [`ChainMismatchError`](#chainmismatcherror) instead.
+- **Decrypt, direct or delegated:** the SDK stops before it signs or loads a permit, and returns no value. `Token.balanceOf`, `Token.batchBalancesOf`, and query refetches for the previous account (`useDecryptValues`, `useConfidentialBalance`, `useConfidentialBalances`) stop before they decrypt or read a cached value.
+- **Permit grant:** the SDK stops before the next signature prompt. Permits it already signed stay stored.
+
+The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`.
+
+```ts
+matchZamaError(error, {
+  WALLET_ACCOUNT_CHANGED: (e) => showError(`Switch back to ${e.expectedAddress} and retry.`),
+});
+```
+
+**How to handle:** Ask the user to switch back to `expectedAddress`, or start the operation again from the new account.
+
 ### ChainMismatchError
 
 **Code:** `CHAIN_MISMATCH`
 
-Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
+Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. It is also thrown when the wallet switches chains during a write, after the SDK's checks ran; `providerChainId` and `targetChainId` are then both the chain the checks ran on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
 
 ```ts
 matchZamaError(error, {
@@ -232,7 +254,7 @@ matchZamaError(error, {
 
 **Code:** `SIGNING_REJECTED`
 
-Thrown when the user clicks "Reject" in their wallet popup during an EIP-712 signature request (transport key pair generation or session signing). The error carries `operation` (the SDK method that was signing, e.g. `"grantPermit"`), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
+Thrown when the user clicks "Reject" in their wallet popup, either on an EIP-712 signature request (transport key pair generation or session signing) or on a transaction such as `shield` or `confidentialTransfer`. The error carries `operation` (the SDK operation that was signing, e.g. `"grantPermit"` for a signature or `"transfer"` for a transaction), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
 
 ```ts
 try {
@@ -304,6 +326,8 @@ matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed. T
 
 An on-chain transaction reverted, either before submission or in the block it was mined in. The error `.message` includes the revert reason when available; a receipt reports no reason, only the transaction hash.
 
+With a smart-account (ERC-4337) wallet, it is also thrown when the account's user operation failed, even though the bundle transaction that carried it succeeded.
+
 ```ts
 matchZamaError(error, {
   TRANSACTION_REVERTED: (e) => showError(`Transaction reverted: ${e.message}`),
@@ -313,6 +337,8 @@ matchZamaError(error, {
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
 
 A transaction that the sender cancelled or replaced throws `TransactionReplacedError` instead.
+
+A transaction the user rejects in the wallet throws [`SigningRejectedError`](#signingrejectederror) instead.
 
 **How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 

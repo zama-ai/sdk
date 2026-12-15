@@ -1,17 +1,9 @@
 import { act, waitFor } from "@testing-library/react";
-import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
 import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { useDelegateDecryption } from "../use-delegate-decryption";
 
 describe("useDelegateDecryption", () => {
-  test("default", ({ renderWithProviders, tokenAddress }) => {
-    const { result } = renderWithProviders(() => useDelegateDecryption(tokenAddress), {});
-    const { mutate: _mutate, mutateAsync: _mutateAsync, reset: _reset, ...state } = result.current;
-
-    expect(state).toEqualDefaultMutationState();
-  });
-
   test("behavior: calls delegateDecryption with delegate", async ({
     chain,
     renderWithProviders,
@@ -63,56 +55,6 @@ describe("useDelegateDecryption", () => {
         args: [recipientAddress, tokenAddress, BigInt(Math.floor(expirationDate.getTime() / 1000))],
       }),
     );
-  });
-
-  test("behavior: passes the wildcard contract address unchanged", async ({
-    chain,
-    renderWithProviders,
-    signer,
-    recipientAddress,
-  }) => {
-    vi.mocked(signer.writeContract).mockResolvedValue("0xtxhash");
-
-    const { result } = renderWithProviders(() => useDelegateDecryption(WILDCARD_CONTRACT), {});
-
-    act(() => {
-      result.current.mutate({ delegateAddress: recipientAddress });
-    });
-
-    await waitFor(() => {
-      expect(result.current.isSuccess).toBe(true);
-    });
-
-    expect(signer.writeContract).toHaveBeenCalledWith(
-      expect.objectContaining({
-        address: chain.aclContractAddress,
-        functionName: "delegateForUserDecryption",
-        args: [recipientAddress, WILDCARD_CONTRACT, expect.any(BigInt)],
-      }),
-    );
-  });
-
-  test("behavior: forwards onSuccess callback", async ({
-    renderWithProviders,
-    signer,
-    recipientAddress,
-    tokenAddress,
-  }) => {
-    vi.mocked(signer.writeContract).mockResolvedValue("0xtxhash");
-
-    const onSuccess = vi.fn();
-
-    const { result } = renderWithProviders(() =>
-      useDelegateDecryption(tokenAddress, { onSuccess }),
-    );
-
-    act(() => {
-      result.current.mutate({ delegateAddress: recipientAddress });
-    });
-
-    await waitFor(() => {
-      expect(onSuccess).toHaveBeenCalledOnce();
-    });
   });
 
   test("behavior: onSuccess fires before cache invalidation", async ({

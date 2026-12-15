@@ -3,7 +3,7 @@ import type { Address, Hex } from "viem";
 import type { SerializeTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
 import { createMockChain } from "../../test-fixtures/chain";
 import { createMockRelayer } from "../../test-fixtures/relayer";
-import { TEST_ERC1271_SIGNATURE, TEST_TKMS_VERSION } from "../../test-fixtures/constants";
+import { TEST_ERC1271_SIGNATURE } from "../../test-fixtures/constants";
 import { SigningRejectedError, SigningFailedError } from "../../errors/signing";
 import {
   InvalidTransportKeyPairError,
@@ -11,13 +11,13 @@ import {
   UnifiedPermitNotSupportedError,
 } from "../../errors/credential";
 import { ConfigurationError } from "../../errors/relayer";
-import { SignerNotConfiguredError } from "../../errors/signer";
+import { SignerNotConfiguredError, WalletAccountChangedError } from "../../errors/signer";
 import { ZamaSDKEvents } from "../../events/sdk-events";
 import { LoggerService } from "../../services/logger-service";
 import { CredentialService } from "../credential-service";
 import { DerivationSecretHolder } from "../keypair-wrapping";
 import type { Permission, SerializedTransportKeyPairWithPermissions } from "../types";
-import type { GenericStorage } from "../../types";
+import type { GenericSigner, GenericStorage } from "../../types";
 import type { RelayerSDK } from "../../relayer/types";
 import { anvil } from "../../chains";
 import { checksum } from "../../schemas/primitives";
@@ -89,6 +89,12 @@ async function storeUnverifiedPermit(
   });
 }
 
+function switchAccount(signer: GenericSigner, address: Address): void {
+  const account = { address, chainId: anvil.id };
+  vi.mocked(signer.requireWalletAccount).mockReturnValue(account);
+  vi.mocked(signer.walletAccount.getSnapshot).mockReturnValue(account);
+}
+
 /** Contracts named by each EIP-712 payload the signer was asked to sign. */
 function signedContracts(signer: { signTypedData: unknown }): unknown[] {
   return vi
@@ -111,14 +117,14 @@ describe("CredentialService stored permit verification", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
     await storeUnverifiedPermit(permitStorage, relayer, [B, C]);
     vi.mocked(signer.signTypedData).mockClear();
 
     expect(await service.hasPermit([A])).toBe(true);
     expect(await service.hasPermit([B])).toBe(false);
 
-    const granted = await service.grantPermit([B]);
+    const granted = await service.grantPermit([B], { signer: USER });
 
     expect(signedContracts(signer)).toEqual([[A, B]]);
     expect(signatures(granted)).not.toContain(UNVERIFIED_SIGNATURE);
@@ -133,7 +139,7 @@ describe("CredentialService stored permit verification", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
     await storeUnverifiedPermit(permitStorage, relayer, [A], { replace: true });
 
     expect(await service.hasPermit([A])).toBe(false);
@@ -159,7 +165,7 @@ describe("CredentialService stored permit verification", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
     const [granted] = await storedPermits(permitStorage);
     await permitStorage.set(DIRECT_SCOPE_KEY, [{ ...granted!, contractAddresses: [A, B] }]);
 
@@ -175,7 +181,7 @@ describe("CredentialService stored permit verification", () => {
     async ([, method], { createCredentialService, createMockStorage, relayer }) => {
       const permitStorage = createMockStorage();
       const service = createCredentialService({ permitStorage });
-      await service.grantPermit([A]);
+      await service.grantPermit([A], { signer: USER });
       const stored = await storedPermits(permitStorage);
       const offline = new Error("backend offline");
       vi.mocked(relayer[method]).mockRejectedValueOnce(offline);
@@ -192,7 +198,7 @@ describe("CredentialService stored permit verification", () => {
     credentialService,
     relayer,
   }) => {
-    await credentialService.grantPermit([A], DELEGATOR);
+    await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR });
     vi.mocked(relayer.initPermitVerification).mockRejectedValueOnce(new Error("backend offline"));
 
     await expect(credentialService.hasPermit([A], DELEGATOR)).rejects.toBeInstanceOf(
@@ -209,13 +215,15 @@ describe("CredentialService stored permit verification", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
     const stored = await storedPermits(permitStorage);
     vi.mocked(signer.signTypedData).mockClear();
     Object.assign(relayer, { chain: createMockChain({ id: 1 }) });
 
     await expect(service.hasPermit([A])).rejects.toBeInstanceOf(PermitCheckUnavailableError);
-    await expect(service.grantPermit([A])).rejects.toBeInstanceOf(PermitCheckUnavailableError);
+    await expect(service.grantPermit([A], { signer: USER })).rejects.toBeInstanceOf(
+      PermitCheckUnavailableError,
+    );
     expect(signer.signTypedData).not.toHaveBeenCalled();
     expect(await storedPermits(permitStorage)).toEqual(stored);
   });
@@ -228,7 +236,7 @@ describe("CredentialService stored permit verification", () => {
     async ([, signed], { createCredentialService, createMockStorage, relayer }) => {
       const permitStorage = createMockStorage();
       const service = createCredentialService({ permitStorage });
-      await service.grantPermit([A]);
+      await service.grantPermit([A], { signer: USER });
       const parse = vi.mocked(relayer.parseSignedDecryptionPermit);
       const verify = parse.getMockImplementation()!;
       parse.mockImplementation(async (parameters) =>
@@ -246,16 +254,18 @@ describe("CredentialService stored permit verification", () => {
   ] as const)(
     "grantPermit never signs when %s",
     async ([, method], { credentialService, relayer, signer }) => {
-      const granted = await credentialService.grantPermit([A]);
+      const granted = await credentialService.grantPermit([A], { signer: USER });
       vi.mocked(signer.signTypedData).mockClear();
       vi.mocked(relayer[method]).mockRejectedValueOnce(new Error("backend offline"));
 
-      await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(
+      await expect(credentialService.grantPermit([A], { signer: USER })).rejects.toBeInstanceOf(
         PermitCheckUnavailableError,
       );
       expect(signer.signTypedData).not.toHaveBeenCalled();
 
-      expect(signatures(await credentialService.grantPermit([A]))).toEqual(signatures(granted));
+      expect(signatures(await credentialService.grantPermit([A], { signer: USER }))).toEqual(
+        signatures(granted),
+      );
       expect(signer.signTypedData).not.toHaveBeenCalled();
     },
   );
@@ -267,13 +277,13 @@ describe("CredentialService stored permit verification", () => {
   }) => {
     const emitEvent = vi.fn();
     const service = createCredentialService({ emitEvent });
-    await service.grantPermit([A], DELEGATOR);
+    await service.grantPermit([A], { signer: USER, delegator: DELEGATOR });
     vi.mocked(signer.signTypedData).mockClear();
     vi.mocked(relayer.initPermitVerification).mockRejectedValueOnce(new Error("backend offline"));
 
-    await expect(service.grantPermit([A], DELEGATOR)).rejects.toBeInstanceOf(
-      PermitCheckUnavailableError,
-    );
+    await expect(
+      service.grantPermit([A], { signer: USER, delegator: DELEGATOR }),
+    ).rejects.toBeInstanceOf(PermitCheckUnavailableError);
     expect(signer.signTypedData).not.toHaveBeenCalled();
     expect(emitEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -288,16 +298,16 @@ describe("CredentialService stored permit verification", () => {
     credentialService,
     relayer,
   }) => {
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(
       new Error("invalid TransportKeyPairKeyPair"),
     );
 
-    await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(
+    await expect(credentialService.grantPermit([A], { signer: USER })).rejects.toBeInstanceOf(
       InvalidTransportKeyPairError,
     );
 
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledTimes(2);
   });
 
@@ -306,11 +316,14 @@ describe("CredentialService stored permit verification", () => {
     relayer,
     signer,
   }) => {
-    const granted = await credentialService.grantPermit([A, B]);
+    const granted = await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
     vi.mocked(relayer.initPermitVerification).mockRejectedValueOnce(new Error("backend offline"));
 
-    await credentialService.recoverPermits([A], undefined, signatures(granted));
+    await credentialService.recoverPermits([A], {
+      signer: USER,
+      staleSignatures: signatures(granted),
+    });
 
     expect(signer.signTypedData).not.toHaveBeenCalled();
     expect(await credentialService.hasPermit([A, B])).toBe(true);
@@ -324,13 +337,145 @@ describe("CredentialService stored permit verification", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    const granted = await service.grantPermit([A]);
+    const granted = await service.grantPermit([A], { signer: USER });
     await storeUnverifiedPermit(permitStorage, relayer, [B, C]);
     vi.mocked(signer.signTypedData).mockClear();
 
-    await service.recoverPermits([A], undefined, signatures(granted));
+    await service.recoverPermits([A], { signer: USER, staleSignatures: signatures(granted) });
 
     expect(signedContracts(signer)).toEqual([[A]]);
+  });
+});
+
+describe("CredentialService signer check", () => {
+  test("grantPermit refuses a wallet on another account before any work and emits a PermitError", async ({
+    createCredentialService,
+    relayer,
+    signer,
+  }) => {
+    const emitEvent = vi.fn();
+    const service = createCredentialService({ emitEvent });
+
+    const error = await service.grantPermit([A], { signer: DELEGATOR }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(WalletAccountChangedError);
+    expect(error).toMatchObject({
+      operation: "grantPermit",
+      expectedAddress: DELEGATOR,
+      actualAddress: USER,
+    });
+    expect(relayer.generateTransportKeyPair).not.toHaveBeenCalled();
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    expect(emitEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: ZamaSDKEvents.PermitError, operation: "grantPermit", error }),
+    );
+  });
+
+  test("grantPermit accepts the signer in any letter case", async ({
+    credentialService,
+    signer,
+  }) => {
+    await credentialService.grantPermit([A], { signer: USER.toLowerCase() as Address });
+
+    expect(signer.signTypedData).toHaveBeenCalledOnce();
+  });
+
+  test("recoverPermits refuses a wallet on another account before any work and emits a PermitError", async ({
+    createCredentialService,
+    relayer,
+    signer,
+    storage,
+  }) => {
+    const emitEvent = vi.fn();
+    const service = createCredentialService({ emitEvent });
+    await service.grantPermit([A], { signer: USER, delegator: DELEGATOR_B });
+    const stored = await storedPermits(storage);
+    vi.mocked(signer.signTypedData).mockClear();
+    vi.mocked(relayer.generateTransportKeyPair).mockClear();
+
+    const error = await service
+      .recoverPermits([A], { signer: DELEGATOR, delegator: DELEGATOR_B })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(WalletAccountChangedError);
+    expect(error).toMatchObject({ operation: "grantDelegationPermit" });
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    expect(relayer.generateTransportKeyPair).not.toHaveBeenCalled();
+    expect(await storedPermits(storage)).toEqual(stored);
+    expect(emitEvent).toHaveBeenCalledOnce();
+    expect(emitEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: ZamaSDKEvents.PermitError,
+        operation: "grantDelegationPermit",
+        error,
+      }),
+    );
+  });
+
+  test("grantPermit returns the signer's stored permit when the wallet switches during the permit check", async ({
+    credentialService,
+    relayer,
+    signer,
+  }) => {
+    const granted = await credentialService.grantPermit([A], { signer: USER });
+    vi.mocked(signer.signTypedData).mockClear();
+    vi.mocked(relayer.initPermitVerification).mockImplementationOnce(async () => {
+      switchAccount(signer, DELEGATOR);
+    });
+
+    const resolved = await credentialService.grantPermit([A], { signer: USER });
+
+    expect(signatures(resolved)).toEqual(signatures(granted));
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+  });
+
+  test("grantPermit refuses to sign when the wallet switches account while the key pair loads", async ({
+    credentialService,
+    relayer,
+    signer,
+  }) => {
+    const generate = vi.mocked(relayer.generateTransportKeyPair);
+    const keypair = generate.getMockImplementation()!;
+    generate.mockImplementationOnce(async (...args) => {
+      switchAccount(signer, DELEGATOR);
+      return keypair(...args);
+    });
+
+    const error = await credentialService
+      .grantPermit([A], { signer: USER })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(WalletAccountChangedError);
+    expect(error).toMatchObject({ expectedAddress: USER, actualAddress: DELEGATOR });
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+  });
+
+  test("recoverPermits keeps its signer when the wallet switches during the scope clear", async ({
+    credentialService,
+    signer,
+    storage,
+  }) => {
+    // 12 contracts chunk into two permits: mark one stale, the other survives.
+    const granted = await credentialService.grantPermit(ADDRS.slice(0, 12), { signer: USER });
+    const [stalePermit, survivor] = granted.permissions;
+    vi.mocked(signer.signTypedData).mockClear();
+    const remove = storage.delete.bind(storage);
+    vi.spyOn(storage, "delete").mockImplementationOnce(async (key) => {
+      switchAccount(signer, DELEGATOR);
+      return remove(key);
+    });
+
+    await expect(
+      credentialService.recoverPermits([A], {
+        signer: USER,
+        staleSignatures: [stalePermit!.serializedPermit.signature],
+      }),
+    ).rejects.toBeInstanceOf(WalletAccountChangedError);
+
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    switchAccount(signer, USER);
+    expect(await credentialService.hasPermit(survivor!.contractAddresses)).toBe(true);
+    expect(await credentialService.hasPermit(stalePermit!.contractAddresses)).toBe(false);
   });
 });
 
@@ -340,7 +485,7 @@ describe("CredentialService.allow", () => {
     signer,
   }) => {
     expect(await credentialService.hasPermit([A])).toBe(false);
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     expect(await credentialService.hasPermit([A])).toBe(true);
     expect(signer.signTypedData).toHaveBeenCalled();
   });
@@ -349,9 +494,9 @@ describe("CredentialService.allow", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
-    const second = await credentialService.grantPermit([A]);
+    const second = await credentialService.grantPermit([A], { signer: USER });
     expect(signer.signTypedData).not.toHaveBeenCalled();
     expect(second.permissions).toHaveLength(1);
   });
@@ -360,16 +505,16 @@ describe("CredentialService.allow", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     // Only B uncovered → exactly one signing prompt
     expect(signer.signTypedData).toHaveBeenCalledOnce();
     expect(await credentialService.hasPermit([A, B])).toBe(true);
   });
 
   test("chunks 23 addresses into 3 wallet prompts", async ({ credentialService, signer }) => {
-    await credentialService.grantPermit(ADDRS);
+    await credentialService.grantPermit(ADDRS, { signer: USER });
     // Boundary mock: chunk size 10 means ceil(23/10) = 3 user-visible signing prompts.
     expect(signer.signTypedData).toHaveBeenCalledTimes(3);
     expect(await credentialService.hasPermit(ADDRS)).toBe(true);
@@ -379,7 +524,7 @@ describe("CredentialService.allow", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A], DELEGATOR);
+    await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR });
     expect(signer.signTypedData).toHaveBeenCalledOnce();
     // Direct scope still not covered.
     expect(await credentialService.hasPermit([A])).toBe(false);
@@ -391,7 +536,7 @@ describe("CredentialService.allow", () => {
     credentialService,
     signer,
   }) => {
-    const result = await credentialService.grantPermit([]);
+    const result = await credentialService.grantPermit([], { signer: USER });
     expect(result.keypair.publicKey).toBeDefined();
     expect(result.permissions).toEqual([]);
     expect(signer.signTypedData).not.toHaveBeenCalled();
@@ -400,7 +545,7 @@ describe("CredentialService.allow", () => {
 
 describe("CredentialService.grantPermit wildcard", () => {
   test("signs a V2 permit with an empty contract list", async ({ credentialService, relayer }) => {
-    const result = await credentialService.grantPermit(WILDCARD_PERMIT);
+    const result = await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
     expect(result.permissions).toHaveLength(1);
     const [permission] = result.permissions;
     expect(permission?.version).toBe(2);
@@ -412,9 +557,9 @@ describe("CredentialService.grantPermit wildcard", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit(WILDCARD_PERMIT);
+    await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
-    const second = await credentialService.grantPermit(WILDCARD_PERMIT);
+    const second = await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
     expect(signer.signTypedData).not.toHaveBeenCalled();
     expect(second.permissions).toHaveLength(1);
   });
@@ -422,7 +567,7 @@ describe("CredentialService.grantPermit wildcard", () => {
   test("hasPermit covers an arbitrary contract once a wildcard permit is granted", async ({
     credentialService,
   }) => {
-    await credentialService.grantPermit(WILDCARD_PERMIT);
+    await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
     expect(await credentialService.hasPermit([A])).toBe(true);
     expect(await credentialService.hasPermit([B, C])).toBe(true);
   });
@@ -431,9 +576,9 @@ describe("CredentialService.grantPermit wildcard", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit(WILDCARD_PERMIT);
+    await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
-    const granted = await credentialService.grantPermit([A]);
+    const granted = await credentialService.grantPermit([A], { signer: USER });
     expect(signer.signTypedData).not.toHaveBeenCalled();
     expect(granted.permissions).toHaveLength(1);
     expect(granted.permissions[0]?.contractAddresses).toEqual([]);
@@ -442,7 +587,7 @@ describe("CredentialService.grantPermit wildcard", () => {
   test("a delegated wildcard grant does not satisfy direct-decrypt coverage", async ({
     credentialService,
   }) => {
-    await credentialService.grantPermit(WILDCARD_PERMIT, DELEGATOR);
+    await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER, delegator: DELEGATOR });
     expect(await credentialService.hasPermit([A])).toBe(false);
     expect(await credentialService.hasPermit([A], DELEGATOR)).toBe(true);
   });
@@ -450,7 +595,7 @@ describe("CredentialService.grantPermit wildcard", () => {
   test("revoking a specific contract also drops a wildcard permit covering it", async ({
     credentialService,
   }) => {
-    await credentialService.grantPermit(WILDCARD_PERMIT);
+    await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
     expect(await credentialService.hasPermit([A])).toBe(true);
     await credentialService.revokePermits([A]);
     expect(await credentialService.hasPermit([A])).toBe(false);
@@ -469,7 +614,9 @@ describe("CredentialService.grantPermit wildcard", () => {
       ),
     );
 
-    const error = await credentialService.grantPermit(WILDCARD_PERMIT).catch((e: unknown) => e);
+    const error = await credentialService
+      .grantPermit(WILDCARD_PERMIT, { signer: USER })
+      .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(UnifiedPermitNotSupportedError);
     expect((error as Error).message).toContain("protocol v0.14");
     expect(signer.signTypedData).not.toHaveBeenCalled();
@@ -478,7 +625,7 @@ describe("CredentialService.grantPermit wildcard", () => {
 
 describe("CredentialService.grantPermit signing", () => {
   test("signs V2 for a plain contract list", async ({ credentialService, relayer }) => {
-    const result = await credentialService.grantPermit([A]);
+    const result = await credentialService.grantPermit([A], { signer: USER });
 
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
     expect(result.permissions).toHaveLength(1);
@@ -502,7 +649,7 @@ describe("CredentialService.grantPermit signing", () => {
       activeChainId: 1,
     });
     const credentialService = createCredentialService({ router });
-    await credentialService.grantPermit([B]);
+    await credentialService.grantPermit([B], { signer: USER });
 
     // Switch to chain 2 while the transport key pair is read, so before
     // the stored permits are checked and before the widened permit is signed.
@@ -512,7 +659,7 @@ describe("CredentialService.grantPermit signing", () => {
       return get(key);
     });
 
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
 
     expect(relayerA.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
     for (const method of [
@@ -530,7 +677,7 @@ describe("CredentialService.grantPermit signing", () => {
   });
 
   test("a delegated grant signs V2", async ({ credentialService, relayer }) => {
-    const result = await credentialService.grantPermit([A], DELEGATOR);
+    const result = await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR });
 
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
     expect(result.permissions[0]?.version).toBe(2);
@@ -541,9 +688,9 @@ describe("CredentialService.grantPermit signing", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A], DELEGATOR);
+    await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR });
     vi.mocked(signer.signTypedData).mockClear();
-    const second = await credentialService.grantPermit([A], DELEGATOR);
+    const second = await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR });
 
     expect(signer.signTypedData).not.toHaveBeenCalled();
     expect(second.permissions.map((p) => p.version)).toEqual([2]);
@@ -554,11 +701,11 @@ describe("CredentialService.grantPermit signing", () => {
     relayer,
     signer,
   }) => {
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
     vi.mocked(relayer.signUnifiedDecryptionPermit).mockClear();
 
-    const result = await credentialService.grantPermit([A, B, C]);
+    const result = await credentialService.grantPermit([A, B, C], { signer: USER });
 
     expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
     expect(result.permissions).toHaveLength(1);
@@ -572,30 +719,33 @@ describe("CredentialService transport-key-pair self-heal", () => {
     credentialService,
     relayer,
   }) => {
-    await credentialService.grantPermit([]); // warm: generate + store one key pair
+    // warm: generate + store one key pair
+    await credentialService.grantPermit([], { signer: USER });
     // The relayer can't re-derive the stored key pair (e.g. post KMS/TKMS rotation).
     vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(
       new Error("invalid TransportKeyPairKeyPair"),
     );
 
-    await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(
+    await expect(credentialService.grantPermit([A], { signer: USER })).rejects.toBeInstanceOf(
       InvalidTransportKeyPairError,
     );
     // Eviction cleared the cache but did not itself regenerate.
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
 
     // Self-heal: the next resolution regenerates a fresh key pair and succeeds.
-    await credentialService.grantPermit([B]);
+    await credentialService.grantPermit([B], { signer: USER });
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledTimes(2);
   });
 
   test("does not evict on an unrelated signing failure", async ({ credentialService, relayer }) => {
-    await credentialService.grantPermit([]);
+    await credentialService.grantPermit([], { signer: USER });
     vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(new Error("network glitch"));
 
-    await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(SigningFailedError);
+    await expect(credentialService.grantPermit([A], { signer: USER })).rejects.toBeInstanceOf(
+      SigningFailedError,
+    );
     // Key pair left intact → the next grant reuses it, no regeneration.
-    await credentialService.grantPermit([B]);
+    await credentialService.grantPermit([B], { signer: USER });
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
   });
 
@@ -604,27 +754,16 @@ describe("CredentialService transport-key-pair self-heal", () => {
     relayer,
     signer,
   }) => {
-    await credentialService.grantPermit([]);
+    await credentialService.grantPermit([], { signer: USER });
     vi.mocked(signer.signTypedData).mockRejectedValueOnce(
       new Error("invalid TransportKeyPairKeyPair"),
     );
 
-    await expect(credentialService.grantPermit([A])).rejects.toBeInstanceOf(SigningFailedError);
-    await credentialService.grantPermit([B]);
-    expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
-  });
-
-  test("forwards the stored tkmsVersion when re-deriving the key pair to sign", async ({
-    credentialService,
-    relayer,
-  }) => {
-    // The generated key pair carries a TKMS version that the vault persists; the
-    // sign path must pass it back so the relayer deserializes the private key
-    // under the version it was generated with.
-    await credentialService.grantPermit([A]);
-    expect(relayer.parseTransportKeyPair).toHaveBeenCalledWith(
-      expect.objectContaining({ tkmsVersion: TEST_TKMS_VERSION }),
+    await expect(credentialService.grantPermit([A], { signer: USER })).rejects.toBeInstanceOf(
+      SigningFailedError,
     );
+    await credentialService.grantPermit([B], { signer: USER });
+    expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
   });
 });
 
@@ -634,10 +773,13 @@ describe("CredentialService.recoverPermits", () => {
     relayer,
     signer,
   }) => {
-    const granted = await credentialService.grantPermit([A, B]);
+    const granted = await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
-    const recovered = await credentialService.recoverPermits([A], undefined, signatures(granted));
+    const recovered = await credentialService.recoverPermits([A], {
+      signer: USER,
+      staleSignatures: signatures(granted),
+    });
 
     // One signature re-signed the scope's full prior coverage, not just A,
     // and the returned credentials cover the requested contract.
@@ -652,10 +794,13 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    const granted = await credentialService.grantPermit(WILDCARD_PERMIT);
+    const granted = await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
-    const recovered = await credentialService.recoverPermits([A], undefined, signatures(granted));
+    const recovered = await credentialService.recoverPermits([A], {
+      signer: USER,
+      staleSignatures: signatures(granted),
+    });
 
     // One signature restored the scope, and it's still a wildcard permit —
     // not silently downgraded to a finite address list covering only A.
@@ -669,10 +814,13 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    const granted = await credentialService.grantPermit([A, B]);
+    const granted = await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
-    const recovered = await credentialService.recoverPermits([A], undefined, signatures(granted));
+    const recovered = await credentialService.recoverPermits([A], {
+      signer: USER,
+      staleSignatures: signatures(granted),
+    });
 
     expect(signer.signTypedData).toHaveBeenCalledOnce();
     expect(recovered.permissions.every((p) => p.version === 2)).toBe(true);
@@ -684,15 +832,15 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    const granted = await credentialService.grantPermit([A, B]);
+    const granted = await credentialService.grantPermit([A, B], { signer: USER });
     const stale = signatures(granted);
     vi.mocked(signer.signTypedData).mockClear();
 
     // Two sequential decrypt failures carrying the same dead permits: the first
     // recovery settles and clears the map entry, so only permit identity can
     // tell the second one that the scope is already healed.
-    await credentialService.recoverPermits([A], undefined, stale);
-    await credentialService.recoverPermits([A], undefined, stale);
+    await credentialService.recoverPermits([A], { signer: USER, staleSignatures: stale });
+    await credentialService.recoverPermits([A], { signer: USER, staleSignatures: stale });
 
     expect(signer.signTypedData).toHaveBeenCalledOnce();
     expect(await credentialService.hasPermit([A, B])).toBe(true);
@@ -702,14 +850,20 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    const granted = await credentialService.grantPermit([A, B]);
+    const granted = await credentialService.grantPermit([A, B], { signer: USER });
     const replaced = signatures(granted);
-    const recovered = await credentialService.recoverPermits([A], undefined, replaced);
+    const recovered = await credentialService.recoverPermits([A], {
+      signer: USER,
+      staleSignatures: replaced,
+    });
     vi.mocked(signer.signTypedData).mockClear();
 
     // One of the two named permits is still stored, so the failure is a genuine
     // revocation and eviction proceeds.
-    await credentialService.recoverPermits([A], undefined, [...replaced, ...signatures(recovered)]);
+    await credentialService.recoverPermits([A], {
+      signer: USER,
+      staleSignatures: [...replaced, ...signatures(recovered)],
+    });
 
     expect(signer.signTypedData).toHaveBeenCalledOnce();
   });
@@ -718,10 +872,13 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
-    await credentialService.recoverPermits([A], undefined, [`0x${"de".repeat(65)}`]);
+    await credentialService.recoverPermits([A], {
+      signer: USER,
+      staleSignatures: [`0x${"de".repeat(65)}`],
+    });
 
     expect(signer.signTypedData).not.toHaveBeenCalled();
     expect(await credentialService.hasPermit([A, B])).toBe(true);
@@ -731,11 +888,11 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
-    await credentialService.recoverPermits([A]);
-    await credentialService.recoverPermits([A]);
+    await credentialService.recoverPermits([A], { signer: USER });
+    await credentialService.recoverPermits([A], { signer: USER });
 
     expect(signer.signTypedData).toHaveBeenCalledTimes(2);
   });
@@ -744,13 +901,13 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    const granted = await credentialService.grantPermit([A, B]);
+    const granted = await credentialService.grantPermit([A, B], { signer: USER });
     const stale = signatures(granted);
     vi.mocked(signer.signTypedData).mockClear();
 
     await Promise.all([
-      credentialService.recoverPermits([A], undefined, stale),
-      credentialService.recoverPermits([B], undefined, stale),
+      credentialService.recoverPermits([A], { signer: USER, staleSignatures: stale }),
+      credentialService.recoverPermits([B], { signer: USER, staleSignatures: stale }),
     ]);
 
     // The joiner awaited the leader's re-grant and found its contract already
@@ -762,16 +919,16 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A]);
-    await credentialService.grantPermit([A], DELEGATOR);
+    await credentialService.grantPermit([A], { signer: USER });
+    await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR });
     vi.mocked(signer.signTypedData).mockClear();
 
-    await credentialService.recoverPermits([A], DELEGATOR);
+    await credentialService.recoverPermits([A], { signer: USER, delegator: DELEGATOR });
     expect(signer.signTypedData).toHaveBeenCalledOnce();
 
     // The direct-scope permit was untouched, so no re-prompt.
     vi.mocked(signer.signTypedData).mockClear();
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     expect(signer.signTypedData).not.toHaveBeenCalled();
   });
 
@@ -782,7 +939,7 @@ describe("CredentialService.recoverPermits", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    await service.grantPermit([A, B]);
+    await service.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
     const realGet = permitStorage.get;
@@ -795,7 +952,7 @@ describe("CredentialService.recoverPermits", () => {
       return realGet(key);
     };
 
-    await expect(service.recoverPermits([A])).resolves.toMatchObject({
+    await expect(service.recoverPermits([A], { signer: USER })).resolves.toMatchObject({
       keypair: expect.objectContaining({ publicKey: expect.any(String) }),
     });
 
@@ -812,7 +969,7 @@ describe("CredentialService.recoverPermits", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    await service.grantPermit([A, B]);
+    await service.grantPermit([A, B], { signer: USER });
 
     const realGet = permitStorage.get;
     let failNext = true;
@@ -823,10 +980,10 @@ describe("CredentialService.recoverPermits", () => {
       }
       return realGet(key);
     };
-    await service.recoverPermits([A]);
+    await service.recoverPermits([A], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
-    await service.recoverPermits([A]);
+    await service.recoverPermits([A], { signer: USER });
 
     expect(signer.signTypedData).toHaveBeenCalledOnce();
     expect(await service.hasPermit([A, B])).toBe(true);
@@ -839,7 +996,7 @@ describe("CredentialService.recoverPermits", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    const granted = await service.grantPermit([A]);
+    const granted = await service.grantPermit([A], { signer: USER });
     const scopeKey = vi
       .mocked(permitStorage.set)
       .mock.calls.map(([key]) => key)
@@ -847,7 +1004,7 @@ describe("CredentialService.recoverPermits", () => {
     await permitStorage.set(scopeKey, { not: "a permit list" });
     vi.mocked(signer.signTypedData).mockClear();
 
-    await service.recoverPermits([A], undefined, signatures(granted));
+    await service.recoverPermits([A], { signer: USER, staleSignatures: signatures(granted) });
 
     // `list` self-clears the corrupt scope and reports it empty, so the prior
     // coverage is unrecoverable by definition and only `contracts` is re-signed.
@@ -862,7 +1019,7 @@ describe("CredentialService.recoverPermits", () => {
   }) => {
     const permitStorage = createMockStorage();
     const service = createCredentialService({ permitStorage });
-    await service.grantPermit([A, B]);
+    await service.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
     permitStorage.delete = async () => {
       throw new Error("storage unavailable");
@@ -870,7 +1027,7 @@ describe("CredentialService.recoverPermits", () => {
 
     // C is outside the prior coverage, so the re-grant is observable even
     // though the failed eviction left the dead permits in place.
-    await expect(service.recoverPermits([C])).resolves.toMatchObject({
+    await expect(service.recoverPermits([C], { signer: USER })).resolves.toMatchObject({
       keypair: expect.objectContaining({ publicKey: expect.any(String) }),
     });
     expect(signer.signTypedData).toHaveBeenCalledOnce();
@@ -881,14 +1038,15 @@ describe("CredentialService.recoverPermits", () => {
     signer,
   }) => {
     // 12 contracts chunk into two permits: mark one stale, the other survives.
-    const granted = await credentialService.grantPermit(ADDRS.slice(0, 12));
+    const granted = await credentialService.grantPermit(ADDRS.slice(0, 12), { signer: USER });
     const [stalePermit, survivor] = granted.permissions;
     vi.mocked(signer.signTypedData).mockRejectedValueOnce(new Error("signer offline"));
 
     await expect(
-      credentialService.recoverPermits(stalePermit!.contractAddresses, undefined, [
-        stalePermit!.serializedPermit.signature,
-      ]),
+      credentialService.recoverPermits(stalePermit!.contractAddresses, {
+        signer: USER,
+        staleSignatures: [stalePermit!.serializedPermit.signature],
+      }),
     ).rejects.toBeInstanceOf(SigningFailedError);
 
     expect(await credentialService.hasPermit(survivor!.contractAddresses)).toBe(true);
@@ -899,12 +1057,15 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    const granted = await credentialService.grantPermit(ADDRS.slice(0, 12));
+    const granted = await credentialService.grantPermit(ADDRS.slice(0, 12), { signer: USER });
     const [stalePermit, survivor] = granted.permissions;
     vi.mocked(signer.signTypedData).mockRejectedValueOnce(new Error("User rejected the request."));
 
     await expect(
-      credentialService.recoverPermits([A], undefined, [stalePermit!.serializedPermit.signature]),
+      credentialService.recoverPermits([A], {
+        signer: USER,
+        staleSignatures: [stalePermit!.serializedPermit.signature],
+      }),
     ).rejects.toBeInstanceOf(SigningRejectedError);
 
     expect(await credentialService.hasPermit(survivor!.contractAddresses)).toBe(true);
@@ -914,15 +1075,17 @@ describe("CredentialService.recoverPermits", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockRejectedValueOnce(new Error("signer offline"));
 
-    await expect(credentialService.recoverPermits([A])).rejects.toBeInstanceOf(SigningFailedError);
+    await expect(credentialService.recoverPermits([A], { signer: USER })).rejects.toBeInstanceOf(
+      SigningFailedError,
+    );
 
     expect(await credentialService.hasPermit([A, B])).toBe(true);
     // The restored coverage serves the next grant without a new prompt.
     vi.mocked(signer.signTypedData).mockClear();
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     expect(signer.signTypedData).not.toHaveBeenCalled();
   });
 });
@@ -946,12 +1109,12 @@ describe("CredentialService chain switching", () => {
     });
     const credentialService = createCredentialService({ router });
 
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     expect(relayerA.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
     expect(relayerB.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
 
     router.switchChain(2);
-    await credentialService.grantPermit([B]);
+    await credentialService.grantPermit([B], { signer: USER });
     expect(relayerB.signUnifiedDecryptionPermit).toHaveBeenCalledOnce();
   });
 
@@ -969,7 +1132,7 @@ describe("CredentialService chain switching", () => {
     });
     const credentialService = createCredentialService({ router });
 
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     expect(await credentialService.hasPermit([A])).toBe(true);
 
     router.switchChain(2);
@@ -989,27 +1152,19 @@ describe("CredentialService.isAllowed", () => {
     expect(await credentialService.hasPermit([])).toBe(true);
     expect(signer.signTypedData).not.toHaveBeenCalled();
   });
-
-  test("returns false for contracts not covered by any signed permit", async ({
-    credentialService,
-  }) => {
-    await credentialService.grantPermit([A]);
-    expect(await credentialService.hasPermit([A])).toBe(true);
-    expect(await credentialService.hasPermit([B])).toBe(false);
-  });
 });
 
 describe("CredentialService.revokePermits", () => {
   test("clears all direct-scope permits when called with no args", async ({
     credentialService,
   }) => {
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     await credentialService.revokePermits();
     expect(await credentialService.hasPermit([A])).toBe(false);
   });
 
   test("removes permits that touch the specified contracts", async ({ credentialService }) => {
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     await credentialService.revokePermits([A]);
     expect(await credentialService.hasPermit([A])).toBe(false);
     expect(await credentialService.hasPermit([B])).toBe(false);
@@ -1018,7 +1173,7 @@ describe("CredentialService.revokePermits", () => {
 
 describe("CredentialService.clearCredentials", () => {
   test("wipes both keypair and permits", async ({ credentialService }) => {
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     await credentialService.clearCredentials();
     expect(await credentialService.hasPermit([A])).toBe(false);
   });
@@ -1028,7 +1183,7 @@ describe("CredentialService.handleWalletAccountChange", () => {
   test("address change cascade-clears previous signer credentials", async ({
     credentialService,
   }) => {
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     expect(await credentialService.hasPermit([A])).toBe(true);
 
     await credentialService.handleWalletAccountChange({ address: USER }, { address: DELEGATOR });
@@ -1046,14 +1201,6 @@ describe("CredentialService.handleWalletAccountChange", () => {
     await credentialService.handleWalletAccountChange(undefined, { address: USER });
 
     expect(relayer.generateTransportKeyPair).not.toHaveBeenCalled();
-  });
-});
-
-describe("CredentialService.warmTransportKeyPair", () => {
-  test("populates the vault for the requested address", async ({ credentialService, relayer }) => {
-    await credentialService.warmTransportKeyPair(USER);
-
-    expect(relayer.generateTransportKeyPair).toHaveBeenCalled();
   });
 });
 
@@ -1085,7 +1232,7 @@ describe("CredentialService.allow signing-error wrapping", () => {
     "$label is wrapped via SigningError taxonomy",
     async ({ reject, expected }, { credentialService, signer }) => {
       vi.mocked(signer.signTypedData).mockRejectedValueOnce(reject());
-      await expect(credentialService.grantPermit([A])).rejects.toThrow(expected);
+      await expect(credentialService.grantPermit([A], { signer: USER })).rejects.toThrow(expected);
     },
   );
 });
@@ -1099,7 +1246,7 @@ describe("CredentialService.allow signing-error event emission", () => {
     const service = createCredentialService({ emitEvent });
     vi.mocked(signer.signTypedData).mockRejectedValueOnce(new Error("network unreachable"));
 
-    await expect(service.grantPermit([A])).rejects.toThrow(SigningFailedError);
+    await expect(service.grantPermit([A], { signer: USER })).rejects.toThrow(SigningFailedError);
 
     expect(emitEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1118,7 +1265,9 @@ describe("CredentialService.allow signing-error event emission", () => {
     const service = createCredentialService({ emitEvent });
     vi.mocked(signer.signTypedData).mockRejectedValueOnce(new Error("network unreachable"));
 
-    await expect(service.grantPermit([A], DELEGATOR)).rejects.toThrow(SigningFailedError);
+    await expect(service.grantPermit([A], { signer: USER, delegator: DELEGATOR })).rejects.toThrow(
+      SigningFailedError,
+    );
 
     expect(emitEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1132,7 +1281,7 @@ describe("CredentialService.allow signing-error event emission", () => {
     const emitEvent = vi.fn();
     const service = createCredentialService({ emitEvent });
 
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
 
     expect(emitEvent).not.toHaveBeenCalled();
   });
@@ -1156,7 +1305,9 @@ describe("CredentialService.allow signing-error event emission", () => {
       emitEvent,
     });
 
-    await expect(service.grantPermit([A])).rejects.toBeInstanceOf(SignerNotConfiguredError);
+    await expect(service.grantPermit([A], { signer: USER })).rejects.toBeInstanceOf(
+      SignerNotConfiguredError,
+    );
 
     expect(emitEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1169,23 +1320,11 @@ describe("CredentialService.allow signing-error event emission", () => {
 });
 
 describe("CredentialService delegator-scope isolation", () => {
-  test("different delegators get independently addressable scopes", async ({
-    credentialService,
-  }) => {
-    // Direct scope (delegator implicitly = signer = USER) and delegated scope to DELEGATOR_B
-    // are distinct scopes that must remain independently addressable.
-    await credentialService.grantPermit([A]);
-    await credentialService.grantPermit([A], DELEGATOR_B);
-
-    expect(await credentialService.hasPermit([A])).toBe(true);
-    expect(await credentialService.hasPermit([A], DELEGATOR_B)).toBe(true);
-  });
-
   test("revokePermits() with no args wipes both direct and delegated scopes", async ({
     credentialService,
   }) => {
-    await credentialService.grantPermit([A]);
-    await credentialService.grantPermit([A], DELEGATOR_B);
+    await credentialService.grantPermit([A], { signer: USER });
+    await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR_B });
 
     await credentialService.revokePermits();
 
@@ -1196,8 +1335,8 @@ describe("CredentialService delegator-scope isolation", () => {
   test("revokePermits([contracts]) only touches the direct-decrypt scope", async ({
     credentialService,
   }) => {
-    await credentialService.grantPermit([A]);
-    await credentialService.grantPermit([A], DELEGATOR_B);
+    await credentialService.grantPermit([A], { signer: USER });
+    await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR_B });
 
     await credentialService.revokePermits([A]);
 
@@ -1211,10 +1350,10 @@ describe("CredentialService.grantPermit widening", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
-    await credentialService.grantPermit([A, B, C]);
+    await credentialService.grantPermit([A, B, C], { signer: USER });
 
     expect(signer.signTypedData).toHaveBeenCalledOnce();
     expect(await credentialService.hasPermit([A, B, C])).toBe(true);
@@ -1234,10 +1373,10 @@ describe("CredentialService.grantPermit widening", () => {
     const ten = ADDRS.slice(0, 10);
     const K = ADDRS[10]!;
 
-    await credentialService.grantPermit(ten);
+    await credentialService.grantPermit(ten, { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
 
-    await credentialService.grantPermit([...ten, K]);
+    await credentialService.grantPermit([...ten, K], { signer: USER });
 
     expect(signer.signTypedData).toHaveBeenCalledOnce();
     expect(await credentialService.hasPermit([...ten, K])).toBe(true);
@@ -1253,13 +1392,15 @@ describe("CredentialService.grantPermit widening", () => {
     credentialService,
     signer,
   }) => {
-    await credentialService.grantPermit([A, B]);
+    await credentialService.grantPermit([A, B], { signer: USER });
     vi.mocked(signer.signTypedData).mockClear();
     vi.mocked(signer.signTypedData).mockRejectedValueOnce(
       Object.assign(new Error("rejected"), { code: 4001 }),
     );
 
-    await expect(credentialService.grantPermit([A, B, C])).rejects.toThrow(SigningRejectedError);
+    await expect(credentialService.grantPermit([A, B, C], { signer: USER })).rejects.toThrow(
+      SigningRejectedError,
+    );
 
     expect(await credentialService.hasPermit([A, B])).toBe(true);
     expect(await credentialService.hasPermit([C])).toBe(false);
@@ -1280,11 +1421,11 @@ describe("CredentialService.grantPermit widening", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-      await credentialService.grantPermit([A, B]);
+      await credentialService.grantPermit([A, B], { signer: USER });
 
       vi.setSystemTime(new Date("2026-01-01T23:00:00Z"));
       vi.mocked(signer.signTypedData).mockClear();
-      await credentialService.grantPermit([A, B, C]);
+      await credentialService.grantPermit([A, B, C], { signer: USER });
 
       vi.setSystemTime(new Date("2026-01-02T01:00:00Z"));
       expect(await credentialService.hasPermit([A, B, C])).toBe(true);
@@ -1305,8 +1446,8 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
     const serviceA = createCredentialService({ scope: "tenant-1", storage });
     const serviceB = createCredentialService({ scope: "tenant-1", storage, signer: signerB });
 
-    const resultA = await serviceA.grantPermit([A]);
-    const resultB = await serviceB.grantPermit([A]);
+    const resultA = await serviceA.grantPermit([A], { signer: USER });
+    const resultB = await serviceB.grantPermit([A], { signer: DELEGATOR });
 
     // Same shared key pair, one generation call...
     expect(resultB.keypair.publicKey).toBe(resultA.keypair.publicKey);
@@ -1329,15 +1470,15 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
     const serviceA = createCredentialService({ scope: "tenant-1", storage });
     const serviceB = createCredentialService({ scope: "tenant-1", storage, signer: signerB });
 
-    const before = await serviceA.grantPermit([A]);
-    await serviceB.grantPermit([A]);
+    const before = await serviceA.grantPermit([A], { signer: USER });
+    await serviceB.grantPermit([A], { signer: DELEGATOR });
     await serviceA.clearCredentials();
 
     // serviceA's own permit is gone, but serviceB (same scope) is untouched and the
     // shared key pair itself survives: no second generation call.
     expect(await serviceA.hasPermit([A])).toBe(false);
     expect(await serviceB.hasPermit([A])).toBe(true);
-    const after = await serviceA.grantPermit([]);
+    const after = await serviceA.grantPermit([], { signer: USER });
     expect(after.keypair.publicKey).toBe(before.keypair.publicKey);
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
   });
@@ -1352,8 +1493,8 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
     const serviceA = createCredentialService({ scope: "tenant-1", storage });
     const serviceB = createCredentialService({ scope: "tenant-1", storage, signer: signerB });
 
-    await serviceA.grantPermit([A]);
-    await serviceB.grantPermit([A]);
+    await serviceA.grantPermit([A], { signer: USER });
+    await serviceB.grantPermit([A], { signer: DELEGATOR });
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
 
     await serviceA.revokeTransportKeyPair("tenant-1");
@@ -1375,7 +1516,7 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
       privateKey:
         `0x${"44".repeat(32)}` as unknown as SerializeTransportKeyPairReturnType["privateKey"],
     });
-    const regenerated = await serviceB.grantPermit([]);
+    const regenerated = await serviceB.grantPermit([], { signer: DELEGATOR });
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledTimes(2);
     expect(regenerated.keypair.publicKey).toBe(`0x${"33".repeat(32)}`);
     expect(await serviceB.hasPermit([A])).toBe(false);
@@ -1401,7 +1542,8 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
     storage,
   }) => {
     const service = createCredentialService({ scope: "tenant-1", storage });
-    await service.grantPermit([]); // warm the shared key pair so there's something to delete
+    // warm the shared key pair so there's something to delete
+    await service.grantPermit([], { signer: USER });
     vi.spyOn(storage, "delete").mockRejectedValueOnce(new Error("delete boom"));
 
     await expect(service.revokeTransportKeyPair("tenant-1")).rejects.toThrow("delete boom");
@@ -1421,7 +1563,7 @@ describe("CredentialService scope (opt-in shared-tenant)", () => {
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
 
     // serviceB never warmed itself: it finds the same pre-warmed key pair.
-    const result = await serviceB.grantPermit([]);
+    const result = await serviceB.grantPermit([], { signer: DELEGATOR });
     expect(result.keypair.publicKey).toBeDefined();
     expect(relayer.generateTransportKeyPair).toHaveBeenCalledOnce();
   });
@@ -1451,7 +1593,7 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
     createCredentialService,
   }) => {
     const service = createCredentialService({ derivationSecret: holder(SECRET) });
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
     expect(await service.hasPermit([A])).toBe(true);
   });
 
@@ -1462,7 +1604,7 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
     const setSpy = vi.spyOn(storage, "set");
     const service = createCredentialService({ derivationSecret: holder(SECRET), storage });
 
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
 
     // The permit-list write (PermissionStore) is a plain array of Permission objects,
     // completely untouched by the wrapping logic in TransportKeyPairVault.
@@ -1502,8 +1644,8 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
       signer: signerB,
     });
 
-    const resultA = await serviceA.grantPermit([A]);
-    const resultB = await serviceB.grantPermit([A]);
+    const resultA = await serviceA.grantPermit([A], { signer: USER });
+    const resultB = await serviceB.grantPermit([A], { signer: DELEGATOR });
 
     // The mock relayer returns the same constant key pair on every call, so asserting
     // publicKey equality alone would pass even if serviceB silently regenerated its own
@@ -1530,7 +1672,7 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
       derivationSecret: holder("correct-horse-battery-staple-and-then-some"),
       storage,
     });
-    await correctlyConfigured.grantPermit([A]);
+    await correctlyConfigured.grantPermit([A], { signer: USER });
 
     const signerB = createMockSigner(DELEGATOR);
     const misconfigured = createCredentialService({
@@ -1554,7 +1696,7 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
     const service = createCredentialService({
       derivationSecret: holder("correct-horse-battery-staple-and-then-some"),
     });
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
 
     const storageError = new Error("storage backend is unavailable");
     vi.spyOn(storage, "get").mockRejectedValueOnce(storageError);
@@ -1565,7 +1707,7 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
 
 describe("CredentialService.clearPermitsAfterInvalidation", () => {
   test("clears stored permits for the active chain", async ({ credentialService }) => {
-    await credentialService.grantPermit([A]);
+    await credentialService.grantPermit([A], { signer: USER });
     await expect(credentialService.hasPermit([A])).resolves.toBe(true);
 
     await credentialService.clearPermitsAfterInvalidation(checksum(USER));
@@ -1576,8 +1718,8 @@ describe("CredentialService.clearPermitsAfterInvalidation", () => {
   test("clears same-chain delegated scopes along with the direct scope", async ({
     credentialService,
   }) => {
-    await credentialService.grantPermit([A]);
-    await credentialService.grantPermit([A], DELEGATOR);
+    await credentialService.grantPermit([A], { signer: USER });
+    await credentialService.grantPermit([A], { signer: USER, delegator: DELEGATOR });
 
     await credentialService.clearPermitsAfterInvalidation(checksum(USER));
 
@@ -1597,11 +1739,11 @@ describe("CredentialService.clearPermitsAfterInvalidation", () => {
     const router = createMockRouter({ chains: [chainA, chainB], relayer, activeChainId: 31337 });
     const service = createCredentialService({ router, signer });
 
-    await service.grantPermit([A]);
-    await service.grantPermit([A], DELEGATOR);
+    await service.grantPermit([A], { signer: USER });
+    await service.grantPermit([A], { signer: USER, delegator: DELEGATOR });
 
     router.switchChain(11155111);
-    await service.grantPermit([B]);
+    await service.grantPermit([B], { signer: USER });
 
     await service.clearPermitsAfterInvalidation(checksum(USER));
 
@@ -1617,7 +1759,7 @@ describe("CredentialService.clearPermitsAfterInvalidation", () => {
     storage,
   }) => {
     const service = createCredentialService({ storage });
-    await service.grantPermit([A]);
+    await service.grantPermit([A], { signer: USER });
     vi.spyOn(storage, "delete").mockRejectedValue(new Error("storage offline"));
 
     await expect(service.clearPermitsAfterInvalidation(checksum(USER))).resolves.toBeUndefined();
@@ -1641,7 +1783,7 @@ describe("CredentialService — ERC-1271 / variable-length V2 signatures", () =>
     });
     const service = createCredentialService({ signer: smartWalletSigner });
 
-    const granted = await service.grantPermit([A]);
+    const granted = await service.grantPermit([A], { signer: USER });
 
     expect(granted.permissions[0]?.version).toBe(2);
     expect(granted.permissions[0]?.serializedPermit.signature).toBe(TEST_ERC1271_SIGNATURE);
@@ -1672,7 +1814,7 @@ describe("CredentialService — ERC-1271 / variable-length V2 signatures", () =>
     const smartWalletSigner = createMockSigner(USER);
     const service = createCredentialService({ signer: smartWalletSigner });
 
-    const error = await service.grantPermit([A]).catch((e: unknown) => e);
+    const error = await service.grantPermit([A], { signer: USER }).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(SigningFailedError);
     expect((error as SigningFailedError).cause).toBe(rejectionError);

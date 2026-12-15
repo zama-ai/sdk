@@ -1,14 +1,10 @@
-import type { Address, Hex } from "viem";
-import type { ParseTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
+import type { Address } from "viem";
 import type { ChainRouter } from "../chains/router";
 import type { RelayerSDK } from "../relayer/types";
 import { ZamaError } from "../errors/base";
 import {
   InvalidTransportKeyPairError,
   KeyWrappingError,
-  PreparedPermitChainMismatchError,
-  PreparedPermitExpiredError,
-  TransportKeyPairChangedError,
   toUnifiedPermitNotSupportedError,
 } from "../errors/credential";
 import { ConfigurationError } from "../errors/relayer";
@@ -19,18 +15,14 @@ import { ZamaSDKEvents } from "../events/sdk-events";
 import type { ChecksummedAddress } from "../schemas/primitives";
 import { checksum } from "../schemas/primitives";
 import type { GenericLogger, GenericSigner, GenericStorage } from "../types";
-import { assertNonNullable } from "../utils/assertions";
+import { requireSignerAccount } from "../utils/alignment";
 import { swallow } from "../utils/swallow";
 import { parseSchema } from "../validation";
 import { TransportKeyPairVault } from "./keypair-vault";
 import type { DerivationSecretHolder } from "./keypair-wrapping";
-import { parsePreparedPermit } from "./parse-prepared-permit";
+import { OfflinePermits } from "./offline-permits";
 import { PermissionStore } from "./permission-store";
-import {
-  checkStoredPermits,
-  parseStoredTransportKeyPair,
-  verifySignedPermit,
-} from "./permit-verification";
+import { checkStoredPermits, parseStoredTransportKeyPair } from "./permit-verification";
 import {
   buildPermission,
   chunkContracts,
@@ -41,53 +33,25 @@ import {
   sortedUnion,
   uncoveredContracts,
 } from "./permissions";
-import { Eip712Schema, PermitTTLSchema, SerializedPermitSchema } from "./schemas";
+import { SerializedPermitSchema } from "./schemas";
 import { permissionScopeKey, type PermissionScope } from "./storage-keys";
 import type {
+  GrantPermitOptions,
   Permission,
   PreparedPermit,
   PreparePermitRequest,
+  RecoverPermitsOptions,
   SerializedTransportKeyPairWithPermissions,
   SignedPreparedPermit,
   StoredTransportKeyPair,
 } from "./types";
 import {
-  MAX_CONTRACTS_PER_PERMIT,
   normalizeAddresses,
   nowSeconds,
   SECONDS_PER_DAY,
-  toJsonSafeEip712,
   WILDCARD_PERMIT,
   type WildcardPermit,
 } from "./utils";
-
-interface VerifiedPermit {
-  scope: PermissionScope;
-  permission: Permission;
-}
-
-/** State shared by every permit of one {@link CredentialService.batchRegisterPermits} call. */
-interface RegisterBatch {
-  relayer: RelayerSDK;
-  activeChainId: number;
-  /** Per signer, so permits from one signer share a single vault read and parse. */
-  storedKeyPairs: Map<ChecksummedAddress, StoredTransportKeyPair | null>;
-  transportKeyPairs: Map<ChecksummedAddress, ParseTransportKeyPairReturnType>;
-}
-
-async function memoized<K, V extends {} | null>(
-  cache: Map<K, V>,
-  key: K,
-  compute: () => Promise<V>,
-): Promise<V> {
-  const hit = cache.get(key);
-  if (hit !== undefined) {
-    return hit;
-  }
-  const value = await compute();
-  cache.set(key, value);
-  return value;
-}
 
 export const DEFAULT_TRANSPORT_KEY_PAIR_TTL_SECONDS = 30 * SECONDS_PER_DAY;
 export const DEFAULT_PERMIT_DURATION_DAYS = 30;
@@ -159,6 +123,7 @@ export class CredentialService {
   readonly #logger: GenericLogger;
   readonly #emitEvent: (input: ZamaSDKEventInput, tokenAddress?: Address) => void;
   readonly #scope: string | undefined;
+  readonly #offline: OfflinePermits;
   /** In-flight revoked-context recoveries, one per permission scope. */
   readonly #permitRecoveries = new Map<string, Promise<void>>();
 
@@ -185,6 +150,14 @@ export class CredentialService {
     this.#logger = config.logger;
     this.#emitEvent = config.emitEvent;
     this.#scope = config.scope;
+    this.#offline = new OfflinePermits({
+      router: this.#router,
+      vault: this.#vault,
+      store: this.#store,
+      logger: this.#logger,
+      permitTTL: this.#permitTTL,
+      failPermit: (operation, error, prefix) => this.#failPermit(operation, error, prefix),
+    });
   }
 
   #requireSigner(operation: string): GenericSigner {
@@ -192,6 +165,35 @@ export class CredentialService {
       throw new SignerNotConfiguredError(operation);
     }
     return this.#signer;
+  }
+
+  #walletAddress(operation: string): ChecksummedAddress {
+    return checksum(requireSignerAccount(operation, this.#signer).address);
+  }
+
+  /**
+   * Every failure emits PermitError.
+   *
+   * @throws if no signer is configured. {@link SignerNotConfiguredError}
+   * @throws if no wallet is connected. {@link WalletNotConnectedError}
+   * @throws if the wallet's account is not `signer`. {@link WalletAccountChangedError}
+   */
+  #startGrant(
+    contracts: readonly Address[],
+    { signer, delegator }: GrantPermitOptions,
+  ): {
+    operation: "grantPermit" | "grantDelegationPermit";
+    scope: PermissionScope;
+    requested: ChecksummedAddress[];
+  } {
+    const operation = delegator === undefined ? "grantPermit" : "grantDelegationPermit";
+    try {
+      const scope = this.#permissionScope(checksum(signer), delegator);
+      requireSignerAccount(operation, this.#signer, scope.signerAddress);
+      return { operation, scope, requested: normalizeAddresses(contracts) };
+    } catch (error) {
+      throw this.#failPermit(operation, error);
+    }
   }
 
   /**
@@ -241,36 +243,22 @@ export class CredentialService {
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
    *   unwrap: see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
    * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
+   * @throws if the wallet's account is not `signer`, or switches before a permit is signed.
+   *   {@link WalletAccountChangedError}
    */
   async grantPermit(
     contracts: readonly Address[] | WildcardPermit,
-    delegator?: Address,
+    grant: GrantPermitOptions,
   ): Promise<SerializedTransportKeyPairWithPermissions> {
-    const operation = delegator !== undefined ? "grantDelegationPermit" : "grantPermit";
     const isWildcard = contracts === WILDCARD_PERMIT;
-    let signerAddress: ChecksummedAddress;
-    let requested: ChecksummedAddress[];
-    let relayer: RelayerSDK;
-    let scope: PermissionScope;
-    try {
-      const signer = this.#requireSigner("grantPermit");
-      const account = signer.requireWalletAccount("grantPermit");
-      signerAddress = checksum(account.address);
-      // normalizeAddresses/#permissionScope both call checksum(), which can
-      // throw: kept in this try so a malformed address still emits PermitError.
-      // Normalizing here also validates the address list before ever touching the vault.
-      requested = isWildcard ? [] : normalizeAddresses(contracts);
-      scope = this.#permissionScope(signerAddress, delegator);
-      // Snapshot before the first await: a mid-flight chain switch must not mix
-      // one chain's scope with another chain's relayer.
-      relayer = this.#router.relayer;
-    } catch (error) {
-      throw this.#failPermit(operation, error);
-    }
+    const { operation, scope, requested } = this.#startGrant(isWildcard ? [] : contracts, grant);
+    // Snapshot before the first await: a mid-flight chain switch must not mix
+    // one chain's scope with another chain's relayer.
+    const relayer = this.#router.relayer;
 
     // Credential/vault resolution: deliberately not wrapped; those failures
     // must never reach onEvent.
-    const keypair = await this.#vault.getOrCreate(signerAddress);
+    const keypair = await this.#vault.getOrCreate(scope.signerAddress);
 
     if (isWildcard) {
       let wildcardPermissions: Permission[];
@@ -332,271 +320,19 @@ export class CredentialService {
     };
   }
 
-  /**
-   * Single-permit form of {@link batchPreparePermits}.
-   *
-   * @throws if `request.contracts` exceeds {@link MAX_CONTRACTS_PER_PERMIT} (not checked
-   *   for a wildcard request), is empty, `request.delegator` equals `request.signer`, or
-   *   `request.durationDays` exceeds the permit maximum of 365 days. {@link ConfigurationError}
-   * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
-   * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
-   * @throws if a concurrent rotation replaces the transport key pair while this
-   *   call is generating one. {@link TransportKeyPairChangedError}
-   */
-  async preparePermit(request: PreparePermitRequest): Promise<PreparedPermit> {
-    const count =
-      request.contracts === WILDCARD_PERMIT ? 0 : normalizeAddresses(request.contracts).length;
-    if (count > MAX_CONTRACTS_PER_PERMIT) {
-      throw new ConfigurationError(
-        `preparePermit: request.contracts must not exceed ${MAX_CONTRACTS_PER_PERMIT} addresses ` +
-          `(got ${count}). Use batchPreparePermits to split them across permits.`,
-      );
-    }
-    const [prepared] = await this.batchPreparePermits(request);
-    assertNonNullable(prepared, "batchPreparePermits result");
-    return prepared;
+  /** See {@link OfflinePermits.preparePermit}. */
+  preparePermit(request: PreparePermitRequest): Promise<PreparedPermit> {
+    return this.#offline.preparePermit(request);
   }
 
-  /**
-   * Offline permit flow, phase 1: build the unsigned EIP-712 typed data for
-   * decryption permits without signing it, one permit per chunk of
-   * {@link MAX_CONTRACTS_PER_PERMIT} contracts. The caller signs each returned
-   * `eip712` out-of-process with `eth_signTypedData_v4` and hands the
-   * signatures to {@link batchRegisterPermits}.
-   *
-   * Signer-less: the transport key pair is resolved from `request.signer`
-   * directly: no wallet account or configured signer needed. Signer-offline,
-   * not network-offline: building the typed data still reads the chain's KMS
-   * signers context on-chain.
-   *
-   * Unlike {@link grantPermit}, existing permits are never consulted or widened.
-   *
-   * Prepares V2 (unified) permits, like {@link grantPermit}. A {@link WILDCARD_PERMIT}
-   * request yields a single permit; an address list is chunked per {@link MAX_CONTRACTS_PER_PERMIT}.
-   *
-   * @throws if `request.contracts` is empty, `request.delegator` equals
-   *   `request.signer`, or `request.durationDays` exceeds the permit maximum
-   *   of 365 days. {@link ConfigurationError}
-   * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
-   * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
-   * @throws if a concurrent rotation replaces the transport key pair while this
-   *   call is generating one. {@link TransportKeyPairChangedError}
-   */
-  async batchPreparePermits(request: PreparePermitRequest): Promise<PreparedPermit[]> {
-    const signerAddress = checksum(request.signer);
-    const isWildcard = request.contracts === WILDCARD_PERMIT;
-    const contracts =
-      request.contracts === WILDCARD_PERMIT ? [] : normalizeAddresses(request.contracts);
-    if (!isWildcard && contracts.length === 0) {
-      throw new ConfigurationError("request.contracts must not be empty.");
-    }
-    const delegatorAddress = request.delegator ? checksum(request.delegator) : undefined;
-    if (delegatorAddress !== undefined && delegatorAddress === signerAddress) {
-      throw new ConfigurationError(
-        "request.delegator must differ from request.signer: self-delegation is not allowed.",
-      );
-    }
-    // PermitTTLSchema caps at MAX_V1_PERMIT_DURATION_DAYS, so an explicit
-    // request.durationDays is bounded here, and the this.#permitTTL fallback
-    // is bounded the same way at config-build time: no separate check needed.
-    // V2 permits reuse this day-based cap: there's no separate V2 TTL config yet.
-    const durationDays =
-      request.durationDays !== undefined
-        ? parseSchema(PermitTTLSchema, request.durationDays)
-        : this.#permitTTL;
-    const durationSeconds = durationDays * SECONDS_PER_DAY;
-
-    // Snapshot the relayer before the first await: a chain switch mid-flight
-    // must not let it come from a different chain than the one active when
-    // this call started.
-    const relayer = this.#router.relayer;
-
-    // Strict persistence: an out-of-process signing ceremony can take hours or
-    // days, so a key pair that fails to persist here must fail immediately
-    // instead of silently binding `eip712` to a key `registerPermit` will later
-    // fail to find (surfacing only as a confusing `TransportKeyPairChangedError`
-    // after the ceremony completes).
-    const keypair = await this.#vault.getOrCreate(signerAddress, { strict: true });
-    const transportKeyPair = await relayer.parseTransportKeyPair(keypair);
-    const startTimestamp = nowSeconds();
-
-    // A wildcard is one V2 permit with an empty allowedContracts; an address
-    // list is split to the per-permit cap, every chunk sharing the key pair
-    // and start timestamp.
-    const chunks: readonly (readonly ChecksummedAddress[])[] = isWildcard
-      ? [[]]
-      : chunkContracts(contracts);
-
-    try {
-      return await Promise.all(
-        chunks.map(async (chunk): Promise<PreparedPermit> => {
-          const eip712Raw = await relayer.createUnsignedUnifiedDecryptionPermitEip712({
-            transportKeyPair,
-            contractAddresses: chunk,
-            startTimestamp,
-            durationSeconds,
-            signerAddress,
-          });
-          const eip712 = toJsonSafeEip712(Eip712Schema.parse(eip712Raw));
-          return {
-            version: 2,
-            eip712,
-            signerAddress,
-            ...(delegatorAddress && { delegatorAddress }),
-          };
-        }),
-      );
-    } catch (error) {
-      // Only building the V2 payload detects a chain not on protocol v0.14+.
-      throw toUnifiedPermitNotSupportedError("preparePermit", error) ?? error;
-    }
+  /** See {@link OfflinePermits.batchPreparePermits}. */
+  batchPreparePermits(request: PreparePermitRequest): Promise<PreparedPermit[]> {
+    return this.#offline.batchPreparePermits(request);
   }
 
-  /**
-   * Offline permit flow, phase 2: verify the signature an out-of-process
-   * signer produced for each {@link batchPreparePermits} payload, then persist
-   * them as usable permits. Every permit is verified before any is persisted,
-   * so a verification failure stores nothing. Persisting is best-effort: a
-   * failed store write is logged, not thrown.
-   *
-   * Idempotent: safe to call more than once for the same `(prepared, signature)`
-   * pair (e.g. a webhook re-delivery, or a retried registration call): the
-   * second call replaces the first call's stored entry instead of duplicating it.
-   *
-   * Every field (chain, timing, transport key, contracts, delegation) is read
-   * from `prepared.eip712` or the signature-checked permit the relayer returns.
-   * There is no separate "claimed" copy to cross-check, so nothing can be
-   * tampered with independently of the signature itself.
-   *
-   * Stops at the first permit that fails verification. With more than one
-   * permit, the error message is prefixed with that permit's position
-   * (`permits[i]: …`).
-   *
-   * @throws if `permits` is empty, or a `prepared` doesn't match the {@link PreparedPermit}
-   *   shape (e.g. it crossed a process boundary and was corrupted). {@link ConfigurationError}
-   * @throws if the chain embedded in `prepared.eip712` doesn't match the currently
-   *   active chain. {@link PreparedPermitChainMismatchError}
-   * @throws if the permit's validity window has already elapsed. {@link PreparedPermitExpiredError}
-   * @throws if no transport key pair is stored for `prepared.signerAddress`, or it no
-   *   longer matches the public key `prepared.eip712` was built against (e.g. a TTL
-   *   expiry or eviction in between). {@link TransportKeyPairChangedError}
-   * @throws if the signature is invalid or malformed. {@link SigningFailedError}
-   */
-  async batchRegisterPermits(permits: readonly SignedPreparedPermit[]): Promise<void> {
-    if (permits.length === 0) {
-      throw new ConfigurationError("permits must not be empty.");
-    }
-    // Snapshot the relayer and chain together, before the first await: a chain
-    // switch mid-batch must not verify a later permit against a different chain
-    // than the one active when this call started.
-    const batch: RegisterBatch = {
-      relayer: this.#router.relayer,
-      activeChainId: this.#router.chain.id,
-      storedKeyPairs: new Map(),
-      transportKeyPairs: new Map(),
-    };
-    // Sequential, not Promise.all: parallel verification would emit a
-    // PermitError per failing permit instead of just the first.
-    const verified: VerifiedPermit[] = [];
-    for (const [index, { prepared, signature }] of permits.entries()) {
-      const prefix = permits.length > 1 ? `permits[${index}]: ` : "";
-      verified.push(await this.#verifyPermit(prepared, signature, batch, prefix));
-    }
-    // Sequential: replace rewrites the scope's whole permit list, so concurrent
-    // writes to one scope would drop entries.
-    for (const { scope, permission } of verified) {
-      await swallow(
-        "replace permit",
-        () => this.#store.replace(scope, permission.serializedPermit.signature, permission),
-        this.#logger,
-      );
-    }
-  }
-
-  async #verifyPermit(
-    prepared: PreparedPermit,
-    signature: Hex,
-    { relayer, activeChainId, storedKeyPairs, transportKeyPairs }: RegisterBatch,
-    prefix: string,
-  ): Promise<VerifiedPermit> {
-    let parsed: PreparedPermit;
-    try {
-      parsed = parsePreparedPermit(prepared);
-    } catch (error) {
-      throw this.#failPermit("registerPermit", error, prefix);
-    }
-
-    const { domain, message } = parsed.eip712;
-    const preparedChainId = Number(domain.chainId);
-    if (preparedChainId !== activeChainId) {
-      throw this.#failPermit(
-        "registerPermit",
-        new PreparedPermitChainMismatchError({ preparedChainId, activeChainId }),
-        prefix,
-      );
-    }
-    const startTimestamp = Number(message.startTimestamp);
-    const durationSeconds =
-      parsed.version === 2
-        ? Number(message.durationSeconds)
-        : Number(message.durationDays) * SECONDS_PER_DAY;
-    if (nowSeconds() >= startTimestamp + durationSeconds) {
-      throw this.#failPermit(
-        "registerPermit",
-        new PreparedPermitExpiredError(
-          `registerPermit: the prepared permit's validity window (starting ${startTimestamp}, ` +
-            `${durationSeconds}s) has already elapsed. Prepare the permit again.`,
-        ),
-        prefix,
-      );
-    }
-
-    // No key pair to fall back on generating here: `prepared.eip712` was built
-    // against a specific transport public key, so a missing (or mismatched)
-    // stored key pair can only mean it changed after the permit was prepared;
-    // generating a fresh one via getOrCreate would just be discarded by the
-    // comparison below, having wastefully persisted a key nothing will use.
-    //
-    // Credential/vault resolution is deliberately not wrapped; those
-    // failures must never reach onEvent.
-    const signerAddress = parsed.signerAddress;
-    const keypair = await memoized(storedKeyPairs, signerAddress, () =>
-      this.#vault.readStored(signerAddress),
-    );
-    if (keypair === null || keypair.publicKey !== message.publicKey) {
-      throw new TransportKeyPairChangedError(
-        `${prefix}registerPermit: the transport key pair changed since the permit was prepared. ` +
-          "Prepare it again to rebind the signature request to the current key pair.",
-      );
-    }
-
-    try {
-      const transportKeyPair = await memoized(transportKeyPairs, signerAddress, () =>
-        parseStoredTransportKeyPair(relayer, keypair),
-      );
-      const { signedPermit, scope, coverage } = await verifySignedPermit(
-        relayer,
-        {
-          version: parsed.version,
-          eip712: parsed.eip712,
-          signature,
-          signerAddress,
-          // V2 only: delegation isn't part of the signed message, so it's
-          // threaded through separately here.
-          ...(parsed.version === 2 &&
-            parsed.delegatorAddress && { delegatorAddress: parsed.delegatorAddress }),
-        },
-        transportKeyPair,
-      );
-      const serializedPermit = parseSchema(
-        SerializedPermitSchema,
-        await relayer.serializeSignedDecryptionPermit({ signedPermit }),
-      );
-      const permission: Permission = { serializedPermit, ...coverage };
-      return { scope, permission };
-    } catch (error) {
-      throw this.#failPermit("registerPermit", error, prefix);
-    }
+  /** See {@link OfflinePermits.batchRegisterPermits}. */
+  batchRegisterPermits(permits: readonly SignedPreparedPermit[]): Promise<void> {
+    return this.#offline.batchRegisterPermits(permits);
   }
 
   /**
@@ -719,9 +455,7 @@ export class CredentialService {
    * @throws if reading the signer address fails. {@link SigningFailedError}
    */
   async revokePermits(contracts?: readonly Address[]): Promise<void> {
-    const signer = this.#requireSigner("revokePermits");
-    const account = signer.requireWalletAccount("revokePermits");
-    const signerAddress = checksum(account.address);
+    const signerAddress = this.#walletAddress("revokePermits");
     if (contracts === undefined) {
       await this.#store.clearAllForSigner(signerAddress);
       return;
@@ -768,9 +502,7 @@ export class CredentialService {
    * @throws if reading the signer address fails. {@link SigningFailedError}
    */
   async clearCredentials(): Promise<void> {
-    const signer = this.#requireSigner("clearCredentials");
-    const account = signer.requireWalletAccount("clearCredentials");
-    const signerAddress = checksum(account.address);
+    const signerAddress = this.#walletAddress("clearCredentials");
     await this.#vault.clear(signerAddress);
     await this.#store.clearAllForSigner(signerAddress);
   }
@@ -884,16 +616,19 @@ export class CredentialService {
     const { relayer, chunk, keypair, scope } = input;
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
+    const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
     try {
       const transportKeyPair = await parseStoredTransportKeyPair(relayer, keypair);
       const durationSeconds = this.#permitTTL * SECONDS_PER_DAY;
+      // Adapters sign with the wallet's current account, which can change after the grant started.
+      requireSignerAccount(operation, this.#signer, scope.signerAddress);
       const permitInput = {
         transportKeyPair,
         contractAddresses: chunk,
         startTimestamp,
         durationSeconds,
         signerAddress: scope.signerAddress,
-        signer: this.#requireSigner("signPermit"),
+        signer: this.#requireSigner(operation),
       };
       const signedPermit = await relayer.signUnifiedDecryptionPermit(
         isDelegated ? { ...permitInput, delegatorAddress: scope.delegatorAddress } : permitInput,
@@ -914,7 +649,6 @@ export class CredentialService {
         { version: 2, durationSeconds },
       );
     } catch (error) {
-      const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
       // Probe only unclassified errors: an already-typed ZamaError carries its
       // own code and must not be re-read as a chain "unsupported" signal.
       const unsupported =
@@ -935,18 +669,13 @@ export class CredentialService {
   }
 
   /**
-   * Evict the current signer's transport key pair so the next credential
-   * resolution regenerates it: the self-heal hook the decrypt path calls when
-   * the relayer rejects the stored key pair as invalid (see
-   * {@link InvalidTransportKeyPairError}). No-op when no wallet is connected;
-   * best-effort, never throws.
+   * Evict `signer`'s transport key pair so the next credential resolution
+   * regenerates it: the self-heal hook the decrypt path calls when the relayer
+   * rejects the stored key pair as invalid (see {@link InvalidTransportKeyPairError}).
+   * Best-effort, never throws.
    */
-  async evictTransportKeyPair(): Promise<void> {
-    const account = this.#signer?.walletAccount.getSnapshot();
-    if (!account) {
-      return;
-    }
-    await this.#vault.evict(checksum(account.address));
+  async evictTransportKeyPair(signer: Address): Promise<void> {
+    await this.#vault.evict(checksum(signer));
   }
 
   /**
@@ -967,23 +696,20 @@ export class CredentialService {
    * too. If the re-grant fails, the stored permits minus `staleSignatures` are
    * put back before the error propagates.
    *
-   * @param staleSignatures Signatures of the permits the failed decrypt used.
-   *   Omitted or empty makes recovery unconditional.
    * @throws if the user rejects the re-grant prompt. {@link SigningRejectedError}
    * @throws if re-signing fails for any other reason. {@link SigningFailedError}
    * @throws if the FHE backend cannot check the stored permits. Nothing is signed.
    *   {@link PermitCheckUnavailableError}
    * @throws if the FHE backend rejects the transport key pair, which is evicted so the next
    *   call generates a new one. {@link InvalidTransportKeyPairError}
+   * @throws if the wallet's account is not `signer`, or switches before a re-grant signs.
+   *   {@link WalletAccountChangedError}
    */
   async recoverPermits(
     contracts: readonly Address[],
-    delegator?: Address,
-    staleSignatures?: readonly Hex[],
+    { staleSignatures, ...grant }: RecoverPermitsOptions,
   ): Promise<SerializedTransportKeyPairWithPermissions> {
-    const signer = this.#requireSigner("recoverPermits");
-    const account = signer.requireWalletAccount("recoverPermits");
-    const scope = this.#permissionScope(checksum(account.address), delegator);
+    const { scope } = this.#startGrant(contracts, grant);
     const relayer = this.#router.relayer;
     const key = permissionScopeKey(scope);
 
@@ -992,7 +718,7 @@ export class CredentialService {
     const inFlight = this.#permitRecoveries.get(key);
     if (inFlight) {
       await inFlight;
-      return this.grantPermit(contracts, delegator);
+      return this.grantPermit(contracts, grant);
     }
 
     const keypair = await this.#vault.getOrCreate(scope.signerAddress);
@@ -1004,13 +730,13 @@ export class CredentialService {
     const registered = this.#permitRecoveries.get(key);
     if (registered) {
       await registered;
-      return this.grantPermit(contracts, delegator);
+      return this.grantPermit(contracts, grant);
     }
 
     // Never clear a scope we could not read or check, or coverage we cannot
     // re-sign would be lost.
     if (stored === null) {
-      return this.grantPermit(contracts, delegator);
+      return this.grantPermit(contracts, grant);
     }
 
     const stale = new Set(staleSignatures ?? []);
@@ -1018,7 +744,7 @@ export class CredentialService {
     // None of the failing permits is stored anymore: another recovery already
     // replaced them. Retry with the fresh permit instead of re-signing.
     if (stale.size > 0 && !stored.some((p) => stale.has(p.serializedPermit.signature))) {
-      return this.grantPermit(contracts, delegator);
+      return this.grantPermit(contracts, grant);
     }
 
     const survivors = stored.filter((p) => !stale.has(p.serializedPermit.signature));
@@ -1032,17 +758,15 @@ export class CredentialService {
           stored.flatMap((p) => p.contractAddresses),
           normalizeAddresses(contracts),
         );
-    const recovery = this.#clearAndRegrantScope(scope, regrant, survivors, delegator).finally(
-      () => {
-        this.#permitRecoveries.delete(key);
-      },
-    );
+    const recovery = this.#clearAndRegrantScope(scope, regrant, survivors, grant).finally(() => {
+      this.#permitRecoveries.delete(key);
+    });
     // No `await` between the map re-check above and this `set`, so two callers
     // cannot both start a recovery for the same scope.
     this.#permitRecoveries.set(key, recovery);
     await recovery;
     // The union re-grant already covered `contracts`, so no extra prompt here.
-    return this.grantPermit(contracts, delegator);
+    return this.grantPermit(contracts, grant);
   }
 
   /** Stored permits that pass {@link checkStoredPermits}; `null` when they cannot be read or checked. */
@@ -1063,11 +787,11 @@ export class CredentialService {
     scope: PermissionScope,
     regrant: WildcardPermit | readonly ChecksummedAddress[],
     survivors: readonly Permission[],
-    delegator?: Address,
+    grant: GrantPermitOptions,
   ): Promise<void> {
     await swallow("evict revoked permits", () => this.#store.clearScope(scope), this.#logger);
     try {
-      await this.grantPermit(regrant, delegator);
+      await this.grantPermit(regrant, grant);
     } catch (error) {
       // Coverage the session cannot re-sign must survive a failed re-grant.
       if (survivors.length > 0) {

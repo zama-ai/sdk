@@ -1,5 +1,6 @@
 import type { Address } from "viem";
-import { Token, type BatchBalancesResult } from "../token/token";
+import { batchBalancesOf } from "../token/batch-balances";
+import type { BatchBalancesResult, Token } from "../token/token";
 import { assertNonNullable } from "../utils/assertions";
 import type { QueryFactoryOptions } from "./factory-types";
 import { zamaQueryKeys } from "./query-keys";
@@ -34,9 +35,10 @@ export function confidentialBalancesQueryOptions(
     ...filterQueryOptions(queryOpts),
     queryKey: zamaQueryKeys.confidentialBalances.tokens(tokenAddresses, accountKey, walletAccount),
     queryFn: async (signerContextQuery) => {
-      const [, { owner: keyOwner }] = signerContextQuery.queryKey;
+      const [, { owner: keyOwner, walletAddress }] = signerContextQuery.queryKey;
       assertNonNullable(keyOwner, "confidentialBalancesQueryOptions: owner");
-      return Token.batchBalancesOf(tokens, keyOwner);
+      // Decrypt for the keyed account so another account's values are never cached under its key.
+      return batchBalancesOf(tokens, keyOwner, walletAddress);
     },
     enabled:
       Boolean(accountKey) &&

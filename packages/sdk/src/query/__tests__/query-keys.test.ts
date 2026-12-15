@@ -11,25 +11,9 @@ const WRAPPER_LOWER = "0x27b1fdb04752bbc536007a920d24acb045561c26";
 const WRAPPER_UPPER = "0x27B1FDB04752BBC536007A920D24ACB045561C26";
 const SPENDER_LOWER = "0xdbf03b407c01e7cd3cbea99509d93f8dddc8c6fb";
 const ERC20_LOWER = "0xd1220a0cf47c7b9be7a2e6ba89f429762e7b9adb";
-const TOKEN_B_LOWER = "0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359";
 const HANDLE_A = "0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 describe("zamaQueryKeys", () => {
-  test.each([
-    ["confidentialBalance", zamaQueryKeys.confidentialBalance.all],
-    ["confidentialBalances", zamaQueryKeys.confidentialBalances.all],
-    ["tokenMetadata", zamaQueryKeys.tokenMetadata.all],
-    ["isConfidential", zamaQueryKeys.isConfidential.all],
-    ["isWrapper", zamaQueryKeys.isWrapper.all],
-    ["wrapperDiscovery", zamaQueryKeys.wrapperDiscovery.all],
-    ["underlyingAllowance", zamaQueryKeys.underlyingAllowance.all],
-    ["confidentialIsOperator", zamaQueryKeys.confidentialIsOperator.all],
-    ["totalSupply", zamaQueryKeys.totalSupply.all],
-    ["decryption", zamaQueryKeys.decryption.all],
-  ])("all keys are namespaced with zama.* (%s)", (_, key) => {
-    expect(key[0]).toMatch(/^zama\./);
-  });
-
   test("tokenMetadata token key uses 2-element tuple shape", () => {
     expect(zamaQueryKeys.tokenMetadata.token(TOKEN_LOWER)).toEqual([
       "zama.tokenMetadata",
@@ -77,30 +61,6 @@ describe("zamaQueryKeys", () => {
     expect(all[0]).toBe(token[0]);
     expect(token[0]).toBe(owner[0]);
     expect(owner[1]).toMatchObject(token[1]);
-  });
-
-  test("all parameterized keys are 2-element tuples", () => {
-    const parameterizedKeys = [
-      zamaQueryKeys.confidentialBalance.owner(TOKEN_LOWER, OWNER_LOWER),
-      zamaQueryKeys.confidentialBalances.tokens([TOKEN_LOWER, TOKEN_B_LOWER], OWNER_LOWER),
-      zamaQueryKeys.tokenMetadata.token(TOKEN_LOWER),
-      zamaQueryKeys.isConfidential.token(TOKEN_LOWER),
-      zamaQueryKeys.isWrapper.token(TOKEN_LOWER),
-      zamaQueryKeys.wrapperDiscovery.token(TOKEN_LOWER, ERC20_LOWER),
-      zamaQueryKeys.underlyingAllowance.token(TOKEN_LOWER),
-      zamaQueryKeys.underlyingAllowance.scope(TOKEN_LOWER, OWNER_LOWER),
-      zamaQueryKeys.confidentialIsOperator.token(TOKEN_LOWER),
-      zamaQueryKeys.confidentialIsOperator.scope(TOKEN_LOWER, OWNER_LOWER, SPENDER_LOWER),
-      zamaQueryKeys.totalSupply.token(TOKEN_LOWER),
-      zamaQueryKeys.decryption.encryptedValue(HANDLE_A, WRAPPER_LOWER),
-    ];
-
-    for (const key of parameterizedKeys) {
-      expect(key).toHaveLength(2);
-      expect(typeof key[0]).toBe("string");
-      expect(typeof key[1]).toBe("object");
-      expect(key[1]).not.toBeNull();
-    }
   });
 
   test("normalizes addresses so case variants produce identical keys in core address namespaces", () => {

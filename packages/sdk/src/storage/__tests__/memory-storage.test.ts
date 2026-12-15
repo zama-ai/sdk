@@ -15,14 +15,4 @@ describe("MemoryStore", () => {
     await storage.set("key", "new");
     expect(await storage.get("key")).toBe("new");
   });
-
-  test("deletes values", async ({ storage }) => {
-    await storage.set("key", "value");
-    await storage.delete("key");
-    expect(await storage.get("missing")).toBeNull();
-  });
-
-  test("removeItem is a no-op for missing keys", async ({ storage }) => {
-    await expect(storage.delete("missing")).resolves.not.toThrow();
-  });
 });

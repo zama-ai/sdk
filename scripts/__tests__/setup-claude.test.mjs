@@ -1,23 +1,29 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), "../setup-claude.mjs");
-// No `claude` on PATH, so setup prints the plugin commands instead of installing plugins.
+// The hooks need node on PATH; `claude` stays off it, so setup prints the plugin commands instead of installing.
+const bin = mkdtempSync(join(tmpdir(), "setup-claude-bin-"));
+symlinkSync(process.execPath, join(bin, "node"));
 const env = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_"))),
-  PATH: "/usr/bin:/bin",
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_") && key !== "CI"),
+  ),
+  PATH: `${bin}:/usr/bin:/bin`,
   GIT_CONFIG_GLOBAL: "/dev/null",
   GIT_AUTHOR_NAME: "t",
   GIT_AUTHOR_EMAIL: "t@t",
@@ -30,8 +36,12 @@ const git = (...args) => execFileSync("git", args, { cwd: repo, env }).toString(
 const setup = (...args) =>
   execFileSync(process.execPath, [SCRIPT, ...args], { cwd: repo, env }).toString();
 // Runs the installed hook the way git does: from the working tree root.
-const hook = (name, ...args) =>
-  execFileSync(join(repo, ".git", "zama-hooks", name), args, { cwd: repo, env }).toString();
+const hook = (name, ...args) => hookIn(env, name, ...args);
+const hookIn = (hookEnv, name, ...args) =>
+  execFileSync(join(repo, ".git", "zama-hooks", name), args, {
+    cwd: repo,
+    env: hookEnv,
+  }).toString();
 // detached runs it in a new session without a controlling terminal, so /dev/tty can't open.
 const firstRun = (extraEnv) =>
   execFileSync(process.execPath, [SCRIPT, "--first-run"], {
@@ -46,6 +56,7 @@ const mode = () => {
     return "";
   }
 };
+const mark = () => installed(".claude-setup-source")?.trim();
 const installed = (rel) => {
   const path = join(repo, ".claude", rel);
   return existsSync(path) ? readFileSync(path, "utf8") : null;
@@ -73,7 +84,10 @@ function publish(files) {
 beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), "setup-claude-"));
   git("init", "-q");
-  writeFileSync(join(repo, ".gitignore"), ".claude/\n");
+  writeFileSync(join(repo, ".gitignore"), ".claude/\nwt/\n");
+  // The hooks run origin/beta's copy of the script.
+  mkdirSync(join(repo, "scripts"));
+  copyFileSync(SCRIPT, join(repo, "scripts", "setup-claude.mjs"));
   publish({ "a.md": "1", "b.md": "1", "c.md": "1" });
 });
 
@@ -81,12 +95,17 @@ afterEach(() => {
   rmSync(repo, { recursive: true, force: true });
 });
 
+afterAll(() => {
+  rmSync(bin, { recursive: true, force: true });
+});
+
 describe("setup-claude", () => {
   it("--sync installs from origin/beta, not the checkout", () => {
     write({ "a.md": "branch" });
     setup("--sync");
     expect(installed("a.md")).toBe("1");
-    expect(git("config", "zama.claudeSetup").trim()).toBe("notify");
+    expect(mark()).toMatch(/^beta [0-9a-f]{40}$/);
+    expect(mode()).toBe("sync");
     expect(git("config", "core.hooksPath").trim()).toBe(
       join(realpathSync(repo), ".git", "zama-hooks"),
     );
@@ -102,22 +121,177 @@ describe("setup-claude", () => {
     write({ "a.md": "branch" });
     setup();
     expect(installed("a.md")).toBe("branch");
+    expect(mark()).toMatch(/^checkout /);
+    expect(mode()).toBe("");
   });
 
-  it("the hook only reports updates", () => {
+  it("a new worktree gets .claude/ installed from origin/beta", () => {
+    setup("--hooks");
+    write({ "a.md": "branch" });
+    git("commit", "-qam", "branch");
+    // git sends hook output to stderr.
+    const { status, stderr } = spawnSync("git", ["worktree", "add", "-q", "wt"], {
+      cwd: repo,
+      env,
+    });
+    expect(status).toBe(0);
+    expect(stderr.toString()).toContain("✅ .claude/ synced with origin/beta (3 files changed)");
+    expect(readFileSync(join(repo, "wt", ".claude", "a.md"), "utf8")).toBe("1");
+  });
+
+  it("the hooks install .claude/ when it does not exist", () => {
     setup("--sync");
-    publish({ "a.md": "2" });
-    expect(hook("post-merge")).toContain("changed on origin/beta");
+    rmSync(join(repo, ".claude"), { recursive: true });
+    expect(hook("post-checkout", "a", "b", "1")).toContain("synced with origin/beta");
     expect(installed("a.md")).toBe("1");
   });
 
-  it("the hook asks a worktree without .claude/ to set it up", () => {
-    setup("--sync");
-    rmSync(join(repo, ".claude"), { recursive: true });
-    expect(hook("post-merge")).toContain("not set up in this worktree");
+  it("the hooks install into an empty .claude/", () => {
+    setup("--hooks");
+    mkdirSync(join(repo, ".claude"));
+    expect(hook("post-checkout", "a", "b", "1")).toContain("synced with origin/beta");
+    expect(installed("a.md")).toBe("1");
   });
 
-  it("the hook is quiet when .claude/ is up to date", () => {
+  it("the hooks install into a .claude/ holding only what Claude Code creates", () => {
+    setup("--hooks");
+    mkdirSync(join(repo, ".claude", "worktrees"), { recursive: true });
+    writeFileSync(join(repo, ".claude", "settings.local.json"), "{}");
+    expect(hook("post-checkout", "a", "b", "1")).toContain("synced with origin/beta");
+    expect(installed("a.md")).toBe("1");
+    expect(installed("settings.local.json")).toBe("{}");
+  });
+
+  it("the hooks leave an existing .claude/ without a marker alone", () => {
+    setup("--hooks");
+    mkdirSync(join(repo, ".claude"));
+    writeFileSync(join(repo, ".claude", "notes.md"), "mine");
+    expect(hook("post-checkout", "a", "b", "1")).toContain(
+      "was not set up by pnpm setup:claude. Run pnpm setup:claude --sync",
+    );
+    expect(installed("a.md")).toBe(null);
+  });
+
+  it("the hooks sync a stale origin/beta install", () => {
+    setup("--sync");
+    publish({ "a.md": "2", "c.md": null });
+    expect(hook("post-merge")).toContain("synced with origin/beta (2 files changed)");
+    expect(installed("a.md")).toBe("2");
+    expect(installed("c.md")).toBe(null);
+  });
+
+  it("the hooks treat a marker without a kind as an origin/beta install", () => {
+    setup("--sync");
+    writeFileSync(join(repo, ".claude", ".claude-setup-source"), mark().split(" ")[1] + "\n");
+    expect(hook("post-merge")).toBe("");
+    publish({ "a.md": "2" });
+    expect(hook("post-merge")).toContain("synced with origin/beta (1 file changed)");
+    expect(mark()).toMatch(/^beta /);
+  });
+
+  it("the hooks leave an install from the checkout alone", () => {
+    write({ "a.md": "local" });
+    setup();
+    publish({ "b.md": "2" });
+    expect(hook("post-merge")).toContain("Run pnpm setup:claude --sync to switch to origin/beta.");
+    expect(installed("a.md")).toBe("local");
+  });
+
+  it("the hooks treat a bare worktree marker as an install from the checkout", () => {
+    setup("--sync");
+    writeFileSync(join(repo, ".claude", ".claude-setup-source"), "worktree\n");
+    publish({ "a.md": "2" });
+    expect(hook("post-merge")).toContain("installed from this checkout, not synced");
+    expect(installed("a.md")).toBe("1");
+    expect(mark()).toBe("worktree");
+  });
+
+  it("the hooks still sync under the older notify mode", () => {
+    setup("--sync");
+    git("config", "zama.claudeSetup", "notify");
+    publish({ "a.md": "2" });
+    expect(hook("post-merge")).toContain("synced with origin/beta");
+  });
+
+  it("the hooks ask for a fetch when origin/beta is missing and .claude/ needs installing", () => {
+    setup("--hooks");
+    git("update-ref", "-d", "refs/remotes/origin/beta");
+    expect(hook("post-checkout", "a", "b", "1")).toContain("Run git fetch origin beta");
+    expect(installed("a.md")).toBe(null);
+  });
+
+  it("the hooks don't ask for a fetch when nothing needs installing", () => {
+    write({ "a.md": "local" });
+    setup();
+    git("update-ref", "-d", "refs/remotes/origin/beta");
+    expect(hook("post-merge")).toBe("");
+    rmSync(join(repo, ".claude"), { recursive: true });
+    mkdirSync(join(repo, ".claude"));
+    expect(hook("post-merge")).toBe("");
+  });
+
+  it("--hook-sync asks for a fetch only when it would install or sync", () => {
+    write({ "a.md": "local" });
+    setup();
+    git("update-ref", "-d", "refs/remotes/origin/beta");
+    expect(setup("--hook-sync")).not.toContain("not fetched");
+    rmSync(join(repo, ".claude"), { recursive: true });
+    expect(setup("--hook-sync")).toContain("origin/beta is not fetched");
+  });
+
+  it("the hooks are quiet when origin/beta has no copy of the script", () => {
+    setup("--hooks");
+    rmSync(join(repo, "scripts"), { recursive: true });
+    publish({});
+    expect(hook("post-merge")).toBe("");
+    expect(installed("a.md")).toBe(null);
+  });
+
+  it("the hooks do nothing in CI", () => {
+    setup("--hooks");
+    expect(hookIn({ ...env, CI: "1" }, "post-checkout", "a", "b", "1")).toBe("");
+    expect(hookIn({ ...env, CI: "1" }, "post-merge")).toBe("");
+    expect(installed("a.md")).toBe(null);
+  });
+
+  it("post-checkout ignores file checkouts", () => {
+    setup("--hooks");
+    expect(hook("post-checkout", "a", "b", "0")).toBe("");
+    expect(installed("a.md")).toBe(null);
+  });
+
+  it("the hooks call out permission changes in settings.json", () => {
+    const settings = (allow) => JSON.stringify({ model: "opus", permissions: { allow } });
+    setup("--hooks");
+    publish({ "settings.json": settings(["a"]) });
+    expect(hook("post-merge")).not.toContain("permissions");
+    publish({
+      "settings.json": JSON.stringify({ model: "sonnet", permissions: { allow: ["a"] } }),
+    });
+    expect(hook("post-merge")).not.toContain("permissions");
+    publish({ "settings.json": settings(["a", "b"]) });
+    expect(hook("post-merge")).toContain("permissions changed, review .claude/settings.json");
+  });
+
+  it("the hooks print one line and succeed when the sync fails", () => {
+    setup("--sync");
+    writeFileSync(join(repo, "scripts", "setup-claude.mjs"), "throw new Error('boom');\n");
+    publish({ "a.md": "2" });
+    expect(hook("post-merge")).toBe(
+      "⚠️  Could not sync .claude/ with origin/beta. Run pnpm setup:claude --sync to see why.\n",
+    );
+    expect(installed("a.md")).toBe("1");
+  });
+
+  it("the hooks are quiet when origin/beta's script predates --hook-sync", () => {
+    setup("--sync");
+    writeFileSync(join(repo, "scripts", "setup-claude.mjs"), "process.exit(2);\n");
+    publish({ "a.md": "2" });
+    expect(hook("post-merge")).toBe("");
+    expect(installed("a.md")).toBe("1");
+  });
+
+  it("the hooks are quiet when .claude/ is up to date", () => {
     setup("--sync");
     expect(hook("post-merge")).toBe("");
   });
@@ -140,7 +314,7 @@ describe("setup-claude", () => {
 
   it("the hooks warn about committed .claude/ files", () => {
     setup("--hooks");
-    expect(hook("post-checkout", "a", "b", "1")).toBe("");
+    expect(hook("post-checkout", "a", "b", "1")).not.toContain("commits files under .claude/");
     mkdirSync(join(repo, ".claude"), { recursive: true });
     writeFileSync(join(repo, ".claude", "settings.json"), "{}");
     git("add", "-f", ".claude/settings.json");
@@ -190,14 +364,6 @@ describe("setup-claude", () => {
     expect(mode()).toBe("");
   });
 
-  it("plain setup with uncommitted claude-setup/ edits makes the hook report a change", () => {
-    setup();
-    expect(hook("post-merge")).toBe("");
-    write({ "a.md": "edited" });
-    setup();
-    expect(hook("post-merge")).toContain("changed on origin/beta");
-  });
-
   it("--sync succeeds when a path changes between a file and a directory", () => {
     publish({ foo: "file" });
     setup("--sync");
@@ -210,10 +376,14 @@ describe("setup-claude", () => {
     expect(installed("foo")).toBe("file again");
   });
 
-  it("--off stops the reports", () => {
+  it("--off stops the hooks from installing or syncing", () => {
     setup("--sync");
     setup("--off");
     publish({ "a.md": "2" });
     expect(hook("post-merge")).toBe("");
+    expect(installed("a.md")).toBe("1");
+    rmSync(join(repo, ".claude"), { recursive: true });
+    expect(hook("post-checkout", "a", "b", "1")).toBe("");
+    expect(installed("a.md")).toBe(null);
   });
 });

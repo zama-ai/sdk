@@ -37,6 +37,7 @@ function createMockTokenInternal(address: Address, signer: GenericSigner): Token
     address,
     sdk: mockSdk,
     balanceOf: vi.fn().mockResolvedValue(123n),
+    decryptBalance: vi.fn().mockResolvedValue(123n),
     decryptBalanceAs: vi.fn().mockResolvedValue(123n),
     confidentialBalanceOf: vi.fn().mockResolvedValue(("0x" + "aa".repeat(32)) as EncryptedValue),
     name: vi.fn().mockResolvedValue("Test"),

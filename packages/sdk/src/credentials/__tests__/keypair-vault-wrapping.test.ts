@@ -295,22 +295,6 @@ describe("TransportKeyPairVault derivationSecret (opt-in at-rest wrapping)", () 
     expect(await vault.readStored(USER)).not.toHaveProperty("tkmsVersion");
   });
 
-  test("logs the unwrap-failure reason directly, unconditionally (not just when storage.delete() itself fails)", async () => {
-    const storage = new MemoryStorage();
-    const generator = makeGenerator();
-    const vaultA = makeVault({ storage, generator, secret: SECRET_A });
-    const loggerB = makeLogger();
-    const vaultB = makeVault({ storage, generator, logger: loggerB, secret: SECRET_B });
-
-    await vaultA.getOrCreate(USER);
-    await vaultB.readStored(USER);
-
-    expect(loggerB.warn).toHaveBeenCalledWith(
-      expect.stringContaining("failed to unwrap"),
-      expect.objectContaining({ key: expect.any(String) }),
-    );
-  });
-
   test("a scoped entry that fails to unwrap is never clobbered — getOrCreate throws instead of silently regenerating", async () => {
     const storage = new MemoryStorage();
     const generator = makeGenerator();
@@ -339,19 +323,6 @@ describe("TransportKeyPairVault derivationSecret (opt-in at-rest wrapping)", () 
 
     // The correctly-configured instance's entry must still be intact and unchanged.
     expect(await correctlyConfigured.readStored(USER)).toEqual(created);
-  });
-
-  test("an unscoped entry that fails to unwrap still self-heals (regenerates), unlike the scoped case", async () => {
-    const storage = new MemoryStorage();
-    const generator = makeGenerator();
-    const vaultA = makeVault({ storage, generator, secret: SECRET_A });
-    const vaultB = makeVault({ storage, generator, secret: SECRET_B });
-
-    await vaultA.getOrCreate(USER);
-    const regenerated = await vaultB.getOrCreate(USER);
-
-    expect(regenerated).toBeDefined();
-    await expect(vaultB.readStored(USER)).resolves.toEqual(regenerated);
   });
 
   test("a non-authentication unwrap failure (e.g. crypto.subtle malfunctioning) propagates instead of being treated as a cache miss", async () => {

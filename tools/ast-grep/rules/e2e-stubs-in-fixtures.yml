@@ -1,0 +1,21 @@
+id: e2e-stubs-in-fixtures
+language: TypeScript
+severity: error
+message: >-
+  Stub network routes in the suite's shared fixture file, not in a spec.
+note: >-
+  A route stub written in a spec drifts from the real service. A shared fixture is
+  written once against the client's real routes and wire format. Ignored specs are
+  exempt until their stubs move into a fixture.
+metadata:
+  added: 2026-12-07
+files:
+  - test/playwright/tests/**/*.ts
+  - examples/*/e2e/**/*.spec.ts
+ignores:
+  - test/playwright/tests/encrypt-offload.spec.ts
+rule:
+  any:
+    - pattern: $TARGET.route($$$)
+    - pattern: $TARGET.routeFromHAR($$$)
+    - pattern: $TARGET.routeWebSocket($$$)
