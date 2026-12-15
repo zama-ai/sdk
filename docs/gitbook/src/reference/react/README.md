@@ -24,5 +24,6 @@ API reference for the `@zama-fhe/react-sdk` package. Each page documents a singl
 
 Ask technical questions, discuss with the community, or report a bug.
 
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository

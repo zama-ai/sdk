@@ -73,5 +73,6 @@ For the API, see [**VaultClient**](../../reference/sdk/VaultClient.md) and the v
 
 Ask technical questions, discuss with the community, or report a bug.
 
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
