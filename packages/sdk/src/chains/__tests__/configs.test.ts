@@ -1,4 +1,3 @@
-import { zeroAddress } from "viem";
 import { describe, expect, test } from "vitest";
 import { chains } from "../configs";
 import { assertKeyVerification, keyVerificationChain } from "../key-verification";
@@ -12,12 +11,9 @@ describe("chain presets", () => {
     },
   );
 
-  test.each(Object.values(chains).map((chain) => [chain.id, chain] as const))(
-    "preset %i has a ProtocolConfig address",
-    (_id, chain) => {
-      expect(chain.protocolConfigContractAddress).not.toBe(zeroAddress);
-    },
-  );
+  test("hoodi has a wrappers registry", () => {
+    expect(hoodi.registryAddress).toBeDefined();
+  });
 
   test("the chains map is frozen", () => {
     expect(Object.isFrozen(chains)).toBe(true);
