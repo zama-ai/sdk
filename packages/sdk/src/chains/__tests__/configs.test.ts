@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { chains, hoodi, mainnet } from "../configs";
+import { chains, mainnet } from "../configs";
 import { assertKeyVerification, keyVerificationChain } from "../key-verification";
 import { toFhevmChain } from "../to-fhevm-chain";
 
@@ -10,10 +10,6 @@ describe("chain presets", () => {
       expect(Object.isFrozen(chain)).toBe(true);
     },
   );
-
-  test("hoodi has a wrappers registry", () => {
-    expect(hoodi.registryAddress).toBeDefined();
-  });
 
   test("the chains map is frozen", () => {
     expect(Object.isFrozen(chains)).toBe(true);

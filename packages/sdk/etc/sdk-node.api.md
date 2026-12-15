@@ -210,7 +210,7 @@ export const hoodi: Readonly<{
     readonly verifyingContractAddressDecryption: "0xEaaA2FC6BC259dF015Aa7Dc8e59e0B67df622721";
     readonly verifyingContractAddressInputVerification: "0x6189F6c0c3E40B4a3c72ec86262295D78d845297";
     readonly protocolConfigContractAddress: "0x76B667103277ca7D5EA7dD58D8f65e2F21B998a6";
-    readonly registryAddress: undefined;
+    readonly registryAddress: "0xb7e64F5058c974E10DEcd1e5C3E6589Ee63e5e18";
     readonly executorAddress: "0x99a173f222c87a6B9Ae5087aEA65E623DDd96B21";
 }>;
 
