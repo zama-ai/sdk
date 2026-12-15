@@ -4989,7 +4989,7 @@ This sends only the shield transaction. If the allowance is insufficient, the tr
 
 ### 5. Track the transaction
 
-Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. Use them to wait for confirmation or show progress in your UI:
+Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. With a smart-account (ERC-4337) wallet, the `receipt` in the result holds only the logs of your user operation, not the whole bundle. Use the result to wait for confirmation or show progress in your UI:
 
 
 ### Tab: Core SDK
@@ -5188,7 +5188,7 @@ The operator must have been approved beforehand. Check approval status with `tok
 
 ### 4. Handle the transaction result
 
-Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. Use them to confirm the transaction or update your UI:
+Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. With a smart-account (ERC-4337) wallet, the `receipt` in the result holds only the logs of your user operation, not the whole bundle. Use the result to confirm the transaction or update your UI:
 
 
 ### Tab: Core SDK
@@ -14618,6 +14618,8 @@ matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed. T
 **Code:** `TRANSACTION_REVERTED`
 
 An on-chain transaction reverted, either before submission or in the block it was mined in. The error `.message` includes the revert reason when available; a receipt reports no reason, only the transaction hash.
+
+With a smart-account (ERC-4337) wallet, it is also thrown when the account's user operation failed, even though the bundle transaction that carried it succeeded.
 
 ```ts
 matchZamaError(error, {

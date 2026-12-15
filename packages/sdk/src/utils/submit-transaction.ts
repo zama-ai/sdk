@@ -19,6 +19,7 @@ import type {
 } from "../types";
 import { requireSameAccount } from "./alignment";
 import { swallow } from "./swallow";
+import { userOperationReceipt } from "./user-operation";
 
 /**
  * Shared write-transaction pipeline for SDK calls that submit a transaction.
@@ -35,6 +36,9 @@ import { swallow } from "./swallow";
  * A failure before the signer returns a hash becomes `SigningRejectedError` if
  * the user rejected it in the wallet, else the matching HCU-limit error, else
  * `TransactionRevertedError`. The original error is the `cause`.
+ *
+ * For a smart-account (ERC-4337) write, the receipt holds only the signer's
+ * user operation, and a failed user operation counts as a revert.
  */
 export async function submitTransaction(params: {
   operation: TransactionOperation;
@@ -60,13 +64,13 @@ export async function submitTransaction(params: {
 
   let sentHash: Hex | undefined;
   try {
-    requireCheckedSender(operation, signer, checked);
+    const { address: sender } = requireCheckedSender(operation, signer, checked);
     const txHash = await signer.writeContract(config);
     sentHash = txHash;
     emit(metadata.submittedEvent(txHash));
     void swallow(`${operation}: onSubmitted`, () => onSubmitted?.(txHash), logger);
     await swallow(`${operation}: beforeReceipt`, () => beforeReceipt?.(txHash), logger);
-    const receipt = await provider.waitForTransactionReceipt(txHash);
+    const receipt = userOperationReceipt(await provider.waitForTransactionReceipt(txHash), sender);
     if (receipt.status === "reverted") {
       throw new TransactionRevertedError(`Transaction ${txHash} reverted during ${operation}`);
     }
@@ -87,7 +91,7 @@ function requireCheckedSender(
   operation: TransactionOperation,
   signer: GenericSigner,
   expected: CheckedSender,
-): void {
+): WalletAccount {
   const current = signer.requireWalletAccount(operation);
   if (current.chainId !== expected.chainId) {
     throw new ChainMismatchError({
@@ -101,6 +105,7 @@ function requireCheckedSender(
   if (expected.address !== undefined) {
     requireSameAccount(operation, expected.address, current.address);
   }
+  return current;
 }
 
 function toTransactionFailure(

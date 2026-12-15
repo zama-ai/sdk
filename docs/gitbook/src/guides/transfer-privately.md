@@ -124,7 +124,7 @@ The operator must have been approved beforehand. Check approval status with `tok
 
 ### 4. Handle the transaction result
 
-Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. Use them to confirm the transaction or update your UI:
+Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. With a smart-account (ERC-4337) wallet, the `receipt` in the result holds only the logs of your user operation, not the whole bundle. Use the result to confirm the transaction or update your UI:
 
 {% tabs %}
 {% tab title="Core SDK" %}

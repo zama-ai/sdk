@@ -1,6 +1,10 @@
 import { getAddress } from "viem";
-import { ChainMismatchError, WalletAccountChangedError } from "../../errors";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import {
+  ChainMismatchError,
+  TransactionRevertedError,
+  WalletAccountChangedError,
+} from "../../errors";
+import { describe, expect, test, userOperationLog, vi } from "../../test-fixtures";
 import type { GenericProvider, GenericSigner } from "../../types";
 import { submitTransaction, type CheckedSender } from "../submit-transaction";
 
@@ -48,5 +52,36 @@ describe("submitTransaction", () => {
       targetChainId: 1,
     });
     expect(signer.writeContract).toHaveBeenCalledOnce();
+  });
+
+  test("throws TransactionRevertedError when the signer's user operation failed", async ({
+    signer,
+    provider,
+    userAddress,
+  }) => {
+    vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+      status: "success",
+      logs: [userOperationLog(OTHER, true), userOperationLog(userAddress, false)],
+    });
+
+    await expect(
+      submit(signer, provider, { address: userAddress, chainId: 31337 }),
+    ).rejects.toBeInstanceOf(TransactionRevertedError);
+  });
+
+  test("returns the signer's logs when only another account's user operation failed", async ({
+    signer,
+    provider,
+    userAddress,
+  }) => {
+    const signerOp = userOperationLog(userAddress, true);
+    vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+      status: "success",
+      logs: [userOperationLog(OTHER, false), signerOp],
+    });
+
+    await expect(
+      submit(signer, provider, { address: userAddress, chainId: 31337 }),
+    ).resolves.toEqual({ txHash: "0xtxhash", receipt: { status: "success", logs: [signerOp] } });
   });
 });
