@@ -61,7 +61,8 @@ test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
       });
       // Every preset field is either set here or deliberately dropped: a field added to the
       // preset fails this until it is one or the other.
-      const dropped = ["vaultRouterAddress"];
+      // The preset's token list describes the preset's registry, not the custom one.
+      const dropped = ["vaultRouterAddress", "tokenListUrl"];
       expect(Object.keys(custom).sort()).toEqual(
         Object.keys(fheFor("sepolia", "default"))
           .filter((key) => !dropped.includes(key))
