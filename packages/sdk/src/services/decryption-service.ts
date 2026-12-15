@@ -520,7 +520,7 @@ export class DecryptionService {
           // rejecting the prompt stays a rejection.
           if (recoveryError instanceof SigningFailedError) {
             throw new RevokedKmsContextError(
-              "The permit's KMS context has been revoked on-chain and the automatic re-grant " +
+              "The permit's KMS context is no longer current and the automatic re-grant " +
                 "failed, so the decrypt cannot proceed. Establish a new permit for this scope " +
                 "and retry.",
               { cause: recoveryError },

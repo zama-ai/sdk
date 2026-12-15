@@ -558,5 +558,8 @@ describe("isRevokedKmsContextError", () => {
   test("the installed @fhevm/sdk rejects a permit for a stale KMS context with InvalidSignedPermitError", () => {
     const source = fhevmSdkFile("core/host-contracts/readKmsSignersContext-p.ts");
     expect(source).toContain("new InvalidSignedPermitError(");
+    expect(fhevmSdkFile("core/errors/InvalidSignedPermitError.ts")).toContain(
+      "name: 'InvalidSignedPermitError'",
+    );
   });
 });
