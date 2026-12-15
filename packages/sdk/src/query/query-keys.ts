@@ -199,11 +199,6 @@ export const zamaQueryKeys = {
         "zama.wrappersRegistry",
         { type: "chainId", ...(walletChainId === undefined ? {} : { walletChainId }) },
       ] as const,
-    tokenPairs: (registryAddress: Address) =>
-      [
-        "zama.wrappersRegistry",
-        { type: "tokenPairs", registryAddress: getAddress(registryAddress) },
-      ] as const,
     confidentialTokenAddress: (registryAddress: Address, tokenAddress: Address) =>
       [
         "zama.wrappersRegistry",
@@ -221,26 +216,6 @@ export const zamaQueryKeys = {
           registryAddress: getAddress(registryAddress),
           confidentialTokenAddress: getAddress(confidentialTokenAddress),
         },
-      ] as const,
-    tokenPairsLength: (registryAddress: Address) =>
-      [
-        "zama.wrappersRegistry",
-        { type: "tokenPairsLength", registryAddress: getAddress(registryAddress) },
-      ] as const,
-    tokenPairsSlice: (registryAddress: Address, fromIndex: string, toIndex: string) =>
-      [
-        "zama.wrappersRegistry",
-        {
-          type: "tokenPairsSlice",
-          registryAddress: getAddress(registryAddress),
-          fromIndex,
-          toIndex,
-        },
-      ] as const,
-    tokenPair: (registryAddress: Address, index: string) =>
-      [
-        "zama.wrappersRegistry",
-        { type: "tokenPair", registryAddress: getAddress(registryAddress), index },
       ] as const,
     isConfidentialTokenValid: (registryAddress: Address, confidentialTokenAddress: Address) =>
       [

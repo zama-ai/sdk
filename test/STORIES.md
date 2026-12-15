@@ -147,7 +147,6 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-REGISTRY-4 [covered]: Given an ERC-20, when the app discovers its wrapper (custom registry address allowed), then the wrapper address shows.
 - S-REGISTRY-5 [covered]: Given a chain preset, then the default registry address is used.
 - S-REGISTRY-6 [gap]: Given an upgraded registry, when the app looks up a pair or lists pairs, then results match, and an unreadable token list fails with `TokenListReadFailedError`.
-- S-REGISTRY-7 [gap]: Given a registry that is not upgraded and a token list that cannot be read, when the app lists pairs, then the on-chain pairs show.
 
 ## S-METADATA: token metadata
 

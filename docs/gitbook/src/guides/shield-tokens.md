@@ -47,10 +47,10 @@ const wrappedToken = sdk.createWrappedToken("0xWrapperAddress");
 The chain needs a registry address, or `getConfidentialToken` throws `ConfigurationError`. See [What each chain includes](../reference/sdk/network-presets.md#what-each-chain-includes).
 
 ```ts
-const result = await sdk.registry.getConfidentialToken("0xUnderlyingERC20");
-if (!result?.isValid) throw new Error("No valid wrapper registered for this token");
+const confidentialToken = await sdk.registry.getConfidentialToken("0xUnderlyingERC20");
+if (!confidentialToken) throw new Error("No wrapper registered for this token");
 
-const wrappedToken = sdk.createWrappedToken(result.confidentialTokenAddress);
+const wrappedToken = sdk.createWrappedToken(confidentialToken);
 ```
 
 {% endtab %}

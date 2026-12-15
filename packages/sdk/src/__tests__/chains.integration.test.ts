@@ -139,13 +139,12 @@ for (const entry of entries) {
     });
 
     test("confirms the confidential token is registered and reverse-resolves to its underlying ERC-20", async () => {
-      const [isValid, underlyingAddress] = await sdk.registry.getTokenAddress(
+      const underlyingAddress = await sdk.registry.getUnderlyingToken(
         entry.confidentialTokenAddress,
       );
 
-      expect(isValid).toBe(true);
-      // Compare case-insensitively — the registry returns a checksummed address.
-      expect(underlyingAddress.toLowerCase()).toBe(entry.underlyingTokenAddress.toLowerCase());
+      // Compare case-insensitively: the registry returns a checksummed address.
+      expect(underlyingAddress?.toLowerCase()).toBe(entry.underlyingTokenAddress.toLowerCase());
     });
 
     test("reads confidential token metadata over RPC", async () => {

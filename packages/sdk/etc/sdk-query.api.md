@@ -153,7 +153,7 @@ export interface ConfidentialTokenAddressQueryConfig extends WrappersRegistryQue
 }
 
 // @public
-export function confidentialTokenAddressQueryOptions(sdk: ZamaSDK, config: ConfidentialTokenAddressQueryConfig): QueryFactoryOptions<readonly [boolean, Address], Error, readonly [boolean, Address], ReturnType<typeof zamaQueryKeys.wrappersRegistry.confidentialTokenAddress>>;
+export function confidentialTokenAddressQueryOptions(sdk: ZamaSDK, config: ConfidentialTokenAddressQueryConfig): QueryFactoryOptions<Address | null, Error, Address | null, ReturnType<typeof zamaQueryKeys.wrappersRegistry.confidentialTokenAddress>>;
 
 // @public
 export function confidentialTransferAndCallMutationOptions(token: Token): MutationFactoryOptions<readonly ["zama.confidentialTransferAndCall", Address], ConfidentialTransferAndCallParams, TransactionResult>;
@@ -988,7 +988,7 @@ export interface TokenAddressQueryConfig extends WrappersRegistryQueryConfig {
 }
 
 // @public
-export function tokenAddressQueryOptions(sdk: ZamaSDK, config: TokenAddressQueryConfig): QueryFactoryOptions<readonly [boolean, Address], Error, readonly [boolean, Address], ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenAddress>>;
+export function tokenAddressQueryOptions(sdk: ZamaSDK, config: TokenAddressQueryConfig): QueryFactoryOptions<Address | null, Error, Address | null, ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenAddress>>;
 
 // @public
 export interface TokenMetadata {
@@ -1006,33 +1006,8 @@ export interface TokenMetadataQueryConfig {
 export function tokenMetadataQueryOptions(sdk: ZamaSDK, tokenAddress: Address, config?: TokenMetadataQueryConfig): QueryFactoryOptions<TokenMetadata, Error, TokenMetadata, ReturnType<typeof zamaQueryKeys.tokenMetadata.token>>;
 
 // @public
-export interface TokenPairQueryConfig extends WrappersRegistryQueryConfig {
-    index?: bigint;
-}
-
-// @public @deprecated
-export function tokenPairQueryOptions(sdk: ZamaSDK, config: TokenPairQueryConfig): QueryFactoryOptions<TokenWrapperPair, Error, TokenWrapperPair, ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPair>>;
-
-// @public @deprecated
-export function tokenPairsLengthQueryOptions(sdk: ZamaSDK, config: WrappersRegistryQueryConfig): QueryFactoryOptions<bigint, Error, bigint, ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairsLength>>;
-
-// @public @deprecated
-export function tokenPairsQueryOptions(sdk: ZamaSDK, config: WrappersRegistryQueryConfig): QueryFactoryOptions<readonly TokenWrapperPair[], Error, readonly TokenWrapperPair[], ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairs>>;
-
-// @public
-export interface TokenPairsSliceQueryConfig extends WrappersRegistryQueryConfig {
-    fromIndex?: bigint;
-    toIndex?: bigint;
-}
-
-// @public @deprecated
-export function tokenPairsSliceQueryOptions(sdk: ZamaSDK, config: TokenPairsSliceQueryConfig): QueryFactoryOptions<readonly TokenWrapperPair[], Error, readonly TokenWrapperPair[], ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairsSlice>>;
-
-// @public
 export interface TokenWrapperPair {
     readonly confidentialTokenAddress: Address;
-    // @deprecated
-    readonly isValid: boolean;
     readonly tokenAddress: Address;
 }
 
@@ -1307,27 +1282,9 @@ export function wrapperDiscoveryQueryOptions(registry: WrappersRegistry, config:
 export class WrappersRegistry {
     constructor(config: WrappersRegistryConfig);
     getAddress(chainId: number): Address | undefined;
-    getConfidentialToken(tokenAddress: Address): Promise<{
-        confidentialTokenAddress: Address;
-        isValid: boolean;
-    } | null>;
-    // @deprecated
-    getConfidentialTokenAddress(tokenAddress: Address): Promise<readonly [boolean, Address]>;
+    getConfidentialToken(tokenAddress: Address): Promise<Address | null>;
     getRegistryAddress(): Promise<Address>;
-    // @deprecated
-    getTokenAddress(confidentialTokenAddress: Address): Promise<readonly [boolean, Address]>;
-    // @deprecated
-    getTokenPair(index: bigint): Promise<TokenWrapperPair>;
-    // @deprecated
-    getTokenPairs(): Promise<readonly TokenWrapperPair[]>;
-    // @deprecated
-    getTokenPairsLength(): Promise<bigint>;
-    // @deprecated
-    getTokenPairsSlice(fromIndex: bigint, toIndex: bigint): Promise<readonly TokenWrapperPair[]>;
-    getUnderlyingToken(confidentialTokenAddress: Address): Promise<{
-        tokenAddress: Address;
-        isValid: boolean;
-    } | null>;
+    getUnderlyingToken(confidentialTokenAddress: Address): Promise<Address | null>;
     isConfidentialTokenValid(confidentialTokenAddress: Address): Promise<boolean>;
     listPairs(options: ListPairsOptions & {
         metadata: true;
@@ -1621,10 +1578,6 @@ export const zamaQueryKeys: {
             readonly walletChainId?: number | undefined;
             readonly type: "chainId";
         }];
-        readonly tokenPairs: (registryAddress: Address) => readonly ["zama.wrappersRegistry", {
-            readonly type: "tokenPairs";
-            readonly registryAddress: `0x${string}`;
-        }];
         readonly confidentialTokenAddress: (registryAddress: Address, tokenAddress: Address) => readonly ["zama.wrappersRegistry", {
             readonly type: "confidentialTokenAddress";
             readonly registryAddress: `0x${string}`;
@@ -1634,21 +1587,6 @@ export const zamaQueryKeys: {
             readonly type: "tokenAddress";
             readonly registryAddress: `0x${string}`;
             readonly confidentialTokenAddress: `0x${string}`;
-        }];
-        readonly tokenPairsLength: (registryAddress: Address) => readonly ["zama.wrappersRegistry", {
-            readonly type: "tokenPairsLength";
-            readonly registryAddress: `0x${string}`;
-        }];
-        readonly tokenPairsSlice: (registryAddress: Address, fromIndex: string, toIndex: string) => readonly ["zama.wrappersRegistry", {
-            readonly type: "tokenPairsSlice";
-            readonly registryAddress: `0x${string}`;
-            readonly fromIndex: string;
-            readonly toIndex: string;
-        }];
-        readonly tokenPair: (registryAddress: Address, index: string) => readonly ["zama.wrappersRegistry", {
-            readonly type: "tokenPair";
-            readonly registryAddress: `0x${string}`;
-            readonly index: string;
         }];
         readonly isConfidentialTokenValid: (registryAddress: Address, confidentialTokenAddress: Address) => readonly ["zama.wrappersRegistry", {
             readonly type: "isConfidentialTokenValid";

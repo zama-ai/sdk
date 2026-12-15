@@ -51,12 +51,7 @@ export {
 
 export {
   wrappersRegistryAbi,
-  getTokenPairsContract,
-  getTokenPairsLengthContract,
-  getTokenPairsSliceContract,
-  getTokenPairContract,
   getConfidentialTokenAddressContract,
-  getTokenAddressContract,
   isConfidentialTokenValidContract,
   type TokenWrapperPair,
   type TokenWrapperPairWithMetadata,

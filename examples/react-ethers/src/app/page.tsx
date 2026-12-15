@@ -82,7 +82,7 @@ export default function Home() {
   const queryClient = useQueryClient();
 
   // Fetch all valid token pairs from the on-chain WrappersRegistry.
-  // Registry address is resolved automatically from the connected chain via DefaultRegistryAddresses
+  // Registry address is resolved automatically from the connected chain preset
   // (Sepolia: 0x2f0750Bbb0A246059d80e94c454586a7F27a128e) — no configuration required.
   // metadata: true fetches name/symbol/decimals on-chain for both tokens in each pair,
   // removing the need for separate useMetadata calls.

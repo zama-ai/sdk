@@ -7,7 +7,7 @@ import { useQuery } from "../utils/query";
 import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
 
 /**
- * Looks up the confidential token address for a given plain token address.
+ * Looks up the confidential token registered for a plain token: its address, or `null` if none is.
  */
 export function useConfidentialTokenAddress({
   tokenAddress,
@@ -17,7 +17,7 @@ export function useConfidentialTokenAddress({
   const sdk = useZamaSDK();
   const registryAddress = useWrappersRegistryAddress();
 
-  return useQuery<readonly [boolean, Address]>(
+  return useQuery<Address | null>(
     confidentialTokenAddressQueryOptions(sdk, { registryAddress, tokenAddress }),
   );
 }

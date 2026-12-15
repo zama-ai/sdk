@@ -166,22 +166,7 @@ The legacy `SepoliaConfig`, `MainnetConfig`, and `HardhatConfig` objects are no 
 import { sepolia, mainnet } from "@zama-fhe/sdk/chains";
 ```
 
-## DefaultRegistryAddresses
-
-{% hint style="warning" %}
-**Deprecated.** Read `registryAddress` from the chain presets instead (e.g. `sepolia.registryAddress`). This export will be removed in the next major version.
-{% endhint %}
-
-A convenience export of built-in registry addresses for every built-in chain with a deployed registry (Mainnet, Polygon, Sepolia, Hoodi, BNB Smart Chain Testnet) as a `Record<number, Address>` map. Used internally by the [WrappersRegistry](./WrappersRegistry.md) class.
-
-```ts
-// Deprecated
-import { DefaultRegistryAddresses } from "@zama-fhe/sdk";
-
-// Preferred
-import { sepolia } from "@zama-fhe/sdk/chains";
-console.log(sepolia.registryAddress);
-```
+## Registry addresses
 
 {% hint style="info" %}
 `hardhat` and `polygonAmoy` have no registry address by default. Pass one via `registryAddresses` when creating a [WrappersRegistry](./WrappersRegistry.md), or set `registryAddress` on the chain definition.
