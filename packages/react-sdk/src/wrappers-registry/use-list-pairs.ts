@@ -11,8 +11,9 @@ import { useQuery } from "../utils/query";
 import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
 
 /**
- * Fetches paginated token wrapper pairs from the registry.
+ * Fetches paginated token wrapper pairs from the chain's token list, keeping the ones the registry confirms.
  *
+ * @returns Query result with `data` as a `PaginatedResult` of pairs.
  * @param options - Query options: `page` (1-indexed, default `1`), `pageSize` (default `100`), `metadata` (fetch on-chain metadata for both tokens, default `false`).
  *
  * @example

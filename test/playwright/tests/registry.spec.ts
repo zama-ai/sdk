@@ -11,7 +11,7 @@ test(
 
     // The local token list has the three deployed pairs in reverse registration order
     // (cERC1363, cUSDT, cUSDC) and one entry the registry does not list, which is dropped.
-    await expect(page.getByTestId("registry-list-length")).toHaveText("Token list entries: 3");
+    await expect(page.getByTestId("registry-pairs-total")).toHaveText("Registered pairs: 3");
     const pairs = page.getByTestId("registry-pair");
     await expect(pairs).toHaveCount(3);
     await expect(pairs.filter({ hasText: new RegExp(contracts.cUSDT, "i") })).toHaveCount(1);
@@ -46,5 +46,7 @@ test(
     await expect(page.getByTestId("registry-is-valid")).toHaveText(
       "Is valid confidential token: false",
     );
+    // Nor does it resolve to an underlying token
+    await expect(page.getByTestId("registry-token-lookup")).toHaveText("Underlying token: null");
   },
 );

@@ -10,9 +10,11 @@ import {
   symbolContract,
   underlyingContract,
 } from "./contracts";
-import { getConfidentialTokenAddressV1Contract } from "./contracts/wrappers-registry";
+import {
+  getConfidentialTokenAddressV1Contract,
+  V1_VALID_FLAG_AS_ADDRESS,
+} from "./contracts/wrappers-registry";
 import { ConfigurationError } from "./errors/relayer";
-import { TokenListReadFailedError } from "./errors/registry";
 import { chains } from "./chains";
 import { checksummedAddress, nonNegativeSeconds } from "./schemas/primitives";
 import { readTokenList } from "./token-list";
@@ -90,9 +92,6 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
-/** What a v1 registry's `(bool, address)` answer reads as when decoded as a v2 `address`. */
-const V1_VALID_FLAG_AS_ADDRESS = getAddress("0x0000000000000000000000000000000000000001");
-
 interface ChainRegistry {
   readonly chainId: number;
   readonly address: Address;
@@ -150,11 +149,10 @@ function resolveTokenListUrls(
 /**
  * High-level interface for confidential token discovery.
  *
- * Lists tokens from the chain's confidential token list, and checks each one
- * against the on-chain `ConfidentialTokenWrappersRegistry`. A preset's list is
- * used only with the preset's registry. Lookups read the
- * registry directly, in its v1 and v2 forms. Results are cached in memory with
- * a configurable TTL (default 24 hours).
+ * Lists tokens from the chain's confidential token list and keeps the ones the
+ * on-chain `ConfidentialTokenWrappersRegistry` confirms. A preset's list is used
+ * only with the preset's registry. Lookups read the registry, before and after
+ * its upgrade. Results are cached in memory with a configurable TTL (default 24 hours).
  *
  * @example
  * ```ts
@@ -282,7 +280,7 @@ export class WrappersRegistry {
    *
    * @param options - Pagination and enrichment options.
    * @returns A {@link PaginatedResult} of pairs.
-   * @throws if no token list URL or registry address is configured for the chain. {@link ConfigurationError}
+   * @throws if `page` or `pageSize` is below 1, or no token list URL or registry address is configured for the chain. {@link ConfigurationError}
    * @throws if the token list cannot be fetched within 10 seconds or parsed. {@link TokenListReadFailedError}
    *
    * @example
@@ -446,22 +444,21 @@ export class WrappersRegistry {
       } catch (v1Error) {
         // A v2 answer is too short to decode as v1. A v1 answer decodes as v2 to the
         // valid flag (`0x…0` or `0x…1`), so only a longer address proves a v2 registry.
-        const address = await this.provider.readContract(
-          getConfidentialTokenAddressContract(registry.address, token),
-        );
-        if (getAddress(address) === V1_VALID_FLAG_AS_ADDRESS) {
+        confidentialToken = await this.#lookupV2(registry.address, token);
+        if (confidentialToken === V1_VALID_FLAG_AS_ADDRESS) {
           throw v1Error;
         }
-        if (address !== zeroAddress) {
+        if (confidentialToken !== null) {
           this.#v2Registries.add(registry.key);
         }
-        confidentialToken = address === zeroAddress ? null : getAddress(address);
       }
     }
 
-    return confidentialToken === null
-      ? this.#setCached(cacheKey, null, NEGATIVE_CACHE_TTL_MS)
-      : this.#setCached(cacheKey, confidentialToken);
+    return this.#setCached(
+      cacheKey,
+      confidentialToken,
+      confidentialToken === null ? NEGATIVE_CACHE_TTL_MS : undefined,
+    );
   }
 
   async #lookupV2(registry: Address, token: Address): Promise<Address | null> {

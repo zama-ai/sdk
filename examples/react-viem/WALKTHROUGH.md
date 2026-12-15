@@ -144,8 +144,8 @@ when the user switches in their wallet directly.
 
 ## 3. Token selection (`page.tsx`)
 
-Registered token pairs are fetched from the on-chain `WrappersRegistry` contract via
-`useListPairs`:
+`useListPairs` fetches the token pairs from the chain's token list that the on-chain
+`WrappersRegistry` confirms:
 
 ```ts
 const {
@@ -158,7 +158,7 @@ const {
 `metadata: true` fetches name, symbol, and decimals for both the underlying ERC-20 and the
 confidential wrapper in a single call — no separate `useMetadata` calls needed.
 
-The first valid pair is auto-selected:
+The first pair is auto-selected:
 
 ```ts
 useEffect(() => {
@@ -167,10 +167,6 @@ useEffect(() => {
   }
 }, [validPairs, selectedTokenAddress]);
 ```
-
-With viem contract reads, named fields (`tokenAddress`, `confidentialTokenAddress`, `isValid`)
-are directly accessible — no `normalizePair` workaround needed (unlike `EthersSigner`, where
-ethers `Result` non-enumerable prototype getters require a numeric index fallback).
 
 The token-dependent hooks live inside `SelectedTokenPanel`, which only renders after a real
 registry pair is selected. This keeps SDK hooks from mounting against placeholder token
@@ -397,9 +393,10 @@ Tests use Playwright with a mock EIP-1193 provider injected via `page.addInitScr
 - `mockWallet` — injects `window.ethereum` with configurable `eth_accounts`,
   `eth_requestAccounts`, and `eth_chainId`; exposes `window.__emitChainChanged(chainId)`
   and `window.__emitAccountsChanged(accounts)` to simulate wallet events
-- `mockRpc` — intercepts Sepolia RPC HTTP calls; routes `eth_call` by contract address and
-  function selector to return ABI-encoded registry data (`useListPairs`) and token metadata;
-  accepts `{ emptyRegistry: true }` to simulate a registry with no valid pairs
+- `mockRpc`: serves the Sepolia token list and intercepts Sepolia RPC HTTP calls; routes
+  `eth_call` by contract address and function selector to return the registry's ABI-encoded
+  lookups (`useListPairs`) and token metadata; accepts `{ emptyRegistry: true }` to serve an
+  empty token list
 - `page` override — aborts all `/api/relayer/**` requests for every test; no real network
   calls to the Zama relayer in CI
 

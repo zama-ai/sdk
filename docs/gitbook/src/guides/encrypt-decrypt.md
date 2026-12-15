@@ -978,7 +978,7 @@ function App() {
 
 The same pattern works with `useDecryptValues` and any other decrypt hook — anything nested inside `DecryptGate` can decrypt freely without triggering a wallet prompt.
 
-When contract addresses come from the chain (e.g. `useListPairs`), `DecryptGate` automatically detects new addresses and prompts the user once to extend their authorization:
+When contract addresses are loaded at runtime (e.g. from `useListPairs`), `DecryptGate` automatically detects new addresses and prompts the user once to extend their authorization:
 
 ```tsx
 import { useListPairs } from "@zama-fhe/react-sdk";

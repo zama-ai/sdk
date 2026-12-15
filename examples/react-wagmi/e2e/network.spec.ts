@@ -83,6 +83,7 @@ test.describe("network in the table without a relayer", () => {
       page.on("request", (request) => {
         if (request.url().includes("polygon-bor-rpc")) polygonReads.push(request.postData() ?? "");
       });
+      await mockRpc();
       await mockRpc({ network: "polygon" });
       await mockWallet({
         accounts: [],

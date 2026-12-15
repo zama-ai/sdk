@@ -22,6 +22,7 @@ import {
   getConfidentialTokenAddressContract,
   isConfidentialTokenValidContract,
 } from "../contracts";
+import { checkV2ConfidentialTokenAddress } from "../contracts/wrappers-registry";
 
 interface TransactionRequestConfig {
   address: Address;
@@ -210,16 +211,24 @@ export function writeWrapContract(
 
 // ── Registry read helpers ──────────────────────────────────
 
-/** Reads the confidential token registered for a given underlying token in a wrappers registry via an ethers provider. */
-export function readConfidentialTokenAddressContract(
+/**
+ * Reads the confidential token registered for an underlying token via an ethers provider.
+ * Needs an upgraded registry; `WrappersRegistry.getConfidentialToken` reads both.
+ *
+ * @throws `ConfigurationError` if the registry is not upgraded yet.
+ */
+export async function readConfidentialTokenAddressContract(
   provider: EthersCallProvider,
   registry: Address,
   tokenAddress: Address,
 ) {
-  return ethersRead(provider, getConfidentialTokenAddressContract(registry, tokenAddress));
+  return checkV2ConfidentialTokenAddress(
+    registry,
+    await ethersRead(provider, getConfidentialTokenAddressContract(registry, tokenAddress)),
+  );
 }
 
-/** Reads whether a confidential token is registered and valid in a wrappers registry via an ethers provider. */
+/** Reads whether a confidential token is registered in a wrappers registry via an ethers provider. */
 export function readIsConfidentialTokenValidContract(
   provider: EthersCallProvider,
   registry: Address,

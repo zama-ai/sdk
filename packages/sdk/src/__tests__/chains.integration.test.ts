@@ -57,8 +57,7 @@ interface ChainEntry {
   /** Relayer transport for this chain: `node()` where a hosted relayer exists,
    *  `cleartext()` for chains that drive the FHE backend without one. */
   readonly relayer: RelayerConfig;
-  /** A confidential (ERC-7984) token registered on this chain, discovered from
-   *  the on-chain wrappers registry (`getTokenAddress`). */
+  /** A confidential (ERC-7984) token registered on this chain. */
   readonly confidentialTokenAddress: Address;
   /** The plain ERC-20 the confidential token wraps. Asserted against the
    *  registry's reverse lookup so this pairing can't silently drift. */
@@ -143,7 +142,6 @@ for (const entry of entries) {
         entry.confidentialTokenAddress,
       );
 
-      // Compare case-insensitively: the registry returns a checksummed address.
       expect(underlyingAddress?.toLowerCase()).toBe(entry.underlyingTokenAddress.toLowerCase());
     });
 

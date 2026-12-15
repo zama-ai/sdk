@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatEther, JsonRpcProvider } from "ethers";
 import { useListPairs } from "@zama-fhe/react-sdk";
-import type { TokenWrapperPair, TokenWrapperPairWithMetadata, Address } from "@zama-fhe/sdk";
+import type { TokenWrapperPairWithMetadata, Address } from "@zama-fhe/sdk";
 import { SelectedTokenPanel } from "@/components/SelectedTokenPanel";
 import {
   SEPOLIA_CHAIN_ID,
@@ -13,22 +13,6 @@ import {
   SEPOLIA_RPC_URL,
 } from "@/lib/config";
 import { getEthereumProvider } from "@/lib/ethereum";
-
-// useListPairs through ethers can return objects backed by ethers Result, where named
-// ABI fields are non-enumerable. Read named fields first and fall back to tuple indexes.
-function normalizePair(
-  raw: TokenWrapperPair | TokenWrapperPairWithMetadata,
-): TokenWrapperPairWithMetadata | null {
-  if (!("underlying" in raw)) return null;
-  const t = raw as unknown as readonly [Address, Address, boolean];
-  return {
-    tokenAddress: raw.tokenAddress ?? t[0],
-    confidentialTokenAddress: raw.confidentialTokenAddress ?? t[1],
-    isValid: raw.isValid ?? t[2],
-    underlying: (raw as TokenWrapperPairWithMetadata).underlying,
-    confidential: (raw as TokenWrapperPairWithMetadata).confidential,
-  };
-}
 
 // Routes ETH balance reads through the direct Sepolia RPC so polling is fast
 // and independent of the injected wallet's own RPC endpoint.
@@ -81,9 +65,9 @@ export default function Home() {
   // Used in handleAccountsChanged (inside the useEffect below) to invalidate balance caches.
   const queryClient = useQueryClient();
 
-  // Fetch all valid token pairs from the on-chain WrappersRegistry.
-  // Registry address is resolved automatically from the connected chain preset
-  // (Sepolia: 0x2f0750Bbb0A246059d80e94c454586a7F27a128e) — no configuration required.
+  // Fetch the token pairs from the connected chain's token list that the WrappersRegistry
+  // confirms. The chain preset supplies the token list URL and the registry address
+  // (Sepolia: 0x2f0750Bbb0A246059d80e94c454586a7F27a128e), so no configuration is required.
   // metadata: true fetches name/symbol/decimals on-chain for both tokens in each pair,
   // removing the need for separate useMetadata calls.
   // isPending stays true until the first successful response — covers both the initial
@@ -97,17 +81,14 @@ export default function Home() {
     isError: isRegistryError,
   } = useListPairs({ metadata: true });
 
-  // Normalize and filter pairs: normalizePair handles the Ethers Result compat issue
-  // (see function definition above), then we keep only isValid pairs with metadata.
+  // Keep the pairs that carry metadata.
   const validPairs = useMemo(
     () =>
-      (pairsData?.items ?? [])
-        .map(normalizePair)
-        .filter((p): p is TokenWrapperPairWithMetadata => p !== null && p.isValid),
+      (pairsData?.items ?? []).filter((p): p is TokenWrapperPairWithMetadata => "underlying" in p),
     [pairsData],
   );
 
-  // Auto-select the first valid pair once the registry resolves.
+  // Auto-select the first pair once the registry resolves.
   useEffect(() => {
     if (validPairs.length > 0 && selectedTokenAddress === null) {
       setSelectedTokenAddress(validPairs[0].confidentialTokenAddress);

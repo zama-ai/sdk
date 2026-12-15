@@ -250,8 +250,9 @@ function TokenScreen({
   selectedTokenAddress: Address | null;
   onSelectToken: (address: Address) => void;
 }) {
-  // Fetch all valid token pairs from the on-chain WrappersRegistry. The registry address
-  // comes from the connected chain's FHE config, so no configuration is required.
+  // Fetch the token pairs from the connected chain's token list that the WrappersRegistry
+  // confirms. The token list URL and the registry address come from the connected chain's
+  // FHE config, so no configuration is required.
   // metadata: true fetches name/symbol/decimals on-chain for both tokens in each pair.
   // isPending stays true until the first successful response. That covers both the initial
   // disabled state (registry address not yet resolved internally) and the active-fetching
@@ -266,7 +267,7 @@ function TokenScreen({
   const validPairs = useMemo(
     () =>
       (pairsData?.items ?? []).filter(
-        (pair): pair is TokenWrapperPairWithMetadata => pair.isValid && "underlying" in pair,
+        (pair): pair is TokenWrapperPairWithMetadata => "underlying" in pair,
       ),
     [pairsData],
   );
