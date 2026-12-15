@@ -103,7 +103,7 @@ When `metadata: false` (default), items are `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean;
+  readonly isValid: boolean; // deprecated: always true for pairs read from the token list
 }
 ```
 
@@ -127,6 +127,10 @@ interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
 
 {% include "../../.gitbook/includes/query-result.md" %}
 
+## Data source
+
+On a chain with a token list, pairs come from that list and are checked against the registry. See [WrappersRegistry.listPairs](../sdk/WrappersRegistry.md#listpairs).
+
 ## Caching
 
 Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hours). The registry uses an in-memory cache shared across all registry queries.
@@ -134,6 +138,5 @@ Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hour
 ## Related
 
 - [WrappersRegistry](../sdk/WrappersRegistry.md) -- SDK-level registry class with `listPairs()` method
-- [useTokenPairsRegistry](./useTokenPairsRegistry.md) -- fetch all pairs at once (no pagination)
 - [useConfidentialTokenAddress](./useConfidentialTokenAddress.md) -- look up a single token's wrapper
 - [Query Keys](./query-keys.md) -- manual cache control via `zamaQueryKeys.wrappersRegistry`

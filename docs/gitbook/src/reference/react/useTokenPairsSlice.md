@@ -9,7 +9,7 @@ description: Fetch a range of token wrapper pairs from the registry by index.
 **Deprecated.** Use [useListPairs](./useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
 {% endhint %}
 
-Fetches a range of token wrapper pairs from the registry using start and end indices. This is the low-level pagination primitive — for page-based pagination, use [`useListPairs`](./useListPairs.md) instead.
+Fetches a range of token wrapper pairs using start and end indices, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 

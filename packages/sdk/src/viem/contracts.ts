@@ -149,7 +149,7 @@ export function writeWrapContract(
 /**
  * Reads all underlying/confidential token pairs from a wrappers registry via a viem client.
  *
- * @deprecated Upgraded registries no longer have this function: use `listPairs` instead. Removed in the next major version.
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
  */
 export function readTokenPairsContract(client: PublicClient, registry: Address) {
   return client.readContract(getTokenPairsContract(registry));
@@ -158,7 +158,7 @@ export function readTokenPairsContract(client: PublicClient, registry: Address) 
 /**
  * Reads the number of token pairs in a wrappers registry via a viem client.
  *
- * @deprecated Upgraded registries no longer have this function: use `listPairs` instead. Removed in the next major version.
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
  */
 export function readTokenPairsLengthContract(client: PublicClient, registry: Address) {
   return client.readContract(getTokenPairsLengthContract(registry));
@@ -167,7 +167,7 @@ export function readTokenPairsLengthContract(client: PublicClient, registry: Add
 /**
  * Reads a slice of token pairs (`fromIndex` to `toIndex`) from a wrappers registry via a viem client.
  *
- * @deprecated Upgraded registries no longer have this function: use `listPairs` instead. Removed in the next major version.
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
  */
 export function readTokenPairsSliceContract(
   client: PublicClient,
@@ -181,7 +181,7 @@ export function readTokenPairsSliceContract(
 /**
  * Reads the token pair at `index` from a wrappers registry via a viem client.
  *
- * @deprecated Upgraded registries no longer have this function: use `listPairs` instead. Removed in the next major version.
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
  */
 export function readTokenPairContract(client: PublicClient, registry: Address, index: bigint) {
   return client.readContract(getTokenPairContract(registry, index));

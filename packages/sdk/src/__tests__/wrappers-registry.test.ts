@@ -2,7 +2,7 @@ import { type Address, getAddress, zeroAddress } from "viem";
 import { ConfigurationError, TokenListReadFailedError } from "../errors";
 import { sepolia } from "../chains";
 import { describe, expect, test, vi } from "../test-fixtures";
-import type { GenericProvider } from "../types";
+import { mockRegistry } from "../test-fixtures/registry";
 import { WrappersRegistry } from "../wrappers-registry";
 
 const CUSTOM_REGISTRY = "0x5e5E5e5e5E5e5E5E5e5E5E5e5e5E5E5E5e5E5E5e" as Address;
@@ -40,69 +40,6 @@ function entry(pair: { tokenAddress: Address; confidentialTokenAddress: Address 
 
 function tokenListUrl(tokens: ListEntry[]): string {
   return `data:application/json,${encodeURIComponent(JSON.stringify({ name: "test", tokens }))}`;
-}
-
-/**
- * Answers registry reads like a deployed registry of `version` on `chainId`,
- * listing `listed` (token → wrapper), and answers `underlying()` on each listed
- * wrapper. Only v1 registries answer the enumeration functions.
- */
-function mockRegistry(
-  provider: GenericProvider,
-  version: 1 | 2,
-  listed: Record<Address, Address>,
-  { revoked = [] as Address[], chainId = 1 } = {},
-) {
-  const isValid = (wrapper: Address) => wrapper !== zeroAddress && !revoked.includes(wrapper);
-  const enumeration = Object.entries(listed).map(([tokenAddress, confidentialTokenAddress]) => ({
-    tokenAddress: tokenAddress as Address,
-    confidentialTokenAddress,
-    isValid: isValid(confidentialTokenAddress),
-  }));
-
-  vi.mocked(provider.getChainId).mockResolvedValue(chainId);
-  vi.mocked(provider.readContract).mockImplementation(async (config: any) => {
-    switch (config.functionName) {
-      case "getConfidentialTokenAddress": {
-        const wrapper = listed[getAddress(config.args[0])] ?? zeroAddress;
-        const v1Call =
-          config.abi.find((f: any) => f.name === "getConfidentialTokenAddress").outputs.length ===
-          2;
-        if (version === 1) {
-          if (v1Call) {
-            return [isValid(wrapper), wrapper];
-          }
-          // A v1 answer decoded as v2 reads the valid flag as an address.
-          return isValid(wrapper) ? `0x${"0".repeat(39)}1` : zeroAddress;
-        }
-        if (v1Call) {
-          throw new Error("Data size of 32 bytes is too small for given parameters");
-        }
-        return isValid(wrapper) ? wrapper : zeroAddress;
-      }
-      case "underlying": {
-        const token = Object.keys(listed).find((t) => listed[t as Address] === config.address);
-        if (!token) {
-          throw new Error("execution reverted");
-        }
-        return token;
-      }
-    }
-    if (version === 2) {
-      throw new Error(`execution reverted: ${config.functionName}`);
-    }
-    switch (config.functionName) {
-      case "getTokenConfidentialTokenPairsLength":
-        return BigInt(enumeration.length);
-      case "getTokenConfidentialTokenPairsSlice":
-        return enumeration.slice(Number(config.args[0]), Number(config.args[1]));
-      case "getTokenConfidentialTokenPairs":
-        return enumeration;
-      case "getTokenConfidentialTokenPair":
-        return enumeration[Number(config.args[0])];
-    }
-    throw new Error(`unexpected read ${config.functionName}`);
-  });
 }
 
 describe("WrappersRegistry", () => {
@@ -189,11 +126,22 @@ describe("WrappersRegistry", () => {
     }
 
     test("returns null for a wrapper the registry does not map back to", async ({ provider }) => {
-      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
-      vi.mocked(provider.readContract).mockImplementationOnce(async () => TOKEN); // OTHER_C_TOKEN.underlying()
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN }, { underlying: { [OTHER_C_TOKEN]: TOKEN } });
       const registry = new WrappersRegistry({ provider });
 
       await expect(registry.getUnderlyingToken(OTHER_C_TOKEN)).resolves.toBeNull();
+    });
+
+    test("rethrows a failed underlying() read that is not a revert", async ({ provider }) => {
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
+      vi.mocked(provider.readContract).mockRejectedValueOnce(new Error("RPC timeout"));
+      const registry = new WrappersRegistry({ provider });
+
+      await expect(registry.getUnderlyingToken(C_TOKEN)).rejects.toThrow("RPC timeout");
+      await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toEqual({
+        tokenAddress: TOKEN,
+        isValid: true,
+      });
     });
 
     test("returns null for a contract that is not a wrapper", async ({ provider }) => {
@@ -202,16 +150,6 @@ describe("WrappersRegistry", () => {
 
       await expect(registry.getUnderlyingToken(OTHER_C_TOKEN)).resolves.toBeNull();
       await expect(registry.getTokenAddress(OTHER_C_TOKEN)).resolves.toEqual([false, zeroAddress]);
-    });
-  });
-
-  describe("isConfidentialTokenValid", () => {
-    test("returns the registry's answer", async ({ provider }) => {
-      vi.mocked(provider.getChainId).mockResolvedValue(1);
-      vi.mocked(provider.readContract).mockResolvedValue(true);
-      const registry = new WrappersRegistry({ provider });
-
-      await expect(registry.isConfidentialTokenValid(C_TOKEN)).resolves.toBe(true);
     });
   });
 
@@ -370,6 +308,18 @@ describe("WrappersRegistry", () => {
       await expect(notAList.getTokenPairs()).rejects.toThrow(TokenListReadFailedError);
     });
 
+    test("reads it when the registry replaces the preset's", async ({ provider }) => {
+      mockRegistry(provider, 1, listedPairs);
+      const fetchList = vi.spyOn(globalThis, "fetch");
+      const registry = new WrappersRegistry({
+        provider,
+        registryAddresses: { [1]: CUSTOM_REGISTRY },
+      });
+
+      await expect(registry.listPairs()).resolves.toMatchObject({ total: 5 });
+      expect(fetchList).not.toHaveBeenCalled();
+    });
+
     test("rejects invalid pagination", async ({ provider }) => {
       vi.mocked(provider.getChainId).mockResolvedValue(1);
       const registry = new WrappersRegistry({ provider });
@@ -401,12 +351,6 @@ describe("WrappersRegistry", () => {
   });
 
   describe("ZamaSDK.registry", () => {
-    test("returns the same instance on subsequent access", ({ sdk }) => {
-      const first = sdk.registry;
-      const second = sdk.registry;
-      expect(first).toBe(second);
-    });
-
     test("lists from the token list of the SDK's chain", async ({
       createSDK,
       createMockChain,

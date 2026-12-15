@@ -175,7 +175,7 @@ export interface PaginatedResult<T> {
 /**
  * Returns the contract config to fetch all token wrapper pairs.
  *
- * @deprecated Upgraded (v2) registries no longer have this function: use
+ * @deprecated Upgraded registries no longer have this function: use
  * `WrappersRegistry.listPairs` instead. Removed in the next major version.
  *
  * @example
@@ -197,7 +197,7 @@ export function getTokenPairsContract(registry: Address) {
 /**
  * Returns the contract config to get the number of token wrapper pairs.
  *
- * @deprecated Upgraded (v2) registries no longer have this function: use
+ * @deprecated Upgraded registries no longer have this function: use
  * `WrappersRegistry.listPairs` instead. Removed in the next major version.
  *
  * @example
@@ -219,7 +219,7 @@ export function getTokenPairsLengthContract(registry: Address) {
 /**
  * Returns the contract config to fetch a slice of token wrapper pairs.
  *
- * @deprecated Upgraded (v2) registries no longer have this function: use
+ * @deprecated Upgraded registries no longer have this function: use
  * `WrappersRegistry.listPairs` instead. Removed in the next major version.
  *
  * @example
@@ -241,7 +241,7 @@ export function getTokenPairsSliceContract(registry: Address, fromIndex: bigint,
 /**
  * Returns the contract config to fetch a single token wrapper pair by index.
  *
- * @deprecated Upgraded (v2) registries no longer have this function: use
+ * @deprecated Upgraded registries no longer have this function: use
  * `WrappersRegistry.listPairs` instead. Removed in the next major version.
  *
  * @example
@@ -287,7 +287,7 @@ export function getConfidentialTokenAddressContract(registry: Address, tokenAddr
 /**
  * Returns the contract config to look up the plain token for a given confidential token.
  *
- * @deprecated Upgraded (v2) registries no longer have this function: use
+ * @deprecated Upgraded registries no longer have this function: use
  * `WrappersRegistry.getUnderlyingToken` instead. Removed in the next major version.
  *
  * @example

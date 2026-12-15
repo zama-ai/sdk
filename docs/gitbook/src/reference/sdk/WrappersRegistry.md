@@ -116,7 +116,7 @@ const registryAddr = await registry.getRegistryAddress();
 
 List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
 
-On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. On a chain without a list, or when the list cannot be read, it reads the registry's on-chain enumeration. If that fails too, which happens on an upgraded registry, it throws `TokenListReadFailedError`.
+On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain lists from the enumeration unless you also set `tokenListUrls` to that registry's own list. On a chain without a list, or when the list cannot be read, it reads the registry's on-chain enumeration. If that fails too, which happens on an upgraded registry, it throws `TokenListReadFailedError`.
 
 {% hint style="info" %}
 The token lists are served from `raw.githubusercontent.com`. If your app sets a Content Security Policy, allow that host in `connect-src`.
@@ -152,8 +152,8 @@ A registry that is not upgraded yet keeps revoked pairs, and returns them with `
 
 ```ts
 const result = await registry.getConfidentialToken(usdcAddress);
-if (result) {
-  console.log(result.confidentialTokenAddress, result.isValid);
+if (result?.isValid) {
+  console.log(result.confidentialTokenAddress);
 }
 ```
 
@@ -275,8 +275,8 @@ Reverse lookup: find the plain ERC-20 for a confidential token. Returns `[isVali
 The three possible states mirror `getConfidentialTokenAddress`:
 
 - `[true, nonZeroAddress]` -- registered and valid
-- `[false, nonZeroAddress]` -- registered but revoked
-- `[false, zeroAddress]` -- not registered
+- `[false, nonZeroAddress]` -- registered but revoked. Only registries that are not upgraded yet return this.
+- `[false, zeroAddress]` -- not registered, or not a wrapper
 
 ```ts
 const [isValid, plainToken] = await registry.getTokenAddress("0xcUSDC");

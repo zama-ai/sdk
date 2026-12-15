@@ -9,7 +9,7 @@ description: Get the total number of token wrapper pairs in the registry.
 **Deprecated.** Use [useListPairs](./useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
 {% endhint %}
 
-Returns the total number of token wrapper pairs registered in the `ConfidentialTokenWrappersRegistry` contract on the current chain.
+Returns the total number of token wrapper pairs on the current chain, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 Useful for building pagination controls or displaying registry statistics.
 

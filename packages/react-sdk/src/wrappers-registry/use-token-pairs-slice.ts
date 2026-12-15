@@ -11,7 +11,7 @@ import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
  *
  * @param fromIndex - Start index (inclusive). Pass `undefined` to disable.
  * @param toIndex - End index (exclusive). Pass `undefined` to disable.
- * @deprecated Upgraded registries no longer have this function: use `useListPairs` instead. Removed in the next major version.
+ * @deprecated Use {@link useListPairs}. Removed in the next major version.
  */
 export function useTokenPairsSlice({
   fromIndex,

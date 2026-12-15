@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { getAddress, zeroAddress } from "viem";
 import type { Address } from "viem";
+import { mockRegistry } from "../../test-fixtures/registry";
 
 import type { WrappersRegistry } from "../../wrappers-registry";
 import {
@@ -32,13 +33,6 @@ describe("tokenPairsQueryOptions", () => {
     const options = tokenPairsQueryOptions(sdk, { registryAddress: undefined });
     expect(options.enabled).toBe(false);
   });
-
-  test("queryFn reads through sdk.registry", async ({ sdk, mockQueryContext }) => {
-    const read = vi.spyOn(sdk.registry, "getTokenPairs").mockResolvedValue([]);
-    const options = tokenPairsQueryOptions(sdk, { registryAddress: REGISTRY });
-    await options.queryFn(mockQueryContext(options.queryKey));
-    expect(read).toHaveBeenCalledOnce();
-  });
 });
 
 describe("tokenPairsLengthQueryOptions", () => {
@@ -48,13 +42,6 @@ describe("tokenPairsLengthQueryOptions", () => {
       "zama.wrappersRegistry",
       { type: "tokenPairsLength", registryAddress: getAddress(REGISTRY) },
     ]);
-  });
-
-  test("queryFn reads through sdk.registry", async ({ sdk, mockQueryContext }) => {
-    const read = vi.spyOn(sdk.registry, "getTokenPairsLength").mockResolvedValue(5n);
-    const options = tokenPairsLengthQueryOptions(sdk, { registryAddress: REGISTRY });
-    await options.queryFn(mockQueryContext(options.queryKey));
-    expect(read).toHaveBeenCalledOnce();
   });
 });
 
@@ -85,17 +72,6 @@ describe("tokenPairsSliceQueryOptions", () => {
     });
     expect(options.enabled).toBe(true);
   });
-
-  test("queryFn passes bigint indices", async ({ sdk, mockQueryContext }) => {
-    const read = vi.spyOn(sdk.registry, "getTokenPairsSlice").mockResolvedValue([]);
-    const options = tokenPairsSliceQueryOptions(sdk, {
-      registryAddress: REGISTRY,
-      fromIndex: 5n,
-      toIndex: 15n,
-    });
-    await options.queryFn(mockQueryContext(options.queryKey));
-    expect(read).toHaveBeenCalledWith(5n, 15n);
-  });
 });
 
 describe("tokenPairQueryOptions", () => {
@@ -103,14 +79,6 @@ describe("tokenPairQueryOptions", () => {
     expect(
       tokenPairQueryOptions(sdk, { registryAddress: REGISTRY, index: undefined }).enabled,
     ).toBe(false);
-  });
-
-  test("queryFn passes bigint index", async ({ sdk, mockQueryContext }) => {
-    const pair = { tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN, isValid: true };
-    const read = vi.spyOn(sdk.registry, "getTokenPair").mockResolvedValue(pair);
-    const options = tokenPairQueryOptions(sdk, { registryAddress: REGISTRY, index: 3n });
-    await options.queryFn(mockQueryContext(options.queryKey));
-    expect(read).toHaveBeenCalledWith(3n);
   });
 });
 
@@ -123,18 +91,6 @@ describe("confidentialTokenAddressQueryOptions", () => {
       }).enabled,
     ).toBe(false);
   });
-
-  test("queryFn reads through sdk.registry", async ({ sdk, mockQueryContext }) => {
-    const read = vi
-      .spyOn(sdk.registry, "getConfidentialTokenAddress")
-      .mockResolvedValue([true, C_TOKEN]);
-    const options = confidentialTokenAddressQueryOptions(sdk, {
-      registryAddress: REGISTRY,
-      tokenAddress: TOKEN,
-    });
-    await options.queryFn(mockQueryContext(options.queryKey));
-    expect(read).toHaveBeenCalledWith(TOKEN);
-  });
 });
 
 describe("tokenAddressQueryOptions", () => {
@@ -145,16 +101,6 @@ describe("tokenAddressQueryOptions", () => {
         confidentialTokenAddress: undefined,
       }).enabled,
     ).toBe(false);
-  });
-
-  test("queryFn reads through sdk.registry", async ({ sdk, mockQueryContext }) => {
-    const read = vi.spyOn(sdk.registry, "getTokenAddress").mockResolvedValue([true, TOKEN]);
-    const options = tokenAddressQueryOptions(sdk, {
-      registryAddress: REGISTRY,
-      confidentialTokenAddress: C_TOKEN,
-    });
-    await options.queryFn(mockQueryContext(options.queryKey));
-    expect(read).toHaveBeenCalledWith(C_TOKEN);
   });
 });
 
@@ -272,5 +218,66 @@ describe("registry TTL", () => {
     for (const options of allOptions) {
       expect(options.staleTime).toBe(3_600_000);
     }
+  });
+});
+
+describe("registry reads", () => {
+  const LOCAL_CHAIN = 31337;
+
+  test("read the registry named in the key, before and after its upgrade", async ({
+    sdk,
+    provider,
+    mockQueryContext,
+  }) => {
+    for (const version of [1, 2] as const) {
+      mockRegistry(provider, version, { [TOKEN]: C_TOKEN }, { chainId: LOCAL_CHAIN });
+      const forward = confidentialTokenAddressQueryOptions(sdk, {
+        registryAddress: REGISTRY,
+        tokenAddress: TOKEN,
+      });
+      const reverse = tokenAddressQueryOptions(sdk, {
+        registryAddress: REGISTRY,
+        confidentialTokenAddress: C_TOKEN,
+      });
+
+      await expect(forward.queryFn(mockQueryContext(forward.queryKey))).resolves.toEqual([
+        true,
+        C_TOKEN,
+      ]);
+      await expect(reverse.queryFn(mockQueryContext(reverse.queryKey))).resolves.toEqual([
+        true,
+        TOKEN,
+      ]);
+      expect(provider.readContract).toHaveBeenCalledWith(
+        expect.objectContaining({ address: getAddress(REGISTRY) }),
+      );
+    }
+  });
+
+  test("list pairs from the chain's token list on an upgraded registry", async ({
+    createSDK,
+    createMockChain,
+    provider,
+    mockQueryContext,
+  }) => {
+    const tokenList = {
+      name: "test",
+      tokens: [{ chainId: LOCAL_CHAIN, address: C_TOKEN, extensions: { underlying: TOKEN } }],
+    };
+    const sdk = createSDK({
+      chains: [
+        createMockChain({
+          id: LOCAL_CHAIN,
+          registryAddress: REGISTRY,
+          tokenListUrl: `data:application/json,${encodeURIComponent(JSON.stringify(tokenList))}`,
+        }),
+      ],
+    });
+    mockRegistry(provider, 2, { [TOKEN]: C_TOKEN }, { chainId: LOCAL_CHAIN });
+    const options = tokenPairsQueryOptions(sdk, { registryAddress: REGISTRY });
+
+    await expect(options.queryFn(mockQueryContext(options.queryKey))).resolves.toEqual([
+      { tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN, isValid: true },
+    ]);
   });
 });

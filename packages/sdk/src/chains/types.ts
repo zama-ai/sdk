@@ -51,8 +51,7 @@ export interface FheChain<TId extends number = number> {
   readonly registryAddress: Address | undefined;
   /**
    * URL of the chain's confidential token list, in the Token Lists format
-   * (https://tokenlists.org). `WrappersRegistry.listPairs` reads it.
-   * `undefined` where no list is published (e.g. Hardhat).
+   * (https://tokenlists.org). `undefined` where no list is published (e.g. Hardhat).
    */
   readonly tokenListUrl?: string | undefined;
   /**

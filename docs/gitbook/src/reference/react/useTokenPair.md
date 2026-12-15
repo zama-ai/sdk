@@ -9,7 +9,7 @@ description: Fetch a single token wrapper pair by index from the registry.
 **Deprecated.** Use [useListPairs](./useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
 {% endhint %}
 
-Fetches a single token wrapper pair by its zero-based index from the `ConfidentialTokenWrappersRegistry` contract.
+Fetches a single token wrapper pair by its zero-based index, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
