@@ -13,8 +13,7 @@ interface MockRegistryOptions {
 
 /**
  * Answers registry reads like a deployed registry of `version` that lists `listed`
- * (token → wrapper), and answers `underlying()` on each listed wrapper. Both versions
- * answer `isConfidentialTokenValid`; only v1 registries answer the enumeration functions.
+ * (token → wrapper), and answers `underlying()` on each listed wrapper and `isConfidentialTokenValid`.
  */
 export function mockRegistry(
   provider: GenericProvider,
@@ -23,14 +22,12 @@ export function mockRegistry(
   { revoked = [], chainId = 1, underlying = {} }: MockRegistryOptions = {},
 ) {
   const isValid = (wrapper: Address) => wrapper !== zeroAddress && !revoked.includes(wrapper);
-  const enumeration = Object.entries(listed).map(([tokenAddress, confidentialTokenAddress]) => ({
-    tokenAddress: tokenAddress as Address,
-    confidentialTokenAddress,
-    isValid: isValid(confidentialTokenAddress),
-  }));
-  const tokenOf: Record<Address, Address> = { ...underlying };
-  for (const pair of enumeration) {
-    tokenOf[pair.confidentialTokenAddress] = pair.tokenAddress;
+  const tokenOf: Record<Address, Address> = {};
+  for (const [wrapper, token] of Object.entries(underlying)) {
+    tokenOf[getAddress(wrapper)] = token;
+  }
+  for (const [token, wrapper] of Object.entries(listed)) {
+    tokenOf[getAddress(wrapper)] = token as Address;
   }
 
   vi.mocked(provider.getChainId).mockResolvedValue(chainId);
@@ -65,19 +62,6 @@ export function mockRegistry(
         }
         return token;
       }
-    }
-    if (version === 2) {
-      throw new Error(`execution reverted: ${config.functionName}`);
-    }
-    switch (config.functionName) {
-      case "getTokenConfidentialTokenPairsLength":
-        return BigInt(enumeration.length);
-      case "getTokenConfidentialTokenPairsSlice":
-        return enumeration.slice(Number(config.args[0]), Number(config.args[1]));
-      case "getTokenConfidentialTokenPairs":
-        return enumeration;
-      case "getTokenConfidentialTokenPair":
-        return enumeration[Number(config.args[0])];
     }
     throw new Error(`unexpected read ${config.functionName}`);
   });

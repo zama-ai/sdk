@@ -13,6 +13,7 @@ import {
   getConfidentialTokenAddressContract,
   isConfidentialTokenValidContract,
 } from "../contracts";
+import { checkV2ConfidentialTokenAddress } from "../contracts/wrappers-registry";
 
 // ── Helpers ────────────────────────────────────────────────
 
@@ -141,16 +142,24 @@ export function writeWrapContract(
 
 // ── Registry read helpers ──────────────────────────────────
 
-/** Reads the confidential token registered for a given underlying token in a wrappers registry via a viem client. */
-export function readConfidentialTokenAddressContract(
+/**
+ * Reads the confidential token registered for an underlying token via a viem client.
+ * Needs an upgraded registry; `WrappersRegistry.getConfidentialToken` reads both.
+ *
+ * @throws `ConfigurationError` if the registry is not upgraded yet.
+ */
+export async function readConfidentialTokenAddressContract(
   client: PublicClient,
   registry: Address,
   tokenAddress: Address,
 ) {
-  return client.readContract(getConfidentialTokenAddressContract(registry, tokenAddress));
+  return checkV2ConfidentialTokenAddress(
+    registry,
+    await client.readContract(getConfidentialTokenAddressContract(registry, tokenAddress)),
+  );
 }
 
-/** Reads whether a confidential token is registered and valid in a wrappers registry via a viem client. */
+/** Reads whether a confidential token is registered in a wrappers registry via a viem client. */
 export function readIsConfidentialTokenValidContract(
   client: PublicClient,
   registry: Address,

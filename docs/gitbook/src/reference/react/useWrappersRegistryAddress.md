@@ -5,7 +5,7 @@ description: Resolve the wrappers registry contract address for the provider's c
 
 # useWrappersRegistryAddress
 
-Resolves the wrappers registry address for the provider's chain. Uses built-in defaults (Mainnet, Sepolia) merged with chain-level registry addresses from the config.
+Resolves the wrappers registry address for the provider's chain. Uses the `registryAddress` of the chain presets, merged with chain-level registry addresses from the config.
 
 Returns `undefined` when the chain ID hasn't been fetched yet or when no registry is configured for that chain.
 

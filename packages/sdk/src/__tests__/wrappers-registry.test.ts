@@ -9,7 +9,7 @@ import { WrappersRegistry } from "../wrappers-registry";
 const CUSTOM_REGISTRY = "0x5e5E5e5e5E5e5E5E5e5E5E5e5e5E5E5E5e5E5E5e" as Address;
 const TOKEN = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
 const C_TOKEN = "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B" as Address;
-const OTHER_C_TOKEN = "0x3c3C3c3C3c3C3c3C3c3c3C3c3c3C3c3C3c3c3C3c" as Address;
+const OTHER_C_TOKEN = getAddress("0x3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c");
 const LOCAL_CHAIN = 31337;
 const REMOTE_LIST = "https://tokens.example/list.json";
 
@@ -433,6 +433,20 @@ describe("WrappersRegistry", () => {
       mockRegistry(provider, 1, { [TOKEN]: C_TOKEN }, { chainId: LOCAL_CHAIN });
 
       await expect(registry.listPairs()).resolves.toMatchObject({ items: [pair], total: 1 });
+    });
+
+    test("keeps lookups apart per chain for a registry at the same address", async ({
+      provider,
+    }) => {
+      const registry = new WrappersRegistry({
+        provider,
+        registryAddresses: { [1]: CUSTOM_REGISTRY, [LOCAL_CHAIN]: CUSTOM_REGISTRY },
+      });
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
+      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(C_TOKEN);
+
+      mockRegistry(provider, 1, { [TOKEN]: OTHER_C_TOKEN }, { chainId: LOCAL_CHAIN });
+      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(OTHER_C_TOKEN);
     });
 
     test("rejects invalid registryTTL config", ({ provider }) => {

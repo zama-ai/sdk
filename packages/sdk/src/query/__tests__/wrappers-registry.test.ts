@@ -159,6 +159,7 @@ describe("registry reads", () => {
     mockQueryContext,
   }) => {
     for (const version of [1, 2] as const) {
+      vi.mocked(provider.readContract).mockClear();
       mockRegistry(provider, version, { [TOKEN]: C_TOKEN }, { chainId: LOCAL_CHAIN });
       const forward = confidentialTokenAddressQueryOptions(sdk, {
         registryAddress: REGISTRY,

@@ -1,6 +1,7 @@
-import type { Address } from "viem";
+import { type Address, getAddress } from "viem";
+import { ConfigurationError } from "../errors/relayer";
 
-/** ABI of the `ConfidentialTokenWrappersRegistry` v2 functions the SDK uses. */
+/** Part of the `ConfidentialTokenWrappersRegistry` v2 ABI. */
 export const wrappersRegistryAbi = [
   {
     inputs: [{ internalType: "address", name: "tokenAddress", type: "address" }],
@@ -109,6 +110,24 @@ export function getConfidentialTokenAddressContract(registry: Address, tokenAddr
     functionName: "getConfidentialTokenAddress",
     args: [tokenAddress],
   } as const;
+}
+
+/** What a v1 registry's `(bool, address)` answer reads as when decoded as a v2 `address`. */
+export const V1_VALID_FLAG_AS_ADDRESS = getAddress("0x0000000000000000000000000000000000000001");
+
+/**
+ * Checks a {@link getConfidentialTokenAddressContract} answer, which a v1 registry gives
+ * as its valid flag.
+ *
+ * @throws if the registry answered in the v1 form. {@link ConfigurationError}
+ */
+export function checkV2ConfidentialTokenAddress(registry: Address, address: Address): Address {
+  if (getAddress(address) === V1_VALID_FLAG_AS_ADDRESS) {
+    throw new ConfigurationError(
+      `Registry ${registry} is not upgraded yet. Use WrappersRegistry.getConfidentialToken, which reads it.`,
+    );
+  }
+  return address;
 }
 
 /** The v1 form of {@link getConfidentialTokenAddressContract}, for registries not upgraded yet. */

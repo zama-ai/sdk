@@ -7,7 +7,9 @@ import { useQuery } from "../utils/query";
 import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
 
 /**
- * Looks up the confidential token registered for a plain token: its address, or `null` if none is.
+ * Looks up the confidential token registered for a plain token.
+ *
+ * @returns Query result with `data` as the confidential token address, or `null` if none is registered.
  */
 export function useConfidentialTokenAddress({
   tokenAddress,

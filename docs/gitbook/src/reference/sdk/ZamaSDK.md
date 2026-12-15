@@ -322,7 +322,7 @@ const wrappedToken = sdk.createWrappedToken("0xWrapper");
 
 `(registryAddresses?: Record<number, Address>) => WrappersRegistry`
 
-Creates a wrappers registry instance for querying on-chain token wrapper pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method. Token list URLs come from the configured chains.
+Creates a wrappers registry instance for listing and looking up confidential token pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method. Token list URLs come from the configured chains.
 
 ```ts
 // Mainnet / Sepolia: resolved automatically

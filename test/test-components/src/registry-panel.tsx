@@ -32,8 +32,8 @@ export function RegistryPanel({
           </p>
         )}
         {pairs.data && (
-          <p className="text-sm text-zama-gray" data-testid="registry-list-length">
-            Token list entries: {pairs.data.total}
+          <p className="text-sm text-zama-gray" data-testid="registry-pairs-total">
+            Registered pairs: {pairs.data.total}
           </p>
         )}
         <ul className="space-y-1">
@@ -56,14 +56,14 @@ export function RegistryPanel({
 
       <section className="space-y-2">
         <h2 className="text-xl font-semibold text-white">Lookups</h2>
-        {confidentialLookup.data && (
+        {confidentialLookup.data !== undefined && (
           <p className="text-sm text-zama-gray" data-testid="registry-confidential-lookup">
-            Confidential token: {confidentialLookup.data}
+            Confidential token: {String(confidentialLookup.data)}
           </p>
         )}
-        {tokenLookup.data && (
+        {tokenLookup.data !== undefined && (
           <p className="text-sm text-zama-gray" data-testid="registry-token-lookup">
-            Underlying token: {tokenLookup.data}
+            Underlying token: {String(tokenLookup.data)}
           </p>
         )}
         {isValid.data !== undefined && (

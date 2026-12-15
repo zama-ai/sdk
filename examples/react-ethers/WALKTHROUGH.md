@@ -108,13 +108,13 @@ Screen 0 covers the brief re-initialization that follows a ZamaProvider remount 
 
 ## 3. Token selection (`page.tsx`)
 
-Registered token pairs are fetched from the on-chain `WrappersRegistry` contract via `useListPairs`:
+`useListPairs` fetches the token pairs from the chain's token list that the on-chain `WrappersRegistry` confirms:
 
 ```ts
 const { data: pairsData, isPending: isRegistryPending } = useListPairs({ metadata: true });
 ```
 
-`metadata: true` fetches name, symbol, and decimals for both the underlying ERC-20 and the confidential wrapper in a single call — no separate `useMetadata` calls needed. The first valid pair is auto-selected:
+`metadata: true` fetches name, symbol, and decimals for both the underlying ERC-20 and the confidential wrapper in a single call, so no separate `useMetadata` calls are needed. The first pair is auto-selected:
 
 ```ts
 useEffect(() => {
@@ -123,8 +123,6 @@ useEffect(() => {
   }
 }, [validPairs, selectedTokenAddress]);
 ```
-
-**EthersSigner compat (`normalizePair`)**: `useListPairs` returns objects that may have spread an ethers `Result`. `Result` named fields (`tokenAddress`, `confidentialTokenAddress`, `isValid`) are non-enumerable prototype getters — they survive direct access but are lost after a spread. `normalizePair` reads named fields first and falls back to numeric index access (`t[0]`, `t[1]`, `t[2]`) for the ethers case. This is an ethers v6 interop quirk; viem does not require the fallback.
 
 **Token-dependent hooks live in `SelectedTokenPanel`**: hooks such as `useHasPermit`, `useConfidentialBalance`, and operation cards are mounted only after a real registry token is selected. This avoids passing placeholder zero addresses into SDK hooks.
 
