@@ -243,7 +243,8 @@ function nodeHasRevert(node: Record<string, unknown>, selector: string, name: st
   // carrying the data fields above.
   if (typeof node.message === "string") {
     const msg = node.message.toLowerCase();
-    return msg.includes(selector) || msg.includes(name);
+    // A target address or transaction hash can start with the same four bytes.
+    return msg.includes(name) || new RegExp(`\\b${selector}(?:[0-9a-f]{64})*\\b`).test(msg);
   }
   return false;
 }

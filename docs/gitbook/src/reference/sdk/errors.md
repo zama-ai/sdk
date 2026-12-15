@@ -361,7 +361,7 @@ A transaction that the sender cancelled or replaced throws `TransactionReplacedE
 
 A transaction the user rejects in the wallet throws [`SigningRejectedError`](#signingrejectederror) instead.
 
-**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `GlobalHcuRateLimitExceededError`, `HcuBlockLimitExceededError`, or `HcuTransactionLimitExceededError`.
+**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. When the provider identifies an FHE compute limit before broadcast, the SDK throws `GlobalHcuRateLimitExceededError`, `HcuBlockLimitExceededError`, or `HcuTransactionLimitExceededError`.
 
 ### InvalidationTimestampTooLowError
 
@@ -423,6 +423,8 @@ matchZamaError(error, { TRANSACTION_REPLACED: () => showNotice("Transaction canc
 The shared FHE compute budget recovers over time. If the provider returns the full revert data, `retryAfterSeconds(error)` gives the estimated wait in seconds for the operation that failed. Otherwise, use your own backoff.
 
 Simulate the whole transaction again after waiting. Other transactions can use the freed capacity, and a later operation in your transaction may need more.
+
+If the transaction reverts after broadcast, the failed receipt alone gives no reason. The SDK reports `TransactionRevertedError` without a retry hint.
 
 ### HcuBlockLimitExceededError
 
