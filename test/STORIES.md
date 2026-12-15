@@ -140,7 +140,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 
 ## S-REGISTRY: wrapper discovery
 
-- S-REGISTRY-1 [covered]: Given the chain's registry, when the app lists pairs (paginated), then all pairs show.
+- S-REGISTRY-1 [covered]: Given the chain's token list, when the app lists pairs (paginated), then the pairs the registry confirms show and the others do not.
 - S-REGISTRY-2 [covered]: Given a pair, when the app looks up forward/reverse and validity, then results match.
 - S-REGISTRY-3 [covered]: Given an empty registry, then the app shows "no tokens" and disables actions.
 - S-REGISTRY-4 [covered]: Given an ERC-20, when the app discovers its wrapper (custom registry address allowed), then the wrapper address shows.

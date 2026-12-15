@@ -765,7 +765,7 @@
       "source_type": "official-doc",
       "category": "reference-sdk",
       "logical_path": "reference/sdk/WrappersRegistry",
-      "description": "Query the on-chain token wrappers registry — list pairs, look up tokens, and validate confidential tokens.",
+      "description": "Query the confidential token wrappers registry and its token list. List pairs, look up tokens, and validate confidential tokens.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },

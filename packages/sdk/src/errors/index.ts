@@ -57,6 +57,7 @@ export {
   ERC20ReadFailedError,
   type BalanceErrorDetails,
 } from "./balance";
+export { TokenListReadFailedError } from "./registry";
 export {
   UnshieldAlreadyFinalizedError,
   UnwrapNotMinedError,

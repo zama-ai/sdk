@@ -33,14 +33,11 @@ describe("tokenPairsQueryOptions", () => {
     expect(options.enabled).toBe(false);
   });
 
-  test("queryFn calls readContract", async ({ sdk, provider, mockQueryContext }) => {
-    vi.mocked(provider.readContract).mockResolvedValue([]);
+  test("queryFn reads through sdk.registry", async ({ sdk, mockQueryContext }) => {
+    const read = vi.spyOn(sdk.registry, "getTokenPairs").mockResolvedValue([]);
     const options = tokenPairsQueryOptions(sdk, { registryAddress: REGISTRY });
-    const result = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(result).toEqual([]);
-    expect(provider.readContract).toHaveBeenCalledWith(
-      expect.objectContaining({ functionName: "getTokenConfidentialTokenPairs" }),
-    );
+    await options.queryFn(mockQueryContext(options.queryKey));
+    expect(read).toHaveBeenCalledOnce();
   });
 });
 
@@ -53,11 +50,11 @@ describe("tokenPairsLengthQueryOptions", () => {
     ]);
   });
 
-  test("queryFn returns bigint", async ({ sdk, provider, mockQueryContext }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(5n);
+  test("queryFn reads through sdk.registry", async ({ sdk, mockQueryContext }) => {
+    const read = vi.spyOn(sdk.registry, "getTokenPairsLength").mockResolvedValue(5n);
     const options = tokenPairsLengthQueryOptions(sdk, { registryAddress: REGISTRY });
-    const result = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(result).toBe(5n);
+    await options.queryFn(mockQueryContext(options.queryKey));
+    expect(read).toHaveBeenCalledOnce();
   });
 });
 
@@ -89,17 +86,15 @@ describe("tokenPairsSliceQueryOptions", () => {
     expect(options.enabled).toBe(true);
   });
 
-  test("queryFn passes bigint indices", async ({ sdk, provider, mockQueryContext }) => {
-    vi.mocked(provider.readContract).mockResolvedValue([]);
+  test("queryFn passes bigint indices", async ({ sdk, mockQueryContext }) => {
+    const read = vi.spyOn(sdk.registry, "getTokenPairsSlice").mockResolvedValue([]);
     const options = tokenPairsSliceQueryOptions(sdk, {
       registryAddress: REGISTRY,
       fromIndex: 5n,
       toIndex: 15n,
     });
     await options.queryFn(mockQueryContext(options.queryKey));
-    expect(provider.readContract).toHaveBeenCalledWith(
-      expect.objectContaining({ args: [5n, 15n] }),
-    );
+    expect(read).toHaveBeenCalledWith(5n, 15n);
   });
 });
 
@@ -110,12 +105,12 @@ describe("tokenPairQueryOptions", () => {
     ).toBe(false);
   });
 
-  test("queryFn passes bigint index", async ({ sdk, provider, mockQueryContext }) => {
+  test("queryFn passes bigint index", async ({ sdk, mockQueryContext }) => {
     const pair = { tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN, isValid: true };
-    vi.mocked(provider.readContract).mockResolvedValue(pair);
+    const read = vi.spyOn(sdk.registry, "getTokenPair").mockResolvedValue(pair);
     const options = tokenPairQueryOptions(sdk, { registryAddress: REGISTRY, index: 3n });
-    const result = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(result).toEqual(pair);
+    await options.queryFn(mockQueryContext(options.queryKey));
+    expect(read).toHaveBeenCalledWith(3n);
   });
 });
 
@@ -129,14 +124,16 @@ describe("confidentialTokenAddressQueryOptions", () => {
     ).toBe(false);
   });
 
-  test("queryFn returns [isValid, address] tuple", async ({ sdk, provider, mockQueryContext }) => {
-    vi.mocked(provider.readContract).mockResolvedValue([true, C_TOKEN]);
+  test("queryFn reads through sdk.registry", async ({ sdk, mockQueryContext }) => {
+    const read = vi
+      .spyOn(sdk.registry, "getConfidentialTokenAddress")
+      .mockResolvedValue([true, C_TOKEN]);
     const options = confidentialTokenAddressQueryOptions(sdk, {
       registryAddress: REGISTRY,
       tokenAddress: TOKEN,
     });
-    const result = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(result).toEqual([true, C_TOKEN]);
+    await options.queryFn(mockQueryContext(options.queryKey));
+    expect(read).toHaveBeenCalledWith(TOKEN);
   });
 });
 
@@ -150,14 +147,14 @@ describe("tokenAddressQueryOptions", () => {
     ).toBe(false);
   });
 
-  test("queryFn returns [isValid, address] tuple", async ({ sdk, provider, mockQueryContext }) => {
-    vi.mocked(provider.readContract).mockResolvedValue([true, TOKEN]);
+  test("queryFn reads through sdk.registry", async ({ sdk, mockQueryContext }) => {
+    const read = vi.spyOn(sdk.registry, "getTokenAddress").mockResolvedValue([true, TOKEN]);
     const options = tokenAddressQueryOptions(sdk, {
       registryAddress: REGISTRY,
       confidentialTokenAddress: C_TOKEN,
     });
-    const result = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(result).toEqual([true, TOKEN]);
+    await options.queryFn(mockQueryContext(options.queryKey));
+    expect(read).toHaveBeenCalledWith(C_TOKEN);
   });
 });
 

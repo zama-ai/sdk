@@ -1,11 +1,13 @@
 ---
 title: WrappersRegistry
-description: Query the on-chain token wrappers registry — list pairs, look up tokens, and validate confidential tokens.
+description: Query the confidential token wrappers registry and its token list. List pairs, look up tokens, and validate confidential tokens.
 ---
 
 # WrappersRegistry
 
-High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract. Resolves the correct registry address for the current chain automatically.
+High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract and the token list published for each chain. Resolves the correct registry address and token list for the current chain automatically.
+
+Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. The registry reads registries both before and after their upgrade, so code written against this page keeps working through it.
 
 ## Import
 
@@ -17,7 +19,7 @@ import { WrappersRegistry } from "@zama-fhe/sdk";
 
 ### From ZamaSDK
 
-The SDK exposes a shared registry instance via `sdk.registry`. This is the recommended way to access the registry — it shares the SDK's provider, chain registry addresses, and `registryTTL`, and maintains a single in-memory cache.
+The SDK exposes a shared registry instance via `sdk.registry`. This is the recommended way to access the registry. It shares the SDK's provider, the chains' registry addresses and token lists, and `registryTTL`, and keeps a single in-memory cache.
 
 ```ts
 const pairs = await sdk.registry.listPairs({ page: 1 });
@@ -28,7 +30,7 @@ You can also create a separate instance via `sdk.createWrappersRegistry()` (inhe
 
 ```ts
 const registry = sdk.createWrappersRegistry();
-const pairs = await registry.getTokenPairs();
+const pairs = await registry.listPairs();
 ```
 
 ### Standalone
@@ -37,7 +39,7 @@ const pairs = await registry.getTokenPairs();
 import { WrappersRegistry } from "@zama-fhe/sdk";
 
 const registry = new WrappersRegistry({ provider });
-const [isValid, cToken] = await registry.getConfidentialTokenAddress(tokenAddress);
+const result = await registry.getConfidentialToken(tokenAddress);
 ```
 
 ### Custom chains
@@ -68,6 +70,20 @@ Provider for read-only contract calls. Any `GenericProvider` implementation work
 `Record<number, Address> | undefined`
 
 Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet and Sepolia are configured by default — pass this only for custom or local chains.
+
+### tokenListUrls
+
+`Record<number, string> | undefined`
+
+Per-chain token list URL overrides, merged on top of the `tokenListUrl` of the [network presets](./network-presets.md). The list must use the [Token Lists](https://tokenlists.org) format; the registry reads each entry's `chainId`, `address` and `extensions.underlying`. Pass this to point a chain at your own list, for example on a local chain:
+
+```ts
+const registry = new WrappersRegistry({
+  provider,
+  registryAddresses: { [31337]: "0xYourHardhatRegistry" },
+  tokenListUrls: { [31337]: "https://example.com/local.tokenlist.json" },
+});
+```
 
 ### registryTTL
 
@@ -100,6 +116,12 @@ const registryAddr = await registry.getRegistryAddress();
 
 List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
 
+On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. On a chain without a list, or when the list cannot be read, it reads the registry's on-chain enumeration. If that fails too, which happens on an upgraded registry, it throws `TokenListReadFailedError`.
+
+{% hint style="info" %}
+The token lists are served from `raw.githubusercontent.com`. If your app sets a Content Security Policy, allow that host in `connect-src`.
+{% endhint %}
+
 ```ts
 // Basic pagination
 const page1 = await registry.listPairs({ page: 1, pageSize: 20 });
@@ -126,6 +148,8 @@ for (const pair of enriched.items) {
 
 Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered. Negative lookups are cached for 5 minutes.
 
+A registry that is not upgraded yet keeps revoked pairs, and returns them with `isValid: false`. An upgraded registry forgets them, so they return `null`. Check `result?.isValid` to handle both.
+
 ```ts
 const result = await registry.getConfidentialToken(usdcAddress);
 if (result) {
@@ -137,7 +161,7 @@ if (result) {
 
 `(confidentialTokenAddress: Address) => Promise<{ tokenAddress: Address; isValid: boolean } | null>`
 
-Reverse lookup — find the plain ERC-20 for a confidential token. Returns `null` if no pair is registered.
+Reverse lookup: find the plain ERC-20 for a confidential token. Reads the token's `underlying()` and checks the pair against the registry. Returns `null` if no pair is registered or the contract is not a wrapper.
 
 ```ts
 const result = await registry.getUnderlyingToken(cUsdcAddress);
@@ -150,7 +174,7 @@ if (result) {
 
 `() => void`
 
-Force-invalidate the in-memory cache. The next call to any read method will fetch fresh data from the chain.
+Force-invalidate the in-memory cache. The next call to any read method will fetch fresh data from the chain and the token list.
 
 ```ts
 registry.refresh();
@@ -158,9 +182,13 @@ registry.refresh();
 
 ### getTokenPairs
 
+{% hint style="warning" %}
+**Deprecated.** Use `listPairs` instead. Upgraded registries no longer have this function, and it will be removed in the next major version.
+{% endhint %}
+
 `() => Promise<readonly TokenWrapperPair[]>`
 
-Fetch all token wrapper pairs from the registry.
+Fetch all token wrapper pairs. Reads the same source as `listPairs`.
 
 ```ts
 const pairs = await registry.getTokenPairs();
@@ -170,6 +198,10 @@ for (const pair of pairs) {
 ```
 
 ### getTokenPairsLength
+
+{% hint style="warning" %}
+**Deprecated.** Use `total` from `listPairs` instead. Upgraded registries no longer have this function, and it will be removed in the next major version.
+{% endhint %}
 
 `() => Promise<bigint>`
 
@@ -181,6 +213,10 @@ const count = await registry.getTokenPairsLength();
 
 ### getTokenPairsSlice
 
+{% hint style="warning" %}
+**Deprecated.** Use `listPairs` instead. Upgraded registries no longer have this function, and it will be removed in the next major version.
+{% endhint %}
+
 `(fromIndex: bigint, toIndex: bigint) => Promise<readonly TokenWrapperPair[]>`
 
 Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive.
@@ -190,6 +226,10 @@ const page = await registry.getTokenPairsSlice(0n, 10n);
 ```
 
 ### getTokenPair
+
+{% hint style="warning" %}
+**Deprecated.** Use `listPairs` instead. Upgraded registries no longer have this function, and it will be removed in the next major version.
+{% endhint %}
 
 `(index: bigint) => Promise<TokenWrapperPair>`
 
@@ -201,6 +241,10 @@ const pair = await registry.getTokenPair(0n);
 
 ### getConfidentialTokenAddress
 
+{% hint style="warning" %}
+**Deprecated.** Use `getConfidentialToken` instead. It will be removed in the next major version.
+{% endhint %}
+
 `(tokenAddress: Address) => Promise<readonly [boolean, Address]>`
 
 Look up the confidential token for a given plain ERC-20. Returns `[isValid, confidentialTokenAddress]`.
@@ -208,7 +252,7 @@ Look up the confidential token for a given plain ERC-20. Returns `[isValid, conf
 The three possible states:
 
 - `[true, nonZeroAddress]` -- registered and valid
-- `[false, nonZeroAddress]` -- registered but revoked (address is the former confidential token)
+- `[false, nonZeroAddress]` -- registered but revoked (address is the former confidential token). Only registries that are not upgraded yet return this.
 - `[false, zeroAddress]` -- not registered
 
 ```ts
@@ -220,9 +264,13 @@ if (isValid) {
 
 ### getTokenAddress
 
+{% hint style="warning" %}
+**Deprecated.** Use `getUnderlyingToken` instead. It will be removed in the next major version.
+{% endhint %}
+
 `(confidentialTokenAddress: Address) => Promise<readonly [boolean, Address]>`
 
-Reverse lookup — find the plain ERC-20 for a confidential token. Returns `[isValid, tokenAddress]`.
+Reverse lookup: find the plain ERC-20 for a confidential token. Returns `[isValid, tokenAddress]`.
 
 The three possible states mirror `getConfidentialTokenAddress`:
 

@@ -5,6 +5,10 @@ description: Fetch all token wrapper pairs from the on-chain registry.
 
 # useTokenPairsRegistry
 
+{% hint style="warning" %}
+**Deprecated.** Use [useListPairs](./useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
+{% endhint %}
+
 Fetches all token wrapper pairs from the `ConfidentialTokenWrappersRegistry` contract on the current chain in a single call.
 
 For large registries, prefer [`useListPairs`](./useListPairs.md) with pagination.

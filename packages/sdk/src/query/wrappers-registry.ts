@@ -1,13 +1,5 @@
 import { type Address, zeroAddress } from "viem";
-import {
-  getTokenPairsContract,
-  getTokenPairsLengthContract,
-  getTokenPairsSliceContract,
-  getTokenPairContract,
-  getConfidentialTokenAddressContract,
-  getTokenAddressContract,
-  isConfidentialTokenValidContract,
-} from "../contracts";
+import { isConfidentialTokenValidContract } from "../contracts";
 import type {
   TokenWrapperPair,
   TokenWrapperPairWithMetadata,
@@ -27,7 +19,11 @@ export interface WrappersRegistryQueryConfig {
   query?: Record<string, unknown>;
 }
 
-/** Builds TanStack Query options for reading all token wrapper pairs registered in the wrappers registry. */
+/**
+ * Builds TanStack Query options for reading all token wrapper pairs registered in the wrappers registry.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `listPairs` instead. Removed in the next major version.
+ */
 export function tokenPairsQueryOptions(
   sdk: ZamaSDK,
   config: WrappersRegistryQueryConfig,
@@ -42,10 +38,7 @@ export function tokenPairsQueryOptions(
   return {
     ...filterQueryOptions(config.query ?? {}),
     queryKey,
-    queryFn: async (context) => {
-      const [, { registryAddress }] = context.queryKey;
-      return sdk.provider.readContract(getTokenPairsContract(registryAddress));
-    },
+    queryFn: async () => sdk.registry.getTokenPairs(),
     staleTime: sdk.registry.ttlMs,
     enabled,
   };
@@ -79,10 +72,8 @@ export function confidentialTokenAddressQueryOptions(
     ...filterQueryOptions(config.query ?? {}),
     queryKey,
     queryFn: async (context) => {
-      const [, { registryAddress, tokenAddress }] = context.queryKey;
-      return sdk.provider.readContract(
-        getConfidentialTokenAddressContract(registryAddress, tokenAddress),
-      );
+      const [, { tokenAddress }] = context.queryKey;
+      return sdk.registry.getConfidentialTokenAddress(tokenAddress);
     },
     staleTime: sdk.registry.ttlMs,
     enabled,
@@ -117,17 +108,19 @@ export function tokenAddressQueryOptions(
     ...filterQueryOptions(config.query ?? {}),
     queryKey,
     queryFn: async (context) => {
-      const [, { registryAddress, confidentialTokenAddress }] = context.queryKey;
-      return sdk.provider.readContract(
-        getTokenAddressContract(registryAddress, confidentialTokenAddress),
-      );
+      const [, { confidentialTokenAddress }] = context.queryKey;
+      return sdk.registry.getTokenAddress(confidentialTokenAddress);
     },
     staleTime: sdk.registry.ttlMs,
     enabled,
   };
 }
 
-/** Builds TanStack Query options for reading the total number of token wrapper pairs in the registry. */
+/**
+ * Builds TanStack Query options for reading the total number of token wrapper pairs in the registry.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `listPairs` instead. Removed in the next major version.
+ */
 export function tokenPairsLengthQueryOptions(
   sdk: ZamaSDK,
   config: WrappersRegistryQueryConfig,
@@ -144,10 +137,7 @@ export function tokenPairsLengthQueryOptions(
   return {
     ...filterQueryOptions(config.query ?? {}),
     queryKey,
-    queryFn: async (context) => {
-      const [, { registryAddress }] = context.queryKey;
-      return sdk.provider.readContract(getTokenPairsLengthContract(registryAddress));
-    },
+    queryFn: async () => sdk.registry.getTokenPairsLength(),
     staleTime: sdk.registry.ttlMs,
     enabled,
   };
@@ -161,7 +151,11 @@ export interface TokenPairsSliceQueryConfig extends WrappersRegistryQueryConfig 
   toIndex?: bigint;
 }
 
-/** Builds TanStack Query options for reading a contiguous slice of the registry's token wrapper pairs. */
+/**
+ * Builds TanStack Query options for reading a contiguous slice of the registry's token wrapper pairs.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `listPairs` instead. Removed in the next major version.
+ */
 export function tokenPairsSliceQueryOptions(
   sdk: ZamaSDK,
   config: TokenPairsSliceQueryConfig,
@@ -185,10 +179,8 @@ export function tokenPairsSliceQueryOptions(
     ...filterQueryOptions(config.query ?? {}),
     queryKey,
     queryFn: async (context) => {
-      const [, { registryAddress, fromIndex, toIndex }] = context.queryKey;
-      return sdk.provider.readContract(
-        getTokenPairsSliceContract(registryAddress, BigInt(fromIndex), BigInt(toIndex)),
-      );
+      const [, { fromIndex, toIndex }] = context.queryKey;
+      return sdk.registry.getTokenPairsSlice(BigInt(fromIndex), BigInt(toIndex));
     },
     staleTime: sdk.registry.ttlMs,
     enabled,
@@ -201,7 +193,11 @@ export interface TokenPairQueryConfig extends WrappersRegistryQueryConfig {
   index?: bigint;
 }
 
-/** Builds TanStack Query options for reading a single token wrapper pair by its index in the registry. */
+/**
+ * Builds TanStack Query options for reading a single token wrapper pair by its index in the registry.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `listPairs` instead. Removed in the next major version.
+ */
 export function tokenPairQueryOptions(
   sdk: ZamaSDK,
   config: TokenPairQueryConfig,
@@ -223,8 +219,8 @@ export function tokenPairQueryOptions(
     ...filterQueryOptions(config.query ?? {}),
     queryKey,
     queryFn: async (context) => {
-      const [, { registryAddress, index }] = context.queryKey;
-      return sdk.provider.readContract(getTokenPairContract(registryAddress, BigInt(index)));
+      const [, { index }] = context.queryKey;
+      return sdk.registry.getTokenPair(BigInt(index));
     },
     staleTime: sdk.registry.ttlMs,
     enabled,
@@ -272,7 +268,7 @@ export function isConfidentialTokenValidQueryOptions(
 /** Configuration for {@link listPairsQueryOptions}. */
 export interface ListPairsQueryConfig {
   /**
-   * The registry address for this chain — used as a query key discriminator.
+   * The registry address for this chain, used as a query key discriminator.
    * The registry instance already knows how to resolve the address for the
    * current chain; this field just keeps the TanStack Query cache isolated
    * per registry contract.

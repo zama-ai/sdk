@@ -123,7 +123,7 @@ export class ZamaSDK {
   readonly storage: GenericStorage;
   /**
    * A {@link WrappersRegistry} instance auto-configured for the current chain.
-   * Uses built-in defaults from chain configs, and the SDK's `registryTTL` if configured.
+   * Uses the registry addresses and token list URLs of the SDK's chains, and the SDK's `registryTTL` if configured.
    */
   readonly registry: WrappersRegistry;
   /** Permit and keypair management. */
@@ -136,6 +136,7 @@ export class ZamaSDK {
   readonly offline: Offline;
   readonly #registryTTL: number;
   readonly #registryAddresses: Record<number, Address>;
+  readonly #tokenListUrls: Record<number, string>;
   readonly #onEvent: ZamaSDKEventListener;
   readonly #logger: GenericLogger;
   readonly #cachingService: CachingService;
@@ -167,17 +168,23 @@ export class ZamaSDK {
     });
 
     const registryAddresses: Record<number, Address> = {};
+    const tokenListUrls: Record<number, string> = {};
     for (const chain of config.chains) {
       if (chain.registryAddress) {
         registryAddresses[chain.id] = chain.registryAddress;
+      }
+      if (chain.tokenListUrl) {
+        tokenListUrls[chain.id] = chain.tokenListUrl;
       }
     }
     this.registry = new WrappersRegistry({
       provider: this.provider,
       registryAddresses,
+      tokenListUrls,
       registryTTL: config.registryTTL,
     });
     this.#registryAddresses = registryAddresses;
+    this.#tokenListUrls = tokenListUrls;
     this.#registryTTL = config.registryTTL;
 
     // CredentialService is always constructed (with optional signer) so
@@ -322,13 +329,14 @@ export class ZamaSDK {
    * // Hardhat or custom chain: override per chain for this registry instance
    * const registry = sdk.createWrappersRegistry({ [31337]: "0xYourRegistry" });
    *
-   * const pairs = await registry.getTokenPairs();
+   * const pairs = await registry.listPairs();
    * ```
    */
   createWrappersRegistry(registryAddresses?: Record<number, Address>): WrappersRegistry {
     return new WrappersRegistry({
       provider: this.provider,
       registryAddresses: { ...this.#registryAddresses, ...registryAddresses },
+      tokenListUrls: this.#tokenListUrls,
       registryTTL: this.#registryTTL,
     });
   }

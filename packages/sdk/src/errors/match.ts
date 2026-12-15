@@ -39,6 +39,7 @@ import type {
 } from "./balance";
 import type { ConfigurationError, RelayerRequestFailedError } from "./relayer";
 import type { NotEntitledError } from "./entitlement";
+import type { TokenListReadFailedError } from "./registry";
 import type { RpcRateLimitError } from "./rpc";
 import type {
   SignerNotConfiguredError,
@@ -122,6 +123,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.BalanceCheckUnavailable]: BalanceCheckUnavailableError;
   /** Thrown for {@link ZamaErrorCode.ERC20ReadFailed}. */
   [ZamaErrorCode.ERC20ReadFailed]: ERC20ReadFailedError;
+  /** Thrown for {@link ZamaErrorCode.TokenListReadFailed}. */
+  [ZamaErrorCode.TokenListReadFailed]: TokenListReadFailedError;
   /** Thrown for {@link ZamaErrorCode.DelegationExpiryUnchanged}. */
   [ZamaErrorCode.DelegationExpiryUnchanged]: DelegationExpiryUnchangedError;
   /** Thrown for {@link ZamaErrorCode.DelegationDelegateEqualsContract}. */
