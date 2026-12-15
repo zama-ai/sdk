@@ -351,21 +351,6 @@ export function readIsConfidentialTokenValidContract(provider: EthersCallProvide
 // @public
 export function readSupportsInterfaceContract(provider: EthersCallProvider, tokenAddress: Address, interfaceId: Address): Promise<unknown>;
 
-// @public @deprecated
-export function readTokenAddressContract(provider: EthersCallProvider, registry: Address, confidentialTokenAddress: Address): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenPairContract(provider: EthersCallProvider, registry: Address, index: bigint): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenPairsContract(provider: EthersCallProvider, registry: Address): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenPairsLengthContract(provider: EthersCallProvider, registry: Address): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenPairsSliceContract(provider: EthersCallProvider, registry: Address, fromIndex: bigint, toIndex: bigint): Promise<unknown>;
-
 // @public
 export function readUnderlyingTokenContract(provider: EthersCallProvider, wrapperAddress: Address): Promise<unknown>;
 

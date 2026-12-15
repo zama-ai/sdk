@@ -52,5 +52,5 @@ The registry is resolved for the provider's chain, the same chain every registry
 ## Related
 
 - [WrappersRegistry](../sdk/WrappersRegistry.md) -- SDK-level registry class
-- [Network Presets](../sdk/network-presets.md) -- built-in chain configurations and `DefaultRegistryAddresses`
+- [Network Presets](../sdk/network-presets.md) -- built-in chain configurations and their registry addresses
 - [useListPairs](./useListPairs.md) -- paginated pair listing (depends on this hook internally)

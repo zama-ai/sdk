@@ -99,12 +99,8 @@ export {
   useIsWrapperSuspense,
 } from "./token/use-is-confidential";
 export { useTotalSupply, useTotalSupplySuspense } from "./token/use-total-supply";
-// Registry hooks (wagmi-based, read from on-chain ConfidentialTokenWrappersRegistry)
+// Registry hooks: the on-chain ConfidentialTokenWrappersRegistry and the token list
 export { useWrappersRegistryAddress } from "./wrappers-registry/use-wrappers-registry-address";
-export { useTokenPairsRegistry } from "./wrappers-registry/use-token-pairs-registry";
-export { useTokenPairsLength } from "./wrappers-registry/use-token-pairs-length";
-export { useTokenPairsSlice } from "./wrappers-registry/use-token-pairs-slice";
-export { useTokenPair } from "./wrappers-registry/use-token-pair";
 export { useConfidentialTokenAddress } from "./wrappers-registry/use-confidential-token-address";
 export { useTokenAddress } from "./wrappers-registry/use-token-address";
 export { useIsConfidentialTokenValid } from "./wrappers-registry/use-is-confidential-token-valid";

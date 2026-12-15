@@ -101,8 +101,6 @@ When `metadata: false` (default), items are `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  /** @deprecated Always `true` for pairs from a token list. */
-  readonly isValid: boolean;
 }
 ```
 

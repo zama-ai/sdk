@@ -48,7 +48,7 @@ Treat a wrapped token as fungible with its underlying ERC-20: a USDT deposit and
 To find the wrapper for an ERC-20, use the on-chain wrappers registry instead of a hardcoded list: `sdk.registry.getConfidentialToken` or `useConfidentialTokenAddress`, and `listPairs` or `useListPairs` for every registered pair. See [Shield tokens](../guides/shield-tokens.md#1-create-a-wrapped-token-instance) and the [`WrappersRegistry` reference](../reference/sdk/WrappersRegistry.md).
 
 {% hint style="warning" %}
-A wrapper can be revoked. Treat `isValid: false` or a `null` result as no wrapper for that token.
+A wrapper can be revoked. A `null` result means no wrapper for that token.
 {% endhint %}
 
 A wrapper usually has fewer decimals than its underlying ERC-20, and its `rate()` converts between the two. See [Amounts and decimals](../guides/shield-tokens.md#amounts-and-decimals) for the rule, rounding, and how to read both values.

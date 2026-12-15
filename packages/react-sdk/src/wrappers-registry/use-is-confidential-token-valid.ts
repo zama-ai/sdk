@@ -7,7 +7,7 @@ import { useQuery } from "../utils/query";
 import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
 
 /**
- * Checks whether a confidential token is registered and valid in the
+ * Checks whether a confidential token is registered in the
  * on-chain wrappers registry.
  *
  * @param confidentialTokenAddress - The confidential token to check. Pass `undefined` to disable.

@@ -4,7 +4,7 @@ export const SEPOLIA_CHAIN_ID_HEX = "0xaa36a7"; // 11155111 in hex — Sepolia c
 export const WRONG_CHAIN_ID = "0x1"; // Ethereum mainnet — used for wrong-network tests
 export const TEST_ADDRESS = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 
-// On-chain WrappersRegistry address for Sepolia (DefaultRegistryAddresses).
+// On-chain WrappersRegistry address for Sepolia (`sepolia.registryAddress`).
 export const REGISTRY_ADDRESS = "0x2f0750Bbb0A246059d80e94c454586a7F27a128e";
 
 // Mock ERC-20 and confidential token addresses returned by the registry mock.

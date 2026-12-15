@@ -51,9 +51,7 @@ export function wrapperDiscoveryQueryOptions(
     queryFn: async (context) => {
       const [, { erc20Address }] = context.queryKey;
       assertNonNullable(erc20Address, "wrapperDiscoveryQueryOptions: erc20Address");
-      const result = await registry.getConfidentialToken(erc20Address);
-      // A revoked pair keeps its non-zero wrapper address with `isValid: false`.
-      return result?.isValid ? result.confidentialTokenAddress : null;
+      return registry.getConfidentialToken(erc20Address);
     },
     staleTime: registry.ttlMs,
     enabled:
