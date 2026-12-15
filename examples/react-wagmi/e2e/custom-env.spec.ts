@@ -13,7 +13,7 @@ const validEnv = {
   NEXT_PUBLIC_ZAMA_DECRYPTION_ADDRESS: "0x4444444444444444444444444444444444444444",
   NEXT_PUBLIC_ZAMA_INPUT_VERIFICATION_ADDRESS: "0x5555555555555555555555555555555555555555",
   NEXT_PUBLIC_ZAMA_KMS_GENERATION_ADDRESS: "0x8888888888888888888888888888888888888888",
-  NEXT_PUBLIC_ZAMA_PROTOCOL_CONFIG_ADDRESS: "",
+  NEXT_PUBLIC_ZAMA_PROTOCOL_CONFIG_ADDRESS: "0x6666666666666666666666666666666666666666",
   NEXT_PUBLIC_REGISTRY_ADDRESS: "0x7777777777777777777777777777777777777777",
 };
 
@@ -57,7 +57,9 @@ test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
     expect(custom.keyVerification).toEqual({
       contract: validEnv.NEXT_PUBLIC_ZAMA_KMS_GENERATION_ADDRESS,
     });
-    expect(custom.protocolConfigContractAddress).toBeUndefined();
+    expect(custom.protocolConfigContractAddress).toBe(
+      validEnv.NEXT_PUBLIC_ZAMA_PROTOCOL_CONFIG_ADDRESS,
+    );
     // Every preset field is either set here or deliberately dropped: a field added to the
     // preset fails this until it is one or the other.
     const dropped = ["vaultRouterAddress"];
@@ -123,12 +125,9 @@ test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
     );
   });
 
-  test("accepts the optional protocol config address", () => {
-    const { fheFor } = loadEnvironment({
-      NEXT_PUBLIC_ZAMA_PROTOCOL_CONFIG_ADDRESS: "0x6666666666666666666666666666666666666666",
-    });
-    expect(fheFor("sepolia", "custom").protocolConfigContractAddress).toBe(
-      "0x6666666666666666666666666666666666666666",
+  test("requires the protocol config address", () => {
+    expect(() => loadEnvironment({ NEXT_PUBLIC_ZAMA_PROTOCOL_CONFIG_ADDRESS: "" })).toThrow(
+      /requires NEXT_PUBLIC_ZAMA_PROTOCOL_CONFIG_ADDRESS to be set/,
     );
   });
 
