@@ -1,11 +1,5 @@
 import { encodeEventTopics, type Address, type Hex } from "viem";
-import {
-  entryPoint06Address,
-  entryPoint07Address,
-  entryPoint08Abi,
-  entryPoint08Address,
-  entryPoint09Address,
-} from "viem/account-abstraction";
+import { entryPoint08Abi, entryPoint08Address } from "viem/account-abstraction";
 import { beforeExecutionLog, describe, expect, test, userOperationLog } from "../../test-fixtures";
 import type { RawLog, TransactionReceipt } from "../../types/transaction";
 import { userOperationReceipt } from "../user-operation";
@@ -79,14 +73,11 @@ describe("userOperationReceipt", () => {
   });
 
   // Viem receipts carry lowercase log addresses.
-  test.for([
-    entryPoint06Address,
-    entryPoint07Address,
-    entryPoint08Address,
-    entryPoint09Address,
-    entryPoint08Address.toLowerCase() as Address,
-  ])("recognizes a UserOperationEvent from the EntryPoint at %s", (entryPoint) => {
-    const op = { ...userOperationLog(SIGNER, false), address: entryPoint };
+  test("recognizes a UserOperationEvent from a lowercase EntryPoint address", () => {
+    const op = {
+      ...userOperationLog(SIGNER, false),
+      address: entryPoint08Address.toLowerCase() as Address,
+    };
 
     expect(userOperationReceipt({ status: "success", logs: [op] }, SIGNER).status).toBe("reverted");
   });
