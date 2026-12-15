@@ -24,8 +24,8 @@ export class InvalidTransportKeyPairError extends ZamaError {
  * it failed: a `SigningFailedError` means the configured signer could not
  * produce a new permit, waiting will not help, establish a new permit with a
  * working signer. Any other cause means the retry hit the same revoked
- * context, typically because the upstream validity check caches a stale
- * "valid" verdict for up to 15 minutes; wait out that window and retry.
+ * context, for example because the RPC node had not seen the context switch
+ * yet; retry later.
  */
 export class RevokedKmsContextError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {
