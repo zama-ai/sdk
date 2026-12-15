@@ -134,7 +134,7 @@ export interface FheChain<TId extends number = number> {
     readonly keyVerification?: FheKeyVerification | undefined;
     readonly kmsContractAddress: Address;
     readonly network: EIP1193Provider | string;
-    readonly protocolConfigContractAddress?: Address | undefined;
+    readonly protocolConfigContractAddress: Address;
     readonly registryAddress: Address | undefined;
     readonly relayerUrl: string;
     readonly tokenListUrl: string | undefined;
@@ -214,6 +214,7 @@ export const hoodi: Readonly<{
     readonly inputVerifierContractAddress: "0xf3D9A51f32D9bC23E1eECb0fAbF1f1DA4d9Bba26";
     readonly verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64";
     readonly verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810";
+    readonly protocolConfigContractAddress: "0x0000000000000000000000000000000000000000";
     readonly registryAddress: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f";
     readonly tokenListUrl: undefined;
     readonly executorAddress: "0xC316692627de536368d82e9121F1D44a550894E6";

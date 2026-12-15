@@ -1,3 +1,4 @@
+import { zeroAddress } from "viem";
 import { describe, expect, test } from "vitest";
 import { chains } from "../configs";
 import { assertKeyVerification, keyVerificationChain } from "../key-verification";
@@ -8,6 +9,13 @@ describe("chain presets", () => {
     "preset %i is frozen",
     (_id, chain) => {
       expect(Object.isFrozen(chain)).toBe(true);
+    },
+  );
+
+  test.each(Object.values(chains).map((chain) => [chain.id, chain] as const))(
+    "preset %i has a ProtocolConfig address",
+    (_id, chain) => {
+      expect(chain.protocolConfigContractAddress).not.toBe(zeroAddress);
     },
   );
 

@@ -65,16 +65,44 @@ test("custom chain overrides preserve addresses and can clear optional preset ad
           registryAddress: Buffer.alloc(0),
           executorAddress: Buffer.alloc(0),
           aclContractAddress: Buffer.alloc(20, 1),
+          protocolConfigContractAddress: Buffer.alloc(20, 3),
         },
       ],
     }),
   );
   expect(config.chains[0]).toMatchObject({
     gatewayChainId: 5,
+    protocolConfigContractAddress: `0x${"03".repeat(20)}`,
     registryAddress: undefined,
     executorAddress: undefined,
     aclContractAddress: `0x${"01".repeat(20)}`,
   });
+});
+function customChain(protocolConfigContractAddress?: Buffer) {
+  const address = Buffer.alloc(20, 1);
+  return ContextConfig.fromPartial({
+    chains: [
+      {
+        id: 999n,
+        network: "https://rpc.invalid",
+        gatewayChainId: 5n,
+        relayerUrl: "https://relayer.invalid",
+        aclContractAddress: address,
+        kmsContractAddress: address,
+        inputVerifierContractAddress: address,
+        verifyingContractAddressDecryption: address,
+        verifyingContractAddressInputVerification: address,
+        protocolConfigContractAddress,
+      },
+    ],
+  });
+}
+test("a custom chain takes its ProtocolConfig address", () => {
+  const config = parseContextConfig(customChain(Buffer.alloc(20, 3)));
+  expect(config.chains[0].protocolConfigContractAddress).toBe(`0x${"03".repeat(20)}`);
+});
+test("a custom chain without a ProtocolConfig address is rejected", () => {
+  expect(() => parseContextConfig(customChain())).toThrow(/requires ProtocolConfig address/);
 });
 test("a chain can set its KMSGeneration contract", () => {
   const config = parseContextConfig(

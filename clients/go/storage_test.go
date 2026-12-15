@@ -371,7 +371,7 @@ func TestStoragePanicFailsOnlyItsRequest(t *testing.T) {
 func TestChainOverridesPreservePresence(t *testing.T) {
 	empty := ""
 	address := "0x0000000000000000000000000000000000000001"
-	chain, err := (ChainConfig{ID: 11155111, RegistryAddress: &empty, ACLContractAddress: &address, KeyVerification: KMSGenerationContract{Address: address}, Auth: APIKeyHeader{Value: "token", Header: &empty}}).wire()
+	chain, err := (ChainConfig{ID: 11155111, RegistryAddress: &empty, ACLContractAddress: &address, ProtocolConfigContractAddress: &address, KeyVerification: KMSGenerationContract{Address: address}, Auth: APIKeyHeader{Value: "token", Header: &empty}}).wire()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,6 +380,9 @@ func TestChainOverridesPreservePresence(t *testing.T) {
 	}
 	if len(chain.AclContractAddress) != 20 || chain.AclContractAddress[19] != 1 {
 		t.Fatal("address changed")
+	}
+	if len(chain.ProtocolConfigContractAddress) != 20 || chain.ProtocolConfigContractAddress[19] != 1 {
+		t.Fatal("ProtocolConfig address changed")
 	}
 	if contract := chain.KeyVerification.GetContract(); len(contract) != 20 || contract[19] != 1 {
 		t.Fatal("KMSGeneration address changed")

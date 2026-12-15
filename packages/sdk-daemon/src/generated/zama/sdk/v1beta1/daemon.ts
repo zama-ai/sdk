@@ -1245,8 +1245,9 @@ export interface ChainConfig {
    * Checks the relayer's FHE public key and CRS before encryption.
    * When omitted, a chain with the ID and ACL of a preset inherits the preset's.
    */
-  keyVerification:
-    | KeyVerification
+  keyVerification: KeyVerification | undefined;
+  protocolConfigContractAddress?:
+    | Buffer
     | undefined;
   /** Fields 100–119 are allocated to configuration and credential protection. */
   provider: HttpProviderConfig | undefined;
@@ -7713,6 +7714,7 @@ function createBaseChainConfig(): ChainConfig {
     executorAddress: undefined,
     auth: undefined,
     keyVerification: undefined,
+    protocolConfigContractAddress: undefined,
     provider: undefined,
   };
 }
@@ -7763,6 +7765,9 @@ export const ChainConfig: MessageFns<ChainConfig> = {
     }
     if (message.keyVerification !== undefined) {
       KeyVerification.encode(message.keyVerification, writer.uint32(106).fork()).join();
+    }
+    if (message.protocolConfigContractAddress !== undefined) {
+      writer.uint32(114).bytes(message.protocolConfigContractAddress);
     }
     if (message.provider !== undefined) {
       HttpProviderConfig.encode(message.provider, writer.uint32(802).fork()).join();
@@ -7887,6 +7892,14 @@ export const ChainConfig: MessageFns<ChainConfig> = {
             message.keyVerification = KeyVerification.decode(reader, reader.uint32());
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.protocolConfigContractAddress = Buffer.from(reader.bytes());
+            continue;
+          }
           case 100: {
             if (tag !== 802) {
               break;
@@ -7962,6 +7975,11 @@ export const ChainConfig: MessageFns<ChainConfig> = {
         : isSet(object.key_verification)
         ? KeyVerification.fromJSON(object.key_verification)
         : undefined,
+      protocolConfigContractAddress: isSet(object.protocolConfigContractAddress)
+        ? Buffer.from(bytesFromBase64(object.protocolConfigContractAddress))
+        : isSet(object.protocol_config_contract_address)
+        ? Buffer.from(bytesFromBase64(object.protocol_config_contract_address))
+        : undefined,
       provider: isSet(object.provider) ? HttpProviderConfig.fromJSON(object.provider) : undefined,
     };
   },
@@ -8009,6 +8027,9 @@ export const ChainConfig: MessageFns<ChainConfig> = {
     if (message.keyVerification !== undefined) {
       obj.keyVerification = KeyVerification.toJSON(message.keyVerification);
     }
+    if (message.protocolConfigContractAddress !== undefined) {
+      obj.protocolConfigContractAddress = base64FromBytes(message.protocolConfigContractAddress);
+    }
     if (message.provider !== undefined) {
       obj.provider = HttpProviderConfig.toJSON(message.provider);
     }
@@ -8037,6 +8058,7 @@ export const ChainConfig: MessageFns<ChainConfig> = {
     message.keyVerification = (object.keyVerification !== undefined && object.keyVerification !== null)
       ? KeyVerification.fromPartial(object.keyVerification)
       : undefined;
+    message.protocolConfigContractAddress = object.protocolConfigContractAddress ?? undefined;
     message.provider = (object.provider !== undefined && object.provider !== null)
       ? HttpProviderConfig.fromPartial(object.provider)
       : undefined;

@@ -18,9 +18,7 @@ export function toFhevmChain(chain: FheChain): FhevmChain {
         acl: { address: chain.aclContractAddress },
         inputVerifier: { address: chain.inputVerifierContractAddress },
         kmsVerifier: { address: chain.kmsContractAddress },
-        protocolConfig: chain.protocolConfigContractAddress
-          ? { address: chain.protocolConfigContractAddress }
-          : undefined,
+        protocolConfig: { address: chain.protocolConfigContractAddress },
         kmsGeneration:
           chain.keyVerification && "contract" in chain.keyVerification
             ? { address: chain.keyVerification.contract }

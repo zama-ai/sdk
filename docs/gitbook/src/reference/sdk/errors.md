@@ -89,9 +89,9 @@ const message = matchZamaError(error, {
 });
 ```
 
-| Parameter  | Type                                                                           | Description                             |
-| ---------- | ------------------------------------------------------------------------------ | --------------------------------------- |
-| `error`    | `unknown`                                                                      | The caught error                        |
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `error` | `unknown` | The caught error |
 | `handlers` | `{ [K in ErrorCode]?: (e: ErrorForCode[K]) => T } & { _?: (e: unknown) => T }` | Map of error codes to handler functions |
 
 The `_` wildcard catches any `ZamaError` not explicitly handled. Each handler receives the error class for its code, so subclass fields like `InsufficientConfidentialBalanceError.available` or `RelayerRequestFailedError.statusCode` are available without a cast.
@@ -114,71 +114,71 @@ try {
 }
 ```
 
-| Function            | Signature                                                      | Description                                                                                                                                                                                                                                         |
-| ------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isRetryable`       | `(error: unknown) => error is ZamaError & { retryable: true }` | `true` only for a `ZamaError` instance whose `.retryable` is `true`; `false` for anything else, including non-SDK errors.                                                                                                                           |
-| `retryAfterSeconds` | `(error: unknown) => number \| undefined`                      | Reads the error's own `retryAfter` field when the error is retryable and carries one. Only `RelayerRequestFailedError` and `RpcRateLimitError` currently carry `retryAfter`. Treat `undefined` as "retry with your own backoff," not "don't retry." |
+| Function | Signature | Description |
+| --- | --- | --- |
+| `isRetryable` | `(error: unknown) => error is ZamaError & { retryable: true }` | `true` only for a `ZamaError` instance whose `.retryable` is `true`; `false` for anything else, including non-SDK errors. |
+| `retryAfterSeconds` | `(error: unknown) => number \| undefined` | Reads the error's own `retryAfter` field when the error is retryable and carries one. Only `RelayerRequestFailedError` and `RpcRateLimitError` currently carry `retryAfter`. Treat `undefined` as "retry with your own backoff," not "don't retry." |
 
 Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRequestFailedError` (only on an HTTP 429 or an `@fhevm/sdk` relayer timeout), `DelegationNotPropagatedError`, `DelegationCooldownError`, `WalletAccountNotReadyError`, `HcuBlockLimitExceededError`, and `UnwrapNotMinedError`. `VaultBatcherReadFailedError` is retryable for some instances: see [VaultBatcherReadFailedError](#vaultbatcherreadfailederror). See [Retry transient failures](../../guides/handle-errors.md#8-retry-transient-failures) for the full guide, including React Query integration.
 
 ## Error summary
 
-| Error class                               | Code                                     | Description                                                                                                                                      |
-| ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SigningRejectedError`                    | `SIGNING_REJECTED`                       | User rejected a wallet signature or transaction                                                                                                  |
-| `SigningFailedError`                      | `SIGNING_FAILED`                         | Wallet signature failed (connectivity, firmware)                                                                                                 |
-| `EncryptionFailedError`                   | `ENCRYPTION_FAILED`                      | FHE encryption failed in the WASM runtime                                                                                                        |
-| `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                         |
-| `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                            |
-| `EncryptedValueTypeMismatchError`         | `ENCRYPTED_VALUE_TYPE_MISMATCH`          | An encrypted value is not of the FHE `type` the decrypt call stated; nothing was decrypted                                                       |
-| `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                                   |
-| `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                            |
-| `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                         |
-| `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                         |
-| `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                                  |
-| `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize        |
-| `InvalidationTimestampTooLowError`        | `INVALIDATION_TIMESTAMP_TOO_LOW`         | Invalidation cutoff was not strictly later than the account's current one                                                                        |
-| `InvalidationTimestampInFutureError`      | `INVALIDATION_TIMESTAMP_IN_FUTURE`       | Invalidation cutoff was in the future                                                                                                            |
-| `UnwrapNotMinedError`                     | `UNWRAP_NOT_MINED`                       | The unwrap behind a resumed unshield is not mined yet; its entry is kept (retryable)                                                             |
-| `VaultBatcherPausedError`                 | `VAULT_BATCHER_PAUSED`                   | Every batcher of the chosen vault is paused or closed, so the join would revert                                                                  |
-| `VaultBatcherReadFailedError`             | `VAULT_BATCHER_READ_FAILED`              | A batcher of a vault could not be read, so the SDK cannot tell which batch a join reaches                                                        |
-| `VaultBatchNotDispatchedError`            | `VAULT_BATCH_NOT_DISPATCHED`             | A vault batch cannot be finalized because it is not dispatched: it is still pending, or it was already finalized or canceled                     |
-| `VaultJoinUnconfirmedError`               | `VAULT_JOIN_UNCONFIRMED`                 | A vault join was mined, but its receipt has no matching `Joined` event for at least one leg                                                      |
-| `InvalidTransportKeyPairError`            | `INVALID_KEYPAIR`                        | Relayer rejected transport key pair (stale or malformed)                                                                                         |
-| `TransportKeyPairExpiredError`            | `KEYPAIR_EXPIRED`                        | Transport key pair expired; user must re-sign                                                                                                    |
-| `RevokedKmsContextError`                  | `REVOKED_KMS_CONTEXT`                    | Permit's KMS context revoked on-chain; the automatic recovery could not restore a usable permit                                                  |
-| `KeyWrappingError`                        | `KEY_WRAPPING_FAILED`                    | At-rest encryption or decryption of the transport private key failed (`transportKeyPairDerivationSecret`)                                        |
-| `TransportKeyPairChangedError`            | `TRANSPORT_KEY_PAIR_CHANGED`             | Transport key pair changed between `preparePermit` and `registerPermit`                                                                          |
-| `PreparedPermitChainMismatchError`        | `PREPARED_PERMIT_CHAIN_MISMATCH`         | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against                                              |
-| `PreparedPermitExpiredError`              | `PREPARED_PERMIT_EXPIRED`                | A prepared permit's validity window elapsed before its signature was registered                                                                  |
-| `UnifiedPermitNotSupportedError`          | `UNIFIED_PERMIT_NOT_SUPPORTED`           | A V2 (unified) permit can't be signed: the chain isn't on protocol v0.14+, or a wildcard was requested without a `protocolConfigContractAddress` |
-| `PermitCheckUnavailableError`             | `PERMIT_CHECK_UNAVAILABLE`               | The FHE backend could not check the stored permits; nothing was signed or removed                                                                |
-| `RelayerRequestFailedError`               | `RELAYER_REQUEST_FAILED`                 | Relayer HTTP request failed                                                                                                                      |
-| `NotEntitledError`                        | `NOT_ENTITLED`                           | Direct signer lacks ACL permission to decrypt this encrypted value (don't retry; delegated path → `DelegationNotPropagatedError`)                |
-| `RpcRateLimitError`                       | `RPC_RATE_LIMITED`                       | Consumer's RPC provider rate-limited an on-chain read (HTTP 429 / -32005; retry)                                                                 |
-| `ConfigurationError`                      | `CONFIGURATION`                          | Invalid SDK configuration or FHE runtime failed to initialize                                                                                    |
-| `InsufficientConfidentialBalanceError`    | `INSUFFICIENT_CONFIDENTIAL_BALANCE`      | Confidential balance too low for transfer or unshield                                                                                            |
-| `InsufficientERC20BalanceError`           | `INSUFFICIENT_ERC20_BALANCE`             | ERC-20 balance too low for shield                                                                                                                |
-| `InsufficientAllowanceError`              | `INSUFFICIENT_ALLOWANCE`                 | ERC-20 allowance too low for a manual `wrap` (approve first)                                                                                     |
-| `BalanceCheckUnavailableError`            | `BALANCE_CHECK_UNAVAILABLE`              | Balance validation impossible (no stored permits)                                                                                                |
-| `ERC20ReadFailedError`                    | `ERC20_READ_FAILED`                      | Public ERC-20 read failed (network or contract error)                                                                                            |
-| `TokenListReadFailedError`                | `TOKEN_LIST_READ_FAILED`                 | The chain's token list could not be fetched or is not a token list                                                                               |
-| `DelegationSelfNotAllowedError`           | `DELEGATION_SELF_NOT_ALLOWED`            | Delegate equals connected wallet                                                                                                                 |
-| `DelegationDelegateEqualsContractError`   | `DELEGATION_DELEGATE_EQUALS_CONTRACT`    | Delegate equals contract address                                                                                                                 |
-| `DelegationDelegateCannotBeWildcardError` | `DELEGATION_DELEGATE_CANNOT_BE_WILDCARD` | Delegate address is the wildcard address                                                                                                         |
-| `DelegationExpiryUnchangedError`          | `DELEGATION_EXPIRY_UNCHANGED`            | New expiry matches the current value                                                                                                             |
-| `DelegationNotFoundError`                 | `DELEGATION_NOT_FOUND`                   | No active delegation exists                                                                                                                      |
-| `DelegationExpiredError`                  | `DELEGATION_EXPIRED`                     | Delegation has expired                                                                                                                           |
-| `DelegationCooldownError`                 | `DELEGATION_COOLDOWN`                    | Same-block delegate/revoke not allowed                                                                                                           |
-| `DelegationContractIsSelfError`           | `DELEGATION_CONTRACT_IS_SELF`            | Contract address equals caller                                                                                                                   |
-| `DelegationExpirationTooSoonError`        | `DELEGATION_EXPIRATION_TOO_SOON`         | Expiration date less than 1 hour in the future                                                                                                   |
-| `DelegationNotPropagatedError`            | `DELEGATION_NOT_PROPAGATED`              | Delegated decrypt failed transiently (gateway not synced yet, or delegator ACL read stale); retry                                                |
-| `SignerNotConfiguredError`                | `SIGNER_NOT_CONFIGURED`                  | SDK operation needs a signer but none is configured                                                                                              |
-| `WalletNotConnectedError`                 | `WALLET_NOT_CONNECTED`                   | Signer exists but has no connected wallet account                                                                                                |
-| `WalletAccountNotReadyError`              | `WALLET_ACCOUNT_NOT_READY`               | Async signer adapter has not resolved its account yet                                                                                            |
-| `WalletAccountChangedError`               | `WALLET_ACCOUNT_CHANGED`                 | The wallet switched accounts during a write, a decrypt or a permit grant; the SDK stopped before acting for the new account                      |
-| `ChainMismatchError`                      | `CHAIN_MISMATCH`                         | Signer and provider are on different chains, or the signer is not on the vault group's or batch's `chainId`                                      |
-| `AclPausedError`                          | `ACL_PAUSED`                             | ACL contract is paused                                                                                                                           |
+| Error class | Code | Description |
+| --- | --- | --- |
+| `SigningRejectedError` | `SIGNING_REJECTED` | User rejected a wallet signature or transaction |
+| `SigningFailedError` | `SIGNING_FAILED` | Wallet signature failed (connectivity, firmware) |
+| `EncryptionFailedError` | `ENCRYPTION_FAILED` | FHE encryption failed in the WASM runtime |
+| `EncryptOffloadUnavailableError` | `ENCRYPT_OFFLOAD_UNAVAILABLE` | `offloadEncrypt: true` required the encrypt worker, which is unavailable |
+| `DecryptionFailedError` | `DECRYPTION_FAILED` | FHE decryption failed |
+| `EncryptedValueTypeMismatchError` | `ENCRYPTED_VALUE_TYPE_MISMATCH` | An encrypted value is not of the FHE `type` the decrypt call stated; nothing was decrypted |
+| `TransactionRevertedError` | `TRANSACTION_REVERTED` | On-chain transaction reverted (includes failed ERC-20 approvals during shield) |
+| `TransactionOutcomeUnknownError` | `TRANSACTION_OUTCOME_UNKNOWN` | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash` |
+| `TransactionReplacedError` | `TRANSACTION_REPLACED` | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason` |
+| `HcuBlockLimitExceededError` | `HCU_BLOCK_LIMIT_EXCEEDED` | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable) |
+| `HcuTransactionLimitExceededError` | `HCU_TRANSACTION_LIMIT_EXCEEDED` | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use |
+| `UnshieldAlreadyFinalizedError` | `UNSHIELD_ALREADY_FINALIZED` | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
+| `InvalidationTimestampTooLowError` | `INVALIDATION_TIMESTAMP_TOO_LOW` | Invalidation cutoff was not strictly later than the account's current one |
+| `InvalidationTimestampInFutureError` | `INVALIDATION_TIMESTAMP_IN_FUTURE` | Invalidation cutoff was in the future |
+| `UnwrapNotMinedError` | `UNWRAP_NOT_MINED` | The unwrap behind a resumed unshield is not mined yet; its entry is kept (retryable) |
+| `VaultBatcherPausedError` | `VAULT_BATCHER_PAUSED` | Every batcher of the chosen vault is paused or closed, so the join would revert |
+| `VaultBatcherReadFailedError` | `VAULT_BATCHER_READ_FAILED` | A batcher of a vault could not be read, so the SDK cannot tell which batch a join reaches |
+| `VaultBatchNotDispatchedError` | `VAULT_BATCH_NOT_DISPATCHED` | A vault batch cannot be finalized because it is not dispatched: it is still pending, or it was already finalized or canceled |
+| `VaultJoinUnconfirmedError` | `VAULT_JOIN_UNCONFIRMED` | A vault join was mined, but its receipt has no matching `Joined` event for at least one leg |
+| `InvalidTransportKeyPairError` | `INVALID_KEYPAIR` | Relayer rejected transport key pair (stale or malformed) |
+| `TransportKeyPairExpiredError` | `KEYPAIR_EXPIRED` | Transport key pair expired; user must re-sign |
+| `RevokedKmsContextError` | `REVOKED_KMS_CONTEXT` | Permit's KMS context revoked on-chain; the automatic recovery could not restore a usable permit |
+| `KeyWrappingError` | `KEY_WRAPPING_FAILED` | At-rest encryption or decryption of the transport private key failed (`transportKeyPairDerivationSecret`) |
+| `TransportKeyPairChangedError` | `TRANSPORT_KEY_PAIR_CHANGED` | Transport key pair changed between `preparePermit` and `registerPermit` |
+| `PreparedPermitChainMismatchError` | `PREPARED_PERMIT_CHAIN_MISMATCH` | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against |
+| `PreparedPermitExpiredError` | `PREPARED_PERMIT_EXPIRED` | A prepared permit's validity window elapsed before its signature was registered |
+| `UnifiedPermitNotSupportedError` | `UNIFIED_PERMIT_NOT_SUPPORTED` | A V2 (unified) permit can't be signed: the chain isn't on protocol v0.14+ |
+| `PermitCheckUnavailableError` | `PERMIT_CHECK_UNAVAILABLE` | The FHE backend could not check the stored permits; nothing was signed or removed |
+| `RelayerRequestFailedError` | `RELAYER_REQUEST_FAILED` | Relayer HTTP request failed |
+| `NotEntitledError` | `NOT_ENTITLED` | Direct signer lacks ACL permission to decrypt this encrypted value (don't retry; delegated path → `DelegationNotPropagatedError`) |
+| `RpcRateLimitError` | `RPC_RATE_LIMITED` | Consumer's RPC provider rate-limited an on-chain read (HTTP 429 / -32005; retry) |
+| `ConfigurationError` | `CONFIGURATION` | Invalid SDK configuration or FHE runtime failed to initialize |
+| `InsufficientConfidentialBalanceError` | `INSUFFICIENT_CONFIDENTIAL_BALANCE` | Confidential balance too low for transfer or unshield |
+| `InsufficientERC20BalanceError` | `INSUFFICIENT_ERC20_BALANCE` | ERC-20 balance too low for shield |
+| `InsufficientAllowanceError` | `INSUFFICIENT_ALLOWANCE` | ERC-20 allowance too low for a manual `wrap` (approve first) |
+| `BalanceCheckUnavailableError` | `BALANCE_CHECK_UNAVAILABLE` | Balance validation impossible (no stored permits) |
+| `ERC20ReadFailedError` | `ERC20_READ_FAILED` | Public ERC-20 read failed (network or contract error) |
+| `TokenListReadFailedError` | `TOKEN_LIST_READ_FAILED` | The chain's token list could not be fetched or is not a token list |
+| `DelegationSelfNotAllowedError` | `DELEGATION_SELF_NOT_ALLOWED` | Delegate equals connected wallet |
+| `DelegationDelegateEqualsContractError` | `DELEGATION_DELEGATE_EQUALS_CONTRACT` | Delegate equals contract address |
+| `DelegationDelegateCannotBeWildcardError` | `DELEGATION_DELEGATE_CANNOT_BE_WILDCARD` | Delegate address is the wildcard address |
+| `DelegationExpiryUnchangedError` | `DELEGATION_EXPIRY_UNCHANGED` | New expiry matches the current value |
+| `DelegationNotFoundError` | `DELEGATION_NOT_FOUND` | No active delegation exists |
+| `DelegationExpiredError` | `DELEGATION_EXPIRED` | Delegation has expired |
+| `DelegationCooldownError` | `DELEGATION_COOLDOWN` | Same-block delegate/revoke not allowed |
+| `DelegationContractIsSelfError` | `DELEGATION_CONTRACT_IS_SELF` | Contract address equals caller |
+| `DelegationExpirationTooSoonError` | `DELEGATION_EXPIRATION_TOO_SOON` | Expiration date less than 1 hour in the future |
+| `DelegationNotPropagatedError` | `DELEGATION_NOT_PROPAGATED` | Delegated decrypt failed transiently (gateway not synced yet, or delegator ACL read stale); retry |
+| `SignerNotConfiguredError` | `SIGNER_NOT_CONFIGURED` | SDK operation needs a signer but none is configured |
+| `WalletNotConnectedError` | `WALLET_NOT_CONNECTED` | Signer exists but has no connected wallet account |
+| `WalletAccountNotReadyError` | `WALLET_ACCOUNT_NOT_READY` | Async signer adapter has not resolved its account yet |
+| `WalletAccountChangedError` | `WALLET_ACCOUNT_CHANGED` | The wallet switched accounts during a write, a decrypt or a permit grant; the SDK stopped before acting for the new account |
+| `ChainMismatchError` | `CHAIN_MISMATCH` | Signer and provider are on different chains, or the signer is not on the vault group's or batch's `chainId` |
+| `AclPausedError` | `ACL_PAUSED` | ACL contract is paused |
 
 ## Error details
 
@@ -622,7 +622,7 @@ matchZamaError(error, {
 
 **Code:** `UNIFIED_PERMIT_NOT_SUPPORTED`
 
-Thrown by `grantPermit`, `grantDelegationPermit`, `preparePermit` and `batchPreparePermits` when a V2 (unified) permit can't be signed: the chain isn't on protocol v0.14+, or its `FheChain` has no `protocolConfigContractAddress`. It fails before any wallet prompt. A [`WILDCARD_PERMIT`](../../concepts/permit-model.md#wildcard-v2-permits) request throws in every case. A contract-list request falls back to a V1 permit when the `protocolConfigContractAddress` is missing, and throws only when the chain turns out not to be on protocol v0.14+.
+Thrown by `grantPermit`, `grantDelegationPermit`, `preparePermit` and `batchPreparePermits` when a V2 (unified) permit can't be signed because the chain isn't on protocol v0.14+. It fails before any wallet prompt.
 
 ```ts
 matchZamaError(error, {
@@ -630,7 +630,7 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** The error message names the cause. When the `protocolConfigContractAddress` is missing, request an explicit contract list instead of `WILDCARD_PERMIT`: the SDK signs a V1 permit. On a chain not yet on protocol v0.14+, retry once it upgrades. On a custom chain, set `protocolConfigContractAddress` if the network has a `ProtocolConfig` contract.
+**How to handle:** Retry once the chain upgrades to protocol v0.14+.
 
 ### PermitCheckUnavailableError
 
@@ -746,11 +746,11 @@ matchZamaError(error, { CONFIGURATION: (e) => console.error("Configuration error
 
 The decrypted confidential balance is less than the requested amount. Thrown by `confidentialTransfer()` and `unshield()` before submitting the transaction. Exposes structured details for UI display.
 
-| Property    | Type      | Description                                |
-| ----------- | --------- | ------------------------------------------ |
-| `requested` | `bigint`  | Amount the caller requested                |
-| `available` | `bigint`  | Decrypted balance at the time of the check |
-| `token`     | `Address` | Token contract address                     |
+| Property | Type | Description |
+| --- | --- | --- |
+| `requested` | `bigint` | Amount the caller requested |
+| `available` | `bigint` | Decrypted balance at the time of the check |
+| `token` | `Address` | Token contract address |
 
 ```ts
 import { InsufficientConfidentialBalanceError } from "@zama-fhe/sdk";
@@ -772,11 +772,11 @@ try {
 
 The public ERC-20 balance is less than the requested shield amount. Thrown by `shield()` before submitting the transaction. This is a public read with no signing requirement, so it works for all wallet types.
 
-| Property    | Type      | Description                              |
-| ----------- | --------- | ---------------------------------------- |
-| `requested` | `bigint`  | Amount the caller requested to shield    |
-| `available` | `bigint`  | ERC-20 balance at the time of the check  |
-| `token`     | `Address` | Underlying ERC-20 token contract address |
+| Property | Type | Description |
+| --- | --- | --- |
+| `requested` | `bigint` | Amount the caller requested to shield |
+| `available` | `bigint` | ERC-20 balance at the time of the check |
+| `token` | `Address` | Underlying ERC-20 token contract address |
 
 ```ts
 import { InsufficientERC20BalanceError } from "@zama-fhe/sdk";
@@ -798,11 +798,11 @@ try {
 
 The ERC-20 allowance granted to the wrapper is less than the requested `wrap` amount. Thrown by `wrap()` before submitting the transaction, when you drive the manual `approve` + `wrap` flow yourself. `shield()` never throws this: it manages approval internally.
 
-| Property    | Type      | Description                                     |
-| ----------- | --------- | ----------------------------------------------- |
-| `requested` | `bigint`  | Amount the caller requested to wrap             |
-| `available` | `bigint`  | Allowance approved to the wrapper at check time |
-| `token`     | `Address` | Underlying ERC-20 token contract address        |
+| Property | Type | Description |
+| --- | --- | --- |
+| `requested` | `bigint` | Amount the caller requested to wrap |
+| `available` | `bigint` | Allowance approved to the wrapper at check time |
+| `token` | `Address` | Underlying ERC-20 token contract address |
 
 ```ts
 import { InsufficientAllowanceError } from "@zama-fhe/sdk";
@@ -1023,22 +1023,22 @@ The SDK automatically maps known ACL Solidity revert reasons to typed `ZamaError
 
 ## Common problems
 
-| Symptom                                     | Cause                                                                                 | Fix                                                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `SigningRejectedError` on every decrypt     | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.       |
-| Balance always `undefined`                  | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.               |
-| `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                      |
-| `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                      |
-| `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                       |
-| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                       |
-| `RelayerRequestFailedError`                 | Wrong relayer URL, missing auth, or request rejected (HTTP 400)                       | On a 400, don't retry: inspect the error message. Otherwise verify `relayerUrl` and `auth`.      |
-| `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.              |
-| `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.               |
-| `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.       |
-| `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                      |
-| `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.         |
-| `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                                   |
-| `TokenListReadFailedError`                  | Token list unreachable                                                                | Check connectivity and that your CSP allows `raw.githubusercontent.com`, or set `tokenListUrls`. |
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `SigningRejectedError` on every decrypt | Wallet rejects EIP-712 signature | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates. |
+| Balance always `undefined` | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`. |
+| `ConfigurationError` on first operation | FHE runtime failed to initialize | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support. |
+| `EncryptionFailedError` | FHE encryption failed during an operation | Add `wasm-unsafe-eval` to your CSP headers. |
+| `DecryptionFailedError` after page reload | Unshield was interrupted mid-flow | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete. |
+| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first | The funds arrived. Treat it as completion. |
+| `RelayerRequestFailedError` | Wrong relayer URL, missing auth, or request rejected (HTTP 400) | On a 400, don't retry: inspect the error message. Otherwise verify `relayerUrl` and `auth`. |
+| `NotEntitledError` on decrypt | Account lacks ACL grant for the value | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again. |
+| `RpcRateLimitError` on decrypt | Consumer RPC provider throttled (429/-32005) | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint. |
+| `InsufficientConfidentialBalanceError` | Confidential balance < requested amount | Show the user their balance and the shortfall. Wait for incoming transfers or shield more. |
+| `InsufficientERC20BalanceError` | ERC-20 balance < requested shield amount | Show the user their public token balance. They need to acquire more tokens. |
+| `BalanceCheckUnavailableError` | No stored permits for balance check | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`. |
+| `ERC20ReadFailedError` | ERC-20 balanceOf read failed | Check network connectivity and RPC endpoint. Retry the shield. |
+| `TokenListReadFailedError` | Token list unreachable | Check connectivity and that your CSP allows `raw.githubusercontent.com`, or set `tokenListUrls`. |
 
 ## Related
 

@@ -104,7 +104,7 @@ export const ZamaErrorCode = {
   PreparedPermitChainMismatch: "PREPARED_PERMIT_CHAIN_MISMATCH",
   /** A prepared permit's validity window elapsed before its signature was registered. */
   PreparedPermitExpired: "PREPARED_PERMIT_EXPIRED",
-  /** V2 (unified) decryption permits, wildcard ones included, need protocol v0.14+ and the chain's `protocolConfigContractAddress`; one of them is missing. */
+  /** V2 (unified) decryption permits need protocol v0.14+, which the chain is not on yet. */
   UnifiedPermitNotSupported: "UNIFIED_PERMIT_NOT_SUPPORTED",
   /** `invalidateDecryptionSignatures` was given a cutoff at or below the account's current one; the ACL only moves it forward. */
   InvalidationTimestampTooLow: "INVALIDATION_TIMESTAMP_TOO_LOW",

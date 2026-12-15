@@ -6,7 +6,6 @@ import {
   InvalidTransportKeyPairError,
   KeyWrappingError,
   toUnifiedPermitNotSupportedError,
-  wildcardPermitNotSupportedError,
 } from "../errors/credential";
 import { ConfigurationError } from "../errors/relayer";
 import { SignerNotConfiguredError } from "../errors/signer";
@@ -21,7 +20,7 @@ import { swallow } from "../utils/swallow";
 import { parseSchema } from "../validation";
 import { TransportKeyPairVault } from "./keypair-vault";
 import type { DerivationSecretHolder } from "./keypair-wrapping";
-import { OfflinePermits, permitVersion } from "./offline-permits";
+import { OfflinePermits } from "./offline-permits";
 import { PermissionStore } from "./permission-store";
 import { checkStoredPermits, parseStoredTransportKeyPair } from "./permit-verification";
 import {
@@ -243,9 +242,7 @@ export class CredentialService {
    *   call generates a new one. {@link InvalidTransportKeyPairError}
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
    *   unwrap: see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
-   * @throws if a V2 permit can't be built: a wildcard request on a chain with no
-   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
-   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
+   * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the wallet's account is not `signer`, or switches before a permit is signed.
    *   {@link WalletAccountChangedError}
    */
@@ -256,8 +253,7 @@ export class CredentialService {
     const isWildcard = contracts === WILDCARD_PERMIT;
     const { operation, scope, requested } = this.#startGrant(isWildcard ? [] : contracts, grant);
     // Snapshot before the first await: a mid-flight chain switch must not mix
-    // one chain's permit version with another chain's relayer.
-    const version = permitVersion(this.#router.chain);
+    // one chain's scope with another chain's relayer.
     const relayer = this.#router.relayer;
 
     // Credential/vault resolution: deliberately not wrapped; those failures
@@ -275,10 +271,7 @@ export class CredentialService {
       if (existing) {
         return { keypair, permissions: [existing] };
       }
-      if (version === 1) {
-        throw this.#failPermit(operation, wildcardPermitNotSupportedError(operation));
-      }
-      const permission = await this.#signPermit({ relayer, version, chunk: [], keypair, scope });
+      const permission = await this.#signPermit({ relayer, chunk: [], keypair, scope });
       await swallow("persist permit", () => this.#store.append(scope, [permission]), this.#logger);
       return { keypair, permissions: [permission] };
     }
@@ -300,13 +293,7 @@ export class CredentialService {
       const candidate = findPermitToWiden(permissions, uncovered, requested);
       if (candidate !== null) {
         const widenedSet = sortedUnion(candidate.contractAddresses, uncovered);
-        const widened = await this.#signPermit({
-          relayer,
-          version,
-          chunk: widenedSet,
-          keypair,
-          scope,
-        });
+        const widened = await this.#signPermit({ relayer, chunk: widenedSet, keypair, scope });
         await swallow(
           "replace permit",
           () => this.#store.replace(scope, candidate.serializedPermit.signature, widened),
@@ -315,7 +302,7 @@ export class CredentialService {
         permissions[permissions.indexOf(candidate)] = widened;
       } else {
         for (const chunk of chunkContracts(uncovered)) {
-          const permission = await this.#signPermit({ relayer, version, chunk, keypair, scope });
+          const permission = await this.#signPermit({ relayer, chunk, keypair, scope });
           permissions.push(permission);
           await swallow(
             "persist permit",
@@ -622,12 +609,11 @@ export class CredentialService {
 
   async #signPermit(input: {
     relayer: RelayerSDK;
-    version: 1 | 2;
     chunk: ChecksummedAddress[];
     keypair: StoredTransportKeyPair;
     scope: PermissionScope;
   }): Promise<Permission> {
-    const { relayer, version, chunk, keypair, scope } = input;
+    const { relayer, chunk, keypair, scope } = input;
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
     const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
@@ -644,9 +630,7 @@ export class CredentialService {
         signerAddress: scope.signerAddress,
         signer: this.#requireSigner(operation),
       };
-      const sign =
-        version === 2 ? relayer.signUnifiedDecryptionPermit : relayer.signDecryptionPermit;
-      const signedPermit = await sign(
+      const signedPermit = await relayer.signUnifiedDecryptionPermit(
         isDelegated ? { ...permitInput, delegatorAddress: scope.delegatorAddress } : permitInput,
       );
 
@@ -662,9 +646,7 @@ export class CredentialService {
           serializedPermit,
           startTimestamp,
         },
-        version === 2
-          ? { version: 2, durationSeconds }
-          : { version: 1, durationDays: this.#permitTTL },
+        { version: 2, durationSeconds },
       );
     } catch (error) {
       // Probe only unclassified errors: an already-typed ZamaError carries its
