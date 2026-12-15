@@ -2,7 +2,6 @@ import {
   test,
   expect,
   failNetworksRequest,
-  MOCK_CTOKEN1_ADDRESS,
   NETWORKS,
   WRONG_CHAIN_ID,
   SEPOLIA_CHAIN_ID_HEX,
@@ -168,8 +167,8 @@ test.describe("chain switch", () => {
 
 test.describe("cleartext network", () => {
   test(
-    "switches to Hoodi from the picker and loads its token list",
-    { tag: ["@story:S-CONNECT-3", "@story:S-REGISTRY-1"] },
+    "switches to Hoodi from the picker",
+    { tag: ["@story:S-CONNECT-3"] },
     async ({ page, mockRpc, mockWallet }) => {
       await mockRpc();
       await mockRpc({ network: "hoodi" });
@@ -185,10 +184,8 @@ test.describe("cleartext network", () => {
       await page.getByRole("combobox", { name: "Network" }).selectOption("hoodi");
 
       await expect(page.getByRole("combobox", { name: "Network" })).toHaveValue("hoodi");
-      await expect(page.getByRole("combobox", { name: "Confidential token" })).toHaveValue(
-        MOCK_CTOKEN1_ADDRESS,
-      );
-      await expect(page.getByRole("button", { name: /Mint/ })).toBeVisible();
+      // Hoodi has no token list, so no token can be picked.
+      await expect(page.getByRole("combobox", { name: "Confidential token" })).toBeDisabled();
     },
   );
 });
