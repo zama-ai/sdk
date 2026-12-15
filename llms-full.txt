@@ -172,7 +172,7 @@ Go and Rust services use the SDK through native clients. Each client talks to a 
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
 
@@ -2251,7 +2251,7 @@ After applying the steps:
 
 Stuck on the migration, or spotted a step or rename this guide is missing? **Open an issue** in the [SDK repository](https://github.com/zama-ai/sdk/issues) — migration gaps are useful feedback. For general questions, ask the community:
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 
 <!-- Step anchors for the Symbol mapping tables -->
@@ -9869,7 +9869,7 @@ For the API, see [**VaultClient**](https://raw.githubusercontent.com/zama-ai/sdk
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
 
@@ -11374,7 +11374,7 @@ API reference for the core `@zama-fhe/sdk` package. Each page documents a single
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
 
@@ -16398,7 +16398,7 @@ API reference for the `@zama-fhe/react-sdk` package. Each page documents a singl
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
 
