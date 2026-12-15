@@ -46,6 +46,17 @@ describe("matchHcuRevert", () => {
     expect(retryAfterSeconds(mapped)).toBeUndefined();
   });
 
+  test("a contract address starting with the global selector cannot make a transaction limit retryable", () => {
+    const address = globalLimit(1n).slice(0, 42);
+    const error = {
+      message: `Execution reverted in wrap on ${address}: unrecognized error ${TX_LIMIT}`,
+      cause: { raw: TX_LIMIT },
+    };
+    const mapped = matchHcuRevert(error, "wrap");
+    expect(mapped).toBeInstanceOf(HcuTransactionLimitExceededError);
+    expect(isRetryable(mapped)).toBe(false);
+  });
+
   test("maps viem's undecodable revert (raw + signature on a nested cause)", () => {
     // No SDK ABI carries HCULimit's errors, so viem cannot decode an errorName.
     const error = Object.assign(new Error("execution reverted"), {
