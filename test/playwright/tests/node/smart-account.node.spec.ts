@@ -7,12 +7,21 @@ import {
   sendTestUserOperation,
   toTestSmartAccount,
 } from "@zama-fhe/test-components/smart-account";
-import { type Address, encodeFunctionData, getAddress } from "viem";
+import {
+  type Address,
+  createPublicClient,
+  createWalletClient,
+  encodeFunctionData,
+  getAddress,
+  http,
+  publicActions,
+} from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { foundry } from "viem/chains";
 import deployments from "../../../../contracts/deployments.json" with { type: "json" };
-import { mintAbi } from "../../fixtures/constants";
+import { DEPLOYED, testErc20Abi } from "../../fixtures/deployments";
 import { softwarePasskey } from "../../fixtures/software-passkey";
-import { expect, nodeTest as test } from "../../fixtures/node-test";
+import { expect, worldTest as test } from "../../fixtures/world";
 
 const AMOUNT = 100n * 1_000_000n;
 
@@ -53,42 +62,51 @@ const owners: [string, () => TestSmartAccountOwner][] = [
 ];
 
 for (const [label, makeOwner] of owners) {
-  test(`smart account with a ${label} signer shields and decrypts its balance`, async ({
-    viemClient,
-    publicClient,
-    chain,
-    contracts,
-  }) => {
-    const account = await toTestSmartAccount({
-      client: viemClient,
-      factory: getAddress(deployments.smartAccountFactory),
-      owner: makeOwner(),
-    });
-    await viemClient.writeContract({
-      address: contracts.USDT,
-      abi: mintAbi,
-      functionName: "mint",
-      args: [account.address, AMOUNT],
-    });
+  test(
+    `smart account with a ${label} signer shields and decrypts its balance`,
+    { tag: ["@story:S-NODE-1"] },
+    async ({ world }) => {
+      const { chain } = world;
+      const transport = http(world.rpcUrl);
+      const publicClient = createPublicClient({ chain: foundry, transport });
+      const payer = createWalletClient({
+        account: privateKeyToAccount(generatePrivateKey()),
+        chain: foundry,
+        transport,
+      }).extend(publicActions);
+      await world.admin.setBalance({ address: payer.account.address, value: 10n ** 20n });
 
-    const makeSdk = (tamper: boolean) =>
-      new ZamaSDK(
-        createConfig({
-          chains: [chain],
-          signer: new SmartAccountSigner(account, viemClient, tamper),
-          provider: new ViemProvider({ publicClient }),
-          relayers: { [chain.id]: cleartext() },
-        }),
-      );
+      const account = await toTestSmartAccount({
+        client: payer,
+        factory: getAddress(deployments.smartAccountFactory),
+        owner: makeOwner(),
+      });
+      await payer.writeContract({
+        address: DEPLOYED.USDT,
+        abi: testErc20Abi,
+        functionName: "mint",
+        args: [account.address, AMOUNT],
+      });
 
-    using sdk = makeSdk(false);
-    const token = sdk.createWrappedToken(contracts.cUSDT);
-    await token.shield(AMOUNT);
-    expect(await token.balanceOf(account.address)).toBe(AMOUNT);
+      const makeSdk = (tamper: boolean) =>
+        new ZamaSDK(
+          createConfig({
+            chains: [chain],
+            signer: new SmartAccountSigner(account, payer, tamper),
+            provider: new ViemProvider({ publicClient }),
+            relayers: { [chain.id]: cleartext() },
+          }),
+        );
 
-    using tamperedSdk = makeSdk(true);
-    await expect(
-      tamperedSdk.createToken(contracts.cUSDT).balanceOf(account.address),
-    ).rejects.toThrow(/ERC-1271/);
-  });
+      using sdk = makeSdk(false);
+      const token = sdk.createWrappedToken(DEPLOYED.cUSDT);
+      await token.shield(AMOUNT);
+      expect(await token.balanceOf(account.address)).toBe(AMOUNT);
+
+      using tamperedSdk = makeSdk(true);
+      await expect(
+        tamperedSdk.createToken(DEPLOYED.cUSDT).balanceOf(account.address),
+      ).rejects.toThrow(/ERC-1271/);
+    },
+  );
 }

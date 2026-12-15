@@ -315,9 +315,9 @@ export function checkTree() {
 
   // Orphan pages: every page under docs/gitbook/src (the GitBook-published surface)
   // must be reachable from SUMMARY.md, or GitBook won't publish it. This is an
-  // intentional hard-fail — there is no ignore list. Non-published docs (e.g.
-  // docs/agents/) live outside src/ and aren't checked; keep deliberately-unpublished
-  // drafts out of src/ rather than orphaning them here.
+  // intentional hard-fail: there is no ignore list. Non-published docs live outside
+  // src/ and aren't checked; keep deliberately-unpublished drafts out of src/ rather than
+  // orphaning them here.
   const summaryPath = join(SRC, "SUMMARY.md");
   if (existsSync(summaryPath)) {
     const orphans = findOrphans(readFileSync(summaryPath, "utf8"), SRC, srcFiles);

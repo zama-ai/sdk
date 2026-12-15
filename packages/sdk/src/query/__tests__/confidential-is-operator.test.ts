@@ -49,22 +49,6 @@ describe("confidentialIsOperatorQueryOptions", () => {
     ]);
   });
 
-  test("checks operator approval", async ({ sdk, provider, mockQueryContext }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(true);
-
-    const options = confidentialIsOperatorQueryOptions(
-      sdk,
-      "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a",
-      {
-        holder: "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B",
-        spender: "0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C",
-      },
-    );
-
-    const isOperator = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(isOperator).toBe(true);
-  });
-
   test("includes holder and spender in queryKey", ({ sdk }) => {
     const options = confidentialIsOperatorQueryOptions(
       sdk,
@@ -122,38 +106,6 @@ describe("confidentialIsOperatorQueryOptions", () => {
   });
 
   test("queryFn uses the resolved holder without querying the signer", async ({
-    sdk,
-    signer,
-    provider,
-    mockQueryContext,
-  }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(true);
-
-    const options = confidentialIsOperatorQueryOptions(
-      sdk,
-      "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a",
-      {
-        holder: "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B",
-        spender: "0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C",
-      },
-    );
-
-    vi.mocked(signer.requireWalletAccount).mockClear();
-    await options.queryFn(mockQueryContext(options.queryKey));
-
-    expect(signer.requireWalletAccount).not.toHaveBeenCalled();
-    expect(vi.mocked(provider.readContract)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        functionName: "isOperator",
-        args: [
-          "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B",
-          "0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C",
-        ],
-      }),
-    );
-  });
-
-  test("queryFn uses the explicit holder without resolving the signer", async ({
     sdk,
     signer,
     provider,

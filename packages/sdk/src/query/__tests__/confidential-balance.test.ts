@@ -1,4 +1,5 @@
 import type { Address } from "viem";
+import { WalletAccountChangedError } from "../../errors";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { Token } from "../../token/token";
 import { confidentialBalanceQueryOptions } from "../confidential-balance";
@@ -6,6 +7,7 @@ import { confidentialBalanceQueryOptions } from "../confidential-balance";
 describe("confidentialBalanceQueryOptions", () => {
   const tokenAddress = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
   const owner = "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B" as Address;
+  const OTHER = "0x5555555555555555555555555555555555555555" as Address;
 
   test("query key includes tokenAddress and owner (no handle)", ({ createMockToken, signer }) => {
     const token = createMockToken(tokenAddress);
@@ -65,22 +67,58 @@ describe("confidentialBalanceQueryOptions", () => {
     expect(options.enabled).toBe(false);
   });
 
-  test("queryFn delegates to token.balanceOf using the owner from queryKey", async ({
+  test("queryFn decrypts the owner's balance for the wallet account in the queryKey", async ({
     createMockToken,
     signer,
     mockQueryContext,
   }) => {
     const token = createMockToken(tokenAddress);
-    vi.mocked(token.balanceOf).mockResolvedValue(42n);
+    vi.mocked(token.decryptBalance).mockResolvedValue(42n);
+    const walletAccount = signer.walletAccount.getSnapshot();
 
     const options = confidentialBalanceQueryOptions(
       token,
       { tokenAddress, account: owner },
-      { walletAccount: signer.walletAccount.getSnapshot() },
+      { walletAccount },
     );
 
     const value = await options.queryFn(mockQueryContext(options.queryKey));
     expect(value).toBe(42n);
+    expect(token.decryptBalance).toHaveBeenCalledWith(owner, "balance-of", walletAccount!.address);
+  });
+
+  test("queryFn without a signerContext decrypts through the public balanceOf", async ({
+    createMockToken,
+    mockQueryContext,
+  }) => {
+    const token = createMockToken(tokenAddress);
+    vi.mocked(token.balanceOf).mockResolvedValue(42n);
+
+    const options = confidentialBalanceQueryOptions(token, { tokenAddress, account: owner });
+
+    await expect(options.queryFn(mockQueryContext(options.queryKey))).resolves.toBe(42n);
     expect(token.balanceOf).toHaveBeenCalledWith(owner);
+    expect(token.decryptBalance).not.toHaveBeenCalled();
+  });
+
+  test("queryFn refuses to decrypt once the wallet is on another account than the queryKey", async ({
+    token,
+    provider,
+    relayer,
+    signer,
+    mockQueryContext,
+  }) => {
+    vi.mocked(provider.readContract).mockResolvedValue(`0x${"aa".repeat(32)}`);
+    const options = confidentialBalanceQueryOptions(
+      token,
+      { tokenAddress: token.address, account: owner },
+      { walletAccount: signer.walletAccount.getSnapshot() },
+    );
+    vi.mocked(signer.requireWalletAccount).mockReturnValue({ address: OTHER, chainId: 31337 });
+
+    await expect(options.queryFn(mockQueryContext(options.queryKey))).rejects.toBeInstanceOf(
+      WalletAccountChangedError,
+    );
+    expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 });

@@ -8201,6 +8201,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.VaultBatcherPaused]: VaultBatcherPausedError;
     [ZamaErrorCode.VaultBatcherReadFailed]: VaultBatcherReadFailedError;
     [ZamaErrorCode.VaultJoinUnconfirmed]: VaultJoinUnconfirmedError;
+    [ZamaErrorCode.WalletAccountChanged]: WalletAccountChangedError;
     [ZamaErrorCode.WalletAccountNotReady]: WalletAccountNotReadyError;
     [ZamaErrorCode.WalletNotConnected]: WalletNotConnectedError;
 }
@@ -23671,6 +23672,17 @@ export interface WalletAccountChange {
 }
 
 // @public
+export class WalletAccountChangedError extends SignerRequiredError {
+    constructor(input: {
+        operation: string;
+        expectedAddress: Address;
+        actualAddress: Address;
+    }, options?: ErrorOptions);
+    readonly actualAddress: Address;
+    readonly expectedAddress: Address;
+}
+
+// @public
 export type WalletAccountListener = (change: WalletAccountChange) => void;
 
 // @public
@@ -25045,6 +25057,7 @@ export const ZamaErrorCode: {
     readonly SignerNotConfigured: "SIGNER_NOT_CONFIGURED";
     readonly WalletNotConnected: "WALLET_NOT_CONNECTED";
     readonly WalletAccountNotReady: "WALLET_ACCOUNT_NOT_READY";
+    readonly WalletAccountChanged: "WALLET_ACCOUNT_CHANGED";
     readonly KeyWrappingFailed: "KEY_WRAPPING_FAILED";
     readonly TransportKeyPairChanged: "TRANSPORT_KEY_PAIR_CHANGED";
     readonly PreparedPermitChainMismatch: "PREPARED_PERMIT_CHAIN_MISMATCH";

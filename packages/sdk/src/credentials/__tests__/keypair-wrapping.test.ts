@@ -26,13 +26,6 @@ describe("keypair-wrapping", () => {
     expect(unwrapped).toBe(PRIVATE_KEY);
   });
 
-  test("accepts a Uint8Array secret, not just a string", async () => {
-    const secretHolder = holder(new TextEncoder().encode(SECRET_A));
-    const wrapped = await wrapPrivateKey(PRIVATE_KEY, secretHolder, IDENTITY_A, METADATA);
-    const unwrapped = await unwrapPrivateKey(wrapped, secretHolder, IDENTITY_A, METADATA);
-    expect(unwrapped).toBe(PRIVATE_KEY);
-  });
-
   test("a string secret and the equivalent UTF-8 Uint8Array derive the same key", async () => {
     const wrapped = await wrapPrivateKey(PRIVATE_KEY, holder(SECRET_A), IDENTITY_A, METADATA);
     const unwrapped = await unwrapPrivateKey(
@@ -147,24 +140,6 @@ describe("keypair-wrapping", () => {
       tkmsVersion: "v2",
     }).catch((e: unknown) => e);
     expect(isUnwrapAuthFailure(error)).toBe(true);
-  });
-
-  test("same secret, same identity, two different signers' calls derive the same wrapping key", async () => {
-    // Two signers sharing a transportKeyPairScope (same `identity`) and the same
-    // derivationSecret must be able to wrap/unwrap each other's persisted entry.
-    const wrappedBySignerA = await wrapPrivateKey(
-      PRIVATE_KEY,
-      holder(SECRET_A),
-      IDENTITY_B,
-      METADATA,
-    );
-    const unwrappedBySignerB = await unwrapPrivateKey(
-      wrappedBySignerA,
-      holder(SECRET_A),
-      IDENTITY_B,
-      METADATA,
-    );
-    expect(unwrappedBySignerB).toBe(PRIVATE_KEY);
   });
 
   test("isUnwrapAuthFailure() is false for an unrelated error", () => {

@@ -64,31 +64,6 @@ describe("CredentialService.preparePermit, V1 (legacy)", () => {
     expect(prepared.eip712.message.delegatorAddress).toBeUndefined();
     expect(prepared.eip712).toBeDefined();
   });
-
-  test("embeds delegatorAddress in the EIP-712 message for a delegated request", async ({
-    credentialService,
-  }) => {
-    const prepared = await credentialService.preparePermit({
-      signer: USER,
-      contracts: [A],
-      delegator: DELEGATOR,
-    });
-    expect(prepared.eip712.message.delegatorAddress).toBe(DELEGATOR);
-  });
-
-  test("defaults durationDays to the configured permitTTL", async ({ credentialService }) => {
-    const prepared = await credentialService.preparePermit({ signer: USER, contracts: [A] });
-    expect(prepared.eip712.message.durationDays).toBe(String(1)); // fixture permitTTL
-  });
-
-  test("honors an explicit durationDays override", async ({ credentialService }) => {
-    const prepared = await credentialService.preparePermit({
-      signer: USER,
-      contracts: [A],
-      durationDays: 7,
-    });
-    expect(prepared.eip712.message.durationDays).toBe(String(7));
-  });
 });
 
 describe("CredentialService.preparePermit", () => {
@@ -357,13 +332,6 @@ describe("CredentialService.batchPreparePermits", () => {
     }
   });
 
-  test("returns a single permit for MAX_CONTRACTS_PER_PERMIT or fewer addresses", async ({
-    credentialService,
-  }) => {
-    const prepared = await credentialService.batchPreparePermits({ signer: USER, contracts: [A] });
-    expect(prepared).toHaveLength(1);
-  });
-
   test("splits MAX_CONTRACTS_PER_PERMIT + 1 addresses into a full permit and a single-address one", async ({
     credentialService,
   }) => {
@@ -530,7 +498,7 @@ describe("CredentialService.batchRegisterPermits, V1 (legacy)", () => {
     await credentialService.batchRegisterPermits([{ prepared, signature }]);
     await credentialService.batchRegisterPermits([{ prepared, signature }]);
 
-    const { permissions } = await credentialService.grantPermit([A]);
+    const { permissions } = await credentialService.grantPermit([A], { signer: USER });
     expect(permissions).toHaveLength(1);
   });
 

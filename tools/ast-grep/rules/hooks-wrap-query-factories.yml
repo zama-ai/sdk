@@ -1,0 +1,61 @@
+id: hooks-wrap-query-factories
+language: TypeScript
+severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
+message: >-
+  A hook wraps an options factory from @zama-fhe/sdk/query or @zama-fhe/sdk/vaults.
+  Put the queryFn or mutationFn in the factory, and the logic in a Token, ZamaSDK or VaultClient method.
+note: >-
+  Three layers: SDK method, options factory, hook. Other frameworks reuse the factory.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/react-sdk/src/**/*.ts
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+  - "**/test-fixtures/**"
+  # Inline queryFn (sdk.provider.getChainId). Remove this entry when the hook gets an options factory.
+  - packages/react-sdk/src/wrappers-registry/use-wrappers-registry-address.ts
+rule:
+  any:
+    - kind: pair
+      has:
+        field: key
+        regex: ^(queryFn|mutationFn)$
+    - kind: method_definition
+      has:
+        field: name
+        regex: ^(queryFn|mutationFn)$
+    - kind: shorthand_property_identifier
+      regex: ^(queryFn|mutationFn)$
+---
+id: hooks-wrap-query-factories-tsx
+language: Tsx
+severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
+message: >-
+  A hook wraps an options factory from @zama-fhe/sdk/query or @zama-fhe/sdk/vaults.
+  Put the queryFn or mutationFn in the factory, and the logic in a Token, ZamaSDK or VaultClient method.
+note: >-
+  Three layers: SDK method, options factory, hook. Other frameworks reuse the factory.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/react-sdk/src/**/*.tsx
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.tsx"
+  - "**/test-fixtures/**"
+rule:
+  any:
+    - kind: pair
+      has:
+        field: key
+        regex: ^(queryFn|mutationFn)$
+    - kind: method_definition
+      has:
+        field: name
+        regex: ^(queryFn|mutationFn)$
+    - kind: shorthand_property_identifier
+      regex: ^(queryFn|mutationFn)$

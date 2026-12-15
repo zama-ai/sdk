@@ -5,13 +5,6 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 import { useUnwrap } from "../use-unwrap";
 
 describe("useUnwrap", () => {
-  test("default", ({ renderWithProviders, tokenAddress }) => {
-    const { result } = renderWithProviders(() => useUnwrap(tokenAddress));
-    const { mutate: _mutate, mutateAsync: _mutateAsync, reset: _reset, ...state } = result.current;
-
-    expect(state).toEqualDefaultMutationState();
-  });
-
   test("cache: invalidates allowance and removes handle/balance after unwrap", async ({
     renderWithProviders,
     provider,

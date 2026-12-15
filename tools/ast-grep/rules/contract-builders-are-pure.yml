@@ -1,0 +1,27 @@
+id: contract-builders-are-pure
+language: TypeScript
+severity: error
+url: https://github.com/zama-ai/sdk/pull/1078
+message: >-
+  A contract call builder returns { address, abi, functionName, args } and does nothing else.
+  Read the chain or send the transaction in the caller: Token, VaultClient, or the /viem and /ethers adapters.
+note: >-
+  Token, VaultClient and the adapters turn builders into reads and prepared calls, and host apps compose the exported token builders, so a builder can't read the chain or send.
+metadata:
+  added: 2026-12-07
+files:
+  - packages/sdk/src/contracts/**/*.ts
+  - packages/sdk/src/vaults/contracts/**/*.ts
+ignores:
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+rule:
+  any:
+    - kind: await_expression
+    - kind: call_expression
+      has:
+        field: function
+        kind: member_expression
+        has:
+          field: property
+          regex: ^(readContract|writeContract|sendTransaction|simulateContract|waitForTransactionReceipt|then)$

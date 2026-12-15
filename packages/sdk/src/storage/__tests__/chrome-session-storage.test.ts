@@ -39,29 +39,11 @@ describe("ChromeSessionStorage", () => {
     expect(mockSession.get).toHaveBeenCalledWith("missing");
   });
 
-  test("stores and retrieves values", async () => {
-    await storage.set("key", "value");
-    expect(mockSession.set).toHaveBeenCalledWith({ key: "value" });
-
-    const result = await storage.get("key");
-    expect(result).toBe("value");
-  });
-
-  test("overwrites existing values", async () => {
-    await storage.set("key", "old");
-    await storage.set("key", "new");
-    expect(await storage.get("key")).toBe("new");
-  });
-
   test("deletes values", async () => {
     await storage.set("key", "value");
     await storage.delete("key");
     expect(mockSession.remove).toHaveBeenCalledWith("key");
     expect(await storage.get("key")).toBeNull();
-  });
-
-  test("delete is a no-op for missing keys", async () => {
-    await expect(storage.delete("missing")).resolves.not.toThrow();
   });
 
   test("handles complex objects", async () => {

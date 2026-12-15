@@ -220,7 +220,7 @@ importers:
         specifier: '>=6'
         version: 6.17.0
       viem:
-        specifier: '>=2'
+        specifier: '>=2.42.0'
         version: 2.58.10(typescript@7.0.2)(zod@4.6.7)
       zod:
         specifier: '>=4.6.6 <5'
@@ -294,7 +294,7 @@ importers:
         specifier: '>=18'
         version: 19.3.1
       viem:
-        specifier: '>=2'
+        specifier: '>=2.42.0'
         version: 2.58.10(typescript@7.0.2)(zod@4.6.7)
       wagmi:
         specifier: '>=2'

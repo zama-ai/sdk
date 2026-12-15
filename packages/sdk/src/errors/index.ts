@@ -36,6 +36,7 @@ export {
   SignerNotConfiguredError,
   WalletNotConnectedError,
   WalletAccountNotReadyError,
+  WalletAccountChangedError,
   requireConfigured,
 } from "./signer";
 export {

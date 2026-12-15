@@ -70,6 +70,7 @@ When no `expirationDate` is provided, the SDK uses `MAX_UINT64` (`2^64 - 1`, eff
 
 - [`SignerNotConfiguredError`](errors.md#signernotconfigurederror): no signer configured
 - [`ChainMismatchError`](errors.md#chainmismatcherror): signer and provider are on different chains
+- [`WalletAccountChangedError`](errors.md#walletaccountchangederror): the wallet switched accounts after the checks ran
 - [`WalletNotConnectedError`](errors.md#walletnotconnectederror): wallet is not connected
 - [`WalletAccountNotReadyError`](errors.md#walletaccountnotreadyerror): wallet account is not ready
 - [`DelegationExpirationTooSoonError`](errors.md#delegationexpirationtoosoonerror): expiration date less than 1 hour in the future
@@ -79,6 +80,7 @@ When no `expirationDate` is provided, the SDK uses `MAX_UINT64` (`2^64 - 1`, eff
 - [`DelegationExpiryUnchangedError`](errors.md#delegationexpiryunchangederror): new expiry matches the current on-chain expiry
 - [`DelegationCooldownError`](errors.md#delegationcooldownerror): only one delegate/revoke per `(delegator, delegate, contract)` per block
 - [`AclPausedError`](errors.md#aclpausederror): the ACL contract is paused
+- [`SigningRejectedError`](errors.md#signingrejectederror): the user rejected the transaction in the wallet
 - [`TransactionRevertedError`](errors.md#transactionrevertederror): on-chain revert for an unmapped reason
 
 ### revokeDelegation
@@ -100,11 +102,13 @@ Returns `{ txHash: Hex; receipt: TransactionReceipt }`.
 
 - [`SignerNotConfiguredError`](errors.md#signernotconfigurederror): no signer configured
 - [`ChainMismatchError`](errors.md#chainmismatcherror): signer and provider are on different chains
+- [`WalletAccountChangedError`](errors.md#walletaccountchangederror): the wallet switched accounts after the checks ran
 - [`WalletNotConnectedError`](errors.md#walletnotconnectederror): wallet is not connected
 - [`WalletAccountNotReadyError`](errors.md#walletaccountnotreadyerror): wallet account is not ready
 - [`DelegationNotFoundError`](errors.md#delegationnotfounderror): no delegation exists for this `(delegator, delegate, contract)` tuple
 - [`DelegationCooldownError`](errors.md#delegationcooldownerror): only one delegate/revoke per tuple per block
 - [`AclPausedError`](errors.md#aclpausederror): the ACL contract is paused
+- [`SigningRejectedError`](errors.md#signingrejectederror): the user rejected the transaction in the wallet
 - [`TransactionRevertedError`](errors.md#transactionrevertederror): on-chain revert for an unmapped reason
 
 ### isActive

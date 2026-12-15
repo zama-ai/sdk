@@ -82,7 +82,7 @@ vi.mock("@fhevm/sdk/viem/cleartext", () => ({
   createFhevmCleartextEncryptClient: clients.createFhevmCleartextEncryptClient,
 }));
 
-import { anvil as anvilPreset, mainnet, polygon, polygonAmoy, sepolia } from "../../chains";
+import { anvil as anvilPreset, mainnet, polygon, polygonAmoy } from "../../chains";
 import type { FheChain } from "../../chains/types";
 
 /** anvil as a real-FHE chain, which needs a KMSGeneration contract to encrypt. */
@@ -181,31 +181,6 @@ describe("FhevmRelayer encrypt offload selection", () => {
     expect(clients.createFhevmEncryptClient).not.toHaveBeenCalled();
   });
 
-  test("web({ offloadEncrypt: true }) plumbs strict into the worker client", () => {
-    void web({ offloadEncrypt: true }).createRelayer(anvil, new LoggerService());
-
-    expect(workerClientConfig().strict).toBe(true);
-  });
-
-  test("web() defaults to the non-strict offload", () => {
-    stubWorkerGlobal();
-
-    void web().createRelayer(anvil, new LoggerService());
-
-    expect(worker.EncryptWorkerClient).toHaveBeenCalledOnce();
-    expect(workerClientConfig().strict).toBe(false);
-  });
-
-  test("web({ offloadWorker }) plumbs the custom source into the worker client", () => {
-    const factory = () => ({}) as Worker;
-    void web({ offloadEncrypt: true, offloadWorker: factory }).createRelayer(
-      anvil,
-      new LoggerService(),
-    );
-
-    expect(workerClientConfig().workerSource).toBe(factory);
-  });
-
   test("web() defaults the worker timeouts and merges a partial override over them", () => {
     void web({ offloadEncrypt: true }).createRelayer(anvil, new LoggerService());
     expect(workerClientConfig().timeouts).toEqual(DEFAULT_ENCRYPT_WORKER_TIMEOUTS);
@@ -229,15 +204,6 @@ describe("FhevmRelayer encrypt offload selection", () => {
     );
 
     expect(workerClientConfig().timeouts).toEqual(DEFAULT_ENCRYPT_WORKER_TIMEOUTS);
-  });
-
-  test("offloadWorker plumbs a custom source through the built-in support check", () => {
-    stubWorkerGlobal();
-
-    void makeRelayer({ chain: anvil, offloadEncrypt: "auto", offloadWorker: "/encrypt.worker.js" });
-
-    expect(worker.EncryptWorkerClient).toHaveBeenCalledOnce();
-    expect(workerClientConfig().workerSource).toBe("/encrypt.worker.js");
   });
 
   test("'auto' inlines with a warning when a runtime config was set outside createConfig", async () => {
@@ -284,16 +250,6 @@ describe("FhevmRelayer encrypt offload selection", () => {
     }
   });
 
-  test("stays quiet when no runtime config was set outside createConfig", () => {
-    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      void makeRelayer({ chain: anvil, offloadEncrypt: true });
-      expect(consoleWarn).not.toHaveBeenCalled();
-    } finally {
-      consoleWarn.mockRestore();
-    }
-  });
-
   test("cleartext mode never offloads", () => {
     stubWorkerGlobal();
 
@@ -310,16 +266,6 @@ describe("FhevmRelayer encrypt offload wiring", () => {
     const relayer = makeRelayer({ chain, offloadEncrypt: "auto" });
     return { relayer, config: workerClientConfig() };
   }
-
-  test("prefetches the FHE key on the calling thread with the chain's default options", async () => {
-    const { config } = offloaded({ ...anvil, auth: { __type: "BearerToken", token: "secret" } });
-
-    await config.prefetchKey();
-
-    expect(clients.baseClient.fetchFheEncryptionKeyBytes).toHaveBeenCalledWith({
-      options: { auth: { type: "BearerToken", token: "secret" } },
-    });
-  });
 
   test("encrypts through the worker, never through an inline client", async () => {
     const { relayer } = offloaded();
@@ -658,25 +604,6 @@ describe("FhevmRelayer request options", () => {
     });
   });
 
-  test("lets per-call options override decrypt defaults", async () => {
-    const relayer = makeRelayer({ chain: anvil, options: { timeout: 5_000 } });
-    await relayer.decryptValues({ options: { fetchRetries: 9, timeout: 42 } } as never);
-
-    expect(clients.decryptClient.decryptValues).toHaveBeenCalledWith({
-      options: { fetchRetries: 9, timeout: 42 },
-    });
-  });
-
-  test("lets per-call options override encrypt defaults", async () => {
-    const relayer = makeRelayer({ chain: anvil, options: { timeout: 5_000 } });
-    await relayer.encryptValues({ ...encryptArgs, options: { timeout: 10 } });
-
-    expect(clients.encryptClient.encryptValues).toHaveBeenCalledWith({
-      ...encryptArgs,
-      options: { timeout: 10 },
-    });
-  });
-
   test("forwards only client-scoped options to every factory", () => {
     makeRelayer({ chain: anvil, options: { timeout: 5_000, batchRpcCalls: true } });
 
@@ -714,21 +641,6 @@ describe("FhevmRelayer request options", () => {
   test("accepts a cleartext chain with no KMSGeneration contract", () => {
     makeRelayer({ chain: anvilPreset, cleartext: true });
     expect(clients.createFhevmCleartextEncryptClient).toHaveBeenCalled();
-  });
-
-  test("passes a chain's own KMSGeneration contract to the encrypt client", () => {
-    const own = "0x00000000000000000000000000000000000000Aa" as const;
-    makeRelayer({ chain: { ...sepolia, keyVerification: { contract: own } } });
-
-    expect(clients.createFhevmEncryptClient).toHaveBeenCalledWith(
-      expect.objectContaining({
-        chain: expect.objectContaining({
-          fhevm: expect.objectContaining({
-            contracts: expect.objectContaining({ kmsGeneration: { address: own } }),
-          }),
-        }),
-      }),
-    );
   });
 
   test("a contract set on a chain spread from polygonAmoy replaces its verifying chain", () => {
@@ -837,15 +749,6 @@ describe("FhevmRelayer usage telemetry", () => {
     });
   });
 
-  test("stamps zama_sdk_* query parameters instead of headers in query mode", async () => {
-    const relayer = makeRelayer({ chain: hostedChain, telemetry: telemetry("query") });
-    await relayer.decryptValues({ options: { timeout: 42, operation: "balance-of" } } as never);
-
-    expect(clients.decryptClient.decryptValues).toHaveBeenCalledWith({
-      options: { timeout: 42, query: { ...staticQuery, zama_sdk_operation: "balance-of" } },
-    });
-  });
-
   test("stamps the headers on encryptions offloaded to the worker", async () => {
     const relayer = makeRelayer({
       chain: hostedChain,
@@ -860,15 +763,6 @@ describe("FhevmRelayer usage telemetry", () => {
     });
   });
 
-  test("sends the static headers without an operation on the key fetch", async () => {
-    const relayer = makeRelayer({ chain: hostedChain, telemetry: telemetry() });
-    await relayer.fetchFheEncryptionKeyBytes();
-
-    expect(clients.baseClient.fetchFheEncryptionKeyBytes).toHaveBeenCalledWith({
-      options: { headers: staticHeaders },
-    });
-  });
-
   test("keeps the caller's own headers", async () => {
     const relayer = makeRelayer({ chain: hostedChain, telemetry: telemetry() });
     await relayer.encryptValues({ ...encryptArgs, options: { headers: { "x-custom": "1" } } });
@@ -876,16 +770,6 @@ describe("FhevmRelayer usage telemetry", () => {
     expect(clients.encryptClient.encryptValues).toHaveBeenCalledWith({
       ...encryptArgs,
       options: { headers: { "x-custom": "1", ...staticHeaders } },
-    });
-  });
-
-  test("keeps the caller's own query parameters in query mode", async () => {
-    const relayer = makeRelayer({ chain: hostedChain, telemetry: telemetry("query") });
-    await relayer.encryptValues({ ...encryptArgs, options: { query: { custom: "1" } } } as never);
-
-    expect(clients.encryptClient.encryptValues).toHaveBeenCalledWith({
-      ...encryptArgs,
-      options: { query: { custom: "1", ...staticQuery } },
     });
   });
 

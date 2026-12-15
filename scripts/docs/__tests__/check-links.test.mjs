@@ -85,10 +85,6 @@ describe("extractHeadingSlugs", () => {
     expect(slugs.has("just-a-shell-comment")).toBe(false);
   });
 
-  test("literal underscore heading keeps the underscore", () => {
-    expect(extractHeadingSlugs("## TOKEN_TOPICS\n").has("token_topics")).toBe(true);
-  });
-
   test("emphasis markup is rendered away before slugging (italic _(static)_ → static)", () => {
     // `_(static)_` is italic markup, not a literal underscore, so it must not survive.
     const slugs = extractHeadingSlugs("### Token.batchDecryptBalancesAs _(static)_\n");

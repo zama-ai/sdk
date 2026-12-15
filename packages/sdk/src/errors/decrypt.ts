@@ -11,6 +11,7 @@ import { DelegationNotPropagatedError } from "./delegation";
 import { NotEntitledError } from "./entitlement";
 import { RpcRateLimitError } from "./rpc";
 import { SigningRejectedError, SigningFailedError } from "./signing";
+import { WalletAccountChangedError } from "./signer";
 import {
   extractHttpStatus,
   extractRetryAfter,
@@ -62,6 +63,7 @@ export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
   InvalidTransportKeyPairError,
   RevokedKmsContextError,
   PermitCheckUnavailableError,
+  WalletAccountChangedError,
 ] as const;
 
 /**

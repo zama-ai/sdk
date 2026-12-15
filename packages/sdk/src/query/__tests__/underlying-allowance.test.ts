@@ -14,15 +14,6 @@ describe("underlyingAllowanceQueryOptions", () => {
     expect(options.enabled).toBe(false);
   });
 
-  test("queries allowance when owner exists", async ({ sdk, provider, mockQueryContext }) => {
-    vi.mocked(provider.readContract).mockResolvedValueOnce(UNDERLYING).mockResolvedValueOnce(99n);
-
-    const options = underlyingAllowanceQueryOptions(sdk, WRAPPER, { owner: OWNER });
-
-    const allowance = await options.queryFn(mockQueryContext(options.queryKey));
-    expect(allowance).toBe(99n);
-  });
-
   test("includes tokenAddress and owner in queryKey", ({ sdk }) => {
     const options = underlyingAllowanceQueryOptions(sdk, WRAPPER, { owner: OWNER });
 

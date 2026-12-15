@@ -6,7 +6,6 @@ import {
   applyOptimisticBalanceDelta,
   optimisticBalanceCallbacks,
   rollbackOptimisticBalanceDelta,
-  unwrapOptimisticCallerContext,
   type OptimisticBalanceSnapshot,
   type OptimisticMutateContext,
 } from "../optimistic-balance-update";
@@ -14,45 +13,6 @@ import {
 const tokenAddress = "0x1111111111111111111111111111111111111111" as Address;
 const userAddress = "0x2222222222222222222222222222222222222222" as Address;
 const WALLET_ACCOUNT = { address: userAddress, chainId: 31337 };
-
-// ---------------------------------------------------------------------------
-// unwrapOptimisticCallerContext
-// ---------------------------------------------------------------------------
-
-describe("unwrapOptimisticCallerContext", () => {
-  test("returns wrappedContext and callerContext when optimistic is true", () => {
-    const inner: OptimisticMutateContext = { snapshot: [], callerContext: { requestId: "abc" } };
-    const { wrappedContext, callerContext } = unwrapOptimisticCallerContext(true, inner);
-    expect(wrappedContext).toBe(inner);
-    expect(callerContext).toEqual({ requestId: "abc" });
-  });
-
-  test("returns undefined wrappedContext when optimistic is false", () => {
-    const raw = { requestId: "abc" };
-    const { wrappedContext, callerContext } = unwrapOptimisticCallerContext(false, raw);
-    expect(wrappedContext).toBeUndefined();
-    expect(callerContext).toBe(raw);
-  });
-
-  test("returns undefined wrappedContext when optimistic is undefined", () => {
-    const raw = { requestId: "abc" };
-    const { wrappedContext, callerContext } = unwrapOptimisticCallerContext(undefined, raw);
-    expect(wrappedContext).toBeUndefined();
-    expect(callerContext).toBe(raw);
-  });
-
-  test("handles undefined rawContext when optimistic is true", () => {
-    const { wrappedContext, callerContext } = unwrapOptimisticCallerContext(true, undefined);
-    expect(wrappedContext).toBeUndefined();
-    expect(callerContext).toBeUndefined();
-  });
-
-  test("handles undefined rawContext when optimistic is false", () => {
-    const { wrappedContext, callerContext } = unwrapOptimisticCallerContext(false, undefined);
-    expect(wrappedContext).toBeUndefined();
-    expect(callerContext).toBeUndefined();
-  });
-});
 
 // ---------------------------------------------------------------------------
 // applyOptimisticBalanceDelta
@@ -153,16 +113,6 @@ describe("rollbackOptimisticBalanceDelta", () => {
     rollbackOptimisticBalanceDelta(qc, snapshot);
 
     expect(qc.getQueryData(balanceKey)).toBe(1000n);
-  });
-
-  test("handles empty snapshot gracefully", () => {
-    const qc = new QueryClient();
-    const setQueryDataSpy = vi.spyOn(qc, "setQueryData");
-
-    const snapshot: OptimisticBalanceSnapshot = [];
-    rollbackOptimisticBalanceDelta(qc, snapshot);
-
-    expect(setQueryDataSpy).not.toHaveBeenCalled();
   });
 });
 

@@ -1,3 +1,4 @@
+import type { Address } from "viem";
 import { ZamaError, ZamaErrorCode } from "./base";
 
 /**
@@ -66,6 +67,41 @@ export class WalletAccountNotReadyError extends SignerRequiredError {
       options,
     );
     this.name = "WalletAccountNotReadyError";
+  }
+}
+
+/**
+ * Thrown when the wallet switched to another account after an operation started
+ * for the previous one. A write does not send its next transaction; transactions
+ * it sent before, such as an approval, stay on chain. A decrypt stops before it
+ * uses or signs a permit; balance reads and query refetches for the previous
+ * account stop before decrypting or reading a cached value. A permit grant stops
+ * before its next signature; permits already signed stay stored.
+ */
+export class WalletAccountChangedError extends SignerRequiredError {
+  /** The account the operation started for. */
+  readonly expectedAddress: Address;
+  /** The wallet's account when the SDK checked it again. */
+  readonly actualAddress: Address;
+
+  constructor(
+    {
+      operation,
+      expectedAddress,
+      actualAddress,
+    }: { operation: string; expectedAddress: Address; actualAddress: Address },
+    options?: ErrorOptions,
+  ) {
+    super(
+      ZamaErrorCode.WalletAccountChanged,
+      operation,
+      `The wallet switched from ${expectedAddress} to ${actualAddress} during ${operation}, ` +
+        "so the SDK stopped it.",
+      options,
+    );
+    this.name = "WalletAccountChangedError";
+    this.expectedAddress = expectedAddress;
+    this.actualAddress = actualAddress;
   }
 }
 

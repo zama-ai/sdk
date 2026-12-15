@@ -16,7 +16,7 @@ import { isValidRetryAfterSeconds } from "../utils/error";
  * ```
  */
 export const ZamaErrorCode = {
-  /** User rejected the wallet signature prompt. */
+  /** User rejected the request in the wallet (a signature or a transaction). */
   SigningRejected: "SIGNING_REJECTED",
   /** Wallet signature failed for a reason other than rejection. */
   SigningFailed: "SIGNING_FAILED",
@@ -92,6 +92,8 @@ export const ZamaErrorCode = {
   WalletNotConnected: "WALLET_NOT_CONNECTED",
   /** Wallet account discovery is still resolving. */
   WalletAccountNotReady: "WALLET_ACCOUNT_NOT_READY",
+  /** The wallet switched to another account during an operation, so the SDK stopped it. */
+  WalletAccountChanged: "WALLET_ACCOUNT_CHANGED",
   /** Wrapping or unwrapping the transport private key with `transportKeyPairDerivationSecret` failed. */
   KeyWrappingFailed: "KEY_WRAPPING_FAILED",
   /** The transport key pair changed between `preparePermit` and `registerPermit`. */
@@ -178,6 +180,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.SignerNotConfigured]: false,
   [ZamaErrorCode.WalletNotConnected]: false,
   [ZamaErrorCode.WalletAccountNotReady]: true, // async wallet-account discovery still resolving
+  [ZamaErrorCode.WalletAccountChanged]: false, // a blind retry would act for the new account, so the user must choose
   [ZamaErrorCode.KeyWrappingFailed]: false, // a transportKeyPairDerivationSecret mismatch or environment capability issue, not transient
   [ZamaErrorCode.TransportKeyPairChanged]: false, // caller must prepare the permit again against the current key pair
   [ZamaErrorCode.PreparedPermitChainMismatch]: false, // caller must register against the chain the permit was prepared for

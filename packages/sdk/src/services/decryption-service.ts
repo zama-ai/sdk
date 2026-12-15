@@ -29,7 +29,7 @@ import {
   isRpcRateLimitError,
   toError,
 } from "../utils";
-import type { CachingService } from "./caching-service";
+import type { CacheWriter, CachingService } from "./caching-service";
 import type { DelegationService } from "./delegation-service";
 
 /**
@@ -67,6 +67,7 @@ interface DecryptionStrategy {
   delegator?: Address;
   validate?: (contractAddresses: readonly Address[]) => Promise<void>;
   errorMessage: string;
+  cacheWriter: CacheWriter;
 }
 
 /** One decrypt-relayer request: a contract's handles chunked to the bit budget. */
@@ -134,7 +135,11 @@ export class DecryptionService {
     const normalizedSigner = getAddress(signerAddress);
     return this.#decrypt(
       handles,
-      { requesterAddress: normalizedSigner, errorMessage: "Failed to decrypt encrypted values" },
+      {
+        requesterAddress: normalizedSigner,
+        errorMessage: "Failed to decrypt encrypted values",
+        cacheWriter: this.#cache.writer(),
+      },
       opts,
     );
   }
@@ -144,6 +149,23 @@ export class DecryptionService {
     delegatorAddress: Address,
     delegateAddress: Address,
     opts?: DelegatedDecryptOptions,
+  ): Promise<Record<EncryptedValue, ClearValue>> {
+    // Captured once: a propagation retry that starts after a clear must not cache its values.
+    return this.#delegatedDecryptValues(
+      encryptedInputs,
+      delegatorAddress,
+      delegateAddress,
+      opts,
+      this.#cache.writer(),
+    );
+  }
+
+  async #delegatedDecryptValues(
+    encryptedInputs: EncryptedInput[],
+    delegatorAddress: Address,
+    delegateAddress: Address,
+    opts: DelegatedDecryptOptions | undefined,
+    cacheWriter: CacheWriter,
   ): Promise<Record<EncryptedValue, ClearValue>> {
     const normalizedDelegator = getAddress(delegatorAddress);
     const normalizedDelegate = getAddress(delegateAddress);
@@ -164,6 +186,7 @@ export class DecryptionService {
               delegateAddress: normalizedDelegate,
             }),
           errorMessage: "Failed to decrypt delegated encrypted values",
+          cacheWriter,
         },
         { operation: opts?.operation },
         recovery,
@@ -230,12 +253,16 @@ export class DecryptionService {
     if (items.length === 0) {
       return { items };
     }
+    // Shared by the batch attempt and the per-item fallback: a fallback that starts after a
+    // clear must not cache its values.
+    const cacheWriter = this.#cache.writer();
     try {
-      const decrypted = await this.delegatedDecryptValues(
+      const decrypted = await this.#delegatedDecryptValues(
         items.map(({ encryptedValue, contractAddress }) => ({ encryptedValue, contractAddress })),
         delegatorAddress,
         delegateAddress,
         { waitForPropagation, operation },
+        cacheWriter,
       );
       for (const item of items) {
         this.#setHandleResult(item, decrypted);
@@ -270,11 +297,12 @@ export class DecryptionService {
           // The batch attempt above already rode out the propagation window for
           // the whole set; fail fast here so a still-unsynced delegation records
           // a per-item error instead of each item re-spending the full budget.
-          const decrypted = await this.delegatedDecryptValues(
+          const decrypted = await this.#delegatedDecryptValues(
             [{ encryptedValue: item.encryptedValue, contractAddress: item.contractAddress }],
             delegatorAddress,
             delegateAddress,
             { waitForPropagation: false, operation },
+            cacheWriter,
           );
           this.#setHandleResult(item, decrypted);
         } catch (error) {
@@ -310,6 +338,7 @@ export class DecryptionService {
     credentials: SerializedTransportKeyPairWithPermissions,
     contractAddress: Address,
     encryptedValues: EncryptedValue[],
+    requesterAddress: Address,
     options?: RelayerRequestOptions,
   ): Promise<DecryptValuesReturnType> {
     const permit = resolvePermit(credentials, contractAddress);
@@ -325,7 +354,7 @@ export class DecryptionService {
       // evict it so the next resolveCredentials regenerates and re-signs.
       // wrapDecryptError maps the raw message to InvalidTransportKeyPairError.
       if (error instanceof Error && isInvalidTransportKeyPairMessage(error.message)) {
-        await this.#credentialService.evictTransportKeyPair();
+        await this.#credentialService.evictTransportKeyPair(requesterAddress);
       }
       throw error;
     }
@@ -405,7 +434,8 @@ export class DecryptionService {
       return result;
     }
 
-    let credentials = await this.#credentialService.grantPermit(allContracts, strategy.delegator);
+    const grant = { signer: strategy.requesterAddress, delegator: strategy.delegator };
+    let credentials = await this.#credentialService.grantPermit(allContracts, grant);
 
     const byContract = new Map<Address, EncryptedValue[]>();
     for (const h of uncached) {
@@ -451,11 +481,10 @@ export class DecryptionService {
         // awaiting so a failing re-grant cannot re-arm the budget.
         recovery.spent = true;
         try {
-          credentials = await this.#credentialService.recoverPermits(
-            allContracts,
-            strategy.delegator,
+          credentials = await this.#credentialService.recoverPermits(allContracts, {
+            ...grant,
             staleSignatures,
-          );
+          });
         } catch (recoveryError) {
           // A re-grant the signer cannot complete must not mask the revocation:
           // the caller's remedy is a new permit, not a signing fix. A user
@@ -569,7 +598,13 @@ export class DecryptionService {
     // exact contract + ACL actor. Already-typed errors pass straight through.
     let decrypted: DecryptValuesReturnType;
     try {
-      decrypted = await this.#decryptValues(credentials, contractAddress, encryptedValues, options);
+      decrypted = await this.#decryptValues(
+        credentials,
+        contractAddress,
+        encryptedValues,
+        strategy.requesterAddress,
+        options,
+      );
     } catch (error) {
       throw wrapDecryptError(error, strategy.errorMessage, {
         isDelegated: strategy.delegator !== undefined,
@@ -587,7 +622,7 @@ export class DecryptionService {
         continue;
       }
       result[encryptedValue] = value;
-      await this.#cache.set(
+      await strategy.cacheWriter.set(
         strategy.requesterAddress,
         contractAddress,
         encryptedValue,

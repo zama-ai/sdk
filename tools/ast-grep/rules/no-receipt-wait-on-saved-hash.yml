@@ -1,6 +1,7 @@
 id: no-receipt-wait-on-saved-hash
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/967
 message: >-
   waitForTransactionReceipt never returns on ethers for a dropped or replaced
   transaction. Wait only on a hash you just submitted (utils/submit-transaction.ts).
@@ -11,7 +12,6 @@ note: >-
 files:
   - packages/sdk/src/**/*.ts
   - packages/react-sdk/src/**/*.ts
-  - packages/react-sdk/src/**/*.tsx
 ignores:
   - "**/__tests__/**"
   - packages/sdk/src/test-fixtures/**
@@ -22,6 +22,26 @@ ignores:
   - packages/sdk/src/viem/wait-for-receipt.ts
   - packages/sdk/src/ethers/ethers-provider.ts
   - packages/react-sdk/src/wagmi/wagmi-provider.ts
+rule:
+  any:
+    - pattern: $X.waitForTransactionReceipt($$$)
+    - pattern: waitForReceiptUnlessReplaced($$$)
+---
+id: no-receipt-wait-on-saved-hash-tsx
+language: Tsx
+severity: error
+url: https://github.com/zama-ai/sdk/pull/967
+message: >-
+  waitForTransactionReceipt never returns on ethers for a dropped or replaced
+  transaction. Wait only on a hash you just submitted (utils/submit-transaction.ts).
+  To check a saved hash, use lookUpReceipt (utils/receipt-lookup.ts).
+note: >-
+  A saved hash (pending unshield, resume) may never be mined. lookUpReceipt
+  returns null when there is no receipt, after at most a short wait.
+files:
+  - packages/react-sdk/src/**/*.tsx
+ignores:
+  - "**/__tests__/**"
 rule:
   any:
     - pattern: $X.waitForTransactionReceipt($$$)

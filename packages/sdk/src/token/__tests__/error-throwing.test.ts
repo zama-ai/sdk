@@ -30,11 +30,7 @@ describe("NoCiphertextError detection (P3)", () => {
     vi.mocked(relayer.decryptValues).mockRejectedValue(error);
 
     await expect(token.balanceOf(userAddress)).rejects.toBeInstanceOf(RelayerRequestFailedError);
-    try {
-      await token.balanceOf(userAddress);
-    } catch (error) {
-      expect((error as RelayerRequestFailedError).statusCode).toBe(500);
-    }
+    await expect(token.balanceOf(userAddress)).rejects.toMatchObject({ statusCode: 500 });
   });
 
   test("throws DecryptionFailedError for errors without statusCode", async ({
@@ -76,11 +72,7 @@ describe("NoCiphertextError detection (P3)", () => {
     const original = new NoCiphertextError("already typed");
     vi.mocked(relayer.decryptValues).mockRejectedValue(original);
 
-    try {
-      await token.balanceOf(userAddress);
-    } catch (error) {
-      expect(error).toBe(original);
-    }
+    await expect(token.balanceOf(userAddress)).rejects.toBe(original);
   });
 
   test("passes through RelayerRequestFailedError without re-wrapping", async ({
@@ -94,11 +86,7 @@ describe("NoCiphertextError detection (P3)", () => {
     const original = new RelayerRequestFailedError("already typed", 503);
     vi.mocked(relayer.decryptValues).mockRejectedValue(original);
 
-    try {
-      await token.balanceOf(userAddress);
-    } catch (error) {
-      expect(error).toBe(original);
-    }
+    await expect(token.balanceOf(userAddress)).rejects.toBe(original);
   });
 
   test("wraps non-Error thrown value with statusCode 400 as NoCiphertextError", async ({
