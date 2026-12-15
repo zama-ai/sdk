@@ -1,3 +1,4 @@
+import { zeroAddress } from "viem";
 import type { FheChain } from "./types";
 
 /**
@@ -81,8 +82,7 @@ export const polygonAmoy = Object.freeze({
  * Hoodi testnet configuration (chainId 560048).
  *
  * Hoodi does not have full FHE infrastructure: use it with `cleartext()` transport.
- * Contract addresses match the cleartext deployment. No deployed `ProtocolConfig`: address-list permits
- * fall back to V1 and wildcard permits are unavailable.
+ * Contract addresses match the cleartext deployment.
  */
 export const hoodi = Object.freeze({
   id: 560048,
@@ -94,6 +94,8 @@ export const hoodi = Object.freeze({
   inputVerifierContractAddress: "0xf3D9A51f32D9bC23E1eECb0fAbF1f1DA4d9Bba26",
   verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64",
   verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810",
+  // TODO: point Hoodi at a deployment with a ProtocolConfig contract. Placeholder until then.
+  protocolConfigContractAddress: zeroAddress,
   registryAddress: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f",
   executorAddress: "0xC316692627de536368d82e9121F1D44a550894E6",
 } as const satisfies FheChain);

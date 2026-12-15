@@ -71,6 +71,7 @@ pub struct ChainConfig {
     pub input_verifier_contract_address: Option<String>,
     pub verifying_contract_address_decryption: Option<String>,
     pub verifying_contract_address_input_verification: Option<String>,
+    pub protocol_config_contract_address: Option<String>,
     pub registry_address: Option<String>,
     pub executor_address: Option<String>,
     pub key_verification: Option<KeyVerification>,
@@ -89,6 +90,7 @@ impl std::fmt::Debug for ChainConfig {
             input_verifier_contract_address,
             verifying_contract_address_decryption,
             verifying_contract_address_input_verification,
+            protocol_config_contract_address,
             registry_address,
             executor_address,
             key_verification,
@@ -113,6 +115,10 @@ impl std::fmt::Debug for ChainConfig {
             .field(
                 "verifying_contract_address_input_verification",
                 verifying_contract_address_input_verification,
+            )
+            .field(
+                "protocol_config_contract_address",
+                protocol_config_contract_address,
             )
             .field("registry_address", registry_address)
             .field("executor_address", executor_address)
@@ -161,6 +167,7 @@ impl ChainConfig {
             input_verifier_contract_address: None,
             verifying_contract_address_decryption: None,
             verifying_contract_address_input_verification: None,
+            protocol_config_contract_address: None,
             registry_address: None,
             executor_address: None,
             key_verification: None,
@@ -272,6 +279,10 @@ impl TryFrom<ChainConfig> for generated::ChainConfig {
             verifying_contract_address_input_verification: address(
                 "verifying_contract_address_input_verification",
                 chain.verifying_contract_address_input_verification,
+            )?,
+            protocol_config_contract_address: address(
+                "protocol_config_contract_address",
+                chain.protocol_config_contract_address,
             )?,
             registry_address: optional_address("registry_address", chain.registry_address)?,
             executor_address: optional_address("executor_address", chain.executor_address)?,

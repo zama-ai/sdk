@@ -4440,7 +4440,8 @@ type ChainConfig struct {
 	Auth            *ChainAuth `protobuf:"bytes,12,opt,name=auth,proto3" json:"auth,omitempty"`
 	// Checks the relayer's FHE public key and CRS before encryption.
 	// When omitted, a chain with the ID and ACL of a preset inherits the preset's.
-	KeyVerification *KeyVerification `protobuf:"bytes,13,opt,name=key_verification,json=keyVerification,proto3" json:"key_verification,omitempty"`
+	KeyVerification               *KeyVerification `protobuf:"bytes,13,opt,name=key_verification,json=keyVerification,proto3" json:"key_verification,omitempty"`
+	ProtocolConfigContractAddress []byte           `protobuf:"bytes,14,opt,name=protocol_config_contract_address,json=protocolConfigContractAddress,proto3,oneof" json:"protocol_config_contract_address,omitempty"`
 	// Fields 100–119 are allocated to configuration and credential protection.
 	Provider      *HttpProviderConfig `protobuf:"bytes,100,opt,name=provider,proto3" json:"provider,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -4564,6 +4565,13 @@ func (x *ChainConfig) GetAuth() *ChainAuth {
 func (x *ChainConfig) GetKeyVerification() *KeyVerification {
 	if x != nil {
 		return x.KeyVerification
+	}
+	return nil
+}
+
+func (x *ChainConfig) GetProtocolConfigContractAddress() []byte {
+	if x != nil {
+		return x.ProtocolConfigContractAddress
 	}
 	return nil
 }
@@ -8616,7 +8624,7 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"\v_permit_ttlB\x19\n" +
 	"\x17_transport_key_pair_ttlB\x1b\n" +
 	"\x19_transport_key_pair_scopeB\x0f\n" +
-	"\r_registry_ttl\"\xb8\b\n" +
+	"\r_registry_ttl\"\xab\t\n" +
 	"\vChainConfig\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x1d\n" +
 	"\anetwork\x18\x02 \x01(\tH\x00R\anetwork\x88\x01\x01\x12-\n" +
@@ -8632,7 +8640,9 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	" \x01(\fH\bR\x0fregistryAddress\x88\x01\x01\x12.\n" +
 	"\x10executor_address\x18\v \x01(\fH\tR\x0fexecutorAddress\x88\x01\x01\x12/\n" +
 	"\x04auth\x18\f \x01(\v2\x1b.zama.sdk.v1beta1.ChainAuthR\x04auth\x12L\n" +
-	"\x10key_verification\x18\r \x01(\v2!.zama.sdk.v1beta1.KeyVerificationR\x0fkeyVerification\x12@\n" +
+	"\x10key_verification\x18\r \x01(\v2!.zama.sdk.v1beta1.KeyVerificationR\x0fkeyVerification\x12L\n" +
+	" protocol_config_contract_address\x18\x0e \x01(\fH\n" +
+	"R\x1dprotocolConfigContractAddress\x88\x01\x01\x12@\n" +
 	"\bprovider\x18d \x01(\v2$.zama.sdk.v1beta1.HttpProviderConfigR\bproviderB\n" +
 	"\n" +
 	"\b_networkB\x13\n" +
@@ -8644,7 +8654,8 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"&_verifying_contract_address_decryptionB0\n" +
 	"._verifying_contract_address_input_verificationB\x13\n" +
 	"\x11_registry_addressB\x13\n" +
-	"\x11_executor_address\"y\n" +
+	"\x11_executor_addressB#\n" +
+	"!_protocol_config_contract_address\"y\n" +
 	"\x0fKeyVerification\x12\x1c\n" +
 	"\bcontract\x18\x01 \x01(\fH\x00R\bcontract\x12>\n" +
 	"\x05chain\x18\x02 \x01(\v2&.zama.sdk.v1beta1.KeyVerificationChainH\x00R\x05chainB\b\n" +

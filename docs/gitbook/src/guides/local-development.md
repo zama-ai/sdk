@@ -61,7 +61,7 @@ import { hardhat } from "@zama-fhe/sdk/chains";
 
 ### 3. Create the config with a Hardhat chain
 
-For a local Hardhat network, use the built-in `hardhat` chain object. It matches the protocol v0.14 cleartext host stack used by the Hardhat plugin 0.14 and includes the `ProtocolConfig` address, so the SDK signs V2 permits. If your local stack differs, pass a [custom chain config](#5-optional-create-a-custom-config-for-your-own-chain).
+For a local Hardhat network, use the built-in `hardhat` chain object. It matches the protocol v0.14 cleartext host stack used by the Hardhat plugin 0.14 and includes the `ProtocolConfig` address. If your local stack differs, pass a [custom chain config](#5-optional-create-a-custom-config-for-your-own-chain).
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -188,6 +188,7 @@ config := zama.SDKConfig{
 		VerifyingContractAddressDecryption: ptr("0x..."),
 		VerifyingContractAddressInputVerification: ptr("0x..."),
 		ExecutorAddress: ptr("0x..."),
+		ProtocolConfigContractAddress: ptr("0x..."),
 	}},
 	Relayers: map[uint64]zama.RelayerConfig{
 		12345: {Transport: zama.RelayerCleartext},
@@ -208,6 +209,7 @@ chain.input_verifier_contract_address = Some("0x...".into());
 chain.verifying_contract_address_decryption = Some("0x...".into());
 chain.verifying_contract_address_input_verification = Some("0x...".into());
 chain.executor_address = Some("0x...".into());
+chain.protocol_config_contract_address = Some("0x...".into());
 let mut config = SdkConfig::from_chains(12_345, vec![chain]);
 config.relayers = Some(BTreeMap::from([(
     12_345,
@@ -223,14 +225,14 @@ config.relayers = Some(BTreeMap::from([(
 
 **Where to find these addresses:**
 
-| Field                                       | Source                                                                                                                                            |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aclContractAddress`                        | Deployed ACL contract address                                                                                                                     |
-| `executorAddress`                           | Deployed CleartextFHEVMExecutor contract address                                                                                                  |
-| `protocolConfigContractAddress`             | Deployed ProtocolConfig contract address. Not settable from Go or Rust. Omit it and the SDK signs V1 permits and wildcard permits are unavailable |
-| `verifyingContractAddressDecryption`        | Decryption contract on the gateway chain                                                                                                          |
-| `verifyingContractAddressInputVerification` | InputVerification contract on the gateway chain                                                                                                   |
-| `gatewayChainId`                            | The chain ID where gateway contracts are deployed                                                                                                 |
+| Field                                       | Source                                            |
+| ------------------------------------------- | ------------------------------------------------- |
+| `aclContractAddress`                        | Deployed ACL contract address                     |
+| `executorAddress`                           | Deployed CleartextFHEVMExecutor contract address  |
+| `protocolConfigContractAddress`             | Deployed ProtocolConfig contract address          |
+| `verifyingContractAddressDecryption`        | Decryption contract on the gateway chain          |
+| `verifyingContractAddressInputVerification` | InputVerification contract on the gateway chain   |
+| `gatewayChainId`                            | The chain ID where gateway contracts are deployed |
 
 {% hint style="info" %}
 Usually, you want the same `gatewayChainId` and verifying contract addresses as the `hardhat` preset, which match the protocol v0.14 cleartext host stack.

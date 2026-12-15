@@ -682,6 +682,10 @@ pub struct ChainConfig {
     /// When omitted, a chain with the ID and ACL of a preset inherits the preset's.
     #[prost(message, optional, tag = "13")]
     pub key_verification: ::core::option::Option<KeyVerification>,
+    #[prost(bytes = "vec", optional, tag = "14")]
+    pub protocol_config_contract_address: ::core::option::Option<
+        ::prost::alloc::vec::Vec<u8>,
+    >,
     /// Fields 100–119 are allocated to configuration and credential protection.
     #[prost(message, optional, tag = "100")]
     pub provider: ::core::option::Option<HttpProviderConfig>,

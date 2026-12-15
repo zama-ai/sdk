@@ -1,7 +1,6 @@
 import type { Address, Hex } from "viem";
 import type { ParseTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
 import type { ChainRouter } from "../chains/router";
-import type { FheChain } from "../chains/types";
 import type { RelayerSDK } from "../relayer/types";
 import { ZamaError } from "../errors/base";
 import {
@@ -11,7 +10,6 @@ import {
   PreparedPermitExpiredError,
   TransportKeyPairChangedError,
   toUnifiedPermitNotSupportedError,
-  wildcardPermitNotSupportedError,
 } from "../errors/credential";
 import { ConfigurationError } from "../errors/relayer";
 import { SignerNotConfiguredError } from "../errors/signer";
@@ -138,11 +136,6 @@ export interface CredentialServiceConfig {
   derivationSecret?: DerivationSecretHolder;
 }
 
-/** V2 (unified) permits need the chain's `ProtocolConfig` contract; V1 otherwise. */
-function permitVersion(chain: FheChain): 1 | 2 {
-  return chain.protocolConfigContractAddress === undefined ? 1 : 2;
-}
-
 /**
  * Single facade coordinating the keypair vault and the permission store.
  *
@@ -247,9 +240,7 @@ export class CredentialService {
    *   call generates a new one. {@link InvalidTransportKeyPairError}
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
    *   unwrap: see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
-   * @throws if a V2 permit can't be built: a wildcard request on a chain with no
-   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
-   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
+   * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
    */
   async grantPermit(
     contracts: readonly Address[] | WildcardPermit,
@@ -259,7 +250,6 @@ export class CredentialService {
     const isWildcard = contracts === WILDCARD_PERMIT;
     let signerAddress: ChecksummedAddress;
     let requested: ChecksummedAddress[];
-    let version: 1 | 2;
     let relayer: RelayerSDK;
     let scope: PermissionScope;
     try {
@@ -272,8 +262,7 @@ export class CredentialService {
       requested = isWildcard ? [] : normalizeAddresses(contracts);
       scope = this.#permissionScope(signerAddress, delegator);
       // Snapshot before the first await: a mid-flight chain switch must not mix
-      // one chain's permit version and scope with another chain's relayer.
-      version = permitVersion(this.#router.chain);
+      // one chain's scope with another chain's relayer.
       relayer = this.#router.relayer;
     } catch (error) {
       throw this.#failPermit(operation, error);
@@ -294,10 +283,7 @@ export class CredentialService {
       if (existing) {
         return { keypair, permissions: [existing] };
       }
-      if (version === 1) {
-        throw this.#failPermit(operation, wildcardPermitNotSupportedError(operation));
-      }
-      const permission = await this.#signPermit({ relayer, version, chunk: [], keypair, scope });
+      const permission = await this.#signPermit({ relayer, chunk: [], keypair, scope });
       await swallow("persist permit", () => this.#store.append(scope, [permission]), this.#logger);
       return { keypair, permissions: [permission] };
     }
@@ -319,13 +305,7 @@ export class CredentialService {
       const candidate = findPermitToWiden(permissions, uncovered, requested);
       if (candidate !== null) {
         const widenedSet = sortedUnion(candidate.contractAddresses, uncovered);
-        const widened = await this.#signPermit({
-          relayer,
-          version,
-          chunk: widenedSet,
-          keypair,
-          scope,
-        });
+        const widened = await this.#signPermit({ relayer, chunk: widenedSet, keypair, scope });
         await swallow(
           "replace permit",
           () => this.#store.replace(scope, candidate.serializedPermit.signature, widened),
@@ -334,7 +314,7 @@ export class CredentialService {
         permissions[permissions.indexOf(candidate)] = widened;
       } else {
         for (const chunk of chunkContracts(uncovered)) {
-          const permission = await this.#signPermit({ relayer, version, chunk, keypair, scope });
+          const permission = await this.#signPermit({ relayer, chunk, keypair, scope });
           permissions.push(permission);
           await swallow(
             "persist permit",
@@ -358,9 +338,7 @@ export class CredentialService {
    * @throws if `request.contracts` exceeds {@link MAX_CONTRACTS_PER_PERMIT} (not checked
    *   for a wildcard request), is empty, `request.delegator` equals `request.signer`, or
    *   `request.durationDays` exceeds the V1 permit maximum of 365 days. {@link ConfigurationError}
-   * @throws if a V2 permit can't be built: a wildcard request on a chain with no
-   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
-   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
+   * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
    * @throws if a concurrent rotation replaces the transport key pair while this
    *   call is generating one. {@link TransportKeyPairChangedError}
@@ -393,17 +371,13 @@ export class CredentialService {
    *
    * Unlike {@link grantPermit}, existing permits are never consulted or widened.
    *
-   * Prepares V2 (unified) permits whenever the chain's `protocolConfigContractAddress`
-   * is set, mirroring {@link grantPermit}'s version selection exactly, including the
-   * {@link WILDCARD_PERMIT} precheck. A wildcard request yields a
-   * single V2 permit; an address list is chunked per {@link MAX_CONTRACTS_PER_PERMIT}.
+   * Prepares V2 (unified) permits, like {@link grantPermit}. A {@link WILDCARD_PERMIT}
+   * request yields a single permit; an address list is chunked per {@link MAX_CONTRACTS_PER_PERMIT}.
    *
    * @throws if `request.contracts` is empty, `request.delegator` equals
    *   `request.signer`, or `request.durationDays` exceeds the V1 permit maximum
    *   of 365 days. {@link ConfigurationError}
-   * @throws if a V2 permit can't be built: a wildcard request on a chain with no
-   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
-   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
+   * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
    * @throws if a concurrent rotation replaces the transport key pair while this
    *   call is generating one. {@link TransportKeyPairChangedError}
@@ -432,14 +406,10 @@ export class CredentialService {
         : this.#permitTTL;
     const durationSeconds = durationDays * SECONDS_PER_DAY;
 
-    // Snapshot the relayer and permit version before the first await: a chain
-    // switch mid-flight must not let either come from a different chain than
-    // the one active when this call started.
+    // Snapshot the relayer before the first await: a chain switch mid-flight
+    // must not let it come from a different chain than the one active when
+    // this call started.
     const relayer = this.#router.relayer;
-    const version = permitVersion(this.#router.chain);
-    if (isWildcard && version === 1) {
-      throw wildcardPermitNotSupportedError("preparePermit");
-    }
 
     // Strict persistence: an out-of-process signing ceremony can take hours or
     // days, so a key pair that fails to persist here must fail immediately
@@ -451,8 +421,8 @@ export class CredentialService {
     const startTimestamp = nowSeconds();
 
     // A wildcard is one V2 permit with an empty allowedContracts; an address
-    // list is split to the per-permit cap, every chunk sharing the key pair,
-    // start timestamp, and version resolved above.
+    // list is split to the per-permit cap, every chunk sharing the key pair
+    // and start timestamp.
     const chunks: readonly (readonly ChecksummedAddress[])[] = isWildcard
       ? [[]]
       : chunkContracts(contracts);
@@ -460,26 +430,20 @@ export class CredentialService {
     try {
       return await Promise.all(
         chunks.map(async (chunk): Promise<PreparedPermit> => {
-          const eip712Raw =
-            version === 2
-              ? await relayer.createUnsignedUnifiedDecryptionPermitEip712({
-                  transportKeyPair,
-                  contractAddresses: chunk,
-                  startTimestamp,
-                  durationSeconds,
-                  signerAddress,
-                })
-              : await relayer.createUnsignedLegacyDecryptionPermitEip712({
-                  transportKeyPair,
-                  contractAddresses: chunk,
-                  startTimestamp,
-                  durationSeconds,
-                  ...(delegatorAddress && { delegatorAddress }),
-                });
+          const eip712Raw = await relayer.createUnsignedUnifiedDecryptionPermitEip712({
+            transportKeyPair,
+            contractAddresses: chunk,
+            startTimestamp,
+            durationSeconds,
+            signerAddress,
+          });
           const eip712 = toJsonSafeEip712(Eip712Schema.parse(eip712Raw));
-          return version === 2
-            ? { version: 2, eip712, signerAddress, ...(delegatorAddress && { delegatorAddress }) }
-            : { version: 1, eip712, signerAddress };
+          return {
+            version: 2,
+            eip712,
+            signerAddress,
+            ...(delegatorAddress && { delegatorAddress }),
+          };
         }),
       );
     } catch (error) {
@@ -913,12 +877,11 @@ export class CredentialService {
 
   async #signPermit(input: {
     relayer: RelayerSDK;
-    version: 1 | 2;
     chunk: ChecksummedAddress[];
     keypair: StoredTransportKeyPair;
     scope: PermissionScope;
   }): Promise<Permission> {
-    const { relayer, version, chunk, keypair, scope } = input;
+    const { relayer, chunk, keypair, scope } = input;
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
     try {
@@ -932,9 +895,7 @@ export class CredentialService {
         signerAddress: scope.signerAddress,
         signer: this.#requireSigner("signPermit"),
       };
-      const sign =
-        version === 2 ? relayer.signUnifiedDecryptionPermit : relayer.signDecryptionPermit;
-      const signedPermit = await sign(
+      const signedPermit = await relayer.signUnifiedDecryptionPermit(
         isDelegated ? { ...permitInput, delegatorAddress: scope.delegatorAddress } : permitInput,
       );
 
@@ -950,9 +911,7 @@ export class CredentialService {
           serializedPermit,
           startTimestamp,
         },
-        version === 2
-          ? { version: 2, durationSeconds }
-          : { version: 1, durationDays: this.#permitTTL },
+        { version: 2, durationSeconds },
       );
     } catch (error) {
       const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";

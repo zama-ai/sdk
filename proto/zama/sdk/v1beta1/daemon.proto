@@ -412,6 +412,7 @@ message ChainConfig {
   // Checks the relayer's FHE public key and CRS before encryption.
   // When omitted, a chain with the ID and ACL of a preset inherits the preset's.
   KeyVerification key_verification = 13;
+  optional bytes protocol_config_contract_address = 14;
   // Fields 100–119 are allocated to configuration and credential protection.
   HttpProviderConfig provider = 100;
 }
