@@ -678,7 +678,8 @@ describe("FhevmRelayer request options", () => {
   });
 
   test("forwards only client-scoped options to every factory", () => {
-    makeRelayer({ chain: anvil, options: { timeout: 5_000, batchRpcCalls: true } });
+    const cache = { kmsContext: { ttl: 60_000 }, refreshRetryDelay: 500 };
+    makeRelayer({ chain: anvil, options: { timeout: 5_000, batchRpcCalls: true, cache } });
 
     for (const factory of [
       clients.createFhevmBaseClient,
@@ -687,7 +688,12 @@ describe("FhevmRelayer request options", () => {
     ]) {
       expect(factory).toHaveBeenCalledWith(
         expect.objectContaining({
-          options: { batchRpcCalls: true, moduleVersions: undefined, fheEncryptionKey: undefined },
+          options: {
+            batchRpcCalls: true,
+            moduleVersions: undefined,
+            fheEncryptionKey: undefined,
+            cache,
+          },
         }),
       );
     }

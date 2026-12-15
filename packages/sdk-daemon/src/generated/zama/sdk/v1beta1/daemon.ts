@@ -1321,6 +1321,15 @@ export interface RelayerOptions {
   batchRpcCalls?: boolean | undefined;
   moduleVersions: ModuleVersions | undefined;
   fheEncryptionKey: FheEncryptionKey | undefined;
+  cache: CacheOptions | undefined;
+}
+
+/** Whole milliseconds. */
+export interface CacheOptions {
+  keyMaterialTtl?: number | undefined;
+  kmsContextTtl?: number | undefined;
+  coprocessorSignersTtl?: number | undefined;
+  refreshRetryDelay?: number | undefined;
 }
 
 export interface FheEncryptionKey {
@@ -9036,6 +9045,7 @@ function createBaseRelayerOptions(): RelayerOptions {
     batchRpcCalls: undefined,
     moduleVersions: undefined,
     fheEncryptionKey: undefined,
+    cache: undefined,
   };
 }
 
@@ -9055,6 +9065,9 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
     }
     if (message.fheEncryptionKey !== undefined) {
       FheEncryptionKey.encode(message.fheEncryptionKey, writer.uint32(42).fork()).join();
+    }
+    if (message.cache !== undefined) {
+      CacheOptions.encode(message.cache, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -9112,6 +9125,14 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
             message.fheEncryptionKey = FheEncryptionKey.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.cache = CacheOptions.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -9143,6 +9164,7 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
         : isSet(object.fhe_encryption_key)
         ? FheEncryptionKey.fromJSON(object.fhe_encryption_key)
         : undefined,
+      cache: isSet(object.cache) ? CacheOptions.fromJSON(object.cache) : undefined,
     };
   },
 
@@ -9163,6 +9185,9 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
     if (message.fheEncryptionKey !== undefined) {
       obj.fheEncryptionKey = FheEncryptionKey.toJSON(message.fheEncryptionKey);
     }
+    if (message.cache !== undefined) {
+      obj.cache = CacheOptions.toJSON(message.cache);
+    }
     return obj;
   },
 
@@ -9180,6 +9205,147 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
     message.fheEncryptionKey = (object.fheEncryptionKey !== undefined && object.fheEncryptionKey !== null)
       ? FheEncryptionKey.fromPartial(object.fheEncryptionKey)
       : undefined;
+    message.cache = (object.cache !== undefined && object.cache !== null)
+      ? CacheOptions.fromPartial(object.cache)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCacheOptions(): CacheOptions {
+  return {
+    keyMaterialTtl: undefined,
+    kmsContextTtl: undefined,
+    coprocessorSignersTtl: undefined,
+    refreshRetryDelay: undefined,
+  };
+}
+
+export const CacheOptions: MessageFns<CacheOptions> = {
+  encode(message: CacheOptions, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.keyMaterialTtl !== undefined) {
+      writer.uint32(8).uint32(message.keyMaterialTtl);
+    }
+    if (message.kmsContextTtl !== undefined) {
+      writer.uint32(16).uint32(message.kmsContextTtl);
+    }
+    if (message.coprocessorSignersTtl !== undefined) {
+      writer.uint32(24).uint32(message.coprocessorSignersTtl);
+    }
+    if (message.refreshRetryDelay !== undefined) {
+      writer.uint32(32).uint32(message.refreshRetryDelay);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CacheOptions {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCacheOptions();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.keyMaterialTtl = reader.uint32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.kmsContextTtl = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.coprocessorSignersTtl = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.refreshRetryDelay = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CacheOptions {
+    return {
+      keyMaterialTtl: isSet(object.keyMaterialTtl)
+        ? globalThis.Number(object.keyMaterialTtl)
+        : isSet(object.key_material_ttl)
+        ? globalThis.Number(object.key_material_ttl)
+        : undefined,
+      kmsContextTtl: isSet(object.kmsContextTtl)
+        ? globalThis.Number(object.kmsContextTtl)
+        : isSet(object.kms_context_ttl)
+        ? globalThis.Number(object.kms_context_ttl)
+        : undefined,
+      coprocessorSignersTtl: isSet(object.coprocessorSignersTtl)
+        ? globalThis.Number(object.coprocessorSignersTtl)
+        : isSet(object.coprocessor_signers_ttl)
+        ? globalThis.Number(object.coprocessor_signers_ttl)
+        : undefined,
+      refreshRetryDelay: isSet(object.refreshRetryDelay)
+        ? globalThis.Number(object.refreshRetryDelay)
+        : isSet(object.refresh_retry_delay)
+        ? globalThis.Number(object.refresh_retry_delay)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CacheOptions): unknown {
+    const obj: any = {};
+    if (message.keyMaterialTtl !== undefined) {
+      obj.keyMaterialTtl = Math.round(message.keyMaterialTtl);
+    }
+    if (message.kmsContextTtl !== undefined) {
+      obj.kmsContextTtl = Math.round(message.kmsContextTtl);
+    }
+    if (message.coprocessorSignersTtl !== undefined) {
+      obj.coprocessorSignersTtl = Math.round(message.coprocessorSignersTtl);
+    }
+    if (message.refreshRetryDelay !== undefined) {
+      obj.refreshRetryDelay = Math.round(message.refreshRetryDelay);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CacheOptions>): CacheOptions {
+    return CacheOptions.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CacheOptions>): CacheOptions {
+    const message = createBaseCacheOptions();
+    message.keyMaterialTtl = object.keyMaterialTtl ?? undefined;
+    message.kmsContextTtl = object.kmsContextTtl ?? undefined;
+    message.coprocessorSignersTtl = object.coprocessorSignersTtl ?? undefined;
+    message.refreshRetryDelay = object.refreshRetryDelay ?? undefined;
     return message;
   },
 };

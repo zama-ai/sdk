@@ -15667,6 +15667,7 @@ export interface RelayerConfig {
 // @public
 export interface RelayerOptions extends Pick<FhevmRelayerOptions, "timeout" | "debug"> {
     readonly batchRpcCalls?: boolean;
+    readonly cache?: Omit<NonNullable<FhevmClientOptions["cache"]>, "autoRefreshOnStale">;
     readonly fheEncryptionKey?: FhevmClientOptions["fheEncryptionKey"];
     readonly moduleVersions?: FhevmClientOptions["moduleVersions"];
 }
