@@ -88,8 +88,8 @@ export const polygonAmoy = Object.freeze({
  * Hoodi testnet configuration (chainId 560048).
  *
  * Hoodi does not have full FHE infrastructure: use it with `cleartext()` transport.
- * Contract addresses match the cleartext deployment. Ships without a wrappers
- * registry: set `registryAddress` to your own deployment to use token operations.
+ * Contract addresses match the cleartext deployment. No token list is published: set `tokenListUrl`
+ * to your own to list pairs.
  */
 export const hoodi = Object.freeze({
   id: 560048,
@@ -102,8 +102,7 @@ export const hoodi = Object.freeze({
   verifyingContractAddressDecryption: "0xEaaA2FC6BC259dF015Aa7Dc8e59e0B67df622721",
   verifyingContractAddressInputVerification: "0x6189F6c0c3E40B4a3c72ec86262295D78d845297",
   protocolConfigContractAddress: "0x76B667103277ca7D5EA7dD58D8f65e2F21B998a6",
-  // TODO: set the wrappers registry deployed on this stack.
-  registryAddress: undefined,
+  registryAddress: "0xb7e64F5058c974E10DEcd1e5C3E6589Ee63e5e18",
   tokenListUrl: undefined,
   executorAddress: "0x99a173f222c87a6B9Ae5087aEA65E623DDd96B21",
 } as const satisfies FheChain);

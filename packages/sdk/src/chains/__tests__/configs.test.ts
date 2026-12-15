@@ -11,10 +11,6 @@ describe("chain presets", () => {
     },
   );
 
-  test("hoodi has a wrappers registry", () => {
-    expect(hoodi.registryAddress).toBeDefined();
-  });
-
   test("the chains map is frozen", () => {
     expect(Object.isFrozen(chains)).toBe(true);
   });

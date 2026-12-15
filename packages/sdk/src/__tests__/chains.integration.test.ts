@@ -4,8 +4,8 @@
  * Unlike the mocked `integration.test.ts`, this suite hits live infrastructure —
  * a public RPC per chain plus, where one exists, the chain's hosted Zama relayer
  * (`relayer.testnet.zama.org` on Sepolia, `relayer.mainnet.zama.org` on
- * Ethereum mainnet and Polygon). It runs the same read-only flow against every relayer-backed
- * chain the SDK ships in `chains/configs.ts` with a built-in wrappers
+ * Ethereum mainnet and Polygon). It runs the same read-only flow against every relayer-backed and
+ * cleartext chain the SDK ships in `chains/configs.ts` with a built-in wrappers
  * registry:
  *
  *   1. the target confidential token is registered and valid in the on-chain
@@ -23,8 +23,9 @@
  * multi-chain instance: reads are bound to a single RPC (`ViemProvider` wraps
  * one `PublicClient`) and the relayer transport differs per chain. Mainnet,
  * Polygon, Sepolia and BSC testnet have full FHE infrastructure and use the
- * `node()` relayer. `hoodi` has no wrappers registry and `hardhat` needs a local
- * node, so both are out of scope.
+ * `node()` relayer; the cleartext testnet (hoodi) has no hosted relayer
+ * and drives the FHE backend through `cleartext()`. `hardhat` needs a local node
+ * and is out of scope.
  *
  * The hosted mainnet relayer requires a Zama API key (`x-api-key` header), so
  * the Ethereum mainnet and Polygon entries only wire relayer `auth` when
@@ -37,13 +38,14 @@
  * a chain's relayer/RPC is down or rate-limiting rather than an SDK regression.
  */
 import {
+  cleartext,
   MemoryStorage,
   ZamaSDK,
   type Address,
   type FheChain,
   type RelayerConfig,
 } from "@zama-fhe/sdk";
-import { bscTestnet, mainnet, polygon, sepolia } from "@zama-fhe/sdk/chains";
+import { bscTestnet, hoodi, mainnet, polygon, sepolia } from "@zama-fhe/sdk/chains";
 import { node } from "@zama-fhe/sdk/node";
 import { createConfig } from "@zama-fhe/sdk/viem";
 import { createPublicClient, createWalletClient, custom, http, isHex } from "viem";
@@ -52,7 +54,8 @@ import { afterAll, describe, expect, test } from "vitest";
 
 interface ChainEntry {
   readonly chain: FheChain;
-  /** Relayer transport for this chain. */
+  /** Relayer transport for this chain: `node()` where a hosted relayer exists,
+   *  `cleartext()` for chains that drive the FHE backend without one. */
   readonly relayer: RelayerConfig;
   /** A confidential (ERC-7984) token registered on this chain. */
   readonly confidentialTokenAddress: Address;
@@ -91,6 +94,12 @@ const entries: readonly ChainEntry[] = [
     relayer: node(),
     confidentialTokenAddress: "0xbD875FBC6048461f703691793049Da082CeF9e78",
     underlyingTokenAddress: "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  },
+  {
+    chain: hoodi,
+    relayer: cleartext(),
+    confidentialTokenAddress: "0xD631cE2d536875DdC2797bcEBA519aC0E7F27d57",
+    underlyingTokenAddress: "0x26E60E2f40286059f57c001Df67bf91B8F6BF4D7",
   },
 ];
 
