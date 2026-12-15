@@ -443,8 +443,8 @@ describe("DecryptionService", () => {
       relayer,
       userAddress,
     }) => {
-      // From KMSVerifier 0.4.0, @fhevm/sdk checks the permit against its cached
-      // KMS context instead of reading the chain, and throws this error.
+      // From KMSVerifier 0.4.0, @fhevm/sdk throws this when the permit does not
+      // name the current KMS context.
       const stalePermit = Object.assign(new Error("sign a new permit"), {
         name: "InvalidSignedPermitError",
       });
