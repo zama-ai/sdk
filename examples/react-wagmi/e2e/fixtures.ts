@@ -1,4 +1,5 @@
 import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { hoodi, mainnet, polygon, sepolia } from "@zama-fhe/sdk/chains";
 import { decodeFunctionData, encodeAbiParameters, parseAbi, zeroAddress, type Hex } from "viem";
 
 const TOKEN_LIST_BASE_URL =
@@ -11,27 +12,27 @@ export const NETWORKS = {
   sepolia: {
     chainIdHex: "0xaa36a7", // 11155111
     rpc: "**/ethereum-sepolia-rpc.publicnode.com**",
-    registry: "0x2f0750Bbb0A246059d80e94c454586a7F27a128e",
+    registry: sepolia.registryAddress,
     tokenList: `${TOKEN_LIST_BASE_URL}/ethereum_sepolia.tokenlist.json`,
   },
   mainnet: {
     chainIdHex: "0x1",
     rpc: "**/ethereum-rpc.publicnode.com**",
-    registry: "0xeb5015fF021DB115aCe010f23F55C2591059bBA0",
+    registry: mainnet.registryAddress,
     tokenList: `${TOKEN_LIST_BASE_URL}/ethereum.tokenlist.json`,
   },
   // The test server has no relayer for it, so the app never serves it.
   polygon: {
     chainIdHex: "0x89", // 137
     rpc: "**/polygon-bor-rpc.publicnode.com**",
-    registry: "0xc8908569868758dAF814B5a8b96bBc44D1653d54",
+    registry: polygon.registryAddress,
     tokenList: `${TOKEN_LIST_BASE_URL}/polygon.tokenlist.json`,
   },
   // A cleartext row: no relayer, every read still goes through the RPC mock.
   hoodi: {
     chainIdHex: "0x88bb0", // 560048
     rpc: "**/rpc.hoodi.ethpandaops.io**",
-    registry: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f",
+    registry: hoodi.registryAddress,
     tokenList: undefined,
   },
 } as const;
