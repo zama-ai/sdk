@@ -15,10 +15,12 @@ import { ZamaSDKEvents } from "../../events/sdk-events";
 import type { GenericSigner } from "../../types";
 import { assertNonNullable } from "../../utils/assertions";
 import type { CredentialService } from "../credential-service";
+import type { PreparedPermit } from "../types";
 import {
   MAX_CONTRACTS_PER_PERMIT,
   normalizeAddresses,
   SECONDS_PER_DAY,
+  toJsonSafeEip712,
   WILDCARD_PERMIT,
 } from "../utils";
 
@@ -95,9 +97,7 @@ describe("CredentialService.preparePermit", () => {
     ).rejects.toBeInstanceOf(ConfigurationError);
   });
 
-  test("rejects a durationDays above the V1 permit maximum of 365", async ({
-    credentialService,
-  }) => {
+  test("rejects a durationDays above the permit maximum of 365", async ({ credentialService }) => {
     await expect(
       credentialService.preparePermit({ signer: USER, contracts: [A], durationDays: 366 }),
     ).rejects.toBeInstanceOf(ConfigurationError);
@@ -199,7 +199,6 @@ describe("CredentialService.preparePermit — V2 (unified)", () => {
     expect(prepared.version).toBe(2);
     expect(prepared.eip712.message.allowedContracts).toEqual([A]);
     expect(relayer.createUnsignedUnifiedDecryptionPermitEip712).toHaveBeenCalledOnce();
-    expect(relayer.createUnsignedLegacyDecryptionPermitEip712).not.toHaveBeenCalled();
   });
 
   test("builds a V2 unsigned payload with an empty allowedContracts for a wildcard request", async ({
@@ -331,6 +330,31 @@ describe("CredentialService.batchRegisterPermits", () => {
     const [first, second] = prepared.map((p) => p.eip712.message.allowedContracts as Address[]);
     expect(await credentialService.hasPermit(first!)).toBe(true);
     expect(await credentialService.hasPermit(second!)).toBe(false);
+  });
+
+  test("registers a V1 permit prepared by an earlier SDK", async ({
+    credentialService,
+    relayer,
+    signer,
+  }) => {
+    // Creates the transport key pair the V1 payload is bound to.
+    const { prepared: v2 } = await prepareAndSign(credentialService, signer);
+    const eip712 = await relayer.createUnsignedLegacyDecryptionPermitEip712({
+      transportKeyPair: undefined as never,
+      contractAddresses: [B],
+      startTimestamp: Number(v2.eip712.message.startTimestamp),
+      durationSeconds: SECONDS_PER_DAY,
+    });
+    const prepared = {
+      version: 1,
+      eip712: toJsonSafeEip712(eip712),
+      signerAddress: USER,
+    } as PreparedPermit;
+    const signature = (await signer.signTypedData(prepared.eip712)) as Hex;
+
+    await credentialService.batchRegisterPermits([{ prepared, signature }]);
+
+    expect(await credentialService.hasPermit([B])).toBe(true);
   });
 
   test("rejects an empty permit list", async ({ credentialService }) => {
@@ -524,7 +548,7 @@ describe("CredentialService.batchRegisterPermits", () => {
           startTimestamp: String(
             Number(prepared.eip712.message.startTimestamp) - 10 * SECONDS_PER_DAY,
           ),
-          durationDays: "1",
+          durationSeconds: String(SECONDS_PER_DAY),
         },
       },
     };
@@ -589,7 +613,7 @@ describe("CredentialService.batchRegisterPermits", () => {
           startTimestamp: String(
             Number(prepared.eip712.message.startTimestamp) - 10 * SECONDS_PER_DAY,
           ),
-          durationDays: "1",
+          durationSeconds: String(SECONDS_PER_DAY),
         },
       },
     };
