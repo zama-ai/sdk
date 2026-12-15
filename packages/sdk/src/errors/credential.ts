@@ -24,8 +24,8 @@ export class InvalidTransportKeyPairError extends ZamaError {
  * it failed: a `SigningFailedError` means the configured signer could not
  * produce a new permit, waiting will not help, establish a new permit with a
  * working signer. Any other cause means the retry hit the same revoked
- * context, typically because the upstream validity check caches a stale
- * "valid" verdict for up to 15 minutes; wait out that window and retry.
+ * context, for example because the RPC node had not seen the context switch
+ * yet; retry later.
  */
 export class RevokedKmsContextError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {
@@ -122,12 +122,8 @@ export class PreparedPermitExpiredError extends ZamaError {
 }
 
 /**
- * A V2 (unified) decryption permit can't be signed on the connected chain: it
- * isn't on protocol v0.14+, or its `protocolConfigContractAddress` isn't set.
- * Without `protocolConfigContractAddress`, only a {@link WILDCARD_PERMIT}
- * request throws, before any wallet prompt: pass an explicit contract list
- * instead to sign a V1 permit. On a chain not yet on v0.14+, every request
- * throws; retry once it upgrades.
+ * A V2 (unified) decryption permit can't be signed on the connected chain
+ * because it isn't on protocol v0.14+. Retry once it upgrades.
  */
 export class UnifiedPermitNotSupportedError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {
@@ -137,21 +133,6 @@ export class UnifiedPermitNotSupportedError extends ZamaError {
 }
 
 type UnifiedPermitOperation = "grantPermit" | "grantDelegationPermit" | "preparePermit";
-
-/**
- * A {@link WILDCARD_PERMIT} request on a chain with no `protocolConfigContractAddress`.
- *
- * @param op Which public entry point is rejecting the request.
- */
-export function wildcardPermitNotSupportedError(
-  op: UnifiedPermitOperation,
-): UnifiedPermitNotSupportedError {
-  return new UnifiedPermitNotSupportedError(
-    `${op}: this network can't sign V2 (unified) permits because its FheChain has no ` +
-      `protocolConfigContractAddress. Call ${op} with an explicit contract list instead of WILDCARD_PERMIT; ` +
-      "the SDK signs a V1 permit.",
-  );
-}
 
 /**
  * Converts the `@fhevm/sdk` "invalid extraData version" signal (raised while building a V2

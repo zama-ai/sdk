@@ -16,7 +16,6 @@ import type { EncryptedInput } from "../../query/user-decrypt";
 import type { EncryptedValue } from "../../relayer/types";
 import type { GenericSigner } from "../../types";
 import { describe, expect, test, vi } from "../../test-fixtures";
-import { chainWithoutProtocolConfig } from "../../test-fixtures/chain";
 import { TEST_TKMS_VERSION, USER } from "../../test-fixtures/constants";
 import { LoggerService } from "../logger-service";
 
@@ -487,6 +486,28 @@ describe("DecryptionService", () => {
       expect(retryPermit.signature).toBe(freshSignature);
     });
 
+    test("recovers the same way when the permit names a stale KMS context", async ({
+      decryptionService,
+      relayer,
+      userAddress,
+    }) => {
+      // From KMSVerifier 0.4.0, @fhevm/sdk throws this when the permit does not
+      // name the current KMS context.
+      const stalePermit = Object.assign(new Error("sign a new permit"), {
+        name: "InvalidSignedPermitError",
+      });
+      vi.mocked(relayer.decryptValues)
+        .mockRejectedValueOnce(stalePermit)
+        .mockResolvedValueOnce([{ type: "uint64", value: 10n } as TypedValue]);
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).resolves.toEqual({ [HANDLE_A]: 10n });
+
+      expect(relayer.decryptValues).toHaveBeenCalledTimes(2);
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
+    });
+
     test("retries only the still-unresolved chunks after a partial first pass", async ({
       decryptionService,
       relayer,
@@ -567,9 +588,8 @@ describe("DecryptionService", () => {
       relayer,
       userAddress,
     }) => {
-      // The @fhevm/sdk validity cache can serve a stale "valid" verdict for up
-      // to 15 minutes, so the retry may re-hit the same revert. One recovery
-      // only: evict, re-grant, retry, then surface.
+      // The retry may re-hit the same revert (e.g. a lagging RPC node). One
+      // recovery only: evict, re-grant, retry, then surface.
       vi.mocked(relayer.decryptValues).mockRejectedValue(revokedContextRevert());
 
       await expect(
@@ -1159,47 +1179,8 @@ describe("DecryptionService", () => {
     });
   });
 
-  describe("V1/V2 permit routing", () => {
-    describe("on a chain without a ProtocolConfig", () => {
-      test.override({ chain: chainWithoutProtocolConfig });
-
-      test("decrypts with a V1 permit", async ({ decryptionService, relayer, userAddress }) => {
-        await decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress);
-
-        expect(relayer.signDecryptionPermit).toHaveBeenCalledOnce();
-        expect(relayer.signUnifiedDecryptionPermit).not.toHaveBeenCalled();
-        expect(relayer.decryptValues).toHaveBeenCalledWith(
-          expect.objectContaining({ signedPermit: expect.objectContaining({ version: 1 }) }),
-        );
-      });
-
-      test("a delegated V1 decrypt resolves ownerAddress to the delegator", async ({
-        decryptionService,
-        provider,
-        relayer,
-        delegatorAddress,
-        delegateAddress,
-      }) => {
-        vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
-
-        await decryptionService.delegatedDecryptValues(
-          handles([[HANDLE_A, CONTRACT_A]]),
-          delegatorAddress,
-          delegateAddress,
-        );
-
-        expect(relayer.decryptValues).toHaveBeenCalledWith(
-          expect.objectContaining({
-            signedPermit: expect.objectContaining({
-              version: 1,
-              encryptedDataOwnerAddress: delegatorAddress,
-            }),
-          }),
-        );
-      });
-    });
-
-    test("routes a V2 permit through decrypt when the chain has a ProtocolConfig", async ({
+  describe("V2 permit routing", () => {
+    test("routes a V2 permit through decrypt", async ({
       decryptionService,
       relayer,
       userAddress,

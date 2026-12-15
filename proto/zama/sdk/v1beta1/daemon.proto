@@ -412,6 +412,7 @@ message ChainConfig {
   // Checks the relayer's FHE public key and CRS before encryption.
   // When omitted, a chain with the ID and ACL of a preset inherits the preset's.
   KeyVerification key_verification = 13;
+  optional bytes protocol_config_contract_address = 14;
   // Fields 100–119 are allocated to configuration and credential protection.
   HttpProviderConfig provider = 100;
 }
@@ -482,6 +483,14 @@ message RelayerOptions {
   optional bool batch_rpc_calls = 3;
   ModuleVersions module_versions = 4;
   FheEncryptionKey fhe_encryption_key = 5;
+  CacheOptions cache = 6;
+}
+// Whole milliseconds.
+message CacheOptions {
+  optional uint32 key_material_ttl = 1;
+  optional uint32 kms_context_ttl = 2;
+  optional uint32 coprocessor_signers_ttl = 3;
+  optional uint32 refresh_retry_delay = 4;
 }
 message FheEncryptionKey {
   FhePublicKeyBytes public_key_bytes = 1;

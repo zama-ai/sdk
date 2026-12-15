@@ -247,7 +247,29 @@ pub struct RelayerOptions {
     pub batch_rpc_calls: Option<bool>,
     pub module_versions: Option<ModuleVersions>,
     pub fhe_encryption_key: Option<FheEncryptionKey>,
+    pub cache: Option<CacheOptions>,
 }
+
+/// How long the daemon caches chain values, in milliseconds. A zero TTL turns
+/// that cache off; `None` keeps the default.
+#[derive(Clone, Debug, Default)]
+pub struct CacheOptions {
+    pub key_material_ttl: Option<u32>,
+    pub kms_context_ttl: Option<u32>,
+    pub coprocessor_signers_ttl: Option<u32>,
+    pub refresh_retry_delay: Option<u32>,
+}
+impl CacheOptions {
+    fn wire(self) -> crate::generated::CacheOptions {
+        crate::generated::CacheOptions {
+            key_material_ttl: self.key_material_ttl,
+            kms_context_ttl: self.kms_context_ttl,
+            coprocessor_signers_ttl: self.coprocessor_signers_ttl,
+            refresh_retry_delay: self.refresh_retry_delay,
+        }
+    }
+}
+
 impl RelayerOptions {
     fn wire(self) -> crate::generated::RelayerOptions {
         crate::generated::RelayerOptions {
@@ -256,6 +278,7 @@ impl RelayerOptions {
             batch_rpc_calls: self.batch_rpc_calls,
             module_versions: self.module_versions.map(ModuleVersions::wire),
             fhe_encryption_key: self.fhe_encryption_key.map(FheEncryptionKey::wire),
+            cache: self.cache.map(CacheOptions::wire),
         }
     }
 }

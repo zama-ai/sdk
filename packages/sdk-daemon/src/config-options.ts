@@ -156,6 +156,21 @@ function encryptionKey(value: Wire.FheEncryptionKey): EncryptionKey {
     },
   };
 }
+function cacheTtl(value: number | undefined, label: string) {
+  return decodeOptional(value, (number) => ({ ttl: unsignedInteger(number, label) }));
+}
+
+function cacheOptions(value: Wire.CacheOptions): NonNullable<RelayerOptions["cache"]> {
+  return defined({
+    keyMaterial: cacheTtl(value.keyMaterialTtl, "Key material cache TTL"),
+    kmsContext: cacheTtl(value.kmsContextTtl, "KMS context cache TTL"),
+    coprocessorSigners: cacheTtl(value.coprocessorSignersTtl, "Coprocessor signers cache TTL"),
+    refreshRetryDelay: decodeOptional(value.refreshRetryDelay, (number) =>
+      unsignedInteger(number, "Cache refresh retry delay"),
+    ),
+  });
+}
+
 function relayerOptions(value: Wire.RelayerOptions): RelayerOptions {
   return defined({
     timeout: decodeOptional(value.timeout, (number) => unsignedInteger(number, "Relayer timeout")),
@@ -163,6 +178,7 @@ function relayerOptions(value: Wire.RelayerOptions): RelayerOptions {
     batchRpcCalls: value.batchRpcCalls,
     moduleVersions: decodeOptional(value.moduleVersions, moduleVersions),
     fheEncryptionKey: decodeOptional(value.fheEncryptionKey, encryptionKey),
+    cache: decodeOptional(value.cache, cacheOptions),
   });
 }
 

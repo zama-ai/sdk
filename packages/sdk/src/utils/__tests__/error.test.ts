@@ -508,6 +508,14 @@ describe("isRevokedKmsContextError", () => {
     expect(isRevokedKmsContextError(new Error("reverted with InvalidKMSContext(42)"))).toBe(true);
   });
 
+  test("matches @fhevm/sdk's InvalidSignedPermitError anywhere in the cause chain", () => {
+    const stale = Object.assign(new Error("sign a new permit"), {
+      name: "InvalidSignedPermitError",
+    });
+    expect(isRevokedKmsContextError(stale)).toBe(true);
+    expect(isRevokedKmsContextError(new Error("decrypt failed", { cause: stale }))).toBe(true);
+  });
+
   test("does NOT match unrelated reverts or transport failures", () => {
     expect(isRevokedKmsContextError(new Error("execution reverted"))).toBe(false);
     expect(isRevokedKmsContextError(new Error("network error"))).toBe(false);
@@ -545,5 +553,13 @@ describe("isRevokedKmsContextError", () => {
       "core/host-contracts/getKmsContextSignersAndThresholdFromExtraData-p.ts",
     );
     expect(source).toContain("InvalidKmsContext");
+  });
+
+  test("the installed @fhevm/sdk rejects a permit for a stale KMS context with InvalidSignedPermitError", () => {
+    const source = fhevmSdkFile("core/host-contracts/readKmsSignersContext-p.ts");
+    expect(source).toContain("new InvalidSignedPermitError(");
+    expect(fhevmSdkFile("core/errors/InvalidSignedPermitError.ts")).toContain(
+      "name: 'InvalidSignedPermitError'",
+    );
   });
 });

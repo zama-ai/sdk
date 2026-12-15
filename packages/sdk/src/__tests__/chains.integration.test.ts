@@ -99,8 +99,8 @@ const entries: readonly ChainEntry[] = [
   {
     chain: hoodi,
     relayer: cleartext(),
-    confidentialTokenAddress: "0x2dEBbe0487Ef921dF4457F9E36eD05Be2df1AC75",
-    underlyingTokenAddress: "0x51a63b5621D78dE54D2F4D098A23a5A69e76F30b",
+    confidentialTokenAddress: "0xD631cE2d536875DdC2797bcEBA519aC0E7F27d57",
+    underlyingTokenAddress: "0x26E60E2f40286059f57c001Df67bf91B8F6BF4D7",
   },
 ];
 

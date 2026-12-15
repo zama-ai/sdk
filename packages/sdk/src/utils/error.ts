@@ -250,21 +250,26 @@ export function hasRevert(error: unknown, selector: string, name: string): boole
 }
 
 /**
- * True when a failure is the on-chain KMS signers read reverting with
- * `InvalidKmsContext`: the permit's KMS context has been revoked (or never
- * existed), so every permit signed under it is permanently dead. The decrypt
- * path uses this to evict the permit and re-grant under the current context.
+ * True when the permit's KMS context is no longer current, so every permit
+ * signed under it is permanently dead. The decrypt path uses this to evict the
+ * permit and re-grant under the current context.
  *
- * The installed `@fhevm/sdk` performs that read without the error in its ABI,
- * so the revert arrives as raw data; the selector is matched anywhere in the
- * cause chain, with a message fallback for text-only providers. A relayer
- * error (`Relayer*`) never matches: that read goes to the host chain.
+ * Two signals, depending on the host stack:
+ * - before KMSVerifier 0.4.0, the on-chain KMS signers read reverts with
+ *   `InvalidKmsContext`. `@fhevm/sdk` performs that read without the error in
+ *   its ABI, so the selector is matched anywhere in the cause chain, with a
+ *   message fallback for text-only providers;
+ * - from KMSVerifier 0.4.0, `@fhevm/sdk` compares the permit with its cached
+ *   current context and throws `InvalidSignedPermitError`.
  */
 export function isRevokedKmsContextError(error: unknown): boolean {
   if (isRelayerError(error)) {
     return false;
   }
-  return hasRevert(error, INVALID_KMS_CONTEXT_SELECTOR, "InvalidKmsContext");
+  return (
+    hasRevert(error, INVALID_KMS_CONTEXT_SELECTOR, "InvalidKmsContext") ||
+    findInErrorChain(error, (node) => node.name === "InvalidSignedPermitError") !== undefined
+  );
 }
 
 /** Parse the on-chain handle out of the not-entitled message. */

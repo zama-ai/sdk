@@ -119,7 +119,7 @@ export interface FheChain<TId extends number = number> {
     readonly keyVerification?: FheKeyVerification | undefined;
     readonly kmsContractAddress: Address;
     readonly network: EIP1193Provider | string;
-    readonly protocolConfigContractAddress?: Address | undefined;
+    readonly protocolConfigContractAddress: Address;
     readonly registryAddress: Address | undefined;
     readonly relayerUrl: string;
     readonly vaultRouterAddress?: Address;

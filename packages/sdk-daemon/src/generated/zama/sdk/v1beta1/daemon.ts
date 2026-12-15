@@ -1241,8 +1241,9 @@ export interface ChainConfig {
    * Checks the relayer's FHE public key and CRS before encryption.
    * When omitted, a chain with the ID and ACL of a preset inherits the preset's.
    */
-  keyVerification:
-    | KeyVerification
+  keyVerification: KeyVerification | undefined;
+  protocolConfigContractAddress?:
+    | Buffer
     | undefined;
   /** Fields 100–119 are allocated to configuration and credential protection. */
   provider: HttpProviderConfig | undefined;
@@ -1320,6 +1321,15 @@ export interface RelayerOptions {
   batchRpcCalls?: boolean | undefined;
   moduleVersions: ModuleVersions | undefined;
   fheEncryptionKey: FheEncryptionKey | undefined;
+  cache: CacheOptions | undefined;
+}
+
+/** Whole milliseconds. */
+export interface CacheOptions {
+  keyMaterialTtl?: number | undefined;
+  kmsContextTtl?: number | undefined;
+  coprocessorSignersTtl?: number | undefined;
+  refreshRetryDelay?: number | undefined;
 }
 
 export interface FheEncryptionKey {
@@ -7640,6 +7650,7 @@ function createBaseChainConfig(): ChainConfig {
     executorAddress: undefined,
     auth: undefined,
     keyVerification: undefined,
+    protocolConfigContractAddress: undefined,
     provider: undefined,
   };
 }
@@ -7690,6 +7701,9 @@ export const ChainConfig: MessageFns<ChainConfig> = {
     }
     if (message.keyVerification !== undefined) {
       KeyVerification.encode(message.keyVerification, writer.uint32(106).fork()).join();
+    }
+    if (message.protocolConfigContractAddress !== undefined) {
+      writer.uint32(114).bytes(message.protocolConfigContractAddress);
     }
     if (message.provider !== undefined) {
       HttpProviderConfig.encode(message.provider, writer.uint32(802).fork()).join();
@@ -7814,6 +7828,14 @@ export const ChainConfig: MessageFns<ChainConfig> = {
             message.keyVerification = KeyVerification.decode(reader, reader.uint32());
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.protocolConfigContractAddress = Buffer.from(reader.bytes());
+            continue;
+          }
           case 100: {
             if (tag !== 802) {
               break;
@@ -7889,6 +7911,11 @@ export const ChainConfig: MessageFns<ChainConfig> = {
         : isSet(object.key_verification)
         ? KeyVerification.fromJSON(object.key_verification)
         : undefined,
+      protocolConfigContractAddress: isSet(object.protocolConfigContractAddress)
+        ? Buffer.from(bytesFromBase64(object.protocolConfigContractAddress))
+        : isSet(object.protocol_config_contract_address)
+        ? Buffer.from(bytesFromBase64(object.protocol_config_contract_address))
+        : undefined,
       provider: isSet(object.provider) ? HttpProviderConfig.fromJSON(object.provider) : undefined,
     };
   },
@@ -7936,6 +7963,9 @@ export const ChainConfig: MessageFns<ChainConfig> = {
     if (message.keyVerification !== undefined) {
       obj.keyVerification = KeyVerification.toJSON(message.keyVerification);
     }
+    if (message.protocolConfigContractAddress !== undefined) {
+      obj.protocolConfigContractAddress = base64FromBytes(message.protocolConfigContractAddress);
+    }
     if (message.provider !== undefined) {
       obj.provider = HttpProviderConfig.toJSON(message.provider);
     }
@@ -7964,6 +7994,7 @@ export const ChainConfig: MessageFns<ChainConfig> = {
     message.keyVerification = (object.keyVerification !== undefined && object.keyVerification !== null)
       ? KeyVerification.fromPartial(object.keyVerification)
       : undefined;
+    message.protocolConfigContractAddress = object.protocolConfigContractAddress ?? undefined;
     message.provider = (object.provider !== undefined && object.provider !== null)
       ? HttpProviderConfig.fromPartial(object.provider)
       : undefined;
@@ -9014,6 +9045,7 @@ function createBaseRelayerOptions(): RelayerOptions {
     batchRpcCalls: undefined,
     moduleVersions: undefined,
     fheEncryptionKey: undefined,
+    cache: undefined,
   };
 }
 
@@ -9033,6 +9065,9 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
     }
     if (message.fheEncryptionKey !== undefined) {
       FheEncryptionKey.encode(message.fheEncryptionKey, writer.uint32(42).fork()).join();
+    }
+    if (message.cache !== undefined) {
+      CacheOptions.encode(message.cache, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -9090,6 +9125,14 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
             message.fheEncryptionKey = FheEncryptionKey.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.cache = CacheOptions.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -9121,6 +9164,7 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
         : isSet(object.fhe_encryption_key)
         ? FheEncryptionKey.fromJSON(object.fhe_encryption_key)
         : undefined,
+      cache: isSet(object.cache) ? CacheOptions.fromJSON(object.cache) : undefined,
     };
   },
 
@@ -9141,6 +9185,9 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
     if (message.fheEncryptionKey !== undefined) {
       obj.fheEncryptionKey = FheEncryptionKey.toJSON(message.fheEncryptionKey);
     }
+    if (message.cache !== undefined) {
+      obj.cache = CacheOptions.toJSON(message.cache);
+    }
     return obj;
   },
 
@@ -9158,6 +9205,147 @@ export const RelayerOptions: MessageFns<RelayerOptions> = {
     message.fheEncryptionKey = (object.fheEncryptionKey !== undefined && object.fheEncryptionKey !== null)
       ? FheEncryptionKey.fromPartial(object.fheEncryptionKey)
       : undefined;
+    message.cache = (object.cache !== undefined && object.cache !== null)
+      ? CacheOptions.fromPartial(object.cache)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCacheOptions(): CacheOptions {
+  return {
+    keyMaterialTtl: undefined,
+    kmsContextTtl: undefined,
+    coprocessorSignersTtl: undefined,
+    refreshRetryDelay: undefined,
+  };
+}
+
+export const CacheOptions: MessageFns<CacheOptions> = {
+  encode(message: CacheOptions, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.keyMaterialTtl !== undefined) {
+      writer.uint32(8).uint32(message.keyMaterialTtl);
+    }
+    if (message.kmsContextTtl !== undefined) {
+      writer.uint32(16).uint32(message.kmsContextTtl);
+    }
+    if (message.coprocessorSignersTtl !== undefined) {
+      writer.uint32(24).uint32(message.coprocessorSignersTtl);
+    }
+    if (message.refreshRetryDelay !== undefined) {
+      writer.uint32(32).uint32(message.refreshRetryDelay);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CacheOptions {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCacheOptions();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.keyMaterialTtl = reader.uint32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.kmsContextTtl = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.coprocessorSignersTtl = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.refreshRetryDelay = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CacheOptions {
+    return {
+      keyMaterialTtl: isSet(object.keyMaterialTtl)
+        ? globalThis.Number(object.keyMaterialTtl)
+        : isSet(object.key_material_ttl)
+        ? globalThis.Number(object.key_material_ttl)
+        : undefined,
+      kmsContextTtl: isSet(object.kmsContextTtl)
+        ? globalThis.Number(object.kmsContextTtl)
+        : isSet(object.kms_context_ttl)
+        ? globalThis.Number(object.kms_context_ttl)
+        : undefined,
+      coprocessorSignersTtl: isSet(object.coprocessorSignersTtl)
+        ? globalThis.Number(object.coprocessorSignersTtl)
+        : isSet(object.coprocessor_signers_ttl)
+        ? globalThis.Number(object.coprocessor_signers_ttl)
+        : undefined,
+      refreshRetryDelay: isSet(object.refreshRetryDelay)
+        ? globalThis.Number(object.refreshRetryDelay)
+        : isSet(object.refresh_retry_delay)
+        ? globalThis.Number(object.refresh_retry_delay)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CacheOptions): unknown {
+    const obj: any = {};
+    if (message.keyMaterialTtl !== undefined) {
+      obj.keyMaterialTtl = Math.round(message.keyMaterialTtl);
+    }
+    if (message.kmsContextTtl !== undefined) {
+      obj.kmsContextTtl = Math.round(message.kmsContextTtl);
+    }
+    if (message.coprocessorSignersTtl !== undefined) {
+      obj.coprocessorSignersTtl = Math.round(message.coprocessorSignersTtl);
+    }
+    if (message.refreshRetryDelay !== undefined) {
+      obj.refreshRetryDelay = Math.round(message.refreshRetryDelay);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CacheOptions>): CacheOptions {
+    return CacheOptions.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CacheOptions>): CacheOptions {
+    const message = createBaseCacheOptions();
+    message.keyMaterialTtl = object.keyMaterialTtl ?? undefined;
+    message.kmsContextTtl = object.kmsContextTtl ?? undefined;
+    message.coprocessorSignersTtl = object.coprocessorSignersTtl ?? undefined;
+    message.refreshRetryDelay = object.refreshRetryDelay ?? undefined;
     return message;
   },
 };

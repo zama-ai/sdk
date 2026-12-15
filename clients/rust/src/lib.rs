@@ -55,10 +55,10 @@ pub use builder::SdkBuilder;
 pub use client::Client;
 pub use config::{ChainConfig, KeyVerification, RelayerAuth, SdkConfig};
 pub use config_options::{
-    CompatibilityCheck, DerivationSecret, FheCrsBytes, FheEncryptionKey, FheEncryptionKeyMetadata,
-    FhePublicKeyBytes, KmsVersion, ModuleVersions, PinnedModuleVersions, ProcessRuntime,
-    ProviderBatch, ProviderBatchOptions, ProviderOptions, RelayerConfig, RelayerOptions,
-    RelayerTransport, TfheVersion, WasmAssetLoadMode,
+    CacheOptions, CompatibilityCheck, DerivationSecret, FheCrsBytes, FheEncryptionKey,
+    FheEncryptionKeyMetadata, FhePublicKeyBytes, KmsVersion, ModuleVersions, PinnedModuleVersions,
+    ProcessRuntime, ProviderBatch, ProviderBatchOptions, ProviderOptions, RelayerConfig,
+    RelayerOptions, RelayerTransport, TfheVersion, WasmAssetLoadMode,
 };
 pub use decryption::{
     BatchItem, Decryption, DelegatedBatchOptions, DelegatedOptions, PublicDecryption,

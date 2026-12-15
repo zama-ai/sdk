@@ -85,6 +85,7 @@ type ChainConfig struct {
 	InputVerifierContractAddress              *string
 	VerifyingContractAddressDecryption        *string
 	VerifyingContractAddressInputVerification *string
+	ProtocolConfigContractAddress             *string
 	RegistryAddress                           *string
 	ExecutorAddress                           *string
 	KeyVerification                           KeyVerification
@@ -177,6 +178,7 @@ func (c ChainConfig) wire() (*pb.ChainConfig, error) {
 		{"InputVerifierContractAddress", c.InputVerifierContractAddress, &result.InputVerifierContractAddress, false},
 		{"VerifyingContractAddressDecryption", c.VerifyingContractAddressDecryption, &result.VerifyingContractAddressDecryption, false},
 		{"VerifyingContractAddressInputVerification", c.VerifyingContractAddressInputVerification, &result.VerifyingContractAddressInputVerification, false},
+		{"ProtocolConfigContractAddress", c.ProtocolConfigContractAddress, &result.ProtocolConfigContractAddress, false},
 		{"RegistryAddress", c.RegistryAddress, &result.RegistryAddress, true},
 		{"ExecutorAddress", c.ExecutorAddress, &result.ExecutorAddress, true},
 	} {

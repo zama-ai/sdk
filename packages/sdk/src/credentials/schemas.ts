@@ -42,7 +42,7 @@ export const PermitTTLSchema = z
     z.positive({ error: permitTTLError }),
     z.maximum(
       MAX_V1_PERMIT_DURATION_DAYS,
-      `permitTTL must not exceed the V1 permit maximum of ${MAX_V1_PERMIT_DURATION_DAYS} days`,
+      `permitTTL must not exceed the permit maximum of ${MAX_V1_PERMIT_DURATION_DAYS} days`,
     ),
   );
 

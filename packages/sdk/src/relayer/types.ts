@@ -131,7 +131,7 @@ export type FhevmClientOptions = NonNullable<Parameters<typeof createFhevmClient
  * chain. A per-call `timeout`/`debug` overrides these defaults.
  *
  * @remarks
- * The three client options mirror {@link FhevmClientOptions} but are listed
+ * The client options mirror {@link FhevmClientOptions} but are listed
  * explicitly so each carries its own documentation; `timeout` and `debug` are
  * picked from {@link FhevmRelayerOptions}, the per-request option set.
  */
@@ -159,6 +159,16 @@ export interface RelayerOptions extends Pick<FhevmRelayerOptions, "timeout" | "d
    * @defaultValue `'auto'`
    */
   readonly moduleVersions?: FhevmClientOptions["moduleVersions"];
+  /**
+   * How long `@fhevm/sdk` caches the FHE key and CRS (`keyMaterial`), the KMS
+   * context (`kmsContext`) and the coprocessor signers (`coprocessorSigners`),
+   * as a `ttl` in milliseconds (`0` turns that cache off), and how long it
+   * waits after refreshing a stale value before it retries the failed request
+   * (`refreshRetryDelay`, in milliseconds, at most 10 s).
+   *
+   * @defaultValue each `ttl` 24 hours (the maximum), `refreshRetryDelay` 1 s.
+   */
+  readonly cache?: Omit<NonNullable<FhevmClientOptions["cache"]>, "autoRefreshOnStale">;
 }
 
 /**
@@ -277,11 +287,6 @@ export interface RelayerSDK extends Pick<
    * permit: the signer-less counterpart to {@link FhevmClient.signDecryptionPermit}.
    * Not exposed on `@fhevm/sdk`'s client decorator, so it's called directly
    * against the base client rather than through a decorated method.
-   *
-   * Backs the offline permit flow (`Offline.preparePermit`): the SDK builds
-   * the typed data here and hands it to an out-of-process signer for
-   * `eth_signTypedData_v4`. Reads the chain's KMS signers context on-chain to
-   * resolve the active protocol version: signer-offline, not network-offline.
    */
   createUnsignedLegacyDecryptionPermitEip712(
     parameters: CreateUnsignedLegacyDecryptionPermitEip712Parameters,

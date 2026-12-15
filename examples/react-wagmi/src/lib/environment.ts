@@ -26,10 +26,6 @@ function customEnvAddress(name: string, value: string | undefined): Address {
   return address;
 }
 
-function optionalCustomEnvAddress(name: string, value: string | undefined): Address | undefined {
-  return value ? customEnvAddress(name, value) : undefined;
-}
-
 function customEnvChainId(name: string, value: string | undefined): number {
   const raw = customEnvValue(name, value);
   const chainId = Number(raw);
@@ -80,8 +76,7 @@ function customSepolia(): FheChain {
         process.env.NEXT_PUBLIC_ZAMA_KMS_GENERATION_ADDRESS,
       ),
     },
-    // Optional: needed for unified (V2) decryption permits on protocol v0.14+.
-    protocolConfigContractAddress: optionalCustomEnvAddress(
+    protocolConfigContractAddress: customEnvAddress(
       "NEXT_PUBLIC_ZAMA_PROTOCOL_CONFIG_ADDRESS",
       process.env.NEXT_PUBLIC_ZAMA_PROTOCOL_CONFIG_ADDRESS,
     ),
