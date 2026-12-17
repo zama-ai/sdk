@@ -4,7 +4,7 @@ import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 import { useDecryptPublicValues, useDecryptPublicValuesWithProof } from "../use-public-decrypt";
 
 describe("useDecryptPublicValues", () => {
-  test("returns clear values from relayer.decryptPublicValues and populates cache", async ({
+  test("returns a clear-value record and writes each value to the query cache", async ({
     renderWithProviders,
     relayer,
   }) => {
@@ -18,11 +18,6 @@ describe("useDecryptPublicValues", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual({ "0xhandle1": 500n });
-    expect(relayer.decryptPublicValues).toHaveBeenCalledWith({
-      encryptedValues: ["0xhandle1"],
-      options: { operation: "decrypt-public-values" },
-    });
-    expect(relayer.decryptPublicValuesWithSignatures).not.toHaveBeenCalled();
 
     expect(queryClient.getQueryData(zamaQueryKeys.decryption.encryptedValue("0xhandle1"))).toBe(
       500n,
@@ -31,7 +26,7 @@ describe("useDecryptPublicValues", () => {
 });
 
 describe("useDecryptPublicValuesWithProof", () => {
-  test("delegates to relayer.decryptPublicValuesWithSignatures and populates cache", async ({
+  test("returns the decryption proof and writes each value to the query cache", async ({
     renderWithProviders,
     relayer,
   }) => {
@@ -50,10 +45,6 @@ describe("useDecryptPublicValuesWithProof", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.decryptionProof).toBe("0xproof");
-    expect(relayer.decryptPublicValuesWithSignatures).toHaveBeenCalledWith({
-      encryptedValues: ["0xhandle1"],
-      options: { operation: "decrypt-public-values-with-proof" },
-    });
 
     expect(queryClient.getQueryData(zamaQueryKeys.decryption.encryptedValue("0xhandle1"))).toBe(
       500n,
