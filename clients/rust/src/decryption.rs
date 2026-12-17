@@ -86,7 +86,8 @@ impl Decryption {
         clear_values(response.values)
     }
     /// Returns clear values and the decryption proof to send to a contract.
-    /// Ignores cached values.
+    /// Always calls the relayer without reading cached values; the clear values are still cached
+    /// for `decrypt_public_values`.
     pub async fn decrypt_public_values_with_proof(
         &self,
         encrypted_values: &[B256],

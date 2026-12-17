@@ -14,7 +14,7 @@ function setClearValues(client: QueryClient, clearValues: Record<EncryptedValue,
   }
 }
 
-/** Builds TanStack Query mutation options for {@link Decryption.decryptPublicValues | publicly decrypting} encrypted values, caching each clear result. */
+/** Builds TanStack Query mutation options for {@link Decryption.decryptPublicValues | publicly decrypting} encrypted values, writing each clear value to the query cache. */
 export function decryptPublicValuesMutationOptions(
   sdk: ZamaSDK,
 ): MutationFactoryOptions<
@@ -31,7 +31,7 @@ export function decryptPublicValuesMutationOptions(
   };
 }
 
-/** Builds TanStack Query mutation options for {@link Decryption.decryptPublicValuesWithProof | publicly decrypting} encrypted values with the decryption proof, caching each clear result. */
+/** Builds TanStack Query mutation options for {@link Decryption.decryptPublicValuesWithProof | decrypting encrypted values with the proof}, writing each clear value to the query cache. */
 export function decryptPublicValuesWithProofMutationOptions(
   sdk: ZamaSDK,
 ): MutationFactoryOptions<
