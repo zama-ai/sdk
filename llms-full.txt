@@ -2332,15 +2332,15 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Decryption
 
-**Breaking: `sdk.decryption.decryptPublicValues` returns clear values only, cached per encrypted value.** It now returns `Record<EncryptedValue, ClearValue>` instead of `{ clearValues, decryptionProof, abiEncodedClearValues }`. The SDK keeps each value in `storage`, so a later call asks the relayer only for the values it has not seen. To send the result to a contract, call the new `sdk.decryption.decryptPublicValuesWithProof`, which returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. Its clear values also go to the cache, and it throws [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. Callers that read `decryptionProof` or `abiEncodedClearValues` switch to `decryptPublicValuesWithProof`; callers that read `clearValues[value]` read `values[value]` instead. See [Decrypt public values](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
+**Breaking: `sdk.decryption.decryptPublicValues` returns clear values only, cached per encrypted value.** It now returns `Record<EncryptedValue, ClearValue>` instead of `{ clearValues, decryptionProof, abiEncodedClearValues }`. The SDK keeps each value in `storage`, so a later call asks the relayer only for the values it has not seen. To send the result to a contract, call the new `sdk.decryption.decryptPublicValuesWithProof`, which returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. Its clear values also go to the cache, and it throws [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. The proof form returns `DecryptPublicValuesWithProofResult`, renamed from `DecryptPublicValuesResult`. Callers that read `decryptionProof` or `abiEncodedClearValues` switch to `decryptPublicValuesWithProof`; callers that read `clearValues[value]` read `values[value]` instead. See [Decrypt public values](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
 
 **Breaking: `useDecryptPublicValues` returns clear values only.** Its `data` is now `Record<EncryptedValue, ClearValue>`, cached like `decryptPublicValues`. The new [`useDecryptPublicValuesWithProof`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptPublicValuesWithProof.md) returns the proof. The query layer gains `decryptPublicValuesWithProofMutationOptions`, and telemetry reports the proof form as `decrypt-public-values-with-proof`.
 
+**A decrypt still running when the decrypt cache is cleared no longer caches its values.** Before, a `decryptValues`, `delegatedDecryptValues` or `delegatedBatchDecryptValues` call in flight during `permits.clear()`, `permits.revokePermits()` or a wallet account change wrote its values to storage after the clear, so the cleared account's values stayed cached. The call still returns its values. See [Persistent caching](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#persistent-caching).
+
 ## Daemon
 
-**Breaking: `DecryptPublicValues` returns clear values only, cached per encrypted value.** Its response no longer carries `abi_encoded_clear_values` or `decryption_proof`. The new `DecryptPublicValuesWithProof` RPC returns them, exposed as `SDKContext.DecryptPublicValuesWithProof` in Go and `decrypt_public_values_with_proof` in Rust. Go's `DecryptPublicValues` now returns `map[common.Hash]ClearValue`, and Rust's `decrypt_public_values` returns `ClearValues`.
-
-**A decrypt still running when the decrypt cache is cleared no longer caches its values.** Before, a `decryptValues`, `delegatedDecryptValues` or `delegatedBatchDecryptValues` call in flight during `permits.clear()`, `permits.revokePermits()` or a wallet account change wrote its values to storage after the clear, so the cleared account's values stayed cached. The call still returns its values. See [Persistent caching](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#persistent-caching).
+**Breaking: `DecryptPublicValues` returns clear values only, cached per encrypted value.** Go's `DecryptPublicValues` now returns `map[common.Hash]ClearValue` and Rust's `decrypt_public_values` returns `ClearValues`, both cached. The proof and the ABI-encoded values moved to `SDKContext.DecryptPublicValuesWithProof` in Go and `decrypt_public_values_with_proof` in Rust. Upgrade the client and the daemon image together: an older client calling a newer daemon's `DecryptPublicValues` gets an empty proof.
 
 ## 3.x
 
@@ -9746,10 +9746,16 @@ For values marked as publicly decryptable on-chain, no transport key pair or sig
 
 ### Tab: Core SDK
 
+Display values:
+
 ```ts
 const values = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
 // values: { "0xEncryptedValue...": 1000n }
+```
 
+Send to a contract:
+
+```ts
 const { clearValues, decryptionProof, abiEncodedClearValues } =
   await sdk.decryption.decryptPublicValuesWithProof(["0xEncryptedValue..."]);
 // clearValues: { "0xEncryptedValue...": 1000n }
@@ -9757,22 +9763,19 @@ const { clearValues, decryptionProof, abiEncodedClearValues } =
 
 ### Tab: React SDK
 
+Display values:
+
 {% code title="PublicDecryptExample.tsx" %}
 
 ```tsx
-import { useDecryptPublicValues, useDecryptPublicValuesWithProof } from "@zama-fhe/react-sdk";
+import { useDecryptPublicValues } from "@zama-fhe/react-sdk";
 
 function PublicDecryptExample() {
   const decryptPublicValues = useDecryptPublicValues();
-  const decryptPublicValuesWithProof = useDecryptPublicValuesWithProof();
 
   const handleDecrypt = async () => {
     const values = await decryptPublicValues.mutateAsync(["0xEncryptedValue..."]);
     // values: { "0xEncryptedValue...": 1000n }
-
-    const { clearValues, decryptionProof, abiEncodedClearValues } =
-      await decryptPublicValuesWithProof.mutateAsync(["0xEncryptedValue..."]);
-    // clearValues: { "0xEncryptedValue...": 1000n }
   };
 
   return <button onClick={handleDecrypt}>Public Decrypt</button>;
@@ -9781,7 +9784,11 @@ function PublicDecryptExample() {
 
 {% endcode %}
 
+To send the result to a contract, call [`useDecryptPublicValuesWithProof`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptPublicValuesWithProof.md) instead. It returns `clearValues`, `decryptionProof` and `abiEncodedClearValues`.
+
 ### Tab: Go
+
+Display values:
 
 ```go
 values, err := sdk.DecryptPublicValues(ctx, []common.Hash{encryptedValue}, zama.DecryptOptions{})
@@ -9789,7 +9796,11 @@ if err != nil {
 	return err
 }
 // values[encryptedValue].Integer: 1000
+```
 
+Send to a contract:
+
+```go
 result, err := sdk.DecryptPublicValuesWithProof(ctx, []common.Hash{encryptedValue}, zama.DecryptOptions{})
 if err != nil {
 	return err
@@ -9800,13 +9811,19 @@ if err != nil {
 
 ### Tab: Rust
 
+Display values:
+
 ```rust
 let values = sdk
     .decryption()
     .decrypt_public_values(&[encrypted_value], None)
     .await?;
 // values[&encrypted_value]: ClearValue::BigInt(1000)
+```
 
+Send to a contract:
+
+```rust
 let result = sdk
     .decryption()
     .decrypt_public_values_with_proof(&[encrypted_value], None)
@@ -11950,7 +11967,7 @@ emitter.on(
 
 
 > [!INFO]
-> This is the SDK-level entry point for user decryption: a single method that takes a list of value/contract **pairs** and decrypts them with the connected wallet's credentials (the Zama glossary splits this into `decryptValue`/`decryptValues`/`decryptValuesFromPairs`; the SDK intentionally exposes just one). It is distinct from `decryptPublicValues` (gateway-level decryption that happens on-chain without user authentication). In React, use [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptValues.md) which wraps `sdk.decryption.decryptValues` with TanStack Query semantics.
+> This is the SDK-level entry point for user decryption: a single method that takes a list of value/contract **pairs** and decrypts them with the connected wallet's credentials (the Zama glossary splits this into `decryptValue`/`decryptValues`/`decryptValuesFromPairs`; the SDK intentionally exposes just one). It is distinct from [`decryptPublicValues`](#decryption-decryptpublicvalues) (public decryption of values marked publicly decryptable, with no user authentication). In React, use [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptValues.md) which wraps `sdk.decryption.decryptValues` with TanStack Query semantics.
 
 
 ### onWalletAccountChange
@@ -11964,6 +11981,32 @@ const unsubscribe = sdk.onWalletAccountChange(({ previous, next }) => {
   if (!next) console.log("Wallet disconnected");
   else console.log(`Switched to ${next.address} on chain ${next.chainId}`);
 });
+```
+
+### decryption.decryptPublicValues
+
+`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions) => Promise<Record<EncryptedValue, ClearValue>>`
+
+Publicly decrypt one or more FHE encrypted values. Signer-independent: it works without a configured signer. Use it to display values. Each value is cached in `storage`, so a later call asks the relayer only for the values it has not seen. Zero encrypted values resolve to `0n` without hitting the relayer. To send the result to a contract, call [`decryptPublicValuesWithProof`](#decryption-decryptpublicvalueswithproof) instead.
+
+`options` takes a per-call `signal` and `timeout`. Throws [`RelayerRequestFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#relayerrequestfailederror) when the relayer rejects the request, and [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) when decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested.
+
+```ts
+const values = await sdk.decryption.decryptPublicValues([totalSupply]);
+console.log(values[totalSupply]); // 1000000n
+```
+
+### decryption.decryptPublicValuesWithProof
+
+`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions) => Promise<DecryptPublicValuesWithProofResult>`
+
+Publicly decrypt one or more FHE encrypted values and return the decryption proof. Signer-independent. Use it only when you send the result to a contract, for example `finalizeUnwrap`. A proof only verifies for the exact list it was issued for, so this method never reads the cache and calls the relayer for every non-empty list. It still writes each clear value to the cache for later `decryptPublicValues` calls.
+
+Returns `{ clearValues, abiEncodedClearValues, decryptionProof }`. `options` takes a per-call `signal` and `timeout`. Throws [`RelayerRequestFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#relayerrequestfailederror) when the relayer rejects the request, and [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) when decryption fails or the response does not match the requested encrypted values.
+
+```ts
+const { clearValues, abiEncodedClearValues, decryptionProof } =
+  await sdk.decryption.decryptPublicValuesWithProof([encryptedValue]);
 ```
 
 ### permits.revokePermits
@@ -23655,10 +23698,10 @@ decryptPublicValuesWithProof(["0xEncryptedValue1", "0xEncryptedValue2"]);
 ## Return Type
 
 ```ts
-import { type DecryptPublicValuesResult } from "@zama-fhe/sdk";
+import { type DecryptPublicValuesWithProofResult } from "@zama-fhe/sdk";
 ```
 
-The `data` property (after a successful mutation) is a `DecryptPublicValuesResult`:
+The `data` property (after a successful mutation) is a `DecryptPublicValuesWithProofResult`:
 
 | Field                   | Type                                 | Description                                                       |
 | ----------------------- | ------------------------------------ | ----------------------------------------------------------------- |

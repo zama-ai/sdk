@@ -1039,10 +1039,16 @@ For values marked as publicly decryptable on-chain, no transport key pair or sig
 {% tabs %}
 {% tab title="Core SDK" %}
 
+Display values:
+
 ```ts
 const values = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
 // values: { "0xEncryptedValue...": 1000n }
+```
 
+Send to a contract:
+
+```ts
 const { clearValues, decryptionProof, abiEncodedClearValues } =
   await sdk.decryption.decryptPublicValuesWithProof(["0xEncryptedValue..."]);
 // clearValues: { "0xEncryptedValue...": 1000n }
@@ -1051,22 +1057,19 @@ const { clearValues, decryptionProof, abiEncodedClearValues } =
 {% endtab %}
 {% tab title="React SDK" %}
 
+Display values:
+
 {% code title="PublicDecryptExample.tsx" %}
 
 ```tsx
-import { useDecryptPublicValues, useDecryptPublicValuesWithProof } from "@zama-fhe/react-sdk";
+import { useDecryptPublicValues } from "@zama-fhe/react-sdk";
 
 function PublicDecryptExample() {
   const decryptPublicValues = useDecryptPublicValues();
-  const decryptPublicValuesWithProof = useDecryptPublicValuesWithProof();
 
   const handleDecrypt = async () => {
     const values = await decryptPublicValues.mutateAsync(["0xEncryptedValue..."]);
     // values: { "0xEncryptedValue...": 1000n }
-
-    const { clearValues, decryptionProof, abiEncodedClearValues } =
-      await decryptPublicValuesWithProof.mutateAsync(["0xEncryptedValue..."]);
-    // clearValues: { "0xEncryptedValue...": 1000n }
   };
 
   return <button onClick={handleDecrypt}>Public Decrypt</button>;
@@ -1075,8 +1078,12 @@ function PublicDecryptExample() {
 
 {% endcode %}
 
+To send the result to a contract, call [`useDecryptPublicValuesWithProof`](../reference/react/useDecryptPublicValuesWithProof.md) instead. It returns `clearValues`, `decryptionProof` and `abiEncodedClearValues`.
+
 {% endtab %}
 {% tab title="Go" %}
+
+Display values:
 
 ```go
 values, err := sdk.DecryptPublicValues(ctx, []common.Hash{encryptedValue}, zama.DecryptOptions{})
@@ -1084,7 +1091,11 @@ if err != nil {
 	return err
 }
 // values[encryptedValue].Integer: 1000
+```
 
+Send to a contract:
+
+```go
 result, err := sdk.DecryptPublicValuesWithProof(ctx, []common.Hash{encryptedValue}, zama.DecryptOptions{})
 if err != nil {
 	return err
@@ -1096,13 +1107,19 @@ if err != nil {
 {% endtab %}
 {% tab title="Rust" %}
 
+Display values:
+
 ```rust
 let values = sdk
     .decryption()
     .decrypt_public_values(&[encrypted_value], None)
     .await?;
 // values[&encrypted_value]: ClearValue::BigInt(1000)
+```
 
+Send to a contract:
+
+```rust
 let result = sdk
     .decryption()
     .decrypt_public_values_with_proof(&[encrypted_value], None)
