@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.0.0-alpha.17](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.16...v4.0.0-alpha.17) (2026-12-17)
+
+### ⚠ BREAKING CHANGES
+
+- **sdk:** cache public decryption by default, add decryptPublicValuesWithProof (#1094)
+
+### Features
+
+- **sdk:** cache public decryption by default, add decryptPublicValuesWithProof ([#1094](https://github.com/zama-ai/sdk/issues/1094)) ([ebeb32b]()), closes [#1072]()
+
 ## [4.0.0-alpha.16](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.15...v4.0.0-alpha.16) (2026-12-15)
 
 ### Features
