@@ -1533,7 +1533,7 @@
       "source_type": "official-doc",
       "category": "reference-react",
       "logical_path": "reference/react/useDecryptPublicValues",
-      "description": "Mutation hook that decrypts publicly-decryptable FHE values using the network public key, with no credential required.",
+      "description": "Mutation hook that publicly decrypts FHE values and caches each clear value in storage, with no credential required.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },

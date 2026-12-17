@@ -5,9 +5,9 @@ description: Mutation hook that publicly decrypts FHE values and returns the KMS
 
 # useDecryptPublicValuesWithProof
 
-Mutation hook that decrypts FHE encrypted values using the network public key and returns the decryption proof. Use it when you send the result to a contract that verifies the decryption, such as `finalizeUnwrap`. A proof only verifies for the exact list it was issued for, so every call asks the relayer. The SDK still caches each clear value for later [`useDecryptPublicValues`](./useDecryptPublicValues.md) calls.
+Mutation hook that decrypts FHE encrypted values marked publicly decryptable on-chain and returns the KMS decryption proof for on-chain verification (such as `finalizeUnwrap`). Because a proof only verifies for the exact list of values it was issued for, every call hits the relayer. Returned clear values are still cached in `storage` for later [`useDecryptPublicValues`](./useDecryptPublicValues.md) calls.
 
-To display values only, use [`useDecryptPublicValues`](./useDecryptPublicValues.md).
+If you do not need an on-chain proof, use [`useDecryptPublicValues`](./useDecryptPublicValues.md) instead.
 
 ## Import
 
@@ -21,9 +21,10 @@ import { useDecryptPublicValuesWithProof } from "@zama-fhe/react-sdk";
 {% tab title="component.tsx" %}
 
 ```tsx
+import { type EncryptedValue } from "@zama-fhe/sdk";
 import { useDecryptPublicValuesWithProof } from "@zama-fhe/react-sdk";
 
-function ProveResult({ encryptedValues }: { encryptedValues: string[] }) {
+function ProveResult({ encryptedValues }: { encryptedValues: EncryptedValue[] }) {
   const {
     mutate: decryptPublicValuesWithProof,
     data,

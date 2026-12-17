@@ -1,13 +1,13 @@
 ---
 title: useDecryptPublicValues
-description: Mutation hook that decrypts publicly-decryptable FHE values using the network public key, with no credential required.
+description: Mutation hook that publicly decrypts FHE values and caches each clear value in storage, with no credential required.
 ---
 
 # useDecryptPublicValues
 
-Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. The SDK caches each clear value in `storage`, so a later call asks the relayer only for the values it has not seen.
+Mutation hook that decrypts FHE encrypted values marked publicly decryptable on-chain. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature. Each clear value is cached in `storage`, so subsequent calls only hit the relayer for uncached values.
 
-To send the result to a contract, use [`useDecryptPublicValuesWithProof`](./useDecryptPublicValuesWithProof.md), which also returns the decryption proof.
+If you need a KMS decryption proof for on-chain verification, use [`useDecryptPublicValuesWithProof`](./useDecryptPublicValuesWithProof.md) instead.
 
 ## Import
 
@@ -21,9 +21,10 @@ import { useDecryptPublicValues } from "@zama-fhe/react-sdk";
 {% tab title="component.tsx" %}
 
 ```tsx
+import { type EncryptedValue } from "@zama-fhe/sdk";
 import { useDecryptPublicValues } from "@zama-fhe/react-sdk";
 
-function RevealResult({ encryptedValues }: { encryptedValues: string[] }) {
+function RevealResult({ encryptedValues }: { encryptedValues: EncryptedValue[] }) {
   const { mutate: decryptPublicValues, data, isPending } = useDecryptPublicValues();
 
   return (

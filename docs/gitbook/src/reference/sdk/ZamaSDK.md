@@ -537,6 +537,36 @@ emitter.on(
 This is the SDK-level entry point for user decryption: a single method that takes a list of value/contract **pairs** and decrypts them with the connected wallet's credentials (the Zama glossary splits this into `decryptValue`/`decryptValues`/`decryptValuesFromPairs`; the SDK intentionally exposes just one). It is distinct from [`decryptPublicValues`](#decryption-decryptpublicvalues) (public decryption of values marked publicly decryptable, with no user authentication). In React, use [`useDecryptValues`](../react/useDecryptValues.md) which wraps `sdk.decryption.decryptValues` with TanStack Query semantics.
 {% endhint %}
 
+### decryption.decryptPublicValues
+
+`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions) => Promise<Record<EncryptedValue, ClearValue>>`
+
+Decrypt one or more FHE encrypted values marked publicly decryptable on-chain. No signer, transport key pair, or permit is required.
+
+Returns cached values from `storage` when available and only calls the relayer for uncached values. Zero encrypted values (32 zero bytes) resolve to `0n` without hitting the relayer. If you need a KMS proof to pass to a contract, call [`decryptPublicValuesWithProof`](#decryption-decryptpublicvalueswithproof) instead.
+
+`options` accepts a per-call `signal` and `timeout`. Throws [`RelayerRequestFailedError`](errors.md#relayerrequestfailederror) if the relayer rejects the request, and [`DecryptionFailedError`](errors.md#decryptionfailederror) if decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested.
+
+```ts
+const values = await sdk.decryption.decryptPublicValues([totalSupply]);
+console.log(values[totalSupply]); // 1000000n
+```
+
+### decryption.decryptPublicValuesWithProof
+
+`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions) => Promise<DecryptPublicValuesWithProofResult>`
+
+Decrypt one or more FHE encrypted values marked publicly decryptable on-chain and return the KMS decryption proof for on-chain verification (for example `finalizeUnwrap`). No signer, transport key pair, or permit is required.
+
+Because a proof only verifies for the exact list of values it was issued for, this method never reads the cache and calls the relayer for every non-empty list. It still writes each decrypted clear value to `storage` for later [`decryptPublicValues`](#decryption-decryptpublicvalues) calls.
+
+Returns `{ clearValues, abiEncodedClearValues, decryptionProof }`. `options` accepts a per-call `signal` and `timeout`. Throws [`RelayerRequestFailedError`](errors.md#relayerrequestfailederror) if the relayer rejects the request, and [`DecryptionFailedError`](errors.md#decryptionfailederror) if decryption fails or the response does not match the requested encrypted values.
+
+```ts
+const { clearValues, abiEncodedClearValues, decryptionProof } =
+  await sdk.decryption.decryptPublicValuesWithProof([encryptedValue]);
+```
+
 ### onWalletAccountChange
 
 `(listener: (change: WalletAccountChange) => void) => () => void`
@@ -548,32 +578,6 @@ const unsubscribe = sdk.onWalletAccountChange(({ previous, next }) => {
   if (!next) console.log("Wallet disconnected");
   else console.log(`Switched to ${next.address} on chain ${next.chainId}`);
 });
-```
-
-### decryption.decryptPublicValues
-
-`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions) => Promise<Record<EncryptedValue, ClearValue>>`
-
-Publicly decrypt one or more FHE encrypted values. Signer-independent: it works without a configured signer. Use it to display values. Each value is cached in `storage`, so a later call asks the relayer only for the values it has not seen. Zero encrypted values resolve to `0n` without hitting the relayer. To send the result to a contract, call [`decryptPublicValuesWithProof`](#decryption-decryptpublicvalueswithproof) instead.
-
-`options` takes a per-call `signal` and `timeout`. Throws [`RelayerRequestFailedError`](errors.md#relayerrequestfailederror) when the relayer rejects the request, and [`DecryptionFailedError`](errors.md#decryptionfailederror) when decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested.
-
-```ts
-const values = await sdk.decryption.decryptPublicValues([totalSupply]);
-console.log(values[totalSupply]); // 1000000n
-```
-
-### decryption.decryptPublicValuesWithProof
-
-`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions) => Promise<DecryptPublicValuesWithProofResult>`
-
-Publicly decrypt one or more FHE encrypted values and return the decryption proof. Signer-independent. Use it only when you send the result to a contract, for example `finalizeUnwrap`. A proof only verifies for the exact list it was issued for, so this method never reads the cache and calls the relayer for every non-empty list. It still writes each clear value to the cache for later `decryptPublicValues` calls.
-
-Returns `{ clearValues, abiEncodedClearValues, decryptionProof }`. `options` takes a per-call `signal` and `timeout`. Throws [`RelayerRequestFailedError`](errors.md#relayerrequestfailederror) when the relayer rejects the request, and [`DecryptionFailedError`](errors.md#decryptionfailederror) when decryption fails or the response does not match the requested encrypted values.
-
-```ts
-const { clearValues, abiEncodedClearValues, decryptionProof } =
-  await sdk.decryption.decryptPublicValuesWithProof([encryptedValue]);
 ```
 
 ### permits.revokePermits
