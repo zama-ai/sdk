@@ -1,13 +1,13 @@
 ---
 title: useDecryptPublicValues
-description: Mutation hook that decrypts publicly-decryptable FHE values using the network public key — no credential required.
+description: Mutation hook that publicly decrypts FHE values and caches each clear value in storage, with no credential required.
 ---
 
 # useDecryptPublicValues
 
-Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues`, and the SDK caches each clear value in `storage` for later `{ proof: false }` calls.
+Mutation hook that decrypts FHE encrypted values marked publicly decryptable on-chain. Unlike [`useDecryptValues`](./useDecryptValues.md), this requires no permit or wallet signature. Each clear value is cached in `storage`, so subsequent calls only hit the relayer for uncached values.
 
-The hook always returns the proof and calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from [`useZamaSDK()`](./useZamaSDK.md).
+If you need a KMS decryption proof for on-chain verification, use [`useDecryptPublicValuesWithProof`](./useDecryptPublicValuesWithProof.md) instead.
 
 ## Import
 
@@ -21,9 +21,10 @@ import { useDecryptPublicValues } from "@zama-fhe/react-sdk";
 {% tab title="component.tsx" %}
 
 ```tsx
+import { type EncryptedValue } from "@zama-fhe/sdk";
 import { useDecryptPublicValues } from "@zama-fhe/react-sdk";
 
-function RevealResult({ encryptedValues }: { encryptedValues: string[] }) {
+function RevealResult({ encryptedValues }: { encryptedValues: EncryptedValue[] }) {
   const { mutate: decryptPublicValues, data, isPending } = useDecryptPublicValues();
 
   return (
@@ -31,7 +32,7 @@ function RevealResult({ encryptedValues }: { encryptedValues: string[] }) {
       <button onClick={() => decryptPublicValues(encryptedValues)} disabled={isPending}>
         {isPending ? "Decrypting..." : "Reveal"}
       </button>
-      {data && <output>{JSON.stringify(data.clearValues)}</output>}
+      {data && <output>{Object.values(data).map(String).join(", ")}</output>}
     </div>
   );
 }
@@ -68,26 +69,17 @@ decryptPublicValues(["0xEncryptedValue1", "0xEncryptedValue2"]);
 
 ## Return Type
 
-```ts
-import { type DecryptPublicValuesResult } from "@zama-fhe/sdk";
-```
-
-The `data` property (after a successful mutation) is a `DecryptPublicValuesResult`:
-
-| Field                   | Type                                 | Description                                                       |
-| ----------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| `clearValues`           | `Record<EncryptedValue, ClearValue>` | Decrypted clear-text values keyed by their encrypted value.       |
-| `abiEncodedClearValues` | `Hex`                                | The clear values ABI-encoded, as passed to on-chain verification. |
-| `decryptionProof`       | `Hex`                                | KMS signature proving the decryption is authentic.                |
+The `data` property (after a successful mutation) is a `Record<EncryptedValue, ClearValue>`: the decrypted clear-text values keyed by their encrypted value.
 
 ```ts
-// data.clearValues => { "0xEncryptedValue1": 500n, ... }
+// data => { "0xEncryptedValue1": 500n, ... }
 ```
 
 {% include ".gitbook/includes/mutation-result.md" %}
 
 ## Related
 
+- [useDecryptPublicValuesWithProof](./useDecryptPublicValuesWithProof.md) -- public decryption with the proof for on-chain verification
 - [useDecryptValues](./useDecryptValues.md) -- user decryption (requires a permit / wallet signature)
 - [useDelegatedDecryptValues](./useDelegatedDecryptValues.md) -- decrypt using delegated user credentials
 - [Encrypt & Decrypt guide](../../guides/encrypt-decrypt.md) -- full walkthrough with end-to-end examples

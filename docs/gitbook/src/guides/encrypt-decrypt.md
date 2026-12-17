@@ -7,8 +7,8 @@ description: How to encrypt values and decrypt FHE encrypted values in TypeScrip
 
 The high-level token API (`token.confidentialTransfer`, `token.balanceOf`, and the `useShield` / `useConfidentialTransfer` / `useConfidentialBalance` hooks) handles encryption and decryption automatically for wrapped confidential ERC-20 tokens. This guide is for a different scenario: **your smart contract uses FHE types directly** (e.g. a confidential voting contract, a sealed-bid auction, or any non-token contract that stores `euint` values). In that case, you encrypt inputs and decrypt outputs yourself:
 
-- **Core SDK** — `sdk.encrypt` and `sdk.decryption.decryptValues` / `sdk.decryption.decryptPublicValues`.
-- **React** — the `useEncrypt` and `useDecryptValues` / `useDecryptPublicValues` hooks.
+- **Core SDK:** `sdk.encrypt` and `sdk.decryption.decryptValues` / `sdk.decryption.decryptPublicValues` / `sdk.decryption.decryptPublicValuesWithProof`.
+- **React:** the `useEncrypt` and `useDecryptValues` / `useDecryptPublicValues` / `useDecryptPublicValuesWithProof` hooks.
 
 Before starting, make sure your project is set up following the [Configuration](./configuration.md) guide.
 
@@ -1030,23 +1030,22 @@ Public decryptions are cached separately and never cleared: see [Decrypt public 
 
 ### 4. Decrypt public values (advanced)
 
-For values marked as publicly decryptable on-chain, no transport key pair or signature is needed — this path works even without a configured signer:
+For values marked publicly decryptable on-chain, no transport key pair, permit, or signer is required.
+
+- Use `decryptPublicValues` when you only need the clear values. Each value is cached in `storage`, so subsequent calls only hit the relayer for uncached values.
+- Use `decryptPublicValuesWithProof` when a contract needs to verify the decryption on-chain (for example `finalizeUnwrap`). It returns `decryptionProof` and `abiEncodedClearValues` alongside `clearValues`.
 
 {% tabs %}
 {% tab title="Core SDK" %}
 
-**Displaying values?** Pass `{ proof: false }`. You get the clear values only, and the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen:
-
 ```ts
-const values = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."], { proof: false });
+// Clear values only (cached)
+const values = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
 // values: { "0xEncryptedValue...": 1000n }
-```
 
-**Sending the result to a contract?** Leave `proof` out. You also get `decryptionProof` and `abiEncodedClearValues`, which on-chain finalization calls such as `finalizeUnwrap` need to verify the decryption:
-
-```ts
+// Clear values + proof for on-chain verification
 const { clearValues, decryptionProof, abiEncodedClearValues } =
-  await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
+  await sdk.decryption.decryptPublicValuesWithProof(["0xEncryptedValue..."]);
 // clearValues: { "0xEncryptedValue...": 1000n }
 ```
 
@@ -1056,29 +1055,47 @@ const { clearValues, decryptionProof, abiEncodedClearValues } =
 {% code title="PublicDecryptExample.tsx" %}
 
 ```tsx
-import { useDecryptPublicValues } from "@zama-fhe/react-sdk";
+import { useDecryptPublicValues, useDecryptPublicValuesWithProof } from "@zama-fhe/react-sdk";
 
 function PublicDecryptExample() {
   const decryptPublicValues = useDecryptPublicValues();
+  const decryptWithProof = useDecryptPublicValuesWithProof();
 
-  const handleDecrypt = async () => {
-    const result = await decryptPublicValues.mutateAsync(["0xEncryptedValue..."]);
-    // result.clearValues: { "0xEncryptedValue...": 1000n }
+  const handleReveal = async () => {
+    const values = await decryptPublicValues.mutateAsync(["0xEncryptedValue..."]);
+    // values: { "0xEncryptedValue...": 1000n }
   };
 
-  return <button onClick={handleDecrypt}>Public Decrypt</button>;
+  const handleProve = async () => {
+    const { clearValues, decryptionProof, abiEncodedClearValues } =
+      await decryptWithProof.mutateAsync(["0xEncryptedValue..."]);
+    // pass decryptionProof and abiEncodedClearValues to your contract
+  };
+
+  return (
+    <>
+      <button onClick={handleReveal}>Reveal</button>
+      <button onClick={handleProve}>Decrypt with proof</button>
+    </>
+  );
 }
 ```
 
 {% endcode %}
 
-`useDecryptPublicValues` always returns the proof and always calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from `useZamaSDK()`.
-
 {% endtab %}
 {% tab title="Go" %}
 
 ```go
-result, err := sdk.DecryptPublicValues(ctx, []common.Hash{encryptedValue}, zama.DecryptOptions{})
+// Clear values only (cached)
+values, err := sdk.DecryptPublicValues(ctx, []common.Hash{encryptedValue}, zama.DecryptOptions{})
+if err != nil {
+	return err
+}
+// values[encryptedValue].Integer: 1000
+
+// Clear values + proof for on-chain verification
+result, err := sdk.DecryptPublicValuesWithProof(ctx, []common.Hash{encryptedValue}, zama.DecryptOptions{})
 if err != nil {
 	return err
 }
@@ -1090,9 +1107,17 @@ if err != nil {
 {% tab title="Rust" %}
 
 ```rust
-let result = sdk
+// Clear values only (cached)
+let values = sdk
     .decryption()
     .decrypt_public_values(&[encrypted_value], None)
+    .await?;
+// values[&encrypted_value]: ClearValue::BigInt(1000)
+
+// Clear values + proof for on-chain verification
+let result = sdk
+    .decryption()
+    .decrypt_public_values_with_proof(&[encrypted_value], None)
     .await?;
 // result.clear_values[&encrypted_value]: ClearValue::BigInt(1000)
 // result.decryption_proof and result.abi_encoded_clear_values support on-chain finalization
@@ -1101,11 +1126,13 @@ let result = sdk
 {% endtab %}
 {% endtabs %}
 
-A proof is a set of signatures from the KMS (the Zama network's key management service) over exactly the list you asked for, in that order. It can't prove a different list and stops verifying once its KMS context is revoked on-chain, so the proof form calls the relayer every time. Its clear values still go to the cache, where `{ proof: false }` reuses them for any later list.
+A decryption proof is a set of KMS signatures over the exact list of encrypted values you requested, in that order. Because it cannot prove a different list and stops verifying once its KMS context is revoked on-chain, `decryptPublicValuesWithProof` calls the relayer on every call. Its clear values are still written to the cache so later `decryptPublicValues` calls reuse them.
 
-`{ proof: false }` is not available in the Go and Rust clients: they always return the proof.
+Cached public values are keyed by encrypted value alone and shared across accounts. They have no TTL and are not removed by `permits.clear()`, `permits.revokePermits()`, or wallet account changes, so `storage` keeps one entry per distinct encrypted value.
 
-Cached public values are keyed by encrypted value alone, so every account shares them. They have no TTL and no SDK call removes them: `permits.clear()`, `permits.revokePermits()` and account changes leave them in place, and `storage` gains one entry per distinct value. Without `transportKeyPairDerivationSecret`, entries carry no integrity tag, so anything that can write to `storage` can change the values `{ proof: false }` returns.
+{% hint style="info" %}
+Without `transportKeyPairDerivationSecret`, cached public entries carry no integrity tag: anything that can write to `storage` can alter the values `decryptPublicValues` returns.
+{% endhint %}
 
 ## Next steps
 

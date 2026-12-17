@@ -1,3 +1,4 @@
+import { findUnwrapRequested } from "@zama-fhe/sdk";
 import { expect, units, worldTest as test } from "../../fixtures/world";
 
 test(
@@ -70,5 +71,26 @@ test(
       });
 
     expect(phases).toEqual(["unwrap submitted", "finalizing", "finalize submitted"]);
+  },
+);
+
+test(
+  "a public value decrypted once shows again after a reload without a relayer call",
+  { tag: ["@story:S-DECRYPT-4"] },
+  async ({ world }) => {
+    const alice = await world.user("alice", { USDT: units(10) });
+    await alice.token("USDT").shield(units(10));
+    const { receipt } = await alice.token("USDT").unwrap(units(4));
+    const amount = findUnwrapRequested(receipt.logs)!.encryptedAmount;
+    expect(await alice.sdk.decryption.decryptPublicValues([amount])).toEqual({
+      [amount]: units(4),
+    });
+
+    const reloaded = alice.reload();
+    world.faults.refuseNextRelayer("decryptPublicValues");
+
+    expect(await reloaded.sdk.decryption.decryptPublicValues([amount])).toEqual({
+      [amount]: units(4),
+    });
   },
 );

@@ -37,6 +37,7 @@ export type TelemetryOperation =
   | "delegated-decrypt-values"
   | "delegated-batch-decrypt-values"
   | "decrypt-public-values"
+  | "decrypt-public-values-with-proof"
   | "offline-confidential-transfer"
   | "offline-confidential-transfer-from"
   | "offline-unwrap"

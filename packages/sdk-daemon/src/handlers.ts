@@ -54,6 +54,14 @@ function unary<Request, Response>(
     })();
   };
 }
+function publicDecryptOptions(request: rpc.DecryptPublicValuesRequest, signal: AbortSignal) {
+  return {
+    signal,
+    ...(request.timeoutMs === undefined
+      ? {}
+      : { timeout: unsignedInteger(request.timeoutMs, "Timeout") }),
+  };
+}
 export function createHandlers(
   runtime: DaemonRuntime,
   sdkVersion: string,
@@ -113,22 +121,31 @@ export function createHandlers(
         ),
       ),
     })),
-    decryptPublicValues: execute(async (sdk, request: rpc.DecryptPublicValuesRequest, signal) => {
-      const result = await sdk.decryption.decryptPublicValues(
-        request.encryptedValues.map(encryptedValue),
-        {
-          signal,
-          ...(request.timeoutMs === undefined
-            ? {}
-            : { timeout: unsignedInteger(request.timeoutMs, "Timeout") }),
-        },
-      );
-      return {
-        values: entries(result.clearValues),
-        abiEncodedClearValues: bytes(result.abiEncodedClearValues),
-        decryptionProof: bytes(result.decryptionProof),
-      };
-    }, true),
+    decryptPublicValues: execute(
+      async (sdk, request: rpc.DecryptPublicValuesRequest, signal) => ({
+        values: entries(
+          await sdk.decryption.decryptPublicValues(
+            request.encryptedValues.map(encryptedValue),
+            publicDecryptOptions(request, signal),
+          ),
+        ),
+      }),
+      true,
+    ),
+    decryptPublicValuesWithProof: execute(
+      async (sdk, request: rpc.DecryptPublicValuesRequest, signal) => {
+        const result = await sdk.decryption.decryptPublicValuesWithProof(
+          request.encryptedValues.map(encryptedValue),
+          publicDecryptOptions(request, signal),
+        );
+        return {
+          values: entries(result.clearValues),
+          abiEncodedClearValues: bytes(result.abiEncodedClearValues),
+          decryptionProof: bytes(result.decryptionProof),
+        };
+      },
+      true,
+    ),
     delegatedBatchDecryptValues: execute(
       async (sdk, request: rpc.DelegatedBatchDecryptValuesRequest) => {
         const result = await sdk.decryption.delegatedBatchDecryptValues({

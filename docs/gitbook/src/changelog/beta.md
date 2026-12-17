@@ -29,6 +29,16 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Decryption
 
-**`sdk.decryption.decryptPublicValues` takes `{ proof: false }` to return clear values only, cached per encrypted value.** Use it to display values: the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen. Without the option, the call still returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. The default form now also writes its clear values to the cache, and throws [`DecryptionFailedError`](../reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. See [Decrypt public values](../guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
+**Breaking: `sdk.decryption.decryptPublicValues` returns cached clear values only.** It now returns `Record<EncryptedValue, ClearValue>` instead of `{ clearValues, decryptionProof, abiEncodedClearValues }`, caching each clear value in `storage` so subsequent calls only hit the relayer for uncached values.
+
+- **Need an on-chain proof?** Call the new [`sdk.decryption.decryptPublicValuesWithProof`](../reference/sdk/ZamaSDK.md#decryption-decryptpublicvalueswithproof). It always calls the relayer (a proof only verifies for the exact list it was issued for), writes each clear value to the cache, and throws [`DecryptionFailedError`](../reference/sdk/errors.md#decryptionfailederror) if the relayer's response does not match the requested values.
+- **Type rename:** `DecryptPublicValuesResult` is now `DecryptPublicValuesWithProofResult`.
+- **Migrating call sites:** callers reading `decryptionProof` or `abiEncodedClearValues` switch to `decryptPublicValuesWithProof`; callers reading `result.clearValues[value]` read `result[value]` directly. See [Decrypt public values](../guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
+
+**Breaking: `useDecryptPublicValues` returns cached clear values only.** Its `data` is now `Record<EncryptedValue, ClearValue>`. Use the new [`useDecryptPublicValuesWithProof`](../reference/react/useDecryptPublicValuesWithProof.md) when you need the decryption proof. `@zama-fhe/sdk/query` adds `decryptPublicValuesWithProofMutationOptions`, and telemetry reports `decryptPublicValuesWithProof` as `decrypt-public-values-with-proof`.
 
 **A decrypt still running when the decrypt cache is cleared no longer caches its values.** Before, a `decryptValues`, `delegatedDecryptValues` or `delegatedBatchDecryptValues` call in flight during `permits.clear()`, `permits.revokePermits()` or a wallet account change wrote its values to storage after the clear, so the cleared account's values stayed cached. The call still returns its values. See [Persistent caching](../guides/encrypt-decrypt.md#persistent-caching).
+
+## Daemon
+
+**Breaking: `DecryptPublicValues` returns cached clear values only.** Go's `DecryptPublicValues` now returns `map[common.Hash]ClearValue` and Rust's `decrypt_public_values` returns `ClearValues`. Proof and ABI-encoded values moved to `SDKContext.DecryptPublicValuesWithProof` in Go and `decrypt_public_values_with_proof` in Rust. Upgrade the client and daemon image together: an older client calling a newer daemon's `DecryptPublicValues` receives an empty proof.

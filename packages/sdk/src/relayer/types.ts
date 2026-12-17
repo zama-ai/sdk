@@ -64,8 +64,8 @@ export interface EncryptResult {
   inputProof: Hex;
 }
 
-/** Result from public decryption. */
-export interface DecryptPublicValuesResult {
+/** Result of `decryptPublicValuesWithProof`: clear values plus the proof to send to a contract. */
+export interface DecryptPublicValuesWithProofResult {
   /** Decrypted clear-text values keyed by their encrypted value. */
   readonly clearValues: Record<EncryptedValue, ClearValue>;
   /** The clear values ABI-encoded, as passed to on-chain verification. */

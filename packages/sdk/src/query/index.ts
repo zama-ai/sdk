@@ -116,7 +116,10 @@ export {
   delegatedDecryptValuesMutationOptions,
   type DelegatedDecryptValuesMutationParams,
 } from "./delegated-decrypt";
-export { decryptPublicValuesMutationOptions } from "./public-decrypt";
+export {
+  decryptPublicValuesMutationOptions,
+  decryptPublicValuesWithProofMutationOptions,
+} from "./public-decrypt";
 export { grantPermitMutationOptions } from "./grant-permit";
 export { preparePermitMutationOptions } from "./prepare-permit";
 export { batchPreparePermitsMutationOptions } from "./batch-prepare-permits";
@@ -170,7 +173,7 @@ export type { OnChainEvent } from "../events/onchain-events";
 export type { ClearValue, EncryptParams, EncryptResult, EncryptedValue } from "../relayer/types";
 export type { EncryptInput, EIP712TypedData } from "../relayer/types";
 // Decrypt parameter/result types — aligned with the canonical Zama glossary (see main entry).
-export type { DecryptPublicValuesResult } from "../relayer/types";
+export type { DecryptPublicValuesWithProofResult } from "../relayer/types";
 export type { BatchBalancesResult, BatchDecryptAsOptions } from "../token/token";
 export type { Token } from "../token/token";
 export type { WrappedToken } from "../token/wrapped-token";

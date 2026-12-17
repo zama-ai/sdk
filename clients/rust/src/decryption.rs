@@ -67,14 +67,35 @@ impl Decryption {
         .await?;
         clear_values(response.values)
     }
+    /// Returns clear values only. Each value is cached in storage, so
+    /// subsequent calls only hit the relayer for uncached values.
     pub async fn decrypt_public_values(
+        &self,
+        encrypted_values: &[B256],
+        timeout_ms: Option<u32>,
+    ) -> Result<ClearValues> {
+        let response = rpc!(
+            &self.0,
+            decrypt_public_values,
+            DecryptPublicValuesRequest {
+                encrypted_values: encrypted_values.iter().map(|v| v.to_vec()).collect(),
+                timeout_ms,
+            }
+        )
+        .await?;
+        clear_values(response.values)
+    }
+    /// Returns clear values and the KMS decryption proof for on-chain
+    /// verification. Always calls the relayer (proofs are not cached), while
+    /// still caching each clear value for `decrypt_public_values`.
+    pub async fn decrypt_public_values_with_proof(
         &self,
         encrypted_values: &[B256],
         timeout_ms: Option<u32>,
     ) -> Result<PublicDecryption> {
         let response = rpc!(
             &self.0,
-            decrypt_public_values,
+            decrypt_public_values_with_proof,
             DecryptPublicValuesRequest {
                 encrypted_values: encrypted_values.iter().map(|v| v.to_vec()).collect(),
                 timeout_ms,
