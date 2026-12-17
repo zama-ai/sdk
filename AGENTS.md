@@ -27,5 +27,5 @@ pnpm docs:check-links # after editing docs/gitbook
 - If `.claude/.claude-setup-source` is missing and `git config zama.claudeSetup` is not `off`, ask the user to run `pnpm setup:claude --sync` and restart Claude Code.
 - Read [`docs/agents/daemon.md`](docs/agents/daemon.md) before changing `packages/sdk-daemon/`, `clients/`, `proto/`, or `docs/gitbook/src/native/`.
 - Read [`test/STORIES.md`](test/STORIES.md) and [`test/INVARIANTS.md`](test/INVARIANTS.md) before you add, change or delete a test.
-- Dependabot version-update PRs open against `beta`; security-update PRs open against `main`, so merge them there and backmerge `main` into `beta`.
+- Dependabot version-update PRs open against `beta`; security-update PRs open against `main`. Land every fix on `beta` first, then close the `main` PR, unless a published range excludes the patched version or the vulnerable version ships in the daemon image: those are release decisions for the operator. Triage them with the `dependabot` skill (`/dependabot`).
 - Run the `pre-push-review` skill as the last step before you push or open a PR, not while implementing, and put its result in the PR description.
