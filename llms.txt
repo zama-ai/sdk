@@ -47,7 +47,7 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 - [Operator approvals](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/operator-approvals.md): How to approve another address to act on your confidential tokens.
 - [Delegated decryption](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/delegated-decryption.md): Grant another address the right to decrypt confidential balances, then read those balances as a delegate, in TypeScript, React, Go, or Rust.
 - [Encrypt & decrypt](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/encrypt-decrypt.md): How to encrypt values and decrypt FHE encrypted values in TypeScript, React, Go, or Rust for custom confidential smart contracts that are not wrapped ERC-20 tokens.
-- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/README.md): How confidential ERC-4626 vaults work from the SDK. Batches, keepers, the vault router, and the privacy of a vault group.
+- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md): How confidential ERC-4626 vaults work from the SDK. Batches, keepers, the vault router, and the privacy of a vault group.
 - [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md): Define a vault group, deposit or redeem with the Zama SDK vault client, and follow each batch to the payout.
 - [Handle wallet prompts, batchers and custom sending](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/advanced.md): Wallet prompts, paused batchers, several batchers per vault, bundling wallets, and sending vault calls through your own pipeline.
 - [Building a vault UI](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/building-a-ui.md): What a vault UI should show and offer on the form, during the send, and in each batch state.
@@ -174,7 +174,7 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 
 ### Changelog
 
-- [Release channels](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/README.md): What stable, beta, and alpha mean for @zama-fhe/sdk, and where to find what changed in each.
+- [Release channels](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/release-channels.md): What stable, beta, and alpha mean for @zama-fhe/sdk, and where to find what changed in each.
 - [Beta](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/beta.md): Unreleased changes on the prerelease (beta) line, not yet in a stable release.
 - [3.x](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/v3.md): Human-readable release notes for the 3.x line — what changed in each minor version of @zama-fhe/sdk and @zama-fhe/react-sdk, in plain language.
 - [3.9.x](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/v3-9.md): FHE public key and CRS verification against the KMSGeneration contract, BNB Smart Chain testnet on the real protocol, several batchers per vault direction with a 4-vault group limit, recoverable interrupted unshields, daemon traffic in telemetry, in 3.9.1, checked stored permits, a signer-keyed delegated decrypt cache and a daemon peer UID check, and in 3.9.2, cached small decrypted integers and a transport key pair kept on wallet errors.

@@ -5,7 +5,7 @@ description: Reference for defineVault, defineVaultGroup, createVaultClient and 
 
 # VaultClient
 
-The client for confidential ERC-4626 vaults. For how batches, keepers and groups work, see the [Vaults overview](../../guides/vaults/README.md).
+The client for confidential ERC-4626 vaults. For how batches, keepers and groups work, see the [Vaults overview](../../guides/vaults/overview.md).
 
 ## Import
 
@@ -437,6 +437,6 @@ The mutation options invalidate nothing. Call `invalidateAfterVaultAction(queryC
 
 ## Related
 
-- [Vaults overview](../../guides/vaults/README.md)
+- [Vaults overview](../../guides/vaults/overview.md)
 - [Vault deposits and redemptions](../../guides/vaults/deposits.md)
 - [Errors](errors.md#vaultbatcherpausederror): the vault errors

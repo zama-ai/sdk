@@ -8,7 +8,7 @@ description: Mutation hook that takes the signer's deposit back from a pending o
 Mutation hook that takes the signer's deposit back from a pending or canceled batch. Wraps [`VaultClient.quit`](../sdk/VaultClient.md#quit). The signer must be the account that joined.
 
 {% hint style="warning" %}
-**Quit every leg of a group join, not only the chosen one.** Quitting one leg shows which vault the user picked. See [A group hides which vault you chose](../../guides/vaults/README.md#a-group-hides-which-vault-you-chose).
+**Quit every leg of a group join, not only the chosen one.** Quitting one leg shows which vault the user picked. See [A group hides which vault you chose](../../guides/vaults/overview.md#a-group-hides-which-vault-you-chose).
 {% endhint %}
 
 ## Import
