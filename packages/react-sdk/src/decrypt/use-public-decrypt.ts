@@ -9,9 +9,9 @@ import {
 import { useZamaSDK } from "../provider";
 
 /**
- * Decrypt FHE encrypted values using the network public key (no credential needed).
- * The SDK caches each clear value in `storage`, so a later call asks the relayer
- * only for the values it has not seen.
+ * Decrypt publicly-decryptable FHE encrypted values with no permit or wallet
+ * signature required. Each clear value is cached in `storage`, so subsequent
+ * calls only hit the relayer for uncached values.
  *
  * @returns A mutation whose `mutate` accepts an array of encrypted values and whose `data` maps each encrypted value to its clear value.
  *
@@ -30,9 +30,10 @@ export function useDecryptPublicValues() {
 }
 
 /**
- * Decrypt FHE encrypted values using the network public key, with the decryption
- * proof to send to a contract. Always calls the relayer without reading cached values;
- * the clear values are still cached for {@link useDecryptPublicValues}.
+ * Decrypt publicly-decryptable FHE encrypted values and return the KMS
+ * decryption proof for on-chain verification. Always calls the relayer (proofs
+ * are not cached), while still caching each clear value for
+ * {@link useDecryptPublicValues}.
  *
  * @returns A mutation whose `mutate` accepts an array of encrypted values and whose `data` holds `clearValues`, `decryptionProof` and `abiEncodedClearValues`.
  *

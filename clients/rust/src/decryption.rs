@@ -67,8 +67,8 @@ impl Decryption {
         .await?;
         clear_values(response.values)
     }
-    /// Returns clear values only. The SDK caches each value, so a later call asks
-    /// the relayer only for the values it has not seen.
+    /// Returns clear values only. Each value is cached in storage, so
+    /// subsequent calls only hit the relayer for uncached values.
     pub async fn decrypt_public_values(
         &self,
         encrypted_values: &[B256],
@@ -85,9 +85,9 @@ impl Decryption {
         .await?;
         clear_values(response.values)
     }
-    /// Returns clear values and the decryption proof to send to a contract.
-    /// Always calls the relayer without reading cached values; the clear values are still cached
-    /// for `decrypt_public_values`.
+    /// Returns clear values and the KMS decryption proof for on-chain
+    /// verification. Always calls the relayer (proofs are not cached), while
+    /// still caching each clear value for `decrypt_public_values`.
     pub async fn decrypt_public_values_with_proof(
         &self,
         encrypted_values: &[B256],

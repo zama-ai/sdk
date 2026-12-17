@@ -196,11 +196,11 @@ export class Decryption {
   /**
    * Publicly decrypt one or more FHE encrypted values.
    *
-   * Signer-independent: works without a configured signer. Use this method to
-   * display values. Each value is cached in `storage`, so a later call asks the
-   * relayer only for the values it has not seen. Zero encrypted values are
-   * mapped to `0n` without hitting the relayer. To send the result to a
-   * contract, call {@link decryptPublicValuesWithProof} instead.
+   * Requires no signer, transport key pair, or permit. Returns cached values
+   * from `storage` when available and only calls the relayer for uncached
+   * values. Zero encrypted values (32 zero bytes) resolve to `0n` without
+   * hitting the relayer. If you need a KMS proof for on-chain verification,
+   * call {@link decryptPublicValuesWithProof} instead.
    *
    * @param encryptedValues - FHE encrypted values to decrypt publicly.
    * @param options - Per-call `signal` and `timeout` forwarded to the relayer.
@@ -291,14 +291,14 @@ export class Decryption {
   }
 
   /**
-   * Publicly decrypt one or more FHE encrypted values, with the decryption proof.
+   * Publicly decrypt one or more FHE encrypted values and return the KMS decryption proof.
    *
-   * Signer-independent: works without a configured signer. Use this method
-   * only when you send the result to a contract (e.g. `finalizeUnwrap`). To
-   * display values, call {@link decryptPublicValues}, which skips the relayer
-   * for values already cached. A proof only verifies for the exact list it was
-   * issued for, so this method calls the relayer for every non-empty list. Its
-   * clear values are cached for later {@link decryptPublicValues} calls.
+   * Requires no signer, transport key pair, or permit. Use this when a
+   * contract needs to verify the decryption on-chain (e.g. `finalizeUnwrap`);
+   * otherwise prefer {@link decryptPublicValues}. Because a proof only verifies
+   * for the exact list it was issued for, this method always calls the relayer
+   * for non-empty inputs while still caching each clear value for later
+   * {@link decryptPublicValues} calls.
    *
    * @param encryptedValues - FHE encrypted values to decrypt publicly.
    * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip.

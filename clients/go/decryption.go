@@ -140,8 +140,8 @@ func publicDecryptRequest(op *pb.Operation, handles []common.Hash, options Decry
 	return &pb.DecryptPublicValuesRequest{Operation: op, EncryptedValues: values, TimeoutMs: options.TimeoutMS}
 }
 
-// DecryptPublicValues returns clear values only. The SDK caches each value, so a
-// later call asks the relayer only for the values it has not seen.
+// DecryptPublicValues returns clear values only. Each value is cached in
+// storage, so subsequent calls only hit the relayer for uncached values.
 func (s *SDKContext) DecryptPublicValues(ctx context.Context, handles []common.Hash, options DecryptOptions) (map[common.Hash]ClearValue, error) {
 	response, err := call(ctx, s, func(ctx context.Context, op *pb.Operation, trailer grpc.CallOption) (*pb.DecryptPublicValuesResponse, error) {
 		return s.client.rpc.DecryptPublicValues(ctx, publicDecryptRequest(op, handles, options), trailer)
@@ -152,9 +152,9 @@ func (s *SDKContext) DecryptPublicValues(ctx context.Context, handles []common.H
 	return clearEntries(response.Values)
 }
 
-// DecryptPublicValuesWithProof returns clear values and the decryption proof to send to a
-// contract. It always calls the relayer without reading cached values; the clear values are still
-// cached for DecryptPublicValues.
+// DecryptPublicValuesWithProof returns clear values and the KMS decryption
+// proof for on-chain verification. It always calls the relayer (proofs are not
+// cached), while still caching each clear value for DecryptPublicValues.
 func (s *SDKContext) DecryptPublicValuesWithProof(ctx context.Context, handles []common.Hash, options DecryptOptions) (*PublicDecryption, error) {
 	response, err := call(ctx, s, func(ctx context.Context, op *pb.Operation, trailer grpc.CallOption) (*pb.DecryptPublicValuesWithProofResponse, error) {
 		return s.client.rpc.DecryptPublicValuesWithProof(ctx, publicDecryptRequest(op, handles, options), trailer)
