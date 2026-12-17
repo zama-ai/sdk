@@ -106,7 +106,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "@vitest/runner": "^4.1.12",
     "@vitest/ui": "^4.1.12",
-    "codemod": "^1.18.7",
+    "codemod": "^2.2.1",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "dotenv": "^18.0.10",
     "eslint-plugin-compat": "^7.0.2",
