@@ -31,7 +31,7 @@ export type {
   FhevmRuntimeConfig,
 } from "../relayer/types";
 // Decrypt parameter/result types — aligned with the canonical Zama glossary (see main entry).
-export type { DecryptPublicValuesResult } from "../relayer/types";
+export type { DecryptPublicValuesWithProofResult } from "../relayer/types";
 
 // Storage
 export { asyncLocalStorage, AsyncLocalMapStorage } from "../storage/async-local-storage";

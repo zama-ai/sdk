@@ -1,4 +1,8 @@
-import type { ClearValue, EncryptedValue, DecryptPublicValuesResult } from "../relayer/types";
+import type {
+  ClearValue,
+  EncryptedValue,
+  DecryptPublicValuesWithProofResult,
+} from "../relayer/types";
 import type { ZamaSDK } from "../zama-sdk";
 import type { QueryClient } from "@tanstack/query-core";
 import type { MutationFactoryOptions } from "./factory-types";
@@ -33,7 +37,7 @@ export function decryptPublicValuesWithProofMutationOptions(
 ): MutationFactoryOptions<
   readonly ["zama.decryptPublicValuesWithProof"],
   EncryptedValue[],
-  DecryptPublicValuesResult
+  DecryptPublicValuesWithProofResult
 > {
   return {
     mutationKey: ["zama.decryptPublicValuesWithProof"],

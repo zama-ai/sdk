@@ -88,7 +88,7 @@ export interface CleartextRelayerConfig extends RelayerConfig {
 export type ClearValue = TypedValue["value"] | bigint | string | undefined;
 
 // @public
-export interface DecryptPublicValuesResult {
+export interface DecryptPublicValuesWithProofResult {
     abiEncodedClearValues: Hex;
     readonly clearValues: Record<EncryptedValue, ClearValue>;
     decryptionProof: Hex;

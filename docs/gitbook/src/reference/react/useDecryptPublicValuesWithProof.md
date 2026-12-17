@@ -73,10 +73,10 @@ decryptPublicValuesWithProof(["0xEncryptedValue1", "0xEncryptedValue2"]);
 ## Return Type
 
 ```ts
-import { type DecryptPublicValuesResult } from "@zama-fhe/sdk";
+import { type DecryptPublicValuesWithProofResult } from "@zama-fhe/sdk";
 ```
 
-The `data` property (after a successful mutation) is a `DecryptPublicValuesResult`:
+The `data` property (after a successful mutation) is a `DecryptPublicValuesWithProofResult`:
 
 | Field                   | Type                                 | Description                                                       |
 | ----------------------- | ------------------------------------ | ----------------------------------------------------------------- |

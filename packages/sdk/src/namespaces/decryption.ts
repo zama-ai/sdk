@@ -4,7 +4,7 @@ import type { EncryptedInput } from "../query/user-decrypt";
 import type { ChainRouter } from "../chains/router";
 import type {
   ClearValue,
-  DecryptPublicValuesResult,
+  DecryptPublicValuesWithProofResult,
   EncryptedValue,
   RelayerRequestOptions,
 } from "../relayer/types";
@@ -315,7 +315,7 @@ export class Decryption {
   async decryptPublicValuesWithProof(
     encryptedValues: EncryptedValue[],
     options?: RelayerRequestOptions,
-  ): Promise<DecryptPublicValuesResult> {
+  ): Promise<DecryptPublicValuesWithProofResult> {
     const relayerOptions = withOperation(options, "decrypt-public-values-with-proof");
     if (encryptedValues.length === 0) {
       return { clearValues: {}, decryptionProof: "0x", abiEncodedClearValues: "0x" };

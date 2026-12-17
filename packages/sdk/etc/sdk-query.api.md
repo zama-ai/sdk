@@ -261,7 +261,7 @@ export interface DecryptInput {
 // @public
 export class Decryption {
     decryptPublicValues(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
-    decryptPublicValuesWithProof(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<DecryptPublicValuesResult>;
+    decryptPublicValuesWithProof(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<DecryptPublicValuesWithProofResult>;
     decryptValues(encryptedInput: DecryptInput[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
     delegatedBatchDecryptValues(input: {
         encryptedInputs: DecryptInput[];
@@ -278,14 +278,14 @@ export class Decryption {
 export function decryptPublicValuesMutationOptions(sdk: ZamaSDK): MutationFactoryOptions<readonly ["zama.decryptPublicValues"], EncryptedValue[], Record<EncryptedValue, ClearValue>>;
 
 // @public
-export interface DecryptPublicValuesResult {
+export function decryptPublicValuesWithProofMutationOptions(sdk: ZamaSDK): MutationFactoryOptions<readonly ["zama.decryptPublicValuesWithProof"], EncryptedValue[], DecryptPublicValuesWithProofResult>;
+
+// @public
+export interface DecryptPublicValuesWithProofResult {
     abiEncodedClearValues: Hex;
     readonly clearValues: Record<EncryptedValue, ClearValue>;
     decryptionProof: Hex;
 }
-
-// @public
-export function decryptPublicValuesWithProofMutationOptions(sdk: ZamaSDK): MutationFactoryOptions<readonly ["zama.decryptPublicValuesWithProof"], EncryptedValue[], DecryptPublicValuesResult>;
 
 // @public
 export type DecryptResult = Readonly<Record<EncryptedValue, ClearValue>>;

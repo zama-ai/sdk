@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import type { ClearValue, DecryptPublicValuesResult, EncryptedValue } from "@zama-fhe/sdk";
+import type { ClearValue, DecryptPublicValuesWithProofResult, EncryptedValue } from "@zama-fhe/sdk";
 import {
   decryptPublicValuesMutationOptions,
   decryptPublicValuesWithProofMutationOptions,
@@ -44,7 +44,7 @@ export function useDecryptPublicValues() {
  */
 export function useDecryptPublicValuesWithProof() {
   const sdk = useZamaSDK();
-  return useMutation<DecryptPublicValuesResult, Error, EncryptedValue[]>(
+  return useMutation<DecryptPublicValuesWithProofResult, Error, EncryptedValue[]>(
     decryptPublicValuesWithProofMutationOptions(sdk),
   );
 }

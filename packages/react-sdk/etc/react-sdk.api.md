@@ -17,7 +17,7 @@ import { ConfidentialTransferFromParams } from '@zama-fhe/sdk/query';
 import { ConfidentialTransferParams } from '@zama-fhe/sdk/query';
 import { DecryptBalanceAsParams } from '@zama-fhe/sdk/query';
 import { DecryptInput } from '@zama-fhe/sdk/query';
-import { DecryptPublicValuesResult } from '@zama-fhe/sdk';
+import { DecryptPublicValuesWithProofResult } from '@zama-fhe/sdk';
 import { DecryptResult } from '@zama-fhe/sdk/query';
 import { DelegatedDecryptValuesMutationParams } from '@zama-fhe/sdk/query';
 import { DelegateDecryptionParams } from '@zama-fhe/sdk/query';
@@ -159,7 +159,7 @@ export function useDecryptBalanceAs(address: Address, options?: UseMutationOptio
 export function useDecryptPublicValues(): UseMutationResult<Record<`0x${string}`, ClearValue>, Error, `0x${string}`[], unknown>;
 
 // @public
-export function useDecryptPublicValuesWithProof(): UseMutationResult<DecryptPublicValuesResult, Error, `0x${string}`[], unknown>;
+export function useDecryptPublicValuesWithProof(): UseMutationResult<DecryptPublicValuesWithProofResult, Error, `0x${string}`[], unknown>;
 
 // @public
 export function useDecryptValues(inputs: DecryptInput[], options?: Omit<UseQueryOptions<DecryptResult>, "queryKey" | "queryFn">): UseQueryResult<Readonly<Record<`0x${string}`, ClearValue>>, Error>;

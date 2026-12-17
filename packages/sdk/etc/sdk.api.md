@@ -7698,7 +7698,7 @@ export interface DecryptInput {
 // @public
 export class Decryption {
     decryptPublicValues(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
-    decryptPublicValuesWithProof(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<DecryptPublicValuesResult>;
+    decryptPublicValuesWithProof(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<DecryptPublicValuesWithProofResult>;
     decryptValues(encryptedInput: DecryptInput[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
     delegatedBatchDecryptValues(input: {
         encryptedInputs: DecryptInput[];
@@ -7717,7 +7717,7 @@ export class DecryptionFailedError extends ZamaError {
 }
 
 // @public
-export interface DecryptPublicValuesResult {
+export interface DecryptPublicValuesWithProofResult {
     abiEncodedClearValues: Hex;
     readonly clearValues: Record<EncryptedValue, ClearValue>;
     decryptionProof: Hex;
