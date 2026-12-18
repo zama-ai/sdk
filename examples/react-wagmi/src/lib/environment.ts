@@ -91,6 +91,8 @@ function customSepolia(): FheChain {
       "NEXT_PUBLIC_REGISTRY_ADDRESS",
       process.env.NEXT_PUBLIC_REGISTRY_ADDRESS,
     ),
+    // The preset's token list describes the preset's registry, not this one.
+    tokenListUrl: undefined,
   };
 }
 

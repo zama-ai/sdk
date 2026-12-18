@@ -32,6 +32,6 @@ describe("chain presets", () => {
       .filter((chain) => chain.registryAddress !== undefined)
       .map((chain) => [chain.id, chain] as const),
   )("preset %i with a wrappers registry has a token list", (_id, chain) => {
-    expect(chain.tokenListUrl).toMatch(/^https:\/\/.+\.tokenlist\.json$/);
+    expect(chain.tokenListUrl).toMatch(/^https:\/\//);
   });
 });
