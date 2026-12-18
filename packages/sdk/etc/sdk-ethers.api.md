@@ -205,7 +205,7 @@ export interface FheChain<TId extends number = number> {
     readonly protocolConfigContractAddress?: Address | undefined;
     readonly registryAddress: Address | undefined;
     readonly relayerUrl: string;
-    readonly tokenListUrl?: string | undefined;
+    readonly tokenListUrl: string | undefined;
     readonly vaultRouterAddress?: Address;
     readonly verifyingContractAddressDecryption: Address;
     readonly verifyingContractAddressInputVerification: Address;

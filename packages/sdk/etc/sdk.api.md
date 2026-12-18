@@ -198,6 +198,7 @@ export const anvil: Readonly<{
     readonly verifyingContractAddressDecryption: "0xEaaA2FC6BC259dF015Aa7Dc8e59e0B67df622721";
     readonly verifyingContractAddressInputVerification: "0x6189F6c0c3E40B4a3c72ec86262295D78d845297";
     readonly registryAddress: undefined;
+    readonly tokenListUrl: undefined;
     readonly executorAddress: "0xe3a9105a3a932253A70F126eb1E3b589C643dD24";
     readonly protocolConfigContractAddress: "0x44aA028fd264C76BF4A8f8B4d8A5272f6AE25CAc";
 }>;
@@ -8219,7 +8220,7 @@ export interface FheChain<TId extends number = number> {
     readonly protocolConfigContractAddress?: Address | undefined;
     readonly registryAddress: Address | undefined;
     readonly relayerUrl: string;
-    readonly tokenListUrl?: string | undefined;
+    readonly tokenListUrl: string | undefined;
     readonly vaultRouterAddress?: Address;
     readonly verifyingContractAddressDecryption: Address;
     readonly verifyingContractAddressInputVerification: Address;
@@ -10807,6 +10808,7 @@ export const hardhat: Readonly<{
     readonly verifyingContractAddressDecryption: "0xEaaA2FC6BC259dF015Aa7Dc8e59e0B67df622721";
     readonly verifyingContractAddressInputVerification: "0x6189F6c0c3E40B4a3c72ec86262295D78d845297";
     readonly registryAddress: undefined;
+    readonly tokenListUrl: undefined;
     readonly executorAddress: "0xe3a9105a3a932253A70F126eb1E3b589C643dD24";
     readonly protocolConfigContractAddress: "0x44aA028fd264C76BF4A8f8B4d8A5272f6AE25CAc";
 }>;
@@ -10835,6 +10837,7 @@ export const hoodi: Readonly<{
     readonly verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64";
     readonly verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810";
     readonly registryAddress: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f";
+    readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum_hoodi.tokenlist.json";
     readonly executorAddress: "0xC316692627de536368d82e9121F1D44a550894E6";
 }>;
 
@@ -14408,6 +14411,7 @@ export const polygonAmoy: Readonly<{
     readonly verifyingContractAddressDecryption: "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478";
     readonly verifyingContractAddressInputVerification: "0x483b9dE06E4E4C7D35CCf5837A1668487406D955";
     readonly registryAddress: undefined;
+    readonly tokenListUrl: undefined;
     readonly protocolConfigContractAddress: "0x4CcF009Aba90D04f52b31fc7aDdE240578aFe10F";
     readonly keyVerification: {
         readonly chain: Readonly<{
