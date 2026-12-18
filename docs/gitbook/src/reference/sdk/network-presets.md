@@ -169,7 +169,7 @@ import { sepolia, mainnet } from "@zama-fhe/sdk/chains";
 ## Registry addresses
 
 {% hint style="info" %}
-`hardhat` and `polygonAmoy` have no registry address by default. Pass one via `registryAddresses` when creating a [WrappersRegistry](./WrappersRegistry.md), or set `registryAddress` on the chain definition.
+`hardhat` and `polygonAmoy` have no registry address by default. Pass one via `registryAddresses` when creating a [WrappersRegistry](./WrappersRegistry.md), or set `registryAddress` on the chain definition. To list pairs there, also set `tokenListUrl` on the chain or pass `tokenListUrls`.
 {% endhint %}
 
 ## Related

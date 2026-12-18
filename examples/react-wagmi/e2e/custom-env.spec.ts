@@ -63,14 +63,15 @@ test.describe("NEXT_PUBLIC_ZAMA_ENV=custom", () => {
       expect(custom.protocolConfigContractAddress).toBeUndefined();
       // Every preset field is either set here or deliberately dropped: a field added to the
       // preset fails this until it is one or the other.
-      // The preset's token list describes the preset's registry, not the custom one.
-      const dropped = ["vaultRouterAddress", "tokenListUrl"];
+      const dropped = ["vaultRouterAddress"];
       expect(Object.keys(custom).sort()).toEqual(
         Object.keys(fheFor("sepolia", "default"))
           .filter((key) => !dropped.includes(key))
           .sort(),
       );
       for (const key of dropped) expect(custom).not.toHaveProperty(key);
+      // The preset's token list describes the preset's registry, not the custom one.
+      expect(custom.tokenListUrl).toBeUndefined();
       expect(fheFor("sepolia", "default").aclContractAddress).not.toBe(
         validEnv.NEXT_PUBLIC_ZAMA_ACL_ADDRESS,
       );

@@ -65,8 +65,8 @@ export const sepolia = Object.freeze({
 /**
  * Polygon Amoy testnet network configuration (chainId 80002).
  *
- * Ships without a wrappers registry: set `registryAddress` to your own
- * deployment to use token operations.
+ * Ships without a wrappers registry or token list: set `registryAddress` to
+ * your own deployment to use token operations, and `tokenListUrl` to list pairs.
  */
 export const polygonAmoy = Object.freeze({
   id: 80002,
