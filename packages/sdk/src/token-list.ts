@@ -15,16 +15,13 @@ const TokenListEntrySchema = z.object({
 
 const TokenListSchema = z.object({ tokens: z.array(z.unknown()) });
 
-/** @internal */
-export type ListedPair = Omit<TokenWrapperPair, "isValid">;
-
 /**
  * The pairs the token list at `url` lists on `chainId`, in list order, without duplicates.
  *
  * @throws if the list cannot be fetched in time or is not a token list. {@link TokenListReadFailedError}
  * @internal
  */
-export async function readTokenList(url: string, chainId: number): Promise<ListedPair[]> {
+export async function readTokenList(url: string, chainId: number): Promise<TokenWrapperPair[]> {
   let body: unknown;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(TOKEN_LIST_TIMEOUT_MS) });
@@ -42,7 +39,7 @@ export async function readTokenList(url: string, chainId: number): Promise<Liste
 
   // Skip entries that are not wrappers on this chain instead of failing the whole list.
   const seen = new Set<Address>();
-  const pairs: ListedPair[] = [];
+  const pairs: TokenWrapperPair[] = [];
   for (const token of list.data.tokens) {
     const entry = TokenListEntrySchema.safeParse(token);
     if (!entry.success || entry.data.chainId !== chainId) {

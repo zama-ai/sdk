@@ -1,87 +1,12 @@
-import type { Address } from "viem";
+import { type Address, getAddress } from "viem";
+import { ConfigurationError } from "../errors/relayer";
 
+/** Part of the `ConfidentialTokenWrappersRegistry` v2 ABI. */
 export const wrappersRegistryAbi = [
-  {
-    inputs: [],
-    name: "getTokenConfidentialTokenPairs",
-    outputs: [
-      {
-        components: [
-          { internalType: "address", name: "tokenAddress", type: "address" },
-          { internalType: "address", name: "confidentialTokenAddress", type: "address" },
-          { internalType: "bool", name: "isValid", type: "bool" },
-        ],
-        internalType: "struct ConfidentialTokenWrappersRegistry.TokenWrapperPair[]",
-        name: "",
-        type: "tuple[]",
-      },
-    ],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [],
-    name: "getTokenConfidentialTokenPairsLength",
-    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [
-      { internalType: "uint256", name: "fromIndex", type: "uint256" },
-      { internalType: "uint256", name: "toIndex", type: "uint256" },
-    ],
-    name: "getTokenConfidentialTokenPairsSlice",
-    outputs: [
-      {
-        components: [
-          { internalType: "address", name: "tokenAddress", type: "address" },
-          { internalType: "address", name: "confidentialTokenAddress", type: "address" },
-          { internalType: "bool", name: "isValid", type: "bool" },
-        ],
-        internalType: "struct ConfidentialTokenWrappersRegistry.TokenWrapperPair[]",
-        name: "",
-        type: "tuple[]",
-      },
-    ],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [{ internalType: "uint256", name: "index", type: "uint256" }],
-    name: "getTokenConfidentialTokenPair",
-    outputs: [
-      {
-        components: [
-          { internalType: "address", name: "tokenAddress", type: "address" },
-          { internalType: "address", name: "confidentialTokenAddress", type: "address" },
-          { internalType: "bool", name: "isValid", type: "bool" },
-        ],
-        internalType: "struct ConfidentialTokenWrappersRegistry.TokenWrapperPair",
-        name: "",
-        type: "tuple",
-      },
-    ],
-    stateMutability: "view",
-    type: "function",
-  },
   {
     inputs: [{ internalType: "address", name: "tokenAddress", type: "address" }],
     name: "getConfidentialTokenAddress",
-    outputs: [
-      { internalType: "bool", name: "", type: "bool" },
-      { internalType: "address", name: "", type: "address" },
-    ],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [{ internalType: "address", name: "confidentialTokenAddress", type: "address" }],
-    name: "getTokenAddress",
-    outputs: [
-      { internalType: "bool", name: "", type: "bool" },
-      { internalType: "address", name: "", type: "address" },
-    ],
+    outputs: [{ internalType: "address", name: "", type: "address" }],
     stateMutability: "view",
     type: "function",
   },
@@ -100,17 +25,14 @@ export const wrappersRegistryAbi = [
     type: "function",
   },
   {
-    inputs: [
-      { internalType: "address", name: "tokenAddress", type: "address" },
-      { internalType: "address", name: "confidentialTokenAddress", type: "address" },
-    ],
+    inputs: [{ internalType: "address", name: "confidentialTokenAddress", type: "address" }],
     name: "registerConfidentialToken",
     outputs: [],
     stateMutability: "nonpayable",
     type: "function",
   },
   {
-    inputs: [{ internalType: "address", name: "confidentialTokenAddress", type: "address" }],
+    inputs: [{ internalType: "address", name: "tokenAddress", type: "address" }],
     name: "revokeConfidentialToken",
     outputs: [],
     stateMutability: "nonpayable",
@@ -118,29 +40,26 @@ export const wrappersRegistryAbi = [
   },
 ] as const;
 
-/** `getConfidentialTokenAddress` as v2 registries return it: the confidential token alone. */
-const wrappersRegistryV2LookupAbi = [
+/** `getConfidentialTokenAddress` as v1 registries return it: `(isValid, confidentialToken)`. */
+const wrappersRegistryV1LookupAbi = [
   {
     inputs: [{ internalType: "address", name: "tokenAddress", type: "address" }],
     name: "getConfidentialTokenAddress",
-    outputs: [{ internalType: "address", name: "", type: "address" }],
+    outputs: [
+      { internalType: "bool", name: "", type: "bool" },
+      { internalType: "address", name: "", type: "address" },
+    ],
     stateMutability: "view",
     type: "function",
   },
 ] as const;
 
-/** A registered plain-token / confidential-token pairing from the wrappers registry. */
+/** A registered plain-token / confidential-token pairing. */
 export interface TokenWrapperPair {
   /** Address of the underlying public ERC-20 token. */
   readonly tokenAddress: Address;
   /** Address of the paired confidential (ERC-7984) token. */
   readonly confidentialTokenAddress: Address;
-  /**
-   * Whether the pairing is currently valid (registered and not revoked).
-   *
-   * @deprecated Pairs from a token list are always valid. Check a wrapper with `WrappersRegistry.isConfidentialTokenValid`. Removed in the next major version.
-   */
-  readonly isValid: boolean;
 }
 
 /** Extended pair with on-chain metadata for both tokens. */
@@ -173,106 +92,15 @@ export interface PaginatedResult<T> {
 }
 
 /**
- * Returns the contract config to fetch all token wrapper pairs.
- *
- * @deprecated Upgraded registries no longer have this function: use
- * `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ * Returns the contract config to look up the confidential token registered for a plain token.
+ * Needs a v2 registry. `WrappersRegistry.getConfidentialToken` also reads v1 registries.
  *
  * @example
  * ```ts
- * const pairs = await client.readContract(
- *   getTokenPairsContract(registryAddress),
- * );
- * ```
- */
-export function getTokenPairsContract(registry: Address) {
-  return {
-    address: registry,
-    abi: wrappersRegistryAbi,
-    functionName: "getTokenConfidentialTokenPairs",
-    args: [],
-  } as const;
-}
-
-/**
- * Returns the contract config to get the number of token wrapper pairs.
- *
- * @deprecated Upgraded registries no longer have this function: use
- * `WrappersRegistry.listPairs` instead. Removed in the next major version.
- *
- * @example
- * ```ts
- * const length = await client.readContract(
- *   getTokenPairsLengthContract(registryAddress),
- * );
- * ```
- */
-export function getTokenPairsLengthContract(registry: Address) {
-  return {
-    address: registry,
-    abi: wrappersRegistryAbi,
-    functionName: "getTokenConfidentialTokenPairsLength",
-    args: [],
-  } as const;
-}
-
-/**
- * Returns the contract config to fetch a slice of token wrapper pairs.
- *
- * @deprecated Upgraded registries no longer have this function: use
- * `WrappersRegistry.listPairs` instead. Removed in the next major version.
- *
- * @example
- * ```ts
- * const pairs = await client.readContract(
- *   getTokenPairsSliceContract(registryAddress, 0n, 10n),
- * );
- * ```
- */
-export function getTokenPairsSliceContract(registry: Address, fromIndex: bigint, toIndex: bigint) {
-  return {
-    address: registry,
-    abi: wrappersRegistryAbi,
-    functionName: "getTokenConfidentialTokenPairsSlice",
-    args: [fromIndex, toIndex],
-  } as const;
-}
-
-/**
- * Returns the contract config to fetch a single token wrapper pair by index.
- *
- * @deprecated Upgraded registries no longer have this function: use
- * `WrappersRegistry.listPairs` instead. Removed in the next major version.
- *
- * @example
- * ```ts
- * const pair = await client.readContract(
- *   getTokenPairContract(registryAddress, 0n),
- * );
- * ```
- */
-export function getTokenPairContract(registry: Address, index: bigint) {
-  return {
-    address: registry,
-    abi: wrappersRegistryAbi,
-    functionName: "getTokenConfidentialTokenPair",
-    args: [index],
-  } as const;
-}
-
-/**
- * Returns the contract config to look up the confidential token for a given plain token.
- * Decodes the v1 answer `(isValid, confidentialToken)`: upgraded (v2) registries return
- * the confidential token alone. `WrappersRegistry.getConfidentialToken` reads both.
- *
- * @example
- * ```ts
- * const [isValid, confidentialToken] = await client.readContract(
+ * const confidentialToken = await client.readContract(
  *   getConfidentialTokenAddressContract(registryAddress, tokenAddress),
  * );
- * // isValid=false + confidentialToken=zeroAddress → not registered
- * // isValid=false + confidentialToken=nonZeroAddress → registered but revoked
- * // isValid=true  + confidentialToken=nonZeroAddress → registered and valid
+ * // zeroAddress → not registered, or revoked
  * ```
  */
 export function getConfidentialTokenAddressContract(registry: Address, tokenAddress: Address) {
@@ -284,33 +112,36 @@ export function getConfidentialTokenAddressContract(registry: Address, tokenAddr
   } as const;
 }
 
+/** What a v1 registry's `(bool, address)` answer reads as when decoded as a v2 `address`. */
+export const V1_VALID_FLAG_AS_ADDRESS = getAddress("0x0000000000000000000000000000000000000001");
+
 /**
- * Returns the contract config to look up the plain token for a given confidential token.
+ * Checks a {@link getConfidentialTokenAddressContract} answer, which a v1 registry gives
+ * as its valid flag.
  *
- * @deprecated Upgraded registries no longer have this function: use
- * `WrappersRegistry.getUnderlyingToken` instead. Removed in the next major version.
- *
- * @example
- * ```ts
- * const [isValid, token] = await client.readContract(
- *   getTokenAddressContract(registryAddress, confidentialTokenAddress),
- * );
- * // isValid=false + token=zeroAddress → not registered
- * // isValid=false + token=nonZeroAddress → registered but revoked
- * // isValid=true  + token=nonZeroAddress → registered and valid
- * ```
+ * @throws if the registry answered in the v1 form. {@link ConfigurationError}
  */
-export function getTokenAddressContract(registry: Address, confidentialTokenAddress: Address) {
+export function checkV2ConfidentialTokenAddress(registry: Address, address: Address): Address {
+  if (getAddress(address) === V1_VALID_FLAG_AS_ADDRESS) {
+    throw new ConfigurationError(
+      `Registry ${registry} is not upgraded yet. Use WrappersRegistry.getConfidentialToken, which reads it.`,
+    );
+  }
+  return address;
+}
+
+/** The v1 form of {@link getConfidentialTokenAddressContract}, for registries not upgraded yet. */
+export function getConfidentialTokenAddressV1Contract(registry: Address, tokenAddress: Address) {
   return {
     address: registry,
-    abi: wrappersRegistryAbi,
-    functionName: "getTokenAddress",
-    args: [confidentialTokenAddress],
+    abi: wrappersRegistryV1LookupAbi,
+    functionName: "getConfidentialTokenAddress",
+    args: [tokenAddress],
   } as const;
 }
 
 /**
- * Returns the contract config to check if a confidential token is valid.
+ * Returns the contract config to check if a confidential token is registered.
  *
  * @example
  * ```ts
@@ -328,15 +159,5 @@ export function isConfidentialTokenValidContract(
     abi: wrappersRegistryAbi,
     functionName: "isConfidentialTokenValid",
     args: [confidentialTokenAddress],
-  } as const;
-}
-
-/** {@link getConfidentialTokenAddressContract} for upgraded (v2) registries. */
-export function getConfidentialTokenAddressV2Contract(registry: Address, tokenAddress: Address) {
-  return {
-    address: registry,
-    abi: wrappersRegistryV2LookupAbi,
-    functionName: "getConfidentialTokenAddress",
-    args: [tokenAddress],
   } as const;
 }

@@ -83,15 +83,14 @@ async function main() {
   );
 
   // Resolve the confidential wrapper address via the on-chain registry.
-  // getConfidentialToken() maps an ERC-20 address → its ERC-7984 wrapper.
-  const registryResult = await sdkA.registry.getConfidentialToken(TOKEN_ADDRESS as Address);
-  if (!registryResult) {
+  // getConfidentialToken() maps an ERC-20 address to its ERC-7984 wrapper, or null when
+  // none is registered or the registration was revoked.
+  const confidentialTokenAddress = await sdkA.registry.getConfidentialToken(
+    TOKEN_ADDRESS as Address,
+  );
+  if (!confidentialTokenAddress) {
     throw new Error(`No confidential wrapper registered for ${TOKEN_ADDRESS}`);
   }
-  if (!registryResult.isValid) {
-    throw new Error(`Confidential wrapper registration for ${TOKEN_ADDRESS} is revoked or invalid`);
-  }
-  const { confidentialTokenAddress } = registryResult;
   console.log("ERC-20 token:        ", TOKEN_ADDRESS);
   console.log("Confidential wrapper:", confidentialTokenAddress);
 

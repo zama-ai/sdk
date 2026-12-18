@@ -262,7 +262,7 @@ export type {
   WriteFunctionName,
 } from "./types";
 export { isEncryptedValueZero, ZERO_ENCRYPTED_VALUE } from "./utils/handles";
-export { DefaultRegistryAddresses, WrappersRegistry } from "./wrappers-registry";
+export { WrappersRegistry } from "./wrappers-registry";
 export type { ListPairsOptions, WrappersRegistryConfig } from "./wrappers-registry";
 export { ZamaSDK } from "./zama-sdk";
 export type { ZamaSDKOptions } from "./zama-sdk";
@@ -316,11 +316,6 @@ export {
   finalizeUnwrapContract,
   getConfidentialTokenAddressContract,
   getDelegationExpiryContract,
-  getTokenAddressContract,
-  getTokenPairContract,
-  getTokenPairsContract,
-  getTokenPairsLengthContract,
-  getTokenPairsSliceContract,
   inferredTotalSupplyContract,
   invalidateDecryptionSignaturesBeforeContract,
   isConfidentialTokenContract,

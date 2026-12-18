@@ -126,7 +126,7 @@ export function useConfidentialSetOperator(address: Address, options?: UseMutati
 // @public
 export function useConfidentialTokenAddress(input: {
     tokenAddress: Address | undefined;
-}): UseQueryResult<readonly [boolean, `0x${string}`], Error>;
+}): UseQueryResult<`0x${string}` | null, Error>;
 
 // @public
 export function useConfidentialTransfer<TContext = unknown>(config: UseConfidentialTransferConfig, options?: UseMutationOptions<TransactionResult, Error, ConfidentialTransferParams, TContext>): UseMutationResult<TransactionResult, Error, ConfidentialTransferParams, TContext>;
@@ -269,24 +269,7 @@ export function useToken(address: Address): Token;
 // @public
 export function useTokenAddress(input: {
     confidentialTokenAddress: Address | undefined;
-}): UseQueryResult<readonly [boolean, `0x${string}`], Error>;
-
-// @public @deprecated
-export function useTokenPair(input: {
-    index: bigint | undefined;
-}): UseQueryResult<TokenWrapperPair, Error>;
-
-// @public @deprecated
-export function useTokenPairsLength(): UseQueryResult<bigint, Error>;
-
-// @public @deprecated
-export function useTokenPairsRegistry(): UseQueryResult<readonly TokenWrapperPair[], Error>;
-
-// @public @deprecated
-export function useTokenPairsSlice(input: {
-    fromIndex: bigint | undefined;
-    toIndex: bigint | undefined;
-}): UseQueryResult<readonly TokenWrapperPair[], Error>;
+}): UseQueryResult<`0x${string}` | null, Error>;
 
 // @public
 export function useTotalSupply(tokenAddress: Address, options?: Omit<UseQueryOptions<bigint>, "queryKey" | "queryFn">): UseQueryResult<bigint, Error>;

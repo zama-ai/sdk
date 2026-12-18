@@ -53,7 +53,7 @@ Each chain object implements the `FheChain` interface:
 | `verifyingContractAddressInputVerification` | `Address`                         | EIP-712 verifying contract for encrypt operations                                                                                                                                                                                                                                                                                                            |
 | `keyVerification`                           | `FheKeyVerification \| undefined` | Where the relayer's FHE public key and CRS are checked: `{ contract }`, the `KMSGeneration` address on an Ethereum host chain, or `{ chain }`, the Ethereum chain holding it for other host chains (`polygon` uses `mainnet`, `polygonAmoy` and `bscTestnet` use `sepolia`).                                                                                 |
 | `registryAddress`                           | `Address \| undefined`            | Token wrapper registry contract address (undefined for chains without a deployed registry, e.g. Hardhat and Polygon Amoy)                                                                                                                                                                                                                                    |
-| `tokenListUrl`                              | `string \| undefined`             | URL of the chain's [Token Lists](https://tokenlists.org) file of confidential tokens. Set on Mainnet, Polygon, Sepolia and BNB Smart Chain Testnet. The registry lists pairs from it.                                                                                                                                                                        |
+| `tokenListUrl`                              | `string \| undefined`             | URL of the chain's [Token Lists](https://tokenlists.org) file of confidential tokens. Set on Mainnet, Polygon, Sepolia and BNB Smart Chain Testnet. `undefined` on Hoodi, Hardhat and Polygon Amoy, which publish no list. The registry lists pairs from it.                                                                                                 |
 | `vaultRouterAddress`                        | `Address \| undefined`            | Optional. The multi-vault router, one per chain. A multi-vault join of a [`defineVaultGroup`](VaultClient.md#definevaultgroup) group goes through it. Set it on a custom chain to join multi-vault groups there.                                                                                                                                             |
 | `executorAddress`                           | `Address \| undefined`            | TFHEExecutor contract address (cleartext mode only, undefined for real FHE chains)                                                                                                                                                                                                                                                                           |
 | `auth`                                      | `Auth \| undefined`               | Relayer authentication. Required for the Zama-hosted **mainnet** relayer (Ethereum, Polygon); leave unset on the shared Zama testnet relayer (Sepolia, Polygon Amoy, BNB Smart Chain Testnet), which needs no key.                                                                                                                                           |
@@ -166,25 +166,10 @@ The legacy `SepoliaConfig`, `MainnetConfig`, and `HardhatConfig` objects are no 
 import { sepolia, mainnet } from "@zama-fhe/sdk/chains";
 ```
 
-## DefaultRegistryAddresses
-
-{% hint style="warning" %}
-**Deprecated.** Read `registryAddress` from the chain presets instead (e.g. `sepolia.registryAddress`). This export will be removed in the next major version.
-{% endhint %}
-
-A convenience export of built-in registry addresses for every built-in chain with a deployed registry (Mainnet, Polygon, Sepolia, Hoodi, BNB Smart Chain Testnet) as a `Record<number, Address>` map. Used internally by the [WrappersRegistry](./WrappersRegistry.md) class.
-
-```ts
-// Deprecated
-import { DefaultRegistryAddresses } from "@zama-fhe/sdk";
-
-// Preferred
-import { sepolia } from "@zama-fhe/sdk/chains";
-console.log(sepolia.registryAddress);
-```
+## Registry addresses
 
 {% hint style="info" %}
-`hardhat` and `polygonAmoy` have no registry address by default. Pass one via `registryAddresses` when creating a [WrappersRegistry](./WrappersRegistry.md), or set `registryAddress` on the chain definition.
+`hardhat` and `polygonAmoy` have no registry address by default. Pass one via `registryAddresses` when creating a [WrappersRegistry](./WrappersRegistry.md), or set `registryAddress` on the chain definition. To list pairs there, also set `tokenListUrl` on the chain or pass `tokenListUrls`.
 {% endhint %}
 
 ## Related

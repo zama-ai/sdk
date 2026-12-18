@@ -89,16 +89,12 @@ ERC-20 allowance of the underlying token for the wrapper.
 
 ### `zamaQueryKeys.wrappersRegistry`
 
-On-chain wrappers registry queries.
+Wrappers registry and token list queries.
 
 | Key                                                         | Scope                                      |
 | ----------------------------------------------------------- | ------------------------------------------ |
 | `.all`                                                      | All registry queries                       |
 | `.chainId(walletChainId?)`                                  | Chain ID resolution, per wallet chain      |
-| `.tokenPairs(registryAddr)`                                 | All pairs for a registry                   |
-| `.tokenPairsLength(registryAddr)`                           | Pair count                                 |
-| `.tokenPairsSlice(registryAddr, from, to)`                  | Index-based slice                          |
-| `.tokenPair(registryAddr, index)`                           | Single pair by index                       |
 | `.confidentialTokenAddress(registryAddr, tokenAddr)`        | Forward lookup (plain &rarr; confidential) |
 | `.tokenAddress(registryAddr, confidentialAddr)`             | Reverse lookup (confidential &rarr; plain) |
 | `.isConfidentialTokenValid(registryAddr, confidentialAddr)` | Validity check                             |

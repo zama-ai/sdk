@@ -143,11 +143,10 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 
 - S-REGISTRY-1 [covered]: Given the chain's token list, when the app lists pairs (paginated), then the pairs the registry confirms show and the others do not.
 - S-REGISTRY-2 [covered]: Given a pair, when the app looks up forward/reverse and validity, then results match.
-- S-REGISTRY-3 [covered]: Given an empty registry, then the app shows "no tokens" and disables actions.
+- S-REGISTRY-3 [covered]: Given a token list with no pair the registry confirms, then the app shows "no tokens" and disables actions.
 - S-REGISTRY-4 [covered]: Given an ERC-20, when the app discovers its wrapper (custom registry address allowed), then the wrapper address shows.
 - S-REGISTRY-5 [covered]: Given a chain preset, then the default registry address is used.
-- S-REGISTRY-6 [gap]: Given an upgraded registry, when the app looks up a pair or lists pairs, then results match, and an unreadable token list fails with `TokenListReadFailedError`.
-- S-REGISTRY-7 [gap]: Given a registry that is not upgraded and a token list that cannot be read, when the app lists pairs, then the on-chain pairs show.
+- S-REGISTRY-6 [gap]: Given an upgraded registry, when the app looks up a pair, then results match; given a chain without a token list, or a custom registry on a preset chain, when the app lists pairs, then it fails with `ConfigurationError`; an unreadable token list fails with `TokenListReadFailedError`.
 
 ## S-METADATA: token metadata
 

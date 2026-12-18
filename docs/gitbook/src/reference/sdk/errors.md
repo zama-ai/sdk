@@ -162,7 +162,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `InsufficientAllowanceError`              | `INSUFFICIENT_ALLOWANCE`                 | ERC-20 allowance too low for a manual `wrap` (approve first)                                                                                     |
 | `BalanceCheckUnavailableError`            | `BALANCE_CHECK_UNAVAILABLE`              | Balance validation impossible (no stored permits)                                                                                                |
 | `ERC20ReadFailedError`                    | `ERC20_READ_FAILED`                      | Public ERC-20 read failed (network or contract error)                                                                                            |
-| `TokenListReadFailedError`                | `TOKEN_LIST_READ_FAILED`                 | The chain's token list could not be read and the registry cannot list its pairs on-chain                                                         |
+| `TokenListReadFailedError`                | `TOKEN_LIST_READ_FAILED`                 | The chain's token list could not be fetched or is not a token list                                                                               |
 | `DelegationSelfNotAllowedError`           | `DELEGATION_SELF_NOT_ALLOWED`            | Delegate equals connected wallet                                                                                                                 |
 | `DelegationDelegateEqualsContractError`   | `DELEGATION_DELEGATE_EQUALS_CONTRACT`    | Delegate equals contract address                                                                                                                 |
 | `DelegationDelegateCannotBeWildcardError` | `DELEGATION_DELEGATE_CANNOT_BE_WILDCARD` | Delegate address is the wildcard address                                                                                                         |
@@ -841,7 +841,7 @@ matchZamaError(error, {
 
 **Code:** `TOKEN_LIST_READ_FAILED`
 
-The chain's token list could not be fetched or is not a token list, and the registry cannot list its pairs on-chain either (upgraded registries no longer can). Thrown by `WrappersRegistry.listPairs` and the deprecated pair getters. Lookups of a single token do not use the list, so they keep working.
+The chain's token list could not be fetched or is not a token list. Thrown by `WrappersRegistry.listPairs` and `useListPairs`. Lookups of a single token do not use the list, so they keep working.
 
 ```ts
 matchZamaError(error, {
@@ -1026,7 +1026,7 @@ The SDK automatically maps known ACL Solidity revert reasons to typed `ZamaError
 | `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                      |
 | `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.         |
 | `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                                   |
-| `TokenListReadFailedError`                  | Token list unreachable on an upgraded registry                                        | Check connectivity and that your CSP allows `raw.githubusercontent.com`, or set `tokenListUrls`. |
+| `TokenListReadFailedError`                  | Token list unreachable                                                                | Check connectivity and that your CSP allows `raw.githubusercontent.com`, or set `tokenListUrls`. |
 
 ## Related
 

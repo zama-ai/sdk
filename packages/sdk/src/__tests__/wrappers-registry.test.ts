@@ -1,5 +1,4 @@
-import { AbiDecodingZeroDataError, type Address, getAddress, zeroAddress } from "viem";
-import type { TokenWrapperPair } from "../contracts";
+import { AbiDecodingZeroDataError, type Address, getAddress } from "viem";
 import { ConfigurationError, TokenListReadFailedError } from "../errors";
 import { mainnet, sepolia } from "../chains";
 import { onTestFinished } from "vitest";
@@ -10,20 +9,14 @@ import { WrappersRegistry } from "../wrappers-registry";
 const CUSTOM_REGISTRY = "0x5e5E5e5e5E5e5E5E5e5E5E5e5e5E5E5E5e5E5E5e" as Address;
 const TOKEN = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
 const C_TOKEN = "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B" as Address;
-const OTHER_C_TOKEN = "0x3c3C3c3C3c3C3c3C3c3c3C3c3c3C3c3C3c3c3C3c" as Address;
+const OTHER_C_TOKEN = getAddress("0x3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c");
 const LOCAL_CHAIN = 31337;
-const OTHER_LOCAL_CHAIN = 31338;
-const UNREADABLE_LIST = "data:application/json,not-json";
 const REMOTE_LIST = "https://tokens.example/list.json";
 
 const pairs = Array.from({ length: 5 }, (_, i) => ({
   tokenAddress: getAddress(`0x${"a".repeat(39)}${i}`),
   confidentialTokenAddress: getAddress(`0x${"b".repeat(39)}${i}`),
 }));
-const valid = (pair: { tokenAddress: Address; confidentialTokenAddress: Address }) => ({
-  ...pair,
-  isValid: true,
-});
 const listedPairs = Object.fromEntries(
   pairs.map((pair) => [pair.tokenAddress, pair.confidentialTokenAddress]),
 );
@@ -85,70 +78,16 @@ describe("WrappersRegistry", () => {
         mockRegistry(provider, version, { [TOKEN]: C_TOKEN });
         const registry = new WrappersRegistry({ provider });
 
-        await expect(registry.getConfidentialToken(TOKEN)).resolves.toEqual({
-          confidentialTokenAddress: C_TOKEN,
-          isValid: true,
-        });
+        await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(C_TOKEN);
         await expect(registry.getConfidentialToken(pairs[0]!.tokenAddress)).resolves.toBeNull();
-        await expect(registry.getConfidentialTokenAddress(TOKEN)).resolves.toEqual([true, C_TOKEN]);
       });
     }
 
-    test("returns isValid: false for a token a v1 registry revoked", async ({ provider }) => {
+    test("returns null for a token a v1 registry revoked", async ({ provider }) => {
       mockRegistry(provider, 1, { [TOKEN]: C_TOKEN }, { revoked: [C_TOKEN] });
       const registry = new WrappersRegistry({ provider });
 
-      await expect(registry.getConfidentialToken(TOKEN)).resolves.toEqual({
-        confidentialTokenAddress: C_TOKEN,
-        isValid: false,
-      });
-      await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toEqual({
-        tokenAddress: TOKEN,
-        isValid: false,
-      });
-      await expect(registry.getTokenAddress(C_TOKEN)).resolves.toEqual([false, TOKEN]);
-      await expect(registry.isConfidentialTokenValid(C_TOKEN)).resolves.toBe(false);
-    });
-
-    test("reads each chain's registry at a shared address as its own version", async ({
-      provider,
-    }) => {
-      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN }, { chainId: LOCAL_CHAIN });
-      const upgradedReads = vi.mocked(provider.readContract).getMockImplementation()!;
-      mockRegistry(provider, 1, { [TOKEN]: OTHER_C_TOKEN, ...listedPairs });
-      const legacyReads = vi.mocked(provider.readContract).getMockImplementation()!;
-      let chainId = LOCAL_CHAIN;
-      vi.mocked(provider.getChainId).mockImplementation(async () => chainId);
-      vi.mocked(provider.readContract).mockImplementation((config) =>
-        (chainId === LOCAL_CHAIN ? upgradedReads : legacyReads)(config),
-      );
-      const registry = new WrappersRegistry({
-        provider,
-        registryAddresses: { [LOCAL_CHAIN]: CUSTOM_REGISTRY, [OTHER_LOCAL_CHAIN]: CUSTOM_REGISTRY },
-      });
-
-      await expect(registry.getConfidentialToken(TOKEN)).resolves.toEqual({
-        confidentialTokenAddress: C_TOKEN,
-        isValid: true,
-      });
-      await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toEqual({
-        tokenAddress: TOKEN,
-        isValid: true,
-      });
-      chainId = OTHER_LOCAL_CHAIN;
-      await expect(registry.getConfidentialToken(TOKEN)).resolves.toEqual({
-        confidentialTokenAddress: getAddress(OTHER_C_TOKEN),
-        isValid: true,
-      });
-      await expect(registry.getConfidentialToken(pairs[0]!.tokenAddress)).resolves.toEqual({
-        confidentialTokenAddress: pairs[0]!.confidentialTokenAddress,
-        isValid: true,
-      });
-      await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toBeNull();
-      await expect(registry.listPairs()).resolves.toMatchObject({ total: 6 });
-      chainId = LOCAL_CHAIN;
-      // Past the v1 chain's total, so only a total read from the v1 chain's cache would answer.
-      await expect(registry.listPairs({ page: 2 })).rejects.toThrow(/execution reverted/);
+      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBeNull();
     });
 
     test("rethrows a failed v1 read instead of taking the v1 answer as a v2 address", async ({
@@ -164,10 +103,7 @@ describe("WrappersRegistry", () => {
       await expect(registry.getConfidentialToken(TOKEN)).rejects.toThrow("RPC timeout");
 
       vi.mocked(provider.readContract).mockImplementation(reads);
-      await expect(registry.getConfidentialToken(TOKEN)).resolves.toEqual({
-        confidentialTokenAddress: C_TOKEN,
-        isValid: true,
-      });
+      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(C_TOKEN);
     });
   });
 
@@ -179,11 +115,7 @@ describe("WrappersRegistry", () => {
         mockRegistry(provider, version, { [TOKEN]: C_TOKEN });
         const registry = new WrappersRegistry({ provider });
 
-        await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toEqual({
-          tokenAddress: TOKEN,
-          isValid: true,
-        });
-        await expect(registry.getTokenAddress(C_TOKEN)).resolves.toEqual([true, TOKEN]);
+        await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toBe(TOKEN);
       });
     }
 
@@ -200,10 +132,7 @@ describe("WrappersRegistry", () => {
       const registry = new WrappersRegistry({ provider });
 
       await expect(registry.getUnderlyingToken(C_TOKEN)).rejects.toThrow("RPC timeout");
-      await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toEqual({
-        tokenAddress: TOKEN,
-        isValid: true,
-      });
+      await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toBe(TOKEN);
     });
 
     test("returns null for a contract that is not a wrapper", async ({ provider }) => {
@@ -211,7 +140,6 @@ describe("WrappersRegistry", () => {
       const registry = new WrappersRegistry({ provider });
 
       await expect(registry.getUnderlyingToken(OTHER_C_TOKEN)).resolves.toBeNull();
-      await expect(registry.getTokenAddress(OTHER_C_TOKEN)).resolves.toEqual([false, zeroAddress]);
     });
 
     test("returns null for an address with no code", async ({ provider }) => {
@@ -238,7 +166,7 @@ describe("WrappersRegistry", () => {
       onTestFinished(() => fetchList.mockRestore());
       const registry = new WrappersRegistry({ provider });
 
-      await expect(registry.listPairs()).resolves.toMatchObject({ items: [valid(pair)], total: 1 });
+      await expect(registry.listPairs()).resolves.toMatchObject({ items: [pair], total: 1 });
     });
 
     test("lists the token list entries the registry maps the same way", async ({ provider }) => {
@@ -263,7 +191,7 @@ describe("WrappersRegistry", () => {
 
       const result = await registry.listPairs();
 
-      expect(result.items).toEqual([valid(pairs[0]!), valid(pairs[4]!)]);
+      expect(result.items).toEqual([pairs[0], pairs[4]]);
       expect(result.total).toBe(2);
     });
 
@@ -276,7 +204,7 @@ describe("WrappersRegistry", () => {
 
       const result = await registry.listPairs();
 
-      expect(result.items).toEqual([valid(pairs[0]!)]);
+      expect(result.items).toEqual([pairs[0]]);
     });
 
     test("pages through the list", async ({ provider }) => {
@@ -291,30 +219,12 @@ describe("WrappersRegistry", () => {
       );
 
       expect(pages.map((p) => p.items)).toEqual([
-        pairs.slice(0, 2).map(valid),
-        pairs.slice(2, 4).map(valid),
-        pairs.slice(4).map(valid),
+        pairs.slice(0, 2),
+        pairs.slice(2, 4),
+        pairs.slice(4),
         [],
       ]);
       expect(pages.every((p) => p.total === 5)).toBe(true);
-    });
-
-    test("the deprecated enumeration getters read the list on an upgraded registry", async ({
-      provider,
-    }) => {
-      mockRegistry(provider, 2, listedPairs);
-      const registry = new WrappersRegistry({
-        provider,
-        tokenListUrls: { 1: tokenListUrl(pairs.slice(0, 3).map((pair) => entry(pair))) },
-      });
-
-      await expect(registry.getTokenPairs()).resolves.toEqual(pairs.slice(0, 3).map(valid));
-      await expect(registry.getTokenPairsLength()).resolves.toBe(3n);
-      await expect(registry.getTokenPairsSlice(1n, 3n)).resolves.toEqual(
-        pairs.slice(1, 3).map(valid),
-      );
-      await expect(registry.getTokenPair(2n)).resolves.toEqual(valid(pairs[2]!));
-      await expect(registry.getTokenPair(3n)).rejects.toThrow(ConfigurationError);
     });
 
     test("returns pairs the caller can change without changing the next answer", async ({
@@ -326,12 +236,10 @@ describe("WrappersRegistry", () => {
         tokenListUrls: { 1: tokenListUrl(pairs.slice(0, 2).map((pair) => entry(pair))) },
       });
 
-      const all = (await registry.getTokenPairs()) as TokenWrapperPair[];
-      Object.assign(all[0]!, { isValid: false });
-      all.pop();
-      Object.assign(await registry.getTokenPair(1n), { isValid: false });
+      const { items } = await registry.listPairs();
+      Object.assign(items[0]!, { tokenAddress: TOKEN });
 
-      await expect(registry.getTokenPairs()).resolves.toEqual(pairs.slice(0, 2).map(valid));
+      await expect(registry.listPairs()).resolves.toMatchObject({ items: pairs.slice(0, 2) });
     });
 
     test("shares one token list read between concurrent calls", async ({ provider }) => {
@@ -343,10 +251,6 @@ describe("WrappersRegistry", () => {
 
       expect(results.map((result) => result.total)).toEqual([5, 5, 5]);
       expect(fetchList).toHaveBeenCalledTimes(1);
-      const confirmations = vi
-        .mocked(provider.readContract)
-        .mock.calls.filter(([config]) => config.functionName === "getConfidentialTokenAddress");
-      expect(confirmations).toHaveLength(pairs.length);
     });
 
     test("does not cache a token list read that refresh() overtook", async ({ provider }) => {
@@ -400,7 +304,6 @@ describe("WrappersRegistry", () => {
         {
           tokenAddress: TOKEN,
           confidentialTokenAddress: C_TOKEN,
-          isValid: true,
           underlying: { name: "USD Coin", symbol: "USDC", decimals: 6, totalSupply: 1_000_000n },
           confidential: { name: "Confidential USDC", symbol: "cUSDC", decimals: 6 },
         },
@@ -408,39 +311,36 @@ describe("WrappersRegistry", () => {
     });
   });
 
-  describe("listPairs from the on-chain enumeration", () => {
-    test("reads it on a chain without a token list", async ({ provider }) => {
-      mockRegistry(provider, 1, listedPairs, { chainId: LOCAL_CHAIN });
+  describe("listPairs without a token list", () => {
+    test("throws ConfigurationError on a chain without a token list", async ({ provider }) => {
+      mockRegistry(provider, 2, listedPairs, { chainId: LOCAL_CHAIN });
       const registry = new WrappersRegistry({
         provider,
         registryAddresses: { [LOCAL_CHAIN]: CUSTOM_REGISTRY },
       });
 
-      const result = await registry.listPairs({ page: 2, pageSize: 2 });
-
-      expect(result.items).toEqual(pairs.slice(2, 4).map(valid));
-      expect(result.total).toBe(5);
-      await expect(registry.getTokenPair(4n)).resolves.toEqual(valid(pairs[4]!));
-      Object.assign(result.items[0]!, { isValid: false });
-      await expect(registry.listPairs({ page: 2, pageSize: 2 })).resolves.toMatchObject({
-        items: pairs.slice(2, 4).map(valid),
-      });
+      await expect(registry.listPairs()).rejects.toThrow(ConfigurationError);
     });
 
-    test("reads it when the token list cannot be read and the registry is not upgraded", async ({
+    test("throws TokenListReadFailedError when the list cannot be read", async ({ provider }) => {
+      mockRegistry(provider, 2, listedPairs);
+      const notJson = new WrappersRegistry({
+        provider,
+        tokenListUrls: { 1: "data:application/json,not-json" },
+      });
+      const notAList = new WrappersRegistry({
+        provider,
+        tokenListUrls: { 1: "data:application/json,%7B%7D" },
+      });
+
+      await expect(notJson.listPairs()).rejects.toThrow(TokenListReadFailedError);
+      await expect(notAList.listPairs()).rejects.toThrow(TokenListReadFailedError);
+    });
+
+    test("throws TokenListReadFailedError when the list does not answer in time", async ({
       provider,
     }) => {
-      mockRegistry(provider, 1, listedPairs);
-      const registry = new WrappersRegistry({ provider, tokenListUrls: { 1: UNREADABLE_LIST } });
-
-      const result = await registry.listPairs();
-
-      expect(result.items).toEqual(pairs.map(valid));
-      await expect(registry.getTokenPairsLength()).resolves.toBe(5n);
-    });
-
-    test("reads it when the token list does not answer in time", async ({ provider }) => {
-      mockRegistry(provider, 1, listedPairs);
+      mockRegistry(provider, 2, listedPairs);
       const fetchList = vi.spyOn(globalThis, "fetch").mockImplementation(
         (_url, init) =>
           new Promise((_resolve, reject) => {
@@ -462,27 +362,10 @@ describe("WrappersRegistry", () => {
       });
       const registry = new WrappersRegistry({ provider, tokenListUrls: { 1: REMOTE_LIST } });
 
-      await expect(registry.listPairs()).resolves.toMatchObject({ total: 5 });
+      await expect(registry.listPairs()).rejects.toThrow(TokenListReadFailedError);
     });
 
-    test("does not read a failed token list again until refresh()", async ({ provider }) => {
-      mockRegistry(provider, 1, listedPairs);
-      let response = () => new Response(null, { status: 404 });
-      const fetchList = stubFetch(() => response());
-      const registry = new WrappersRegistry({ provider, tokenListUrls: { 1: REMOTE_LIST } });
-
-      await expect(registry.listPairs()).resolves.toMatchObject({ total: 5 });
-      response = () => listResponse([entry(pairs[0]!)]);
-      await expect(registry.listPairs()).resolves.toMatchObject({ total: 5 });
-      expect(fetchList).toHaveBeenCalledTimes(1);
-
-      registry.refresh();
-      await expect(registry.listPairs()).resolves.toMatchObject({ total: 1 });
-    });
-
-    test("reads the token list again after a failed read when the registry is upgraded", async ({
-      provider,
-    }) => {
+    test("reads the token list again after a failed read", async ({ provider }) => {
       mockRegistry(provider, 2, listedPairs);
       let response = () => new Response(null, { status: 404 });
       stubFetch(() => response());
@@ -490,35 +373,21 @@ describe("WrappersRegistry", () => {
 
       await expect(registry.listPairs()).rejects.toThrow(TokenListReadFailedError);
       response = () => listResponse([entry(pairs[0]!)]);
-      await expect(registry.listPairs()).resolves.toMatchObject({
-        items: [valid(pairs[0]!)],
-        total: 1,
-      });
+      await expect(registry.listPairs()).resolves.toMatchObject({ items: [pairs[0]], total: 1 });
     });
 
-    test("throws TokenListReadFailedError when the list cannot be read and the registry is upgraded", async ({
+    test("does not use the preset's list when the registry replaces the preset's", async ({
       provider,
     }) => {
       mockRegistry(provider, 2, listedPairs);
-      const notJson = new WrappersRegistry({ provider, tokenListUrls: { 1: UNREADABLE_LIST } });
-      const notAList = new WrappersRegistry({
-        provider,
-        tokenListUrls: { 1: "data:application/json,%7B%7D" },
-      });
-
-      await expect(notJson.listPairs()).rejects.toThrow(TokenListReadFailedError);
-      await expect(notAList.getTokenPairs()).rejects.toThrow(TokenListReadFailedError);
-    });
-
-    test("reads it when the registry replaces the preset's", async ({ provider }) => {
-      mockRegistry(provider, 1, listedPairs);
-      const fetchList = stubFetch(() => new Response(null, { status: 404 }));
+      const fetchList = vi.spyOn(globalThis, "fetch");
+      onTestFinished(() => fetchList.mockRestore());
       const registry = new WrappersRegistry({
         provider,
         registryAddresses: { [1]: CUSTOM_REGISTRY },
       });
 
-      await expect(registry.listPairs()).resolves.toMatchObject({ total: 5 });
+      await expect(registry.listPairs()).rejects.toThrow(ConfigurationError);
       expect(fetchList).not.toHaveBeenCalled();
     });
 
@@ -545,21 +414,39 @@ describe("WrappersRegistry", () => {
       expect(provider.readContract).toHaveBeenCalledTimes(2);
     });
 
-    test("reads the registry again once results expire", async ({ provider }) => {
+    test("reads the token list and the registry again once results expire", async ({
+      provider,
+    }) => {
       mockRegistry(provider, 1, listedPairs, { chainId: LOCAL_CHAIN });
+      let tokens = pairs.map((pair) => entry(pair, LOCAL_CHAIN));
+      stubFetch(() => listResponse(tokens));
       const registry = new WrappersRegistry({
         provider,
         registryAddresses: { [LOCAL_CHAIN]: CUSTOM_REGISTRY },
+        tokenListUrls: { [LOCAL_CHAIN]: REMOTE_LIST },
         registryTTL: 0,
       });
       await expect(registry.listPairs()).resolves.toMatchObject({ total: 5 });
 
+      const pair = { tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN };
+      tokens = [entry(pair, LOCAL_CHAIN)];
       mockRegistry(provider, 1, { [TOKEN]: C_TOKEN }, { chainId: LOCAL_CHAIN });
 
-      await expect(registry.listPairs()).resolves.toMatchObject({
-        items: [valid({ tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN })],
-        total: 1,
+      await expect(registry.listPairs()).resolves.toMatchObject({ items: [pair], total: 1 });
+    });
+
+    test("keeps lookups apart per chain for a registry at the same address", async ({
+      provider,
+    }) => {
+      const registry = new WrappersRegistry({
+        provider,
+        registryAddresses: { [1]: CUSTOM_REGISTRY, [LOCAL_CHAIN]: CUSTOM_REGISTRY },
       });
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
+      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(C_TOKEN);
+
+      mockRegistry(provider, 1, { [TOKEN]: OTHER_C_TOKEN }, { chainId: LOCAL_CHAIN });
+      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(OTHER_C_TOKEN);
     });
 
     test("rejects invalid registryTTL config", ({ provider }) => {
@@ -590,9 +477,7 @@ describe("WrappersRegistry", () => {
 
       const result = await sdk.createWrappersRegistry().listPairs();
 
-      expect(result.items).toEqual([
-        valid({ tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN }),
-      ]);
+      expect(result.items).toEqual([{ tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN }]);
     });
   });
 

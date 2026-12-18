@@ -95,18 +95,14 @@ The example receives the public ERC-20 token address in `TOKEN_ADDRESS`, then re
 the registered confidential token/wrapper:
 
 ```ts
-const registryResult = await sdkA.registry.getConfidentialToken(TOKEN_ADDRESS as Address);
-if (!registryResult) {
+const confidentialTokenAddress = await sdkA.registry.getConfidentialToken(TOKEN_ADDRESS as Address);
+if (!confidentialTokenAddress) {
   throw new Error(`No confidential wrapper registered for ${TOKEN_ADDRESS}`);
 }
-if (!registryResult.isValid) {
-  throw new Error(`Confidential wrapper registration for ${TOKEN_ADDRESS} is revoked or invalid`);
-}
-const { confidentialTokenAddress } = registryResult;
 ```
 
-The registry can return a non-null but invalid entry when a wrapper has been revoked, so
-the example checks both conditions before creating `Token` instances.
+`getConfidentialToken` returns `null` when no wrapper is registered or its registration
+was revoked, so the example checks for `null` before creating `Token` instances.
 
 ```ts
 const tokenA = sdkA.createToken(confidentialTokenAddress);

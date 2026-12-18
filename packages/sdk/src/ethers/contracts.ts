@@ -19,14 +19,10 @@ import {
   unwrapContract,
   unwrapFromBalanceContract,
   wrapContract,
-  getTokenPairsContract,
-  getTokenPairsLengthContract,
-  getTokenPairsSliceContract,
-  getTokenPairContract,
   getConfidentialTokenAddressContract,
-  getTokenAddressContract,
   isConfidentialTokenValidContract,
 } from "../contracts";
+import { checkV2ConfidentialTokenAddress } from "../contracts/wrappers-registry";
 
 interface TransactionRequestConfig {
   address: Address;
@@ -216,76 +212,23 @@ export function writeWrapContract(
 // ── Registry read helpers ──────────────────────────────────
 
 /**
- * Reads all underlying/confidential token pairs from a wrappers registry via an ethers provider.
+ * Reads the confidential token registered for an underlying token via an ethers provider.
+ * Needs an upgraded registry; `WrappersRegistry.getConfidentialToken` reads both.
  *
- * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ * @throws `ConfigurationError` if the registry is not upgraded yet.
  */
-export function readTokenPairsContract(provider: EthersCallProvider, registry: Address) {
-  return ethersRead(provider, getTokenPairsContract(registry));
-}
-
-/**
- * Reads the number of token pairs in a wrappers registry via an ethers provider.
- *
- * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
- */
-export function readTokenPairsLengthContract(provider: EthersCallProvider, registry: Address) {
-  return ethersRead(provider, getTokenPairsLengthContract(registry));
-}
-
-/**
- * Reads a slice of token pairs (`fromIndex` to `toIndex`) from a wrappers registry via an ethers provider.
- *
- * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
- */
-export function readTokenPairsSliceContract(
-  provider: EthersCallProvider,
-  registry: Address,
-  fromIndex: bigint,
-  toIndex: bigint,
-) {
-  return ethersRead(provider, getTokenPairsSliceContract(registry, fromIndex, toIndex));
-}
-
-/**
- * Reads the token pair at `index` from a wrappers registry via an ethers provider.
- *
- * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
- */
-export function readTokenPairContract(
-  provider: EthersCallProvider,
-  registry: Address,
-  index: bigint,
-) {
-  return ethersRead(provider, getTokenPairContract(registry, index));
-}
-
-/**
- * Reads the confidential token registered for a given underlying token in a wrappers registry via an ethers provider.
- * Fails on an upgraded registry, whose answer does not decode as `(isValid, confidentialToken)`: `WrappersRegistry.getConfidentialToken` reads both.
- */
-export function readConfidentialTokenAddressContract(
+export async function readConfidentialTokenAddressContract(
   provider: EthersCallProvider,
   registry: Address,
   tokenAddress: Address,
 ) {
-  return ethersRead(provider, getConfidentialTokenAddressContract(registry, tokenAddress));
+  return checkV2ConfidentialTokenAddress(
+    registry,
+    await ethersRead(provider, getConfidentialTokenAddressContract(registry, tokenAddress)),
+  );
 }
 
-/**
- * Reads the underlying token registered for a given confidential token in a wrappers registry via an ethers provider.
- *
- * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.getUnderlyingToken` instead. Removed in the next major version.
- */
-export function readTokenAddressContract(
-  provider: EthersCallProvider,
-  registry: Address,
-  confidentialTokenAddress: Address,
-) {
-  return ethersRead(provider, getTokenAddressContract(registry, confidentialTokenAddress));
-}
-
-/** Reads whether a confidential token is registered and valid in a wrappers registry via an ethers provider. */
+/** Reads whether a confidential token is registered in a wrappers registry via an ethers provider. */
 export function readIsConfidentialTokenValidContract(
   provider: EthersCallProvider,
   registry: Address,

@@ -66,9 +66,9 @@ export default function Home() {
   // Used in handleAccountsChanged (inside the useEffect below) to invalidate balance caches.
   const queryClient = useQueryClient();
 
-  // Fetch all valid token pairs from the on-chain WrappersRegistry.
-  // Registry address is resolved automatically from the connected chain via DefaultRegistryAddresses
-  // (Sepolia: 0x2f0750Bbb0A246059d80e94c454586a7F27a128e) — no configuration required.
+  // Fetch the token pairs from the connected chain's token list that the WrappersRegistry
+  // confirms. The chain preset supplies the token list URL and the registry address
+  // (Sepolia: 0x2f0750Bbb0A246059d80e94c454586a7F27a128e), so no configuration is required.
   // metadata: true fetches name/symbol/decimals on-chain for both tokens in each pair,
   // removing the need for separate useMetadata calls.
   // isPending stays true until the first successful response — covers both the initial
@@ -82,18 +82,14 @@ export default function Home() {
     isError: isRegistryError,
   } = useListPairs({ metadata: true });
 
-  // Filter pairs: keep only isValid pairs with metadata.
-  // With viem contract reads, named fields (tokenAddress, confidentialTokenAddress, isValid) are
-  // directly accessible — no normalizePair workaround needed (unlike EthersSigner).
+  // Keep the pairs that carry metadata.
   const validPairs = useMemo(
     () =>
-      (pairsData?.items ?? []).filter(
-        (p): p is TokenWrapperPairWithMetadata => p.isValid && "underlying" in p,
-      ),
+      (pairsData?.items ?? []).filter((p): p is TokenWrapperPairWithMetadata => "underlying" in p),
     [pairsData],
   );
 
-  // Auto-select the first valid pair once the registry resolves.
+  // Auto-select the first pair once the registry resolves.
   useEffect(() => {
     if (validPairs.length > 0 && selectedTokenAddress === null) {
       setSelectedTokenAddress(validPairs[0].confidentialTokenAddress);

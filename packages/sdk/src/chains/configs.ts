@@ -65,8 +65,8 @@ export const sepolia = Object.freeze({
 /**
  * Polygon Amoy testnet network configuration (chainId 80002).
  *
- * Ships without a wrappers registry: set `registryAddress` to your own
- * deployment to use token operations.
+ * Ships without a wrappers registry or token list: set `registryAddress` to
+ * your own deployment to use token operations, and `tokenListUrl` to list pairs.
  */
 export const polygonAmoy = Object.freeze({
   id: 80002,
@@ -79,6 +79,7 @@ export const polygonAmoy = Object.freeze({
   verifyingContractAddressDecryption: "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478",
   verifyingContractAddressInputVerification: "0x483b9dE06E4E4C7D35CCf5837A1668487406D955",
   registryAddress: undefined,
+  tokenListUrl: undefined,
   protocolConfigContractAddress: "0x4CcF009Aba90D04f52b31fc7aDdE240578aFe10F",
   keyVerification: { chain: sepolia },
 } as const satisfies FheChain);
@@ -88,7 +89,8 @@ export const polygonAmoy = Object.freeze({
  *
  * Hoodi does not have full FHE infrastructure: use it with `cleartext()` transport.
  * Contract addresses match the cleartext deployment. No deployed `ProtocolConfig`: address-list permits
- * fall back to V1 and wildcard permits are unavailable.
+ * fall back to V1 and wildcard permits are unavailable. No token list is published: set
+ * `tokenListUrl` to your own to list pairs.
  */
 export const hoodi = Object.freeze({
   id: 560048,
@@ -101,6 +103,7 @@ export const hoodi = Object.freeze({
   verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64",
   verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810",
   registryAddress: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f",
+  tokenListUrl: undefined,
   executorAddress: "0xC316692627de536368d82e9121F1D44a550894E6",
 } as const satisfies FheChain);
 
@@ -140,6 +143,7 @@ export const hardhat = Object.freeze({
   verifyingContractAddressDecryption: "0xEaaA2FC6BC259dF015Aa7Dc8e59e0B67df622721",
   verifyingContractAddressInputVerification: "0x6189F6c0c3E40B4a3c72ec86262295D78d845297",
   registryAddress: undefined,
+  tokenListUrl: undefined,
   executorAddress: "0xe3a9105a3a932253A70F126eb1E3b589C643dD24",
   protocolConfigContractAddress: "0x44aA028fd264C76BF4A8f8B4d8A5272f6AE25CAc",
 } as const satisfies FheChain);

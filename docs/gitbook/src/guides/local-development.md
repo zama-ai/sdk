@@ -157,6 +157,7 @@ const myHardhat = {
   executorAddress: "0x...",
   protocolConfigContractAddress: "0x...",
   registryAddress: undefined,
+  tokenListUrl: undefined,
   relayerUrl: "",
 } as const satisfies FheChain;
 

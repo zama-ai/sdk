@@ -2,7 +2,6 @@ import {
   test,
   expect,
   failNetworksRequest,
-  MOCK_CTOKEN1_ADDRESS,
   NETWORKS,
   WRONG_CHAIN_ID,
   SEPOLIA_CHAIN_ID_HEX,
@@ -83,6 +82,7 @@ test.describe("network in the table without a relayer", () => {
       page.on("request", (request) => {
         if (request.url().includes("polygon-bor-rpc")) polygonReads.push(request.postData() ?? "");
       });
+      await mockRpc();
       await mockRpc({ network: "polygon" });
       await mockWallet({
         accounts: [],
@@ -167,8 +167,8 @@ test.describe("chain switch", () => {
 
 test.describe("cleartext network", () => {
   test(
-    "switches to Hoodi from the picker and loads its token list",
-    { tag: ["@story:S-CONNECT-3", "@story:S-REGISTRY-1"] },
+    "switches to Hoodi from the picker, which publishes no token list",
+    { tag: ["@story:S-CONNECT-3"] },
     async ({ page, mockRpc, mockWallet }) => {
       await mockRpc();
       await mockRpc({ network: "hoodi" });
@@ -184,10 +184,8 @@ test.describe("cleartext network", () => {
       await page.getByRole("combobox", { name: "Network" }).selectOption("hoodi");
 
       await expect(page.getByRole("combobox", { name: "Network" })).toHaveValue("hoodi");
-      await expect(page.getByRole("combobox", { name: "Confidential token" })).toHaveValue(
-        MOCK_CTOKEN1_ADDRESS,
-      );
-      await expect(page.getByRole("button", { name: /Mint/ })).toBeVisible();
+      await expect(page.getByText("Balances")).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "Confidential token" })).toBeDisabled();
     },
   );
 });

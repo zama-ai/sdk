@@ -9,7 +9,7 @@ export function useTokenPairs(selectedTokenAddressState: Address | null) {
   const validPairs = useMemo(
     () =>
       (pairsData?.items ?? []).filter(
-        (pair): pair is TokenWrapperPairWithMetadata => pair.isValid && "underlying" in pair,
+        (pair): pair is TokenWrapperPairWithMetadata => "underlying" in pair,
       ),
     [pairsData],
   );
