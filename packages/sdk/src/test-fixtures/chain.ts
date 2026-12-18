@@ -28,6 +28,7 @@ function createMockChain(overrides: Partial<FheChain> & { id: number }): FheChai
     verifyingContractAddressInputVerification: STUB_ADDRESS,
     protocolConfigContractAddress: STUB_ADDRESS,
     registryAddress: undefined,
+    tokenListUrl: undefined,
     ...overrides,
   } as const;
 }

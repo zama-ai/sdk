@@ -132,6 +132,7 @@ function chain(value: ChainConfig): HttpChain {
       "input verification address",
     ),
     registryAddress: merged.registryAddress,
+    tokenListUrl: merged.tokenListUrl,
   };
 }
 export function parseContextConfig(config: WireConfig | undefined): ContextConfig {
