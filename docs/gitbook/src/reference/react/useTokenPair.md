@@ -1,11 +1,15 @@
 ---
 title: useTokenPair
-description: Fetch a single token wrapper pair by index from the registry.
+description: Deprecated. Fetch a single token wrapper pair by index from the chain's token list.
 ---
 
 # useTokenPair
 
-Fetches a single token wrapper pair by its zero-based index from the `ConfidentialTokenWrappersRegistry` contract.
+{% hint style="warning" %}
+**Deprecated.** Use [useListPairs](./useListPairs.md) instead. It will be removed in the next major version.
+{% endhint %}
+
+Fetches a single token wrapper pair by its zero-based index, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -32,7 +36,6 @@ function SinglePair({ index }: { index: bigint }) {
     <div>
       <p>ERC-20: {pair.tokenAddress}</p>
       <p>Confidential: {pair.confidentialTokenAddress}</p>
-      <p>Valid: {pair.isValid ? "Yes" : "No"}</p>
     </div>
   );
 }
@@ -61,9 +64,12 @@ The `data` field resolves to `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](./useIsConfidentialTokenValid.md).
 
 {% include "../../.gitbook/includes/query-result.md" %}
 

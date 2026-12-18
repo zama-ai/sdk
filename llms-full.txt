@@ -1334,7 +1334,7 @@ To find the wrapper for an ERC-20, use the on-chain wrappers registry instead of
 
 
 > [!WARNING]
-> A wrapper can be revoked. Treat `isValid: false` as no wrapper for that token.
+> A wrapper can be revoked. Treat `isValid: false` or a `null` result as no wrapper for that token.
 
 
 A wrapper usually has fewer decimals than its underlying ERC-20, and its `rate()` converts between the two. See [Amounts and decimals](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/shield-tokens.md#amounts-and-decimals) for the rule, rounding, and how to read both values.
@@ -2311,6 +2311,26 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 > [!WARNING]
 > **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
+
+## Wrappers registry
+
+**`listPairs` reads the chain's token list.** The confidential token registry is being upgraded so that it no longer lists its pairs on-chain. The Mainnet, Polygon, Sepolia, and BNB Smart Chain Testnet presets now set `tokenListUrl`, and `WrappersRegistry.listPairs` returns the list's entries that the registry confirms. On a chain without a list, or when the list cannot be read, it reads the on-chain enumeration as before. Pass `tokenListUrls` to `WrappersRegistry`, or set `tokenListUrl` on a custom chain, to point a chain at another list. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. See [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
+
+**The deprecated pair-listing methods and hooks read the list too.** On a chain with a list, `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, and their React hooks return list order, leave out revoked pairs, and leave out pairs not in the list.
+
+**Lookups work before and after the registry upgrade.** `getConfidentialToken` and `getUnderlyingToken` read both registry versions. An upgraded registry forgets revoked pairs, so they return `null` instead of `isValid: false`.
+
+**New error:** [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror) (`TOKEN_LIST_READ_FAILED`), when the list cannot be read and the registry cannot list its pairs on-chain.
+
+**Deprecated, removed in the next major version:**
+
+- `WrappersRegistry`: `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, `getConfidentialTokenAddress`, and `getTokenAddress`. Use `listPairs`, `getConfidentialToken`, and `getUnderlyingToken`.
+- Contract builders & viem/ethers read helpers: `getTokenPairs*`, `getTokenPair`, and `getTokenAddress` (and `read*` equivalents).
+- Query options (`@zama-fhe/sdk/query`): `tokenPairsQueryOptions`, `tokenPairQueryOptions`, `tokenPairsLengthQueryOptions`, and `tokenPairsSliceQueryOptions`. Use `listPairsQueryOptions`.
+- React hooks: `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, and `useTokenPairsSlice`. Use `useListPairs`.
+- `TokenWrapperPair.isValid`: pairs from a token list are always valid; check a wrapper with `WrappersRegistry.isConfidentialTokenValid` or `useIsConfidentialTokenValid`.
+
+**Note on `getConfidentialTokenAddressContract` / `readConfidentialTokenAddressContract`:** not deprecated, but they only decode pre-upgrade registries and fail on upgraded ones. Use `WrappersRegistry.getConfidentialToken` to support both.
 
 ## Signers
 
@@ -6371,6 +6391,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `INSUFFICIENT_ALLOWANCE`            | `InsufficientAllowanceError`           | Only from a manual `wrap()`. Call `approveUnderlying()` for the amount first, then retry. Prefer `shield()`, which approves automatically.                                                                                                                                                                                    |
 | `BALANCE_CHECK_UNAVAILABLE`         | `BalanceCheckUnavailableError`         | Call `sdk.permits.grantPermit([token.address])` to sign permits, or pass `skipBalanceCheck: true` to bypass (useful for smart wallets).                                                                                                                                                                                       |
 | `ERC20_READ_FAILED`                 | `ERC20ReadFailedError`                 | Check network connectivity and RPC endpoint. Retry the shield operation.                                                                                                                                                                                                                                                      |
+| `TOKEN_LIST_READ_FAILED`            | `TokenListReadFailedError`             | The chain's token list could not be read. Check connectivity and your CSP `connect-src`, or set `tokenListUrls`.                                                                                                                                                                                                              |
 | `DELEGATION_SELF_NOT_ALLOWED`       | `DelegationSelfNotAllowedError`        | Cannot delegate to yourself. Use a different delegate address.                                                                                                                                                                                                                                                                |
 | `DELEGATION_COOLDOWN`               | `DelegationCooldownError`              | Wait for the next block before retrying delegate/revoke on the same tuple.                                                                                                                                                                                                                                                    |
 | `DELEGATION_NOT_FOUND`              | `DelegationNotFoundError`              | No active delegation exists. Verify the delegator, delegate, and contract addresses.                                                                                                                                                                                                                                          |
@@ -11670,7 +11691,7 @@ See [Configuration: wrap the transport key pair at rest](https://raw.githubuserc
 
 `WrappersRegistry` (readonly)
 
-Auto-configured wrappers registry instance. Shares the SDK's provider, chain registry addresses, and `registryTTL`. Prefer this over `createWrappersRegistry()` to benefit from a single shared cache.
+Auto-configured wrappers registry instance. Shares the SDK's provider, the chains' registry addresses and token lists, and `registryTTL`. Prefer this over `createWrappersRegistry()` to benefit from a single shared cache.
 
 ```ts
 const pairs = await sdk.registry.listPairs({ page: 1 });
@@ -11703,7 +11724,7 @@ const wrappedToken = sdk.createWrappedToken("0xWrapper");
 
 `(registryAddresses?: Record<number, Address>) => WrappersRegistry`
 
-Creates a wrappers registry instance for querying on-chain token wrapper pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method.
+Creates a wrappers registry instance for querying on-chain token wrapper pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method. Token list URLs come from the configured chains.
 
 ```ts
 // Mainnet / Sepolia: resolved automatically
@@ -11712,7 +11733,7 @@ const registry = sdk.createWrappersRegistry();
 // Hardhat or custom chain: override per chain for this registry instance
 const registry = sdk.createWrappersRegistry({ [31337]: "0xYourRegistry" });
 
-const pairs = await registry.getTokenPairs();
+const pairs = await registry.listPairs();
 ```
 
 ### permits.grantPermit
@@ -12480,7 +12501,9 @@ Anyone can finalize an unwrap request, and the funds always go to the requester.
 
 # WrappersRegistry
 
-High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract. Resolves the correct registry address for the current chain automatically.
+High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract and the token list published for each chain. Resolves the correct registry address and token list for the current chain automatically.
+
+Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. `WrappersRegistry` reads registries both before and after their upgrade, so code written against this page keeps working through the upgrade.
 
 ## Import
 
@@ -12492,7 +12515,7 @@ import { WrappersRegistry } from "@zama-fhe/sdk";
 
 ### From ZamaSDK
 
-The SDK exposes a shared registry instance via `sdk.registry`. This is the recommended way to access the registry — it shares the SDK's provider, chain registry addresses, and `registryTTL`, and maintains a single in-memory cache.
+The SDK exposes a shared registry instance via `sdk.registry`. This is the recommended way to access the registry. It shares the SDK's provider, the chains' registry addresses and token lists, and `registryTTL`, and keeps a single in-memory cache.
 
 ```ts
 const pairs = await sdk.registry.listPairs({ page: 1 });
@@ -12503,7 +12526,7 @@ You can also create a separate instance via `sdk.createWrappersRegistry()` (inhe
 
 ```ts
 const registry = sdk.createWrappersRegistry();
-const pairs = await registry.getTokenPairs();
+const pairs = await registry.listPairs();
 ```
 
 ### Standalone
@@ -12512,7 +12535,7 @@ const pairs = await registry.getTokenPairs();
 import { WrappersRegistry } from "@zama-fhe/sdk";
 
 const registry = new WrappersRegistry({ provider });
-const [isValid, cToken] = await registry.getConfidentialTokenAddress(tokenAddress);
+const result = await registry.getConfidentialToken(tokenAddress);
 ```
 
 ### Custom chains
@@ -12542,7 +12565,21 @@ Provider for read-only contract calls. Any `GenericProvider` implementation work
 
 `Record<number, Address> | undefined`
 
-Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet and Sepolia are configured by default — pass this only for custom or local chains.
+Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet, Polygon, Sepolia, Hoodi, and BNB Smart Chain Testnet are configured by default; pass this only for custom or local chains.
+
+### tokenListUrls
+
+`Record<number, string> | undefined`
+
+Per-chain token list URL overrides, merged on top of the `tokenListUrl` of the [network presets](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/network-presets.md). The list must use the [Token Lists](https://tokenlists.org) format; the registry reads each entry's `chainId`, `address` and `extensions.underlying`. Pass this to point a chain at your own list, for example on a local chain:
+
+```ts
+const registry = new WrappersRegistry({
+  provider,
+  registryAddresses: { [31337]: "0xYourHardhatRegistry" },
+  tokenListUrls: { [31337]: "https://example.com/local.tokenlist.json" },
+});
+```
 
 ### registryTTL
 
@@ -12575,6 +12612,18 @@ const registryAddr = await registry.getRegistryAddress();
 
 List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
 
+How pairs are sourced:
+
+- **Chain with a token list:** returns the list's entries that the registry confirms, in list order, and `total` counts them.
+- **Custom registry on a preset chain:** a preset's list is used only with the preset's registry, so a custom `registryAddresses` entry falls back to on-chain enumeration unless you also set `tokenListUrls` to that registry's own list.
+- **Fallback and timeout:** on a chain without a list, or when the list cannot be read (a read times out after 10 seconds), `listPairs` reads the registry's on-chain enumeration.
+- **Errors:** if the list could not be read and the enumeration fails too (which happens on an upgraded registry), `listPairs` throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error.
+
+
+> [!INFO]
+> The default token lists are served from `https://raw.githubusercontent.com`. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`.
+
+
 ```ts
 // Basic pagination
 const page1 = await registry.listPairs({ page: 1, pageSize: 20 });
@@ -12601,10 +12650,12 @@ for (const pair of enriched.items) {
 
 Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered. Negative lookups are cached for 5 minutes.
 
+A registry that is not upgraded yet keeps revoked pairs, and returns them with `isValid: false`. An upgraded registry forgets them, so they return `null`. Check `result?.isValid` to handle both.
+
 ```ts
 const result = await registry.getConfidentialToken(usdcAddress);
-if (result) {
-  console.log(result.confidentialTokenAddress, result.isValid);
+if (result?.isValid) {
+  console.log(result.confidentialTokenAddress);
 }
 ```
 
@@ -12612,12 +12663,14 @@ if (result) {
 
 `(confidentialTokenAddress: Address) => Promise<{ tokenAddress: Address; isValid: boolean } | null>`
 
-Reverse lookup — find the plain ERC-20 for a confidential token. Returns `null` if no pair is registered.
+Reverse lookup: find the plain ERC-20 for a confidential token. Reads the token's `underlying()` and checks the pair against the registry. Returns `null` if no pair is registered or the contract is not a wrapper.
+
+As with `getConfidentialToken`, a pre-upgrade registry returns revoked pairs with `isValid: false`, while an upgraded registry returns `null`. Check `result?.isValid` to handle both.
 
 ```ts
 const result = await registry.getUnderlyingToken(cUsdcAddress);
-if (result) {
-  console.log(result.tokenAddress, result.isValid);
+if (result?.isValid) {
+  console.log(result.tokenAddress);
 }
 ```
 
@@ -12625,7 +12678,7 @@ if (result) {
 
 `() => void`
 
-Force-invalidate the in-memory cache. The next call to any read method will fetch fresh data from the chain.
+Force-invalidate the in-memory cache. The next call to any read method will fetch fresh data from the chain and the token list.
 
 ```ts
 registry.refresh();
@@ -12633,22 +12686,32 @@ registry.refresh();
 
 ### getTokenPairs
 
+
+> [!WARNING]
+> **Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
+
+
 `() => Promise<readonly TokenWrapperPair[]>`
 
-Fetch all token wrapper pairs from the registry.
+Fetch all token wrapper pairs. Reads the same source as `listPairs`.
 
 ```ts
 const pairs = await registry.getTokenPairs();
 for (const pair of pairs) {
-  console.log(pair.tokenAddress, "→", pair.confidentialTokenAddress, pair.isValid);
+  console.log(pair.tokenAddress, "→", pair.confidentialTokenAddress);
 }
 ```
 
 ### getTokenPairsLength
 
+
+> [!WARNING]
+> **Deprecated.** Use `total` from `listPairs` instead. It will be removed in the next major version.
+
+
 `() => Promise<bigint>`
 
-Get the total number of registered token wrapper pairs.
+Get the number of token wrapper pairs. Reads the same source as `listPairs`.
 
 ```ts
 const count = await registry.getTokenPairsLength();
@@ -12656,9 +12719,14 @@ const count = await registry.getTokenPairsLength();
 
 ### getTokenPairsSlice
 
+
+> [!WARNING]
+> **Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
+
+
 `(fromIndex: bigint, toIndex: bigint) => Promise<readonly TokenWrapperPair[]>`
 
-Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive.
+Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive. Reads the same source as `listPairs`.
 
 ```ts
 const page = await registry.getTokenPairsSlice(0n, 10n);
@@ -12666,15 +12734,25 @@ const page = await registry.getTokenPairsSlice(0n, 10n);
 
 ### getTokenPair
 
+
+> [!WARNING]
+> **Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
+
+
 `(index: bigint) => Promise<TokenWrapperPair>`
 
-Fetch a single pair by index.
+Fetch a single pair by index. Reads the same source as `listPairs`.
 
 ```ts
 const pair = await registry.getTokenPair(0n);
 ```
 
 ### getConfidentialTokenAddress
+
+
+> [!WARNING]
+> **Deprecated.** Use `getConfidentialToken` instead. It will be removed in the next major version.
+
 
 `(tokenAddress: Address) => Promise<readonly [boolean, Address]>`
 
@@ -12683,7 +12761,7 @@ Look up the confidential token for a given plain ERC-20. Returns `[isValid, conf
 The three possible states:
 
 - `[true, nonZeroAddress]` -- registered and valid
-- `[false, nonZeroAddress]` -- registered but revoked (address is the former confidential token)
+- `[false, nonZeroAddress]` -- registered but revoked (address is the former confidential token). Only registries that are not upgraded yet return this.
 - `[false, zeroAddress]` -- not registered
 
 ```ts
@@ -12695,15 +12773,20 @@ if (isValid) {
 
 ### getTokenAddress
 
+
+> [!WARNING]
+> **Deprecated.** Use `getUnderlyingToken` instead. It will be removed in the next major version.
+
+
 `(confidentialTokenAddress: Address) => Promise<readonly [boolean, Address]>`
 
-Reverse lookup — find the plain ERC-20 for a confidential token. Returns `[isValid, tokenAddress]`.
+Reverse lookup: find the plain ERC-20 for a confidential token. Returns `[isValid, tokenAddress]`.
 
 The three possible states mirror `getConfidentialTokenAddress`:
 
 - `[true, nonZeroAddress]` -- registered and valid
-- `[false, nonZeroAddress]` -- registered but revoked
-- `[false, zeroAddress]` -- not registered
+- `[false, nonZeroAddress]` -- registered but revoked. Only registries that are not upgraded yet return this.
+- `[false, zeroAddress]` -- not registered, or not a wrapper
 
 ```ts
 const [isValid, plainToken] = await registry.getTokenAddress("0xcUSDC");
@@ -14344,6 +14427,7 @@ import {
   InsufficientAllowanceError,
   BalanceCheckUnavailableError,
   ERC20ReadFailedError,
+  TokenListReadFailedError,
   DelegationSelfNotAllowedError,
   DelegationDelegateEqualsContractError,
   DelegationDelegateCannotBeWildcardError,
@@ -14454,6 +14538,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `InsufficientAllowanceError`              | `INSUFFICIENT_ALLOWANCE`                 | ERC-20 allowance too low for a manual `wrap` (approve first)                                                                              |
 | `BalanceCheckUnavailableError`            | `BALANCE_CHECK_UNAVAILABLE`              | Balance validation impossible (no stored permits)                                                                                         |
 | `ERC20ReadFailedError`                    | `ERC20_READ_FAILED`                      | Public ERC-20 read failed (network or contract error)                                                                                     |
+| `TokenListReadFailedError`                | `TOKEN_LIST_READ_FAILED`                 | The chain's token list could not be read and the registry cannot list its pairs on-chain                                                  |
 | `DelegationSelfNotAllowedError`           | `DELEGATION_SELF_NOT_ALLOWED`            | Delegate equals connected wallet                                                                                                          |
 | `DelegationDelegateEqualsContractError`   | `DELEGATION_DELEGATE_EQUALS_CONTRACT`    | Delegate equals contract address                                                                                                          |
 | `DelegationDelegateCannotBeWildcardError` | `DELEGATION_DELEGATE_CANNOT_BE_WILDCARD` | Delegate address is the wildcard address                                                                                                  |
@@ -15085,6 +15170,20 @@ matchZamaError(error, {
 
 **How to handle:** Check network connectivity and RPC endpoint health. The underlying ERC-20 contract may also be paused or unreachable. Retry the shield operation.
 
+### TokenListReadFailedError
+
+**Code:** `TOKEN_LIST_READ_FAILED`
+
+The chain's token list could not be fetched or is not a token list, and the registry cannot list its pairs on-chain either (upgraded registries no longer can). Thrown by `WrappersRegistry.listPairs` and the deprecated pair getters. Lookups of a single token do not use the list, so they keep working.
+
+```ts
+matchZamaError(error, {
+  TOKEN_LIST_READ_FAILED: () => showError("Could not load the token list -- check your connection"),
+});
+```
+
+**How to handle:** Check network connectivity. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. To serve the list yourself, pass `tokenListUrls` to the registry or set `tokenListUrl` on the chain.
+
 ### DelegationSelfNotAllowedError
 
 **Code:** `DELEGATION_SELF_NOT_ALLOWED`
@@ -15246,21 +15345,22 @@ matchZamaError(error, { ACL_PAUSED: () => showError("Delegation is temporarily d
 
 ## Common problems
 
-| Symptom                                     | Cause                                                                                 | Fix                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `SigningRejectedError` on every decrypt     | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates. |
-| Balance always `undefined`                  | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.         |
-| `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                |
-| `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                |
-| `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                 |
-| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                 |
-| `RelayerRequestFailedError`                 | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.    |
-| `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.        |
-| `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.         |
-| `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more. |
-| `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                |
-| `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.   |
-| `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                             |
+| Symptom                                     | Cause                                                                                 | Fix                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `SigningRejectedError` on every decrypt     | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.       |
+| Balance always `undefined`                  | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.               |
+| `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                      |
+| `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                      |
+| `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                       |
+| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                       |
+| `RelayerRequestFailedError`                 | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.          |
+| `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.              |
+| `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.               |
+| `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.       |
+| `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                      |
+| `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.         |
+| `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                                   |
+| `TokenListReadFailedError`                  | Token list unreachable on an upgraded registry                                        | Check connectivity and that your CSP allows `raw.githubusercontent.com`, or set `tokenListUrls`. |
 
 ## Related
 
@@ -15385,15 +15485,20 @@ Use `totalSupplyQueryOptions` / React `useTotalSupply` for cached reads — they
 
 ## Registry
 
-| Builder                                                         | What it does                                           |
-| --------------------------------------------------------------- | ------------------------------------------------------ |
-| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs                          |
-| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs                                |
-| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination)                    |
-| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index                           |
-| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20          |
-| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token          |
-| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry |
+| Builder                                                         | What it does                                                                                                                           |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                       |
+| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                             |
+| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination). **Deprecated.** Use `WrappersRegistry.listPairs`.                                                 |
+| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                        |
+| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20. Fails on upgraded registries; use `WrappersRegistry.getConfidentialToken` to read both. |
+| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token. **Deprecated.** Use `WrappersRegistry.getUnderlyingToken`.                              |
+| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry.                                                                                |
+
+
+> [!WARNING]
+> The deprecated builders call functions that upgraded registries no longer have, and `getConfidentialTokenAddressContract` fails to decode upgraded registries' responses.
+
 
 
 > [!INFO]
@@ -16224,6 +16329,7 @@ Each chain object implements the `FheChain` interface:
 | `verifyingContractAddressInputVerification` | `Address`                         | EIP-712 verifying contract for encrypt operations                                                                                                                                                                                                                            |
 | `keyVerification`                           | `FheKeyVerification \| undefined` | Where the relayer's FHE public key and CRS are checked: `{ contract }`, the `KMSGeneration` address on an Ethereum host chain, or `{ chain }`, the Ethereum chain holding it for other host chains (`polygon` uses `mainnet`, `polygonAmoy` and `bscTestnet` use `sepolia`). |
 | `registryAddress`                           | `Address \| undefined`            | Token wrapper registry contract address (undefined for chains without a deployed registry, e.g. Hardhat and Polygon Amoy)                                                                                                                                                    |
+| `tokenListUrl`                              | `string \| undefined`             | URL of the chain's [Token Lists](https://tokenlists.org) file of confidential tokens. Set on Mainnet, Polygon, Sepolia and BNB Smart Chain Testnet. The registry lists pairs from it.                                                                                        |
 | `vaultRouterAddress`                        | `Address \| undefined`            | Optional. The multi-vault router, one per chain. A multi-vault join of a [`defineVaultGroup`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#definevaultgroup) group goes through it. Set it on a custom chain to join multi-vault groups there.                                                             |
 | `executorAddress`                           | `Address \| undefined`            | TFHEExecutor contract address (cleartext mode only, undefined for real FHE chains)                                                                                                                                                                                           |
 | `auth`                                      | `Auth \| undefined`               | Relayer authentication. Required for the Zama-hosted **mainnet** relayer (Ethereum, Polygon); leave unset on the shared Zama testnet relayer (Sepolia, Polygon Amoy, BNB Smart Chain Testnet), which needs no key.                                                           |
@@ -21282,9 +21388,7 @@ The registry is resolved for the provider's chain, the same chain every registry
 
 # useListPairs
 
-Fetches paginated token wrapper pairs from the on-chain `ConfidentialTokenWrappersRegistry`. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
-
-This is the recommended hook for building token-pair listings. For raw index-based access, see the lower-level hooks.
+Fetches paginated token wrapper pairs from the chain's token list, or the registry's on-chain enumeration when the chain has no list. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
 
 ## Import
 
@@ -21378,9 +21482,12 @@ When `metadata: false` (default), items are `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 When `metadata: true`, items are `TokenWrapperPairWithMetadata`:
 
@@ -21455,6 +21562,10 @@ Manually trigger a re-fetch. Returns a promise that resolves with the query resu
 The current status of the query. Prefer the boolean flags above for conditional rendering.
 
 
+## Data source
+
+On a chain with a token list, pairs come from that list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. When the list cannot be read and the registry cannot enumerate on-chain, the query fails with [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror). See [WrappersRegistry.listPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
+
 ## Caching
 
 Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hours). The registry uses an in-memory cache shared across all registry queries.
@@ -21462,7 +21573,6 @@ Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hour
 ## Related
 
 - [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level registry class with `listPairs()` method
-- [useTokenPairsRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useTokenPairsRegistry.md) -- fetch all pairs at once (no pagination)
 - [useConfidentialTokenAddress](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTokenAddress.md) -- look up a single token's wrapper
 - [Query Keys](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/query-keys.md) -- manual cache control via `zamaQueryKeys.wrappersRegistry`
 
@@ -21475,9 +21585,12 @@ Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hour
 
 # useTokenPairsRegistry
 
-Fetches all token wrapper pairs from the `ConfidentialTokenWrappersRegistry` contract on the current chain in a single call.
 
-For large registries, prefer [`useListPairs`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) with pagination.
+> [!WARNING]
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
+
+
+Fetches all token wrapper pairs on the current chain in a single call, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21504,7 +21617,6 @@ function AllPairs() {
       {pairs?.map((pair) => (
         <li key={pair.tokenAddress}>
           {pair.tokenAddress} &rarr; {pair.confidentialTokenAddress}
-          {pair.isValid ? " (valid)" : " (invalid)"}
         </li>
       ))}
     </ul>
@@ -21525,9 +21637,12 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 
@@ -21599,9 +21714,12 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 # useTokenPairsLength
 
-Returns the total number of token wrapper pairs registered in the `ConfidentialTokenWrappersRegistry` contract on the current chain.
 
-Useful for building pagination controls or displaying registry statistics.
+> [!WARNING]
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
+
+
+Returns the number of token wrapper pairs on the current chain, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21633,7 +21751,7 @@ This hook takes no parameters. The registry address is resolved automatically fr
 
 ## Return Type
 
-The `data` field resolves to `bigint` -- the total number of registered pairs.
+The `data` field resolves to `bigint` -- the number of pairs.
 
 ### `data`
 
@@ -21705,7 +21823,12 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 # useTokenPairsSlice
 
-Fetches a range of token wrapper pairs from the registry using start and end indices. This is the low-level pagination primitive — for page-based pagination, use [`useListPairs`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead.
+
+> [!WARNING]
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
+
+
+Fetches a range of token wrapper pairs using start and end indices, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21770,9 +21893,12 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 
@@ -21845,7 +21971,12 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 # useTokenPair
 
-Fetches a single token wrapper pair by its zero-based index from the `ConfidentialTokenWrappersRegistry` contract.
+
+> [!WARNING]
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
+
+
+Fetches a single token wrapper pair by its zero-based index, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21872,7 +22003,6 @@ function SinglePair({ index }: { index: bigint }) {
     <div>
       <p>ERC-20: {pair.tokenAddress}</p>
       <p>Confidential: {pair.confidentialTokenAddress}</p>
-      <p>Valid: {pair.isValid ? "Yes" : "No"}</p>
     </div>
   );
 }
@@ -21899,9 +22029,12 @@ The `data` field resolves to `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 
@@ -22022,7 +22155,7 @@ useConfidentialTokenAddress({ tokenAddress: "0xUSDC" });
 The `data` field resolves to `readonly [boolean, Address]`:
 
 - `[true, address]` -- registered and valid; `address` is the confidential token
-- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former confidential token
+- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former confidential token. Only registries that are not upgraded yet return this; upgraded registries return `[false, zeroAddress]` for a revoked pair.
 - `[false, zeroAddress]` -- no registered pair
 
 ### `data`
@@ -22085,7 +22218,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 - [useTokenAddress](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useTokenAddress.md) -- reverse lookup (confidential &rarr; plain)
 - [useIsConfidentialTokenValid](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md) -- check if a confidential token is valid
 - [useWrapperDiscovery](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useWrapperDiscovery.md) -- alternative lookup via the deployment coordinator
-- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level `getConfidentialTokenAddress()` method
+- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level `getConfidentialToken()` method
 
 ## useTokenAddress
 
@@ -22096,7 +22229,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 # useTokenAddress
 
-Reverse lookup -- finds the plain ERC-20 token address for a given confidential token address via the on-chain wrappers registry.
+Reverse lookup -- finds the plain ERC-20 token address for a given confidential token address by reading the token's `underlying()` and checking the pair against the on-chain wrappers registry.
 
 ## Import
 
@@ -22145,8 +22278,8 @@ useTokenAddress({ confidentialTokenAddress: "0xcUSDC" });
 The `data` field resolves to `readonly [boolean, Address]`:
 
 - `[true, address]` -- registered and valid; `address` is the underlying ERC-20
-- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former underlying token
-- `[false, zeroAddress]` -- no registered pair
+- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former underlying token. Only registries that are not upgraded yet return this.
+- `[false, zeroAddress]` -- no registered pair, or the contract is not a wrapper
 
 ### `data`
 
@@ -22207,7 +22340,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 - [useConfidentialTokenAddress](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useConfidentialTokenAddress.md) -- forward lookup (plain &rarr; confidential)
 - [useIsConfidentialTokenValid](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md) -- check if a confidential token is valid
-- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level `getTokenAddress()` method
+- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level `getUnderlyingToken()` method
 
 ## useIsConfidentialTokenValid
 
@@ -26744,16 +26877,16 @@ Without them, `SharedArrayBuffer` is unavailable and the SDK falls back to singl
 
 The SDK compiles and executes the bundled WASM in the page and, in multi-threaded mode, spawns its worker pool from embedded source. Your CSP must allow:
 
-| Directive     | Value                | Reason                                                     |
-| ------------- | -------------------- | ---------------------------------------------------------- |
-| `script-src`  | `'wasm-unsafe-eval'` | Required for WASM compilation and execution                |
-| `worker-src`  | `blob:`              | Multi-threaded mode creates its worker pool from blob URLs |
-| `connect-src` | your relayer URL     | Encrypt/decrypt requests go to the relayer (or your proxy) |
+| Directive     | Value                                                 | Reason                                                                                                         |
+| ------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `script-src`  | `'wasm-unsafe-eval'`                                  | Required for WASM compilation and execution                                                                    |
+| `worker-src`  | `blob:`                                               | Multi-threaded mode creates its worker pool from blob URLs                                                     |
+| `connect-src` | your relayer URL, `https://raw.githubusercontent.com` | Encrypt/decrypt requests go to the relayer (or your proxy); `WrappersRegistry.listPairs` reads the token lists |
 
 Example CSP header:
 
 ```
-Content-Security-Policy: worker-src blob:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://relayer.testnet.zama.org https://your-relayer-proxy.com;
+Content-Security-Policy: worker-src blob:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://relayer.testnet.zama.org https://your-relayer-proxy.com https://raw.githubusercontent.com;
 ```
 
 <details>
@@ -28830,7 +28963,7 @@ Rate limiting belongs at the hosting layer; a public deployment that adds its ow
 
 The app is built to be hosted as-is, with the user's browser wallet doing all signing and the proxy the only server-side code. What a deployment gets:
 
-- **Security headers.** `src/proxy.ts` sets a per-request Content Security Policy on every page: scripts need the request's nonce, `connect-src` is limited to this origin, the RPCs of the networks in the table and the relayers' key storage, `worker-src 'self' blob:` and `'wasm-unsafe-eval'` are what the FHE runtime needs, and `frame-ancestors 'none'` blocks framing. The policy governs the page and the workers it spawns; the SDK downloads the FHE key on the page thread, so the server adds the key storage each relayer's `keyurl` names to `connect-src` (see [Mainnet access](#mainnet-access)). `next.config.ts` adds `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS. There are no third-party scripts, fonts or analytics. With `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` set, the policy additionally allows Dynamic's API and wallet catalogue, WalletConnect's relay and verification iframes, and wallet icons from Dynamic's icon host. Dynamic's headless SDK renders no UI, so styles stay nonce-only in production either way. HSTS covers the app's own host only, so a copy on an apex domain does not pin its subdomains, and the policy does not upgrade `http://` requests, so an RPC override on a private `http://` node keeps working.
+- **Security headers.** `src/proxy.ts` sets a per-request Content Security Policy on every page: scripts need the request's nonce, `connect-src` is limited to this origin, the RPCs of the networks in the table, the host of each network's token list and the relayers' key storage, `worker-src 'self' blob:` and `'wasm-unsafe-eval'` are what the FHE runtime needs, and `frame-ancestors 'none'` blocks framing. The policy governs the page and the workers it spawns; the SDK downloads the FHE key on the page thread, so the server adds the key storage each relayer's `keyurl` names to `connect-src` (see [Mainnet access](#mainnet-access)). `next.config.ts` adds `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS. There are no third-party scripts, fonts or analytics. With `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` set, the policy additionally allows Dynamic's API and wallet catalogue, WalletConnect's relay and verification iframes, and wallet icons from Dynamic's icon host. Dynamic's headless SDK renders no UI, so styles stay nonce-only in production either way. HSTS covers the app's own host only, so a copy on an apex domain does not pin its subdomains, and the policy does not upgrade `http://` requests, so an RPC override on a private `http://` node keeps working.
 - **Mainnet banner.** A wallet on Ethereum or Polygon mainnet sees a banner saying transactions move real funds.
 - **Deployed commit in the footer.** The footer links the source repository (`NEXT_PUBLIC_SOURCE_REPO_URL`) and the commit the build was made from (`NEXT_PUBLIC_COMMIT_SHA`, filled from `VERCEL_GIT_COMMIT_SHA` on Vercel), so anyone can check what they are running.
 - **Pinned dependencies.** `package.json` pins exact versions and the lockfile is committed; `npm ci` installs exactly what was reviewed.
@@ -29429,7 +29562,8 @@ The directives that are specific to this app:
 
 - `connect-src`: this origin (the proxy, `/api/networks`, WASM and worker files), the
   RPC origin of every network in the table (the SDK probes the wallet's chain on connect,
-  served or not), the storage each relayer's `keyurl` points the browser at for the FHE
+  served or not), the host of each network's token list (`raw.githubusercontent.com` for
+  the presets), the storage each relayer's `keyurl` points the browser at for the FHE
   public key and CRS (the server asks each enabled relayer's `keyurl` and caches the answer
   for an hour), and `data:` URLs (the FHE runtime
   compiles its WASM from one).

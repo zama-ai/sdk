@@ -1,13 +1,11 @@
 ---
 title: useListPairs
-description: Fetch paginated token wrapper pairs from the on-chain registry, with optional metadata enrichment.
+description: Fetch paginated token wrapper pairs from the chain's token list, with optional metadata enrichment.
 ---
 
 # useListPairs
 
-Fetches paginated token wrapper pairs from the on-chain `ConfidentialTokenWrappersRegistry`. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
-
-This is the recommended hook for building token-pair listings. For raw index-based access, see the lower-level hooks.
+Fetches paginated token wrapper pairs from the chain's token list, or the registry's on-chain enumeration when the chain has no list. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
 
 ## Import
 
@@ -103,9 +101,12 @@ When `metadata: false` (default), items are `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](./useIsConfidentialTokenValid.md).
 
 When `metadata: true`, items are `TokenWrapperPairWithMetadata`:
 
@@ -127,6 +128,10 @@ interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
 
 {% include "../../.gitbook/includes/query-result.md" %}
 
+## Data source
+
+On a chain with a token list, pairs come from that list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. When the list cannot be read and the registry cannot enumerate on-chain, the query fails with [`TokenListReadFailedError`](../sdk/errors.md#tokenlistreadfailederror). See [WrappersRegistry.listPairs](../sdk/WrappersRegistry.md#listpairs).
+
 ## Caching
 
 Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hours). The registry uses an in-memory cache shared across all registry queries.
@@ -134,6 +139,5 @@ Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hour
 ## Related
 
 - [WrappersRegistry](../sdk/WrappersRegistry.md) -- SDK-level registry class with `listPairs()` method
-- [useTokenPairsRegistry](./useTokenPairsRegistry.md) -- fetch all pairs at once (no pagination)
 - [useConfidentialTokenAddress](./useConfidentialTokenAddress.md) -- look up a single token's wrapper
 - [Query Keys](./query-keys.md) -- manual cache control via `zamaQueryKeys.wrappersRegistry`

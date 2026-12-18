@@ -9,6 +9,8 @@ import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
 /**
  * Fetches all token wrapper pairs from the ConfidentialTokenWrappersRegistry
  * contract on the current chain.
+ *
+ * @deprecated Use {@link useListPairs}. Removed in the next major version.
  */
 export function useTokenPairsRegistry() {
   const sdk = useZamaSDK();

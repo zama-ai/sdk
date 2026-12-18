@@ -14,6 +14,7 @@ export { WrapManualForm } from "./wrap-manual-form";
 export { WrapperDiscoveryPanel } from "./wrapper-discovery-panel";
 export { TokenTable } from "./token-table";
 export { RegistryPanel } from "./registry-panel";
+export { localTokenListUrl } from "./local-token-list";
 export { EncryptPanel } from "./encrypt-panel";
 export { ResumeUnshieldForm } from "./resume-unshield-form";
 export { Sidebar } from "./sidebar";
