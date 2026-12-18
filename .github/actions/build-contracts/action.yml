@@ -1,9 +1,8 @@
 name: Build contracts
 description: >-
-  Initialise the forge-fhevm submodule, install the pinned Foundry toolchain,
-  and materialise the contracts build (contracts/out + dependencies) through a
-  keyed cache. On a cache miss it installs Soldeer deps, builds forge-fhevm and
-  the project contracts, then saves the cache. With `fhevm: "true"` it also
+  Install the pinned Foundry toolchain and materialise the contracts build
+  (contracts/out + dependencies) through a keyed cache. On a cache miss it
+  installs Soldeer deps and builds the project contracts, then saves the cache. With `fhevm: "true"` it also
   fetches the fhevm submodule and builds the fhevm cleartext host contracts on
   every run (never cached); the caller must then check out with
   `persist-credentials: false`. Assumes the repo is already checked out — local
@@ -23,10 +22,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Init forge-fhevm submodule
-      shell: bash
-      run: git submodule update --init --recursive contracts/lib/forge-fhevm
-
     # Short-lived installation token, read-only and scoped to zama-ai/fhevm.
     # It is revoked automatically when the job ends.
     - name: Create fhevm read token
@@ -68,22 +63,12 @@ runs:
           contracts/out
           contracts/cache
           contracts/dependencies
-          contracts/lib/forge-fhevm/out
-          contracts/lib/forge-fhevm/cache
-          contracts/lib/forge-fhevm/dependencies
-        key: forge-build-v3-${{ runner.os }}-${{ hashFiles('contracts/src/**/*.sol', 'contracts/foundry.toml', 'contracts/soldeer.lock', 'contracts/lib/forge-fhevm/src/**/*.sol', 'contracts/lib/forge-fhevm/foundry.toml', 'contracts/lib/forge-fhevm/soldeer.lock') }}
+        key: forge-build-v4-${{ runner.os }}-${{ hashFiles('contracts/src/**/*.sol', 'contracts/script/**/*.sol', 'contracts/foundry.toml', 'contracts/soldeer.lock', 'contracts/remappings.txt') }}
 
     - name: Install Soldeer dependencies
       if: steps.forge-build-cache.outputs.cache-hit != 'true'
       shell: bash
-      run: |
-        cd contracts/lib/forge-fhevm && GIT_LFS_SKIP_SMUDGE=1 forge soldeer install
-        cd "$GITHUB_WORKSPACE/contracts" && GIT_LFS_SKIP_SMUDGE=1 forge soldeer install
-
-    - name: Build forge-fhevm contracts
-      if: steps.forge-build-cache.outputs.cache-hit != 'true'
-      shell: bash
-      run: cd contracts/lib/forge-fhevm && forge build
+      run: cd contracts && GIT_LFS_SKIP_SMUDGE=1 forge soldeer install
 
     # Mirrors the `fhevm:install` + `fhevm:build` package.json scripts — the
     # cleartext FHEVM host contracts the e2e cleartext deploy depends on. Rebuilt
@@ -109,7 +94,4 @@ runs:
           contracts/out
           contracts/cache
           contracts/dependencies
-          contracts/lib/forge-fhevm/out
-          contracts/lib/forge-fhevm/cache
-          contracts/lib/forge-fhevm/dependencies
-        key: forge-build-v3-${{ runner.os }}-${{ hashFiles('contracts/src/**/*.sol', 'contracts/foundry.toml', 'contracts/soldeer.lock', 'contracts/lib/forge-fhevm/src/**/*.sol', 'contracts/lib/forge-fhevm/foundry.toml', 'contracts/lib/forge-fhevm/soldeer.lock') }}
+        key: forge-build-v4-${{ runner.os }}-${{ hashFiles('contracts/src/**/*.sol', 'contracts/script/**/*.sol', 'contracts/foundry.toml', 'contracts/soldeer.lock', 'contracts/remappings.txt') }}
