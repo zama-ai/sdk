@@ -2267,9 +2267,9 @@ Stuck on the migration, or spotted a step or rename this guide is missing? **Ope
 ## Release channels
 
 - source_type: official-doc
-- source_path: docs/gitbook/src/changelog/README.md
-- source_url: https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/README.md
-- logical_path: changelog/README
+- source_path: docs/gitbook/src/changelog/release-channels.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/changelog/release-channels.md
+- logical_path: changelog/release-channels
 
 # Release channels
 
@@ -2577,7 +2577,7 @@ You now describe each vault once with `defineVault`, group vaults with `defineVa
 
 The root entry now exports `confidentialTransferAndCallContract`, `confidentialTransferFromAndCallContract` and `unwrapAmountContract`.
 
-See [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/README.md) and [`VaultClient`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md).
+See [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md) and [`VaultClient`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md).
 
 ### Typed errors for the protocol's FHE compute limits
 
@@ -9815,9 +9815,9 @@ Cached public values are keyed by encrypted value alone, so every account shares
 ## Vaults overview
 
 - source_type: official-doc
-- source_path: docs/gitbook/src/guides/vaults/README.md
-- source_url: https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/README.md
-- logical_path: guides/vaults/README
+- source_path: docs/gitbook/src/guides/vaults/overview.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md
+- logical_path: guides/vaults/overview
 
 # Vaults overview
 
@@ -9908,7 +9908,7 @@ Ask technical questions, discuss with the community, or report a bug.
 > Available in the Core SDK and React SDK.
 
 
-This guide takes a deposit from the form to the payout: define a group, deposit, store the batches, follow them, and get the money out. It assumes the ideas in the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md): batches, keepers and groups.
+This guide takes a deposit from the form to the payout: define a group, deposit, store the batches, follow them, and get the money out. It assumes the ideas in the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md): batches, keepers and groups.
 
 The examples send with the SDK's signer. To send through your own pipeline, see [Send through your own pipeline](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/advanced.md#send-through-your-own-pipeline).
 
@@ -9939,11 +9939,11 @@ export const STABLE = defineVaultGroup({ id: "stable", vaults: [ALPHA, BETA] });
 
 A vault names its batchers for each direction: the ones deposits join, and the ones redemptions join. Most vaults have one of each; see [Several batchers](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/advanced.md#several-batchers). The ids are yours to choose. See [`defineVaultGroup`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#definevaultgroup) for how the types check `vaultId`.
 
-Every method that takes a group also takes a vault on its own, such as `ALPHA`, with no `vaultId`. Join through the group, as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md#a-group-hides-which-vault-you-chose) say.
+Every method that takes a group also takes a vault on its own, such as `ALPHA`, with no `vaultId`. Join through the group, as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) say.
 
 
 > [!WARNING]
-> The order of `vaults` is the leg order of every join. A vault that takes no joins has no leg, so match legs and batches by `vaultId`, not by position. Only grow a group: add a new vault at the end, and never remove or move one. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md#a-group-hides-which-vault-you-chose).
+> The order of `vaults` is the leg order of every join. A vault that takes no joins has no leg, so match legs and batches by `vaultId`, not by position. Only grow a group: add a new vault at the end, and never remove or move one. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose).
 
 
 ### 2. Create the client
@@ -10011,7 +10011,7 @@ Before sending, the SDK checks the confidential balance. A confidential transfer
 
 ### 4. Store the batches
 
-`batches` holds the batch every leg landed in, the zero legs included, as `{ vaultId, chainId, batcher, batchId }`. A vault left out of the join has no batch. **Without them, your app cannot read, claim or quit the deposit.** Store them where the user finds them again after a reload or on another device. Store the chosen vault as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md#a-group-hides-which-vault-you-chose) say.
+`batches` holds the batch every leg landed in, the zero legs included, as `{ vaultId, chainId, batcher, batchId }`. A vault left out of the join has no batch. **Without them, your app cannot read, claim or quit the deposit.** Store them where the user finds them again after a reload or on another device. Store the chosen vault as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) say.
 
 `batchId` is a `bigint`, which `JSON.stringify` cannot serialize. Convert it to a string and back:
 
@@ -10183,7 +10183,7 @@ Each transaction is one wallet prompt. Most actions send one transaction. A grou
 | `claim`, `dispatch`, `finalize` | 1 per batch | 1 per batch       |
 | `quit` the whole join           | 1           | N                 |
 
-A group redemption first approves the router as operator on each share token the account has not approved yet, one prompt each, then sends the join. An approval lasts 365 days, so redemptions within that time ask for none. To skip the approvals, use a [bundling wallet](#bundling-wallets). For why the router needs them, see [A group join goes through the vault router](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md#a-group-join-goes-through-the-vault-router).
+A group redemption first approves the router as operator on each share token the account has not approved yet, one prompt each, then sends the join. An approval lasts 365 days, so redemptions within that time ask for none. To skip the approvals, use a [bundling wallet](#bundling-wallets). For why the router needs them, see [A group join goes through the vault router](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-join-goes-through-the-vault-router).
 
 The router's address comes from `vaultRouterAddress` in the [chain preset](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/network-presets.md). For a chain whose preset names none, set it on the chain you pass to the SDK, or group joins through the router throw `ConfigurationError`.
 
@@ -10250,7 +10250,7 @@ await sendBundle(prepared.calls);
 
 
 > [!DANGER]
-> Send the direct calls of a group as one atomic bundle. Sent one by one, they can show which vault the user picked. See [A group join goes through the vault router](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md#a-group-join-goes-through-the-vault-router).
+> Send the direct calls of a group as one atomic bundle. Sent one by one, they can show which vault the user picked. See [A group join goes through the vault router](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-join-goes-through-the-vault-router).
 
 
 ## Send through your own pipeline
@@ -10271,7 +10271,7 @@ for (const call of prepared.calls) {
 invalidateAfterVaultAction(queryClient);
 ```
 
-`sendTransaction` stands in for your pipeline. Send the calls in order, from `account`: the encryption proofs are bound to it. Then call `invalidateAfterVaultAction` so the React hooks read fresh data. Store a prepared join only in the user's own storage, as [the privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md#a-group-hides-which-vault-you-chose) say. See [`PreparedJoin`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#preparedjoin) for its fields.
+`sendTransaction` stands in for your pipeline. Send the calls in order, from `account`: the encryption proofs are bound to it. Then call `invalidateAfterVaultAction` so the React hooks read fresh data. Store a prepared join only in the user's own storage, as [the privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) say. See [`PreparedJoin`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#preparedjoin) for its fields.
 
 ### Check the balance
 
@@ -10279,7 +10279,7 @@ invalidateAfterVaultAction(queryClient);
 
 
 > [!WARNING]
-> **If you skip the check, check the balance yourself.** A join above the balance does not revert: it joins every batch with nothing and still costs the transaction. Follow [Decrypt every leg together](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md#a-group-hides-which-vault-you-chose).
+> **If you skip the check, check the balance yourself.** A join above the balance does not revert: it joins every batch with nothing and still costs the transaction. Follow [Decrypt every leg together](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose).
 
 
 ### Act on a batch
@@ -10315,7 +10315,7 @@ A prepared join cannot know its batch ids: they exist once the join is mined. Re
 
 # Building a vault UI
 
-A vault deposit lives on after its transaction: it sits in a batch until a keeper settles and claims it (see the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md)). A UI that only covers the form leaves users with funds they cannot see or move. This guide lists what to show and offer at each step, so that no state is missing. The layout is yours.
+A vault deposit lives on after its transaction: it sits in a batch until a keeper settles and claims it (see the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md)). A UI that only covers the form leaves users with funds they cannot see or move. This guide lists what to show and offer at each step, so that no state is missing. The layout is yours.
 
 Redemptions go through the same steps: read "shares" for "assets" and the other way around. The examples use the `STABLE` group from [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md#1-define-a-group).
 
@@ -10445,7 +10445,7 @@ Past `cancelsAt`, the same `finalize` call **cancels** the batch instead of sett
 A keeper normally pays the user, so the user often does nothing. `claim` or `quit` stays in `actions` after the payout (see [`Batch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#batch)), so decide from the deposit whether to keep the entry:
 
 1. Refetch the batch, for example when the list opens. `useBatch` stops polling once the batch is finalized or canceled, so it does not see a keeper's payout.
-2. Decrypt the deposit, together with every other leg's deposit, as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/beta/README.md#a-group-hides-which-vault-you-chose) say.
+2. Decrypt the deposit, together with every other leg's deposit, as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) say.
 3. A zero on the chosen leg means paid out: remove the entry.
 
 ## Checklist
@@ -12840,7 +12840,7 @@ console.log(sepolia.registryAddress); // "0x2f0750Bb..."
 
 # VaultClient
 
-The client for confidential ERC-4626 vaults. For how batches, keepers and groups work, see the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/README.md).
+The client for confidential ERC-4626 vaults. For how batches, keepers and groups work, see the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md).
 
 ## Import
 
@@ -13272,7 +13272,7 @@ The mutation options invalidate nothing. Call `invalidateAfterVaultAction(queryC
 
 ## Related
 
-- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/README.md)
+- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md)
 - [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md)
 - [Errors](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#vaultbatcherpausederror): the vault errors
 
@@ -24613,7 +24613,7 @@ None.
 
 - [VaultClient](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md): every method of the client
 - [useDeposit](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useDeposit.md), [useBatch](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useBatch.md): hooks built on it
-- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/README.md)
+- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md)
 
 ## useDeposit
 
@@ -25560,7 +25560,7 @@ Mutation hook that takes the signer's deposit back from a pending or canceled ba
 
 
 > [!WARNING]
-> **Quit every leg of a group join, not only the chosen one.** Quitting one leg shows which vault the user picked. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/README.md#a-group-hides-which-vault-you-chose).
+> **Quit every leg of a group join, not only the chosen one.** Quitting one leg shows which vault the user picked. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose).
 
 
 ## Import
