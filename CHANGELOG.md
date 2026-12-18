@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-alpha.18](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.17...v4.0.0-alpha.18) (2026-12-18)
+
+### Features
+
+- **sdk:** list confidential tokens from the token list and read upgraded registries ([#1110](https://github.com/zama-ai/sdk/issues/1110)) ([1571b07]())
+
 ## [4.0.0-alpha.17](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.16...v4.0.0-alpha.17) (2026-12-17)
 
 ### ⚠ BREAKING CHANGES
