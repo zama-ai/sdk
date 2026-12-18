@@ -19,7 +19,7 @@ test(
     await expect(pairs.filter({ hasText: /0x0+dead/i })).toHaveCount(0);
     await expect(pairs.first()).toContainText(new RegExp(contracts.cERC1363, "i"));
 
-    // Unpaginated full enumeration agrees with the paginated one
+    // Unpaginated listing agrees with the paginated one
     await expect(page.getByTestId("registry-all-pairs-count")).toHaveText("All pairs: 3");
 
     // Single-pair lookup by index
