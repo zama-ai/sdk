@@ -11,15 +11,23 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Wrappers registry
 
-**`listPairs` reads the chain's token list.** The confidential token registry is being upgraded so that it no longer lists its pairs on-chain. Each chain preset now has a `tokenListUrl`, and `WrappersRegistry.listPairs` returns the list's entries that the registry confirms. On a chain without a list, or when the list cannot be read, it reads the on-chain enumeration as before. Pass `tokenListUrls` to `WrappersRegistry`, or set `tokenListUrl` on a custom chain, to point a chain at another list. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. See [WrappersRegistry](../reference/sdk/WrappersRegistry.md#listpairs).
+**`listPairs` reads the chain's token list.** The confidential token registry is being upgraded so that it no longer lists its pairs on-chain. The Mainnet, Polygon, Sepolia, and BNB Smart Chain Testnet presets now set `tokenListUrl`, and `WrappersRegistry.listPairs` returns the list's entries that the registry confirms. On a chain without a list, or when the list cannot be read, it reads the on-chain enumeration as before. Pass `tokenListUrls` to `WrappersRegistry`, or set `tokenListUrl` on a custom chain, to point a chain at another list. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. See [WrappersRegistry](../reference/sdk/WrappersRegistry.md#listpairs).
 
-**The deprecated `getTokenPairs*` methods and hooks read the list too.** On a chain with a list they return list order, leave out revoked pairs and leave out pairs not in the list.
+**The deprecated pair-listing methods and hooks read the list too.** On a chain with a list, `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, and their React hooks return list order, leave out revoked pairs, and leave out pairs not in the list.
 
 **Lookups work before and after the registry upgrade.** `getConfidentialToken` and `getUnderlyingToken` read both registry versions. An upgraded registry forgets revoked pairs, so they return `null` instead of `isValid: false`.
 
 **New error:** [`TokenListReadFailedError`](../reference/sdk/errors.md#tokenlistreadfailederror) (`TOKEN_LIST_READ_FAILED`), when the list cannot be read and the registry cannot list its pairs on-chain.
 
-**Deprecated, removed in the next major version:** `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, `getConfidentialTokenAddress` and `getTokenAddress` on `WrappersRegistry`, the `getTokenPairs*` and `getTokenPair` contract builders with their viem and ethers read helpers and query options, the `getTokenAddress` builder with its viem and ethers read helpers, the `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength` and `useTokenPairsSlice` hooks, and `TokenWrapperPair.isValid`. Use `listPairs` / `useListPairs`, `getConfidentialToken` and `getUnderlyingToken` instead. `getConfidentialTokenAddressContract` and `readConfidentialTokenAddressContract` are not deprecated, but they decode only registries that are not upgraded yet: use `getConfidentialToken`.
+**Deprecated, removed in the next major version:**
+
+- `WrappersRegistry`: `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, `getConfidentialTokenAddress`, and `getTokenAddress`. Use `listPairs`, `getConfidentialToken`, and `getUnderlyingToken`.
+- Contract builders & viem/ethers read helpers: `getTokenPairs*`, `getTokenPair`, and `getTokenAddress` (and `read*` equivalents).
+- Query options (`@zama-fhe/sdk/query`): `tokenPairsQueryOptions`, `tokenPairQueryOptions`, `tokenPairsLengthQueryOptions`, and `tokenPairsSliceQueryOptions`. Use `listPairsQueryOptions`.
+- React hooks: `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, and `useTokenPairsSlice`. Use `useListPairs`.
+- `TokenWrapperPair.isValid`: pairs from a token list are always valid; check a wrapper with `WrappersRegistry.isConfidentialTokenValid` or `useIsConfidentialTokenValid`.
+
+**Note on `getConfidentialTokenAddressContract` / `readConfidentialTokenAddressContract`:** not deprecated, but they only decode pre-upgrade registries and fail on upgraded ones. Use `WrappersRegistry.getConfidentialToken` to support both.
 
 ## Signers
 

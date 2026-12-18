@@ -113,18 +113,18 @@ Use `totalSupplyQueryOptions` / React `useTotalSupply` for cached reads — they
 
 ## Registry
 
-| Builder                                                         | What it does                                                                                                                                                  |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                              |
-| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                                    |
-| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination). **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                        |
-| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                               |
-| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20. Decodes the answer of registries that are not upgraded yet; `WrappersRegistry.getConfidentialToken` reads both |
-| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token. **Deprecated.** Use `WrappersRegistry.getUnderlyingToken`.                                                     |
-| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry                                                                                                        |
+| Builder                                                         | What it does                                                                                                                           |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                       |
+| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                             |
+| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination). **Deprecated.** Use `WrappersRegistry.listPairs`.                                                 |
+| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                        |
+| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20. Fails on upgraded registries; use `WrappersRegistry.getConfidentialToken` to read both. |
+| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token. **Deprecated.** Use `WrappersRegistry.getUnderlyingToken`.                              |
+| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry.                                                                                |
 
 {% hint style="warning" %}
-The deprecated builders call functions that upgraded registries no longer have.
+The deprecated builders call functions that upgraded registries no longer have, and `getConfidentialTokenAddressContract` fails to decode upgraded registries' responses.
 {% endhint %}
 
 {% hint style="info" %}

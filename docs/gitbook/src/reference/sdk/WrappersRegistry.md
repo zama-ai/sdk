@@ -7,7 +7,7 @@ description: Query the confidential token wrappers registry and its token list. 
 
 High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract and the token list published for each chain. Resolves the correct registry address and token list for the current chain automatically.
 
-Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. `WrappersRegistry` reads registries both before and after their upgrade, so code written against this page keeps working through it.
+Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. `WrappersRegistry` reads registries both before and after their upgrade, so code written against this page keeps working through the upgrade.
 
 ## Import
 
@@ -69,7 +69,7 @@ Provider for read-only contract calls. Any `GenericProvider` implementation work
 
 `Record<number, Address> | undefined`
 
-Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet and Sepolia are configured by default — pass this only for custom or local chains.
+Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet, Polygon, Sepolia, Hoodi, and BNB Smart Chain Testnet are configured by default; pass this only for custom or local chains.
 
 ### tokenListUrls
 
@@ -116,10 +116,15 @@ const registryAddr = await registry.getRegistryAddress();
 
 List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
 
-On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain lists from the enumeration unless you also set `tokenListUrls` to that registry's own list. On a chain without a list, or when the list cannot be read, it reads the registry's on-chain enumeration. If the list could not be read and the enumeration fails too, which happens on an upgraded registry, it throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error. A list that does not answer within 10 seconds counts as unreadable.
+How pairs are sourced:
+
+- **Chain with a token list:** returns the list's entries that the registry confirms, in list order, and `total` counts them.
+- **Custom registry on a preset chain:** a preset's list is used only with the preset's registry, so a custom `registryAddresses` entry falls back to on-chain enumeration unless you also set `tokenListUrls` to that registry's own list.
+- **Fallback and timeout:** on a chain without a list, or when the list cannot be read (a read times out after 10 seconds), `listPairs` reads the registry's on-chain enumeration.
+- **Errors:** if the list could not be read and the enumeration fails too (which happens on an upgraded registry), `listPairs` throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error.
 
 {% hint style="info" %}
-The token lists are served from `raw.githubusercontent.com`. If your app sets a Content Security Policy, allow that host in `connect-src`.
+The default token lists are served from `https://raw.githubusercontent.com`. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`.
 {% endhint %}
 
 ```ts
@@ -163,10 +168,12 @@ if (result?.isValid) {
 
 Reverse lookup: find the plain ERC-20 for a confidential token. Reads the token's `underlying()` and checks the pair against the registry. Returns `null` if no pair is registered or the contract is not a wrapper.
 
+As with `getConfidentialToken`, a pre-upgrade registry returns revoked pairs with `isValid: false`, while an upgraded registry returns `null`. Check `result?.isValid` to handle both.
+
 ```ts
 const result = await registry.getUnderlyingToken(cUsdcAddress);
-if (result) {
-  console.log(result.tokenAddress, result.isValid);
+if (result?.isValid) {
+  console.log(result.tokenAddress);
 }
 ```
 
@@ -205,7 +212,7 @@ for (const pair of pairs) {
 
 `() => Promise<bigint>`
 
-Get the total number of registered token wrapper pairs.
+Get the number of token wrapper pairs. Reads the same source as `listPairs`.
 
 ```ts
 const count = await registry.getTokenPairsLength();
@@ -219,7 +226,7 @@ const count = await registry.getTokenPairsLength();
 
 `(fromIndex: bigint, toIndex: bigint) => Promise<readonly TokenWrapperPair[]>`
 
-Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive.
+Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive. Reads the same source as `listPairs`.
 
 ```ts
 const page = await registry.getTokenPairsSlice(0n, 10n);
@@ -233,7 +240,7 @@ const page = await registry.getTokenPairsSlice(0n, 10n);
 
 `(index: bigint) => Promise<TokenWrapperPair>`
 
-Fetch a single pair by index.
+Fetch a single pair by index. Reads the same source as `listPairs`.
 
 ```ts
 const pair = await registry.getTokenPair(0n);

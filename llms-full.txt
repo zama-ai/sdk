@@ -2314,15 +2314,23 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Wrappers registry
 
-**`listPairs` reads the chain's token list.** The confidential token registry is being upgraded so that it no longer lists its pairs on-chain. Each chain preset now has a `tokenListUrl`, and `WrappersRegistry.listPairs` returns the list's entries that the registry confirms. On a chain without a list, or when the list cannot be read, it reads the on-chain enumeration as before. Pass `tokenListUrls` to `WrappersRegistry`, or set `tokenListUrl` on a custom chain, to point a chain at another list. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. See [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
+**`listPairs` reads the chain's token list.** The confidential token registry is being upgraded so that it no longer lists its pairs on-chain. The Mainnet, Polygon, Sepolia, and BNB Smart Chain Testnet presets now set `tokenListUrl`, and `WrappersRegistry.listPairs` returns the list's entries that the registry confirms. On a chain without a list, or when the list cannot be read, it reads the on-chain enumeration as before. Pass `tokenListUrls` to `WrappersRegistry`, or set `tokenListUrl` on a custom chain, to point a chain at another list. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. See [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
 
-**The deprecated `getTokenPairs*` methods and hooks read the list too.** On a chain with a list they return list order, leave out revoked pairs and leave out pairs not in the list.
+**The deprecated pair-listing methods and hooks read the list too.** On a chain with a list, `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, and their React hooks return list order, leave out revoked pairs, and leave out pairs not in the list.
 
 **Lookups work before and after the registry upgrade.** `getConfidentialToken` and `getUnderlyingToken` read both registry versions. An upgraded registry forgets revoked pairs, so they return `null` instead of `isValid: false`.
 
 **New error:** [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror) (`TOKEN_LIST_READ_FAILED`), when the list cannot be read and the registry cannot list its pairs on-chain.
 
-**Deprecated, removed in the next major version:** `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, `getConfidentialTokenAddress` and `getTokenAddress` on `WrappersRegistry`, the `getTokenPairs*` and `getTokenPair` contract builders with their viem and ethers read helpers and query options, the `getTokenAddress` builder with its viem and ethers read helpers, the `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength` and `useTokenPairsSlice` hooks, and `TokenWrapperPair.isValid`. Use `listPairs` / `useListPairs`, `getConfidentialToken` and `getUnderlyingToken` instead. `getConfidentialTokenAddressContract` and `readConfidentialTokenAddressContract` are not deprecated, but they decode only registries that are not upgraded yet: use `getConfidentialToken`.
+**Deprecated, removed in the next major version:**
+
+- `WrappersRegistry`: `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, `getConfidentialTokenAddress`, and `getTokenAddress`. Use `listPairs`, `getConfidentialToken`, and `getUnderlyingToken`.
+- Contract builders & viem/ethers read helpers: `getTokenPairs*`, `getTokenPair`, and `getTokenAddress` (and `read*` equivalents).
+- Query options (`@zama-fhe/sdk/query`): `tokenPairsQueryOptions`, `tokenPairQueryOptions`, `tokenPairsLengthQueryOptions`, and `tokenPairsSliceQueryOptions`. Use `listPairsQueryOptions`.
+- React hooks: `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, and `useTokenPairsSlice`. Use `useListPairs`.
+- `TokenWrapperPair.isValid`: pairs from a token list are always valid; check a wrapper with `WrappersRegistry.isConfidentialTokenValid` or `useIsConfidentialTokenValid`.
+
+**Note on `getConfidentialTokenAddressContract` / `readConfidentialTokenAddressContract`:** not deprecated, but they only decode pre-upgrade registries and fail on upgraded ones. Use `WrappersRegistry.getConfidentialToken` to support both.
 
 ## Signers
 
@@ -12495,7 +12503,7 @@ Anyone can finalize an unwrap request, and the funds always go to the requester.
 
 High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract and the token list published for each chain. Resolves the correct registry address and token list for the current chain automatically.
 
-Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. `WrappersRegistry` reads registries both before and after their upgrade, so code written against this page keeps working through it.
+Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. `WrappersRegistry` reads registries both before and after their upgrade, so code written against this page keeps working through the upgrade.
 
 ## Import
 
@@ -12557,7 +12565,7 @@ Provider for read-only contract calls. Any `GenericProvider` implementation work
 
 `Record<number, Address> | undefined`
 
-Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet and Sepolia are configured by default — pass this only for custom or local chains.
+Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet, Polygon, Sepolia, Hoodi, and BNB Smart Chain Testnet are configured by default; pass this only for custom or local chains.
 
 ### tokenListUrls
 
@@ -12604,11 +12612,16 @@ const registryAddr = await registry.getRegistryAddress();
 
 List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
 
-On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain lists from the enumeration unless you also set `tokenListUrls` to that registry's own list. On a chain without a list, or when the list cannot be read, it reads the registry's on-chain enumeration. If the list could not be read and the enumeration fails too, which happens on an upgraded registry, it throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error. A list that does not answer within 10 seconds counts as unreadable.
+How pairs are sourced:
+
+- **Chain with a token list:** returns the list's entries that the registry confirms, in list order, and `total` counts them.
+- **Custom registry on a preset chain:** a preset's list is used only with the preset's registry, so a custom `registryAddresses` entry falls back to on-chain enumeration unless you also set `tokenListUrls` to that registry's own list.
+- **Fallback and timeout:** on a chain without a list, or when the list cannot be read (a read times out after 10 seconds), `listPairs` reads the registry's on-chain enumeration.
+- **Errors:** if the list could not be read and the enumeration fails too (which happens on an upgraded registry), `listPairs` throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error.
 
 
 > [!INFO]
-> The token lists are served from `raw.githubusercontent.com`. If your app sets a Content Security Policy, allow that host in `connect-src`.
+> The default token lists are served from `https://raw.githubusercontent.com`. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`.
 
 
 ```ts
@@ -12652,10 +12665,12 @@ if (result?.isValid) {
 
 Reverse lookup: find the plain ERC-20 for a confidential token. Reads the token's `underlying()` and checks the pair against the registry. Returns `null` if no pair is registered or the contract is not a wrapper.
 
+As with `getConfidentialToken`, a pre-upgrade registry returns revoked pairs with `isValid: false`, while an upgraded registry returns `null`. Check `result?.isValid` to handle both.
+
 ```ts
 const result = await registry.getUnderlyingToken(cUsdcAddress);
-if (result) {
-  console.log(result.tokenAddress, result.isValid);
+if (result?.isValid) {
+  console.log(result.tokenAddress);
 }
 ```
 
@@ -12696,7 +12711,7 @@ for (const pair of pairs) {
 
 `() => Promise<bigint>`
 
-Get the total number of registered token wrapper pairs.
+Get the number of token wrapper pairs. Reads the same source as `listPairs`.
 
 ```ts
 const count = await registry.getTokenPairsLength();
@@ -12711,7 +12726,7 @@ const count = await registry.getTokenPairsLength();
 
 `(fromIndex: bigint, toIndex: bigint) => Promise<readonly TokenWrapperPair[]>`
 
-Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive.
+Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive. Reads the same source as `listPairs`.
 
 ```ts
 const page = await registry.getTokenPairsSlice(0n, 10n);
@@ -12726,7 +12741,7 @@ const page = await registry.getTokenPairsSlice(0n, 10n);
 
 `(index: bigint) => Promise<TokenWrapperPair>`
 
-Fetch a single pair by index.
+Fetch a single pair by index. Reads the same source as `listPairs`.
 
 ```ts
 const pair = await registry.getTokenPair(0n);
@@ -15470,19 +15485,19 @@ Use `totalSupplyQueryOptions` / React `useTotalSupply` for cached reads — they
 
 ## Registry
 
-| Builder                                                         | What it does                                                                                                                                                  |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                              |
-| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                                    |
-| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination). **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                        |
-| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                               |
-| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20. Decodes the answer of registries that are not upgraded yet; `WrappersRegistry.getConfidentialToken` reads both |
-| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token. **Deprecated.** Use `WrappersRegistry.getUnderlyingToken`.                                                     |
-| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry                                                                                                        |
+| Builder                                                         | What it does                                                                                                                           |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                       |
+| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                             |
+| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination). **Deprecated.** Use `WrappersRegistry.listPairs`.                                                 |
+| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                        |
+| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20. Fails on upgraded registries; use `WrappersRegistry.getConfidentialToken` to read both. |
+| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token. **Deprecated.** Use `WrappersRegistry.getUnderlyingToken`.                              |
+| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry.                                                                                |
 
 
 > [!WARNING]
-> The deprecated builders call functions that upgraded registries no longer have.
+> The deprecated builders call functions that upgraded registries no longer have, and `getConfidentialTokenAddressContract` fails to decode upgraded registries' responses.
 
 
 
@@ -21467,9 +21482,12 @@ When `metadata: false` (default), items are `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
+  /** @deprecated Always `true` for pairs from a token list. */
+  readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 When `metadata: true`, items are `TokenWrapperPairWithMetadata`:
 
@@ -21546,7 +21564,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 ## Data source
 
-On a chain with a token list, pairs come from that list and are checked against the registry. See [WrappersRegistry.listPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
+On a chain with a token list, pairs come from that list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. When the list cannot be read and the registry cannot enumerate on-chain, the query fails with [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror). See [WrappersRegistry.listPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
 
 ## Caching
 
@@ -21569,7 +21587,7 @@ Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hour
 
 
 > [!WARNING]
-> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
 
 
 Fetches all token wrapper pairs on the current chain in a single call, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
@@ -21619,9 +21637,12 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
+  /** @deprecated Always `true` for pairs from a token list. */
+  readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 
@@ -21695,12 +21716,10 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 
 > [!WARNING]
-> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
 
 
-Returns the total number of token wrapper pairs on the current chain, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
-
-Useful for building pagination controls or displaying registry statistics.
+Returns the number of token wrapper pairs on the current chain, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21732,7 +21751,7 @@ This hook takes no parameters. The registry address is resolved automatically fr
 
 ## Return Type
 
-The `data` field resolves to `bigint` -- the total number of registered pairs.
+The `data` field resolves to `bigint` -- the number of pairs.
 
 ### `data`
 
@@ -21806,7 +21825,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 
 > [!WARNING]
-> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
 
 
 Fetches a range of token wrapper pairs using start and end indices, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
@@ -21874,9 +21893,12 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
+  /** @deprecated Always `true` for pairs from a token list. */
+  readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 
@@ -21951,7 +21973,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 
 > [!WARNING]
-> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
 
 
 Fetches a single token wrapper pair by its zero-based index, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
@@ -22007,9 +22029,12 @@ The `data` field resolves to `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
+  /** @deprecated Always `true` for pairs from a token list. */
+  readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 

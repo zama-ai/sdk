@@ -138,7 +138,7 @@ export interface TokenWrapperPair {
   /**
    * Whether the pairing is currently valid (registered and not revoked).
    *
-   * @deprecated Pairs listed by a token list are always valid. Check a wrapper with `WrappersRegistry.isConfidentialTokenValid`. Removed in the next major version.
+   * @deprecated Pairs from a token list are always valid. Check a wrapper with `WrappersRegistry.isConfidentialTokenValid`. Removed in the next major version.
    */
   readonly isValid: boolean;
 }

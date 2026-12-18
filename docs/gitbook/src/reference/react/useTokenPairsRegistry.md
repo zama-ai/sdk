@@ -6,7 +6,7 @@ description: Deprecated. Fetch all token wrapper pairs from the chain's token li
 # useTokenPairsRegistry
 
 {% hint style="warning" %}
-**Deprecated.** Use [useListPairs](./useListPairs.md) instead. Upgraded registries no longer have the on-chain function this hook was built on; it now reads the token list, and it will be removed in the next major version.
+**Deprecated.** Use [useListPairs](./useListPairs.md) instead. It will be removed in the next major version.
 {% endhint %}
 
 Fetches all token wrapper pairs on the current chain in a single call, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
@@ -58,9 +58,12 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
+  /** @deprecated Always `true` for pairs from a token list. */
+  readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](./useIsConfidentialTokenValid.md).
 
 {% include "../../.gitbook/includes/query-result.md" %}
 
