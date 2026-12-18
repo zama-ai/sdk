@@ -13,8 +13,8 @@ interface MockRegistryOptions {
 
 /**
  * Answers registry reads like a deployed registry of `version` that lists `listed`
- * (token → wrapper), and answers `underlying()` on each listed wrapper. Only v1
- * registries answer the enumeration functions.
+ * (token → wrapper), and answers `underlying()` on each listed wrapper. Both versions
+ * answer `isConfidentialTokenValid`; only v1 registries answer the enumeration functions.
  */
 export function mockRegistry(
   provider: GenericProvider,
@@ -52,6 +52,11 @@ export function mockRegistry(
           throw new Error("Data size of 32 bytes is too small for given parameters");
         }
         return isValid(wrapper) ? wrapper : zeroAddress;
+      }
+      case "isConfidentialTokenValid": {
+        const wrapper = getAddress(config.args[0]);
+        const token = tokenOf[wrapper];
+        return token !== undefined && listed[token] === wrapper && isValid(wrapper);
       }
       case "underlying": {
         const token = tokenOf[getAddress(config.address)];

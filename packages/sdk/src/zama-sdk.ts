@@ -123,7 +123,8 @@ export class ZamaSDK {
   readonly storage: GenericStorage;
   /**
    * A {@link WrappersRegistry} instance auto-configured for the current chain.
-   * Uses the registry addresses and token list URLs of the SDK's chains, and the SDK's `registryTTL` if configured.
+   * Uses the registry addresses and token list URLs of the SDK's chains, falling back to the
+   * chain presets, and the SDK's `registryTTL` if configured.
    */
   readonly registry: WrappersRegistry;
   /** Permit and keypair management. */
