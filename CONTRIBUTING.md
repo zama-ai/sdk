@@ -230,6 +230,8 @@ pnpm examples:local              # all examples
 
 Run `npm ci` in the example to go back to the published version.
 
+Change an example's dependencies or lockfile with npm 11 (Node 24, as in `.nvmrc`). The example's `.npmrc` keeps npm to the 3-day package age, and npm 10 ignores it with only a warning.
+
 Put the SDK change and the example change in the same PR. `Examples CI` runs each example against this branch's SDK (`<example> (workspace SDK)`). On `main` it also runs it against the pinned release (`<example> (published SDK)`).
 
 On `beta` and `alpha`, examples can use API newer than their pins. The bump PR (see [Release Automation](#release-automation)) updates the pins on `main` after each stable release. They reach `beta` with the next merge from `main`, and `alpha` when it syncs from `beta`.
