@@ -60,4 +60,4 @@ None.
 
 - [VaultClient](../sdk/VaultClient.md): every method of the client
 - [useDeposit](./useDeposit.md), [useBatch](./useBatch.md): hooks built on it
-- [Vaults overview](../../guides/vaults/README.md)
+- [Vaults overview](../../guides/vaults/overview.md)
