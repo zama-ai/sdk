@@ -32,7 +32,7 @@ export const NETWORKS = {
     chainIdHex: "0x88bb0", // 560048
     rpc: "**/rpc.hoodi.ethpandaops.io**",
     registry: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f",
-    tokenList: `${TOKEN_LIST_BASE_URL}/ethereum_hoodi.tokenlist.json`,
+    tokenList: undefined,
   },
 } as const;
 export type MockNetwork = keyof typeof NETWORKS;
