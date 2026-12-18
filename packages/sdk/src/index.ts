@@ -110,6 +110,7 @@ export {
   EncryptionFailedError,
   EncryptOffloadUnavailableError,
   ERC20ReadFailedError,
+  TokenListReadFailedError,
   InsufficientAllowanceError,
   InsufficientConfidentialBalanceError,
   InsufficientERC20BalanceError,

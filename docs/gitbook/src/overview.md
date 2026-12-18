@@ -152,6 +152,6 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository

@@ -188,16 +188,16 @@ These headers are a performance setting, not a hard requirement. Encryption work
 
 The SDK compiles and executes the bundled WASM in the page and, in multi-threaded mode, spawns its worker pool from embedded source. Your CSP must allow:
 
-| Directive     | Value                | Reason                                                     |
-| ------------- | -------------------- | ---------------------------------------------------------- |
-| `script-src`  | `'wasm-unsafe-eval'` | Required for WASM compilation and execution                |
-| `worker-src`  | `blob:`              | Multi-threaded mode creates its worker pool from blob URLs |
-| `connect-src` | your relayer URL     | Encrypt/decrypt requests go to the relayer (or your proxy) |
+| Directive     | Value                                                 | Reason                                                                                                         |
+| ------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `script-src`  | `'wasm-unsafe-eval'`                                  | Required for WASM compilation and execution                                                                    |
+| `worker-src`  | `blob:`                                               | Multi-threaded mode creates its worker pool from blob URLs                                                     |
+| `connect-src` | your relayer URL, `https://raw.githubusercontent.com` | Encrypt/decrypt requests go to the relayer (or your proxy); `WrappersRegistry.listPairs` reads the token lists |
 
 Example CSP header:
 
 ```
-Content-Security-Policy: worker-src blob:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://relayer.testnet.zama.org https://your-relayer-proxy.com;
+Content-Security-Policy: worker-src blob:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://relayer.testnet.zama.org https://your-relayer-proxy.com https://raw.githubusercontent.com;
 ```
 
 <details>

@@ -5,7 +5,7 @@ description: What a vault UI should show and offer on the form, during the send,
 
 # Building a vault UI
 
-A vault deposit lives on after its transaction: it sits in a batch until a keeper settles and claims it (see the [Vaults overview](README.md)). A UI that only covers the form leaves users with funds they cannot see or move. This guide lists what to show and offer at each step, so that no state is missing. The layout is yours.
+A vault deposit lives on after its transaction: it sits in a batch until a keeper settles and claims it (see the [Vaults overview](overview.md)). A UI that only covers the form leaves users with funds they cannot see or move. This guide lists what to show and offer at each step, so that no state is missing. The layout is yours.
 
 Redemptions go through the same steps: read "shares" for "assets" and the other way around. The examples use the `STABLE` group from [Vault deposits and redemptions](deposits.md#1-define-a-group).
 
@@ -135,7 +135,7 @@ Past `cancelsAt`, the same `finalize` call **cancels** the batch instead of sett
 A keeper normally pays the user, so the user often does nothing. `claim` or `quit` stays in `actions` after the payout (see [`Batch`](../../reference/sdk/VaultClient.md#batch)), so decide from the deposit whether to keep the entry:
 
 1. Refetch the batch, for example when the list opens. `useBatch` stops polling once the batch is finalized or canceled, so it does not see a keeper's payout.
-2. Decrypt the deposit, together with every other leg's deposit, as the [privacy rules](README.md#a-group-hides-which-vault-you-chose) say.
+2. Decrypt the deposit, together with every other leg's deposit, as the [privacy rules](overview.md#a-group-hides-which-vault-you-chose) say.
 3. A zero on the chosen leg means paid out: remove the entry.
 
 ## Checklist

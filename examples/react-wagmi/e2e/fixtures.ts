@@ -3,29 +3,34 @@ import { decodeFunctionData, encodeAbiParameters, parseAbi, type Hex } from "vie
 
 // Networks the suite can mock: the wallet's chain ID, the RPC host the app's network table
 // uses by default (so interceptRpc catches every read), and the on-chain WrappersRegistry
-// address from the SDK's chain preset.
+// address and token list file from the SDK's chain preset.
 export const NETWORKS = {
   sepolia: {
     chainIdHex: "0xaa36a7", // 11155111
     rpc: "**/ethereum-sepolia-rpc.publicnode.com**",
     registry: "0x2f0750Bbb0A246059d80e94c454586a7F27a128e",
+    tokenList: "**/tokenlist/ethereum_sepolia.tokenlist.json",
   },
   mainnet: {
     chainIdHex: "0x1",
     rpc: "**/ethereum-rpc.publicnode.com**",
     registry: "0xeb5015fF021DB115aCe010f23F55C2591059bBA0",
+    tokenList: "**/tokenlist/ethereum.tokenlist.json",
   },
   // The test server has no relayer for it, so the app never serves it.
   polygon: {
     chainIdHex: "0x89", // 137
     rpc: "**/polygon-bor-rpc.publicnode.com**",
     registry: "0xc8908569868758dAF814B5a8b96bBc44D1653d54",
+    tokenList: "**/tokenlist/polygon.tokenlist.json",
   },
   // A cleartext row: no relayer, every read still goes through the RPC mock.
   hoodi: {
     chainIdHex: "0x88bb0", // 560048
     rpc: "**/rpc.hoodi.ethpandaops.io**",
     registry: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f",
+    // No token list: the SDK reads the registry's on-chain enumeration.
+    tokenList: null,
   },
 } as const;
 export type MockNetwork = keyof typeof NETWORKS;
@@ -58,7 +63,7 @@ export interface WalletConfig {
 
 export interface RpcOptions {
   /**
-   * When true, the registry mock returns 0 pairs (length = 0).
+   * When true, the token list and the registry mock return 0 pairs.
    * The UI will show "No tokens available." and all action buttons will be disabled.
    */
   emptyRegistry?: boolean;
@@ -117,6 +122,20 @@ const TOKEN_META: Record<string, { name: string; symbol: string; decimals: numbe
   [CT2]: { name: "Confidential Tether USD", symbol: "cUSDT", decimals: 6 },
 };
 
+/** The registry's wrapper of each mock ERC-20. */
+const CONFIDENTIAL_TOKENS: Record<string, string> = { [T1]: CT1, [T2]: CT2 };
+
+/** The network preset's token list, which the SDK lists pairs from. */
+function tokenList(options: RpcOptions) {
+  const chainId = Number(NETWORKS[options.network ?? "sepolia"].chainIdHex);
+  const tokens = Object.entries(CONFIDENTIAL_TOKENS).map(([underlying, address]) => ({
+    chainId,
+    address,
+    extensions: { underlying },
+  }));
+  return { name: "Mock", tokens: options.emptyRegistry ? [] : tokens };
+}
+
 /**
  * Route a single `eth_call` request to the correct ABI-encoded response.
  *
@@ -129,6 +148,11 @@ function resolveDirectEthCall(to: string, data: string, options: RpcOptions): He
   const hex = (value: string) => value as Hex;
   const sel = data.slice(0, 10).toLowerCase();
   if (to === NETWORKS[options.network ?? "sepolia"].registry.toLowerCase()) {
+    // getConfidentialTokenAddress(address) → (bool isValid, address confidentialToken)
+    if (sel === "0xdd5ab629") {
+      const wrapper = CONFIDENTIAL_TOKENS["0x" + data.slice(34, 74).toLowerCase()];
+      return hex("0x" + abiBool(wrapper !== undefined) + abiAddr(wrapper ?? `0x${"0".repeat(40)}`));
+    }
     // getTokenConfidentialTokenPairsLength() → uint256
     if (sel === "0x483cdcf4") {
       return hex("0x" + abiU256(options.emptyRegistry ? 0 : 2));
@@ -312,6 +336,9 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
  */
 async function interceptRpc(page: Page, options: RpcOptions = {}) {
   const network = NETWORKS[options.network ?? "sepolia"];
+  if (network.tokenList) {
+    await page.route(network.tokenList, (route) => route.fulfill({ json: tokenList(options) }));
+  }
   await page.route(network.rpc, async (route) => {
     const body = route.request().postDataJSON() as
       | { id?: number; method?: string; params?: unknown[] }

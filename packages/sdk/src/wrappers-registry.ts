@@ -1,11 +1,10 @@
-import { type Address, getAddress, zeroAddress } from "viem";
+import { type Address, getAddress, isAddressEqual, zeroAddress } from "viem";
 import { z } from "zod/mini";
 import type { TokenWrapperPairWithMetadata, PaginatedResult, TokenWrapperPair } from "./contracts";
 import {
   decimalsContract,
   erc20TotalSupplyContract,
   getConfidentialTokenAddressContract,
-  getTokenAddressContract,
   getTokenPairContract,
   getTokenPairsContract,
   getTokenPairsLengthContract,
@@ -13,10 +12,15 @@ import {
   isConfidentialTokenValidContract,
   nameContract,
   symbolContract,
+  underlyingContract,
 } from "./contracts";
+import { getConfidentialTokenAddressV2Contract } from "./contracts/wrappers-registry";
 import { ConfigurationError } from "./errors/relayer";
-import { mainnet, polygon, sepolia, hoodi, bscTestnet } from "./chains";
+import { TokenListReadFailedError } from "./errors/registry";
+import { mainnet, polygon, sepolia, hoodi, bscTestnet, chains } from "./chains";
 import { checksummedAddress, nonNegativeSeconds } from "./schemas/primitives";
+import { readTokenList } from "./token-list";
+import { isContractCallError } from "./utils/error";
 import type { GenericProvider } from "./types/provider";
 import { parseSchema } from "./validation";
 
@@ -38,11 +42,13 @@ export const DefaultRegistryAddresses: Record<number, Address> = {
 /** Default registry TTL in seconds (24 hours). */
 export const DEFAULT_REGISTRY_TTL_SECONDS = 86_400;
 
+const chainIdKey = z.string().check(z.regex(/^\d+$/, "expected numeric chain id key"));
+
 /** Per-chain wrappers-registry address overrides. */
-export const RegistryAddressesSchema = z.record(
-  z.string().check(z.regex(/^\d+$/, "expected numeric chain id key")),
-  checksummedAddress,
-);
+export const RegistryAddressesSchema = z.record(chainIdKey, checksummedAddress);
+
+/** Per-chain token list URL overrides. */
+export const TokenListUrlsSchema = z.record(chainIdKey, z.string());
 
 /** TTL (seconds) for cached registry results. `0` means entries expire immediately. */
 export const RegistryTTLSchema = nonNegativeSeconds;
@@ -68,6 +74,12 @@ export interface WrappersRegistryConfig {
    * ```
    */
   registryAddresses?: Record<number, Address>;
+  /**
+   * Per-chain token list URL overrides, merged on top of the chain presets'
+   * `tokenListUrl`. On a chain with a token list, the registry lists pairs
+   * from it instead of the on-chain enumeration.
+   */
+  tokenListUrls?: Record<number, string>;
   /**
    * How long cached registry results remain valid, in seconds.
    * Default: `86400` (24 hours).
@@ -98,13 +110,71 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
+/** `confidentialTokenAddress` is the zero address when the token is not registered. */
+interface RegistryEntry {
+  confidentialTokenAddress: Address;
+  isValid: boolean;
+}
+
+interface ChainRegistry {
+  readonly chainId: number;
+  readonly address: Address;
+  /** An address names a contract on one chain only. */
+  readonly key: string;
+}
+
+type PairMetadata = Omit<TokenWrapperPairWithMetadata, keyof TokenWrapperPair>;
+
+// Cached pairs leave the class as copies, so a caller that changes one does not change the cache.
+function copyPairs(pairs: readonly TokenWrapperPair[]): TokenWrapperPair[] {
+  return pairs.map((pair) => ({ ...pair }));
+}
+
+function failedListKey(registry: ChainRegistry, url: string): string {
+  return `token-list-failure:${registry.key}:${url}`;
+}
+
+/** What a v1 registry's `(bool, address)` answer reads as when decoded as a v2 `address`. */
+const V1_VALID_FLAG_AS_ADDRESS = getAddress("0x0000000000000000000000000000000000000001");
+
 /**
- * High-level interface for the on-chain token wrappers registry.
+ * The token list URL of each chain: the presets' merged with `overrides`. A preset's token
+ * list describes the preset's registry, so it is dropped on a chain configured with another.
+ */
+function resolveTokenListUrls(
+  registries: Record<number, Address>,
+  overrides: Record<number, string> = {},
+): Record<number, string> {
+  const urls: Record<number, string> = {};
+  for (const preset of Object.values(chains)) {
+    if (preset.tokenListUrl) {
+      urls[preset.id] = preset.tokenListUrl;
+    }
+  }
+  Object.assign(urls, overrides);
+  return Object.fromEntries(
+    Object.entries(urls).filter(([chainId, url]) => {
+      const preset = chains[Number(chainId)];
+      const registry = registries[Number(chainId)];
+      return (
+        url !== preset?.tokenListUrl ||
+        (preset.registryAddress !== undefined &&
+          registry !== undefined &&
+          isAddressEqual(preset.registryAddress, registry))
+      );
+    }),
+  );
+}
+
+/**
+ * High-level interface for the confidential token wrappers registry.
  *
- * Uses the configured {@link GenericProvider} to resolve the correct registry
- * contract address for the current chain and exposes typed read helpers for
- * every registry query. Results are cached in memory with a configurable TTL
- * (default 24 hours).
+ * On a chain with a token list (`tokenListUrl` on the chain presets), pairs are
+ * listed from it and kept only when the on-chain registry confirms them. A
+ * preset's list is used only with the preset's registry. On other chains pairs
+ * are read from the on-chain enumeration. Lookups read the on-chain registry,
+ * before and after its upgrade. Results are cached in memory with a
+ * configurable TTL (default 24 hours).
  *
  * @example
  * ```ts
@@ -125,8 +195,10 @@ export class WrappersRegistry {
   /** Read-only chain access used for registry contract reads. */
   readonly provider: GenericProvider;
   readonly #addresses: Record<number, Address>;
+  readonly #tokenListUrls: Record<number, string>;
   readonly #ttlMs: number;
   readonly #cache = new Map<string, CacheEntry<unknown>>();
+  readonly #v2Registries = new Set<string>();
 
   constructor(config: WrappersRegistryConfig) {
     this.provider = config.provider;
@@ -134,6 +206,10 @@ export class WrappersRegistry {
       {},
       DefaultRegistryAddresses,
       parseSchema(z.optional(RegistryAddressesSchema), config.registryAddresses),
+    );
+    this.#tokenListUrls = resolveTokenListUrls(
+      this.#addresses,
+      parseSchema(z.optional(TokenListUrlsSchema), config.tokenListUrls),
     );
     this.#ttlMs =
       parseSchema(RegistryTTLSchema, config.registryTTL ?? DEFAULT_REGISTRY_TTL_SECONDS) * 1000;
@@ -170,7 +246,7 @@ export class WrappersRegistry {
 
   /**
    * Force-invalidate the in-memory cache. The next call to any read method
-   * will fetch fresh data from the chain.
+   * will fetch fresh data from the chain and the token list.
    */
   refresh(): void {
     this.#cache.clear();
@@ -197,17 +273,110 @@ export class WrappersRegistry {
    * @throws if no address is configured for the chain. {@link ConfigurationError}
    */
   async getRegistryAddress(): Promise<Address> {
+    return (await this.#chainRegistry()).address;
+  }
+
+  /** @throws if no address is configured for the current chain. {@link ConfigurationError} */
+  async #chainRegistry(): Promise<ChainRegistry> {
     const chainId = await this.provider.getChainId();
     const address = this.#addresses[chainId];
-
     if (!address) {
       throw new ConfigurationError(
         `No wrappers registry address configured for chain ${chainId}.\n` +
           `Pass a registryAddresses entry for this chain.`,
       );
     }
+    const checksummed = getAddress(address);
+    return { chainId, address: checksummed, key: `${chainId}:${checksummed}` };
+  }
 
-    return getAddress(address);
+  // ---------------------------------------------------------------------------
+  // Token list
+  // ---------------------------------------------------------------------------
+
+  /**
+   * The pairs of the token list at `url` that `registry` confirms, in list order.
+   *
+   * @throws if the token list cannot be read. {@link TokenListReadFailedError}
+   */
+  #listedPairs(registry: ChainRegistry, url: string): Promise<readonly TokenWrapperPair[]> {
+    const failure = this.#getCached<TokenListReadFailedError>(failedListKey(registry, url));
+    if (failure !== undefined) {
+      return Promise.reject(failure);
+    }
+    const cacheKey = `listed:${registry.key}:${url}`;
+    const cached = this.#getCached<Promise<TokenWrapperPair[]>>(cacheKey);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    // Cached while in flight so concurrent callers share it. A read that refresh() dropped
+    // only updates its own entry, so it never writes back.
+    const read = this.#confirmTokenList(registry, url);
+    const entry: CacheEntry<unknown> = { data: read, expiresAt: Number.POSITIVE_INFINITY };
+    this.#cache.set(cacheKey, entry);
+    void read.then(
+      () => {
+        entry.expiresAt = Date.now() + this.#ttlMs;
+      },
+      () => {
+        if (this.#cache.get(cacheKey) === entry) {
+          this.#cache.delete(cacheKey);
+        }
+      },
+    );
+    return read;
+  }
+
+  /** @throws if the token list cannot be read. {@link TokenListReadFailedError} */
+  async #confirmTokenList(registry: ChainRegistry, url: string): Promise<TokenWrapperPair[]> {
+    const candidates = await readTokenList(url, registry.chainId);
+    const checked = await Promise.all(
+      candidates.map(async (pair) => {
+        const entry = await this.#entry(registry, pair.tokenAddress);
+        return entry.isValid && entry.confidentialTokenAddress === pair.confidentialTokenAddress
+          ? [{ ...pair, isValid: true }]
+          : [];
+      }),
+    );
+    return checked.flat();
+  }
+
+  /**
+   * Reads pairs from the token list when the chain has one, and from the on-chain
+   * enumeration otherwise. Registries that are not upgraded yet still have the
+   * enumeration, so it also covers a token list that cannot be read; when that
+   * read fails too, the token list error is thrown.
+   */
+  async #fromListOrChain<T>(
+    fromList: (pairs: readonly TokenWrapperPair[]) => T,
+    fromChain: (registry: ChainRegistry) => Promise<T>,
+  ): Promise<T> {
+    const registry = await this.#chainRegistry();
+    const url = this.#tokenListUrls[registry.chainId];
+    if (url === undefined) {
+      return fromChain(registry);
+    }
+
+    let listError: TokenListReadFailedError;
+    try {
+      return fromList(await this.#listedPairs(registry, url));
+    } catch (error) {
+      if (!(error instanceof TokenListReadFailedError)) {
+        throw error;
+      }
+      listError = error;
+    }
+    let result: T;
+    try {
+      result = await fromChain(registry);
+    } catch {
+      throw listError;
+    }
+    // Remembered only once the enumeration serves, so a blocked host is not fetched on every
+    // call while a registry without the enumeration still retries the list.
+    this.#setCached(failedListKey(registry, url), listError, NEGATIVE_CACHE_TTL_MS);
+    return result;
   }
 
   // ---------------------------------------------------------------------------
@@ -217,10 +386,13 @@ export class WrappersRegistry {
   /**
    * List token wrapper pairs with page-based pagination.
    *
-   * Internally maps to `getTokenConfidentialTokenPairsSlice` on-chain.
+   * On a chain with a token list, lists the list's pairs that the registry
+   * confirms. Otherwise, or when the list cannot be read (a read times out after 10
+   * seconds), reads the on-chain enumeration, which upgraded registries no longer have.
    *
    * @param options - Pagination and enrichment options.
    * @returns A {@link PaginatedResult} of pairs.
+   * @throws if the token list cannot be read and the registry has no on-chain enumeration. {@link TokenListReadFailedError}
    *
    * @example
    * ```ts
@@ -253,67 +425,80 @@ export class WrappersRegistry {
       throw new ConfigurationError(`pageSize must be >= 1, got ${pageSize}`);
     }
 
-    const registry = await this.getRegistryAddress();
-
-    // Fetch total (cached)
-    const totalCacheKey = `total:${registry}`;
-    let total = this.#getCached<number>(totalCacheKey);
-    if (total === undefined) {
-      const raw = await this.provider.readContract(getTokenPairsLengthContract(registry));
-      total = this.#setCached(totalCacheKey, Number(raw));
-    }
-
-    // Compute slice indices, clamping toIndex to total
-    const fromIndex = BigInt((page - 1) * pageSize);
-    const clampedToIndex =
-      fromIndex + BigInt(pageSize) > BigInt(total) ? BigInt(total) : fromIndex + BigInt(pageSize);
-
-    // Page beyond total — return empty
-    if (fromIndex >= BigInt(total)) {
-      return { items: [], total, page, pageSize };
-    }
-
-    // Fetch slice (cached)
-    const sliceCacheKey = `slice:${registry}:${fromIndex}:${clampedToIndex}`;
-    let items = this.#getCached<TokenWrapperPair[]>(sliceCacheKey);
-    if (items === undefined) {
-      const raw = await this.provider.readContract(
-        getTokenPairsSliceContract(registry, fromIndex, clampedToIndex),
-      );
-      items = this.#setCached(sliceCacheKey, [...raw]);
-    }
+    const fromIndex = (page - 1) * pageSize;
+    const { items, total } = await this.#fromListOrChain(
+      (listed) => ({ items: listed.slice(fromIndex, fromIndex + pageSize), total: listed.length }),
+      (registry) => this.#chainPage(registry, fromIndex, pageSize),
+    );
 
     if (!metadata) {
-      return { items, total, page, pageSize };
+      return { items: copyPairs(items), total, page, pageSize };
     }
 
-    // Enrich with on-chain metadata (resilient — individual failures don't break the batch)
-    const metadataCacheKey = `metadata:${registry}:${fromIndex}:${clampedToIndex}`;
-    let metadataItems = this.#getCached<TokenWrapperPairWithMetadata[]>(metadataCacheKey);
-    if (metadataItems === undefined) {
-      const settled = await Promise.allSettled(items.map((pair) => this.#pairWithMetadata(pair)));
-      const hasFailures = settled.some((r) => r.status === "rejected");
-      const enriched = settled.map((result, i) =>
-        result.status === "fulfilled"
-          ? result.value
-          : Object.assign({}, items[i], {
-              metadataFailed: true as const,
-              underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
-              confidential: { name: "Unknown", symbol: "???", decimals: 0 },
-            }),
-      );
-      // Use negative cache TTL when any metadata fetch failed so retries happen sooner
-      metadataItems = this.#setCached(
-        metadataCacheKey,
-        enriched,
-        hasFailures ? NEGATIVE_CACHE_TTL_MS : undefined,
-      );
-    }
-
+    const chainId = await this.provider.getChainId();
+    const metadataItems = await Promise.all(
+      items.map((pair) => this.#cachedPairWithMetadata(chainId, pair)),
+    );
     return { items: metadataItems, total, page, pageSize };
   }
 
-  async #pairWithMetadata(pair: TokenWrapperPair): Promise<TokenWrapperPairWithMetadata> {
+  /** A page of the on-chain enumeration, cached. */
+  async #chainPage(
+    registry: ChainRegistry,
+    fromIndex: number,
+    pageSize: number,
+  ): Promise<{ items: readonly TokenWrapperPair[]; total: number }> {
+    const totalCacheKey = `total:${registry.key}`;
+    let total = this.#getCached<number>(totalCacheKey);
+    if (total === undefined) {
+      const raw = await this.provider.readContract(getTokenPairsLengthContract(registry.address));
+      total = this.#setCached(totalCacheKey, Number(raw));
+    }
+
+    const toIndex = Math.min(fromIndex + pageSize, total);
+    if (fromIndex >= total) {
+      return { items: [], total };
+    }
+
+    const sliceCacheKey = `slice:${registry.key}:${fromIndex}:${toIndex}`;
+    let items = this.#getCached<readonly TokenWrapperPair[]>(sliceCacheKey);
+    if (items === undefined) {
+      items = this.#setCached(
+        sliceCacheKey,
+        await this.provider.readContract(
+          getTokenPairsSliceContract(registry.address, BigInt(fromIndex), BigInt(toIndex)),
+        ),
+      );
+    }
+    return { items, total };
+  }
+
+  /** A pair whose metadata cannot be read gets placeholder metadata with `metadataFailed: true`. */
+  async #cachedPairWithMetadata(
+    chainId: number,
+    pair: TokenWrapperPair,
+  ): Promise<TokenWrapperPairWithMetadata> {
+    const cacheKey = `metadata:${chainId}:${pair.tokenAddress}:${pair.confidentialTokenAddress}`;
+    let metadata = this.#getCached<PairMetadata>(cacheKey);
+    if (metadata === undefined) {
+      try {
+        metadata = this.#setCached(cacheKey, await this.#readMetadata(pair));
+      } catch {
+        metadata = this.#setCached(
+          cacheKey,
+          {
+            metadataFailed: true as const,
+            underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
+            confidential: { name: "Unknown", symbol: "???", decimals: 0 },
+          },
+          NEGATIVE_CACHE_TTL_MS,
+        );
+      }
+    }
+    return { ...pair, ...metadata };
+  }
+
+  async #readMetadata(pair: TokenWrapperPair): Promise<PairMetadata> {
     const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = await Promise.all([
       this.provider.readContract(nameContract(pair.tokenAddress)),
       this.provider.readContract(symbolContract(pair.tokenAddress)),
@@ -325,24 +510,70 @@ export class WrappersRegistry {
     ]);
 
     return {
-      ...pair,
       underlying: { name: uName, symbol: uSymbol, decimals: uDecimals, totalSupply: uTotalSupply },
       confidential: { name: cName, symbol: cSymbol, decimals: cDecimals },
     };
   }
 
   // ---------------------------------------------------------------------------
-  // Structured single-pair lookups
+  // Lookups
   // ---------------------------------------------------------------------------
+
+  /**
+   * What `registry` holds for `token`. Reads registries before their upgrade
+   * (`(isValid, confidentialToken)`) and after it (`confidentialToken`, valid when non-zero).
+   */
+  async #entry(registry: ChainRegistry, token: Address): Promise<RegistryEntry> {
+    const cacheKey = `entry:${registry.key}:${token}`;
+    const cached = this.#getCached<RegistryEntry>(cacheKey);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    let entry: RegistryEntry;
+    if (this.#v2Registries.has(registry.key)) {
+      entry = await this.#entryV2(registry.address, token);
+    } else {
+      try {
+        const [isValid, address] = await this.provider.readContract(
+          getConfidentialTokenAddressContract(registry.address, token),
+        );
+        entry = { confidentialTokenAddress: getAddress(address), isValid };
+      } catch (v1Error) {
+        // A v2 answer is too short to decode as v1. A v1 answer decodes as v2 to its valid
+        // flag (`0x…0` or `0x…1`), so only another non-zero address proves a v2 registry.
+        entry = await this.#entryV2(registry.address, token);
+        if (entry.confidentialTokenAddress === V1_VALID_FLAG_AS_ADDRESS) {
+          throw v1Error;
+        }
+        if (entry.isValid) {
+          this.#v2Registries.add(registry.key);
+        }
+      }
+    }
+
+    return this.#setCached(
+      cacheKey,
+      entry,
+      entry.confidentialTokenAddress === zeroAddress ? NEGATIVE_CACHE_TTL_MS : undefined,
+    );
+  }
+
+  async #entryV2(registry: Address, token: Address): Promise<RegistryEntry> {
+    const address = getAddress(
+      await this.provider.readContract(getConfidentialTokenAddressV2Contract(registry, token)),
+    );
+    return { confidentialTokenAddress: address, isValid: address !== zeroAddress };
+  }
 
   /**
    * Look up the confidential token for a given plain ERC-20 address.
    *
    * @param tokenAddress - The plain ERC-20 token address.
-   * @returns The lookup result, or `null` if the token has never been registered.
-   *   **Note:** revoked tokens (registered then invalidated) return a non-null result
-   *   with `isValid: false`. Check `result.isValid` explicitly rather than using
-   *   `if (result)` to guard against processing revoked tokens.
+   * @returns The lookup result, or `null` if the token has no registered wrapper. An upgraded
+   *   registry also returns `null` for a revoked wrapper. **Note:** a registry that is not
+   *   upgraded yet returns a revoked wrapper (registered then invalidated) with
+   *   `isValid: false`. Check `result.isValid` explicitly rather than using `if (result)`.
    *
    * @example
    * ```ts
@@ -355,35 +586,15 @@ export class WrappersRegistry {
   async getConfidentialToken(
     tokenAddress: Address,
   ): Promise<{ confidentialTokenAddress: Address; isValid: boolean } | null> {
-    const registry = await this.getRegistryAddress();
-    const normalized = getAddress(tokenAddress);
-
-    const cacheKey = `ct:${registry}:${normalized}`;
-    const cached = this.#getCached<{ confidentialTokenAddress: Address; isValid: boolean } | null>(
-      cacheKey,
-    );
-    if (cached !== undefined) {
-      return cached;
-    }
-
-    const [isValid, confidentialTokenAddress] = await this.provider.readContract(
-      getConfidentialTokenAddressContract(registry, normalized),
-    );
-
-    // Zero address means the token is not registered at all (never seen by the registry).
-    // A non-zero address with isValid=false means it was registered but later revoked.
-    if (confidentialTokenAddress === zeroAddress) {
-      return this.#setCached(cacheKey, null, NEGATIVE_CACHE_TTL_MS);
-    }
-
-    return this.#setCached(cacheKey, { confidentialTokenAddress, isValid });
+    const entry = await this.#entry(await this.#chainRegistry(), getAddress(tokenAddress));
+    return entry.confidentialTokenAddress === zeroAddress ? null : entry;
   }
 
   /**
-   * Reverse lookup — find the plain ERC-20 for a given confidential token.
+   * Reverse lookup: find the plain ERC-20 for a given confidential token.
    *
    * @param confidentialTokenAddress - The confidential token address.
-   * @returns The lookup result, or `null` if no pair is registered.
+   * @returns The lookup result, or `null` if no pair is registered or the contract is not a wrapper.
    *
    * @example
    * ```ts
@@ -396,26 +607,30 @@ export class WrappersRegistry {
   async getUnderlyingToken(
     confidentialTokenAddress: Address,
   ): Promise<{ tokenAddress: Address; isValid: boolean } | null> {
-    const registry = await this.getRegistryAddress();
-    const normalized = getAddress(confidentialTokenAddress);
+    const registry = await this.#chainRegistry();
+    const wrapper = getAddress(confidentialTokenAddress);
 
-    const cacheKey = `ut:${registry}:${normalized}`;
+    const cacheKey = `ut:${registry.key}:${wrapper}`;
     const cached = this.#getCached<{ tokenAddress: Address; isValid: boolean } | null>(cacheKey);
     if (cached !== undefined) {
       return cached;
     }
 
-    const [isValid, tokenAddress] = await this.provider.readContract(
-      getTokenAddressContract(registry, normalized),
-    );
-
-    // Zero address means the confidential token is not registered at all.
-    // A non-zero address with isValid=false means it was registered but later revoked.
-    if (tokenAddress === zeroAddress) {
+    let tokenAddress: Address;
+    try {
+      tokenAddress = getAddress(await this.provider.readContract(underlyingContract(wrapper)));
+    } catch (error) {
+      if (!isContractCallError(error)) {
+        throw error;
+      }
+      // `underlying()` reverts: not a wrapper.
       return this.#setCached(cacheKey, null, NEGATIVE_CACHE_TTL_MS);
     }
-
-    return this.#setCached(cacheKey, { tokenAddress, isValid });
+    const entry = await this.#entry(registry, tokenAddress);
+    if (entry.confidentialTokenAddress !== wrapper) {
+      return this.#setCached(cacheKey, null, NEGATIVE_CACHE_TTL_MS);
+    }
+    return this.#setCached(cacheKey, { tokenAddress, isValid: entry.isValid });
   }
 
   // ---------------------------------------------------------------------------
@@ -426,20 +641,26 @@ export class WrappersRegistry {
    * Fetch all token wrapper pairs from the registry.
    *
    * @returns All registered `TokenWrapperPair` entries.
+   * @deprecated Use {@link WrappersRegistry.listPairs}. Removed in the next major version.
    */
   async getTokenPairs(): Promise<readonly TokenWrapperPair[]> {
-    const registry = await this.getRegistryAddress();
-    return this.provider.readContract(getTokenPairsContract(registry));
+    return this.#fromListOrChain(
+      (listed) => copyPairs(listed),
+      ({ address }) => this.provider.readContract(getTokenPairsContract(address)),
+    );
   }
 
   /**
    * Get the total number of token wrapper pairs.
    *
    * @returns The count as a bigint.
+   * @deprecated Use `total` from {@link WrappersRegistry.listPairs}. Removed in the next major version.
    */
   async getTokenPairsLength(): Promise<bigint> {
-    const registry = await this.getRegistryAddress();
-    return this.provider.readContract(getTokenPairsLengthContract(registry));
+    return this.#fromListOrChain(
+      (listed) => BigInt(listed.length),
+      ({ address }) => this.provider.readContract(getTokenPairsLengthContract(address)),
+    );
   }
 
   /**
@@ -448,13 +669,17 @@ export class WrappersRegistry {
    * @param fromIndex - Start index (inclusive).
    * @param toIndex - End index (exclusive).
    * @returns The slice of `TokenWrapperPair` entries.
+   * @deprecated Use {@link WrappersRegistry.listPairs}. Removed in the next major version.
    */
   async getTokenPairsSlice(
     fromIndex: bigint,
     toIndex: bigint,
   ): Promise<readonly TokenWrapperPair[]> {
-    const registry = await this.getRegistryAddress();
-    return this.provider.readContract(getTokenPairsSliceContract(registry, fromIndex, toIndex));
+    return this.#fromListOrChain(
+      (listed) => copyPairs(listed.slice(Number(fromIndex), Number(toIndex))),
+      ({ address }) =>
+        this.provider.readContract(getTokenPairsSliceContract(address, fromIndex, toIndex)),
+    );
   }
 
   /**
@@ -462,10 +687,21 @@ export class WrappersRegistry {
    *
    * @param index - Zero-based pair index.
    * @returns The `TokenWrapperPair` at that index.
+   * @throws if there is no pair at `index`. {@link ConfigurationError}
+   * @deprecated Use {@link WrappersRegistry.listPairs}. Removed in the next major version.
    */
   async getTokenPair(index: bigint): Promise<TokenWrapperPair> {
-    const registry = await this.getRegistryAddress();
-    return this.provider.readContract(getTokenPairContract(registry, index));
+    const pair = await this.#fromListOrChain<TokenWrapperPair | undefined>(
+      (listed) => {
+        const listedPair = listed[Number(index)];
+        return listedPair && { ...listedPair };
+      },
+      ({ address }) => this.provider.readContract(getTokenPairContract(address, index)),
+    );
+    if (!pair) {
+      throw new ConfigurationError(`No token pair at index ${index}`);
+    }
+    return pair;
   }
 
   /**
@@ -473,29 +709,29 @@ export class WrappersRegistry {
    *
    * @param tokenAddress - The plain ERC-20 token address.
    * @returns A tuple `[isValid, confidentialTokenAddress]`. `isValid` is `true` only for a
-   *   registered, non-revoked wrapper. The address is the zero address when no pair is registered.
-   *   A non-zero address with `isValid=false` means the wrapper was registered but later revoked.
+   *   registered, non-revoked wrapper. The address is the zero address when no pair is
+   *   registered, and on an upgraded registry when the wrapper was revoked. On a registry that is
+   *   not upgraded yet, a revoked wrapper keeps its address with `isValid=false`.
+   * @deprecated Use {@link WrappersRegistry.getConfidentialToken}. Removed in the next major version.
    */
   async getConfidentialTokenAddress(tokenAddress: Address): Promise<readonly [boolean, Address]> {
-    const registry = await this.getRegistryAddress();
-    return this.provider.readContract(
-      getConfidentialTokenAddressContract(registry, getAddress(tokenAddress)),
-    );
+    const entry = await this.#entry(await this.#chainRegistry(), getAddress(tokenAddress));
+    return [entry.isValid, entry.confidentialTokenAddress];
   }
 
   /**
-   * Reverse lookup — find the plain ERC-20 for a given confidential token.
+   * Reverse lookup: find the plain ERC-20 for a given confidential token.
    *
    * @param confidentialTokenAddress - The confidential token address.
    * @returns A tuple `[isValid, tokenAddress]`. `isValid` is `true` only for a registered,
-   *   non-revoked wrapper. The address is the zero address when no pair is registered.
-   *   A non-zero address with `isValid=false` means the wrapper was registered but later revoked.
+   *   non-revoked wrapper. The address is the zero address when no pair is registered, and on
+   *   an upgraded registry when the wrapper was revoked. On a registry that is not upgraded yet,
+   *   a revoked wrapper keeps its token address with `isValid=false`.
+   * @deprecated Use {@link WrappersRegistry.getUnderlyingToken}. Removed in the next major version.
    */
   async getTokenAddress(confidentialTokenAddress: Address): Promise<readonly [boolean, Address]> {
-    const registry = await this.getRegistryAddress();
-    return this.provider.readContract(
-      getTokenAddressContract(registry, getAddress(confidentialTokenAddress)),
-    );
+    const result = await this.getUnderlyingToken(confidentialTokenAddress);
+    return result ? [result.isValid, result.tokenAddress] : [false, zeroAddress];
   }
 
   /**

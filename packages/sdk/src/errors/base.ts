@@ -70,6 +70,8 @@ export const ZamaErrorCode = {
   BalanceCheckUnavailable: "BALANCE_CHECK_UNAVAILABLE",
   /** Public ERC-20 read (e.g. balanceOf) failed due to a network or contract error. */
   ERC20ReadFailed: "ERC20_READ_FAILED",
+  /** The chain's confidential token list could not be fetched or is not a token list. */
+  TokenListReadFailed: "TOKEN_LIST_READ_FAILED",
   /** The new expiration date equals the current one, so no on-chain change is needed. */
   DelegationExpiryUnchanged: "DELEGATION_EXPIRY_UNCHANGED",
   /** Delegate address cannot be the contract address. */
@@ -169,6 +171,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.InsufficientAllowance]: false, // terminal: caller must approve a larger allowance
   [ZamaErrorCode.BalanceCheckUnavailable]: false,
   [ZamaErrorCode.ERC20ReadFailed]: false, // conservative: conflates network (transient) and contract (terminal) faults, see class doc
+  [ZamaErrorCode.TokenListReadFailed]: false, // conservative: conflates network (transient) and content (terminal) faults
   [ZamaErrorCode.DelegationExpiryUnchanged]: false,
   [ZamaErrorCode.DelegationDelegateEqualsContract]: false,
   [ZamaErrorCode.DelegationDelegateCannotBeWildcard]: false,

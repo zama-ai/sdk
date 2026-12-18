@@ -564,7 +564,8 @@ The directives that are specific to this app:
 
 - `connect-src`: this origin (the proxy, `/api/networks`, WASM and worker files), the
   RPC origin of every network in the table (the SDK probes the wallet's chain on connect,
-  served or not), the storage each relayer's `keyurl` points the browser at for the FHE
+  served or not), the host of each network's token list (`raw.githubusercontent.com` for
+  the presets), the storage each relayer's `keyurl` points the browser at for the FHE
   public key and CRS (the server asks each enabled relayer's `keyurl` and caches the answer
   for an hour), and `data:` URLs (the FHE runtime
   compiles its WASM from one).

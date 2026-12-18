@@ -3,7 +3,7 @@ import { ZamaProvider } from "@zama-fhe/react-sdk";
 import { createConfig as createZamaConfig } from "@zama-fhe/react-sdk/wagmi";
 import { cleartext } from "@zama-fhe/sdk";
 import { anvil as fheAnvil } from "@zama-fhe/sdk/chains";
-import { burner, passkey } from "@zama-fhe/test-components";
+import { burner, localTokenListUrl, passkey } from "@zama-fhe/test-components";
 import type { ReactNode } from "react";
 import { getAddress } from "viem";
 import { createConfig, http, WagmiProvider } from "wagmi";
@@ -29,7 +29,12 @@ const wagmiConfig = createConfig({
 
 const zamaConfig = createZamaConfig({
   chains: [
-    { ...fheAnvil, network: rpcUrl, registryAddress: getAddress(deployments.wrappersRegistry) },
+    {
+      ...fheAnvil,
+      network: rpcUrl,
+      registryAddress: getAddress(deployments.wrappersRegistry),
+      tokenListUrl: localTokenListUrl(deployments, fheAnvil.id),
+    },
   ],
   relayers: { [fheAnvil.id]: cleartext({ batchRpcCalls: true }) },
   runtime: { singleThread: true },

@@ -10,6 +10,7 @@ import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
  * Fetches a single token wrapper pair by index from the registry.
  *
  * @param index - Zero-based pair index. Pass `undefined` to disable.
+ * @deprecated Use {@link useListPairs}. Removed in the next major version.
  */
 export function useTokenPair({ index }: { index: bigint | undefined }) {
   const sdk = useZamaSDK();

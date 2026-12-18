@@ -1,11 +1,15 @@
 ---
 title: useTokenPairsSlice
-description: Fetch a range of token wrapper pairs from the registry by index.
+description: Deprecated. Fetch a range of token wrapper pairs by index from the chain's token list.
 ---
 
 # useTokenPairsSlice
 
-Fetches a range of token wrapper pairs from the registry using start and end indices. This is the low-level pagination primitive — for page-based pagination, use [`useListPairs`](./useListPairs.md) instead.
+{% hint style="warning" %}
+**Deprecated.** Use [useListPairs](./useListPairs.md) instead. It will be removed in the next major version.
+{% endhint %}
+
+Fetches a range of token wrapper pairs using start and end indices, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -72,9 +76,12 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](./useIsConfidentialTokenValid.md).
 
 {% include "../../.gitbook/includes/query-result.md" %}
 

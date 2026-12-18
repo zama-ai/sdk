@@ -271,18 +271,18 @@ export function useTokenAddress(input: {
     confidentialTokenAddress: Address | undefined;
 }): UseQueryResult<readonly [boolean, `0x${string}`], Error>;
 
-// @public
+// @public @deprecated
 export function useTokenPair(input: {
     index: bigint | undefined;
 }): UseQueryResult<TokenWrapperPair, Error>;
 
-// @public
+// @public @deprecated
 export function useTokenPairsLength(): UseQueryResult<bigint, Error>;
 
-// @public
+// @public @deprecated
 export function useTokenPairsRegistry(): UseQueryResult<readonly TokenWrapperPair[], Error>;
 
-// @public
+// @public @deprecated
 export function useTokenPairsSlice(input: {
     fromIndex: bigint | undefined;
     toIndex: bigint | undefined;

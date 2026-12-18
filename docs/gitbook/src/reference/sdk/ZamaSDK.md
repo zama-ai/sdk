@@ -289,7 +289,7 @@ See [Configuration: wrap the transport key pair at rest](../../guides/configurat
 
 `WrappersRegistry` (readonly)
 
-Auto-configured wrappers registry instance. Shares the SDK's provider, chain registry addresses, and `registryTTL`. Prefer this over `createWrappersRegistry()` to benefit from a single shared cache.
+Auto-configured wrappers registry instance. Shares the SDK's provider, the chains' registry addresses and token lists, and `registryTTL`. Prefer this over `createWrappersRegistry()` to benefit from a single shared cache.
 
 ```ts
 const pairs = await sdk.registry.listPairs({ page: 1 });
@@ -322,7 +322,7 @@ const wrappedToken = sdk.createWrappedToken("0xWrapper");
 
 `(registryAddresses?: Record<number, Address>) => WrappersRegistry`
 
-Creates a wrappers registry instance for querying on-chain token wrapper pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method.
+Creates a wrappers registry instance for querying on-chain token wrapper pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method. Token list URLs come from the configured chains.
 
 ```ts
 // Mainnet / Sepolia: resolved automatically
@@ -331,7 +331,7 @@ const registry = sdk.createWrappersRegistry();
 // Hardhat or custom chain: override per chain for this registry instance
 const registry = sdk.createWrappersRegistry({ [31337]: "0xYourRegistry" });
 
-const pairs = await registry.getTokenPairs();
+const pairs = await registry.listPairs();
 ```
 
 ### permits.grantPermit

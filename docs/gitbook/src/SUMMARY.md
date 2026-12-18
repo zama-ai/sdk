@@ -18,7 +18,7 @@
 
 ## Changelog
 
-- [Release channels](changelog/README.md)
+- [Release channels](changelog/release-channels.md)
 - [Beta (unreleased)](changelog/beta.md)
 - [3.x (current)](changelog/v3.md)
   - [3.9.x](changelog/v3-9.md)
@@ -58,7 +58,7 @@
 
 ## Vaults
 
-- [Vaults overview](guides/vaults/README.md)
+- [Vaults overview](guides/vaults/overview.md)
 - [Deposits and redemptions](guides/vaults/deposits.md)
 - [Handle wallet prompts, batchers and custom sending](guides/vaults/advanced.md)
 - [Building a vault UI](guides/vaults/building-a-ui.md)

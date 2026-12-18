@@ -9,7 +9,7 @@ description: Define a vault group, deposit or redeem with the Zama SDK vault cli
 Available in the Core SDK and React SDK.
 {% endhint %}
 
-This guide takes a deposit from the form to the payout: define a group, deposit, store the batches, follow them, and get the money out. It assumes the ideas in the [Vaults overview](README.md): batches, keepers and groups.
+This guide takes a deposit from the form to the payout: define a group, deposit, store the batches, follow them, and get the money out. It assumes the ideas in the [Vaults overview](overview.md): batches, keepers and groups.
 
 The examples send with the SDK's signer. To send through your own pipeline, see [Send through your own pipeline](advanced.md#send-through-your-own-pipeline).
 
@@ -40,10 +40,10 @@ export const STABLE = defineVaultGroup({ id: "stable", vaults: [ALPHA, BETA] });
 
 A vault names its batchers for each direction: the ones deposits join, and the ones redemptions join. Most vaults have one of each; see [Several batchers](advanced.md#several-batchers). The ids are yours to choose. See [`defineVaultGroup`](../../reference/sdk/VaultClient.md#definevaultgroup) for how the types check `vaultId`.
 
-Every method that takes a group also takes a vault on its own, such as `ALPHA`, with no `vaultId`. Join through the group, as the [privacy rules](README.md#a-group-hides-which-vault-you-chose) say.
+Every method that takes a group also takes a vault on its own, such as `ALPHA`, with no `vaultId`. Join through the group, as the [privacy rules](overview.md#a-group-hides-which-vault-you-chose) say.
 
 {% hint style="warning" %}
-The order of `vaults` is the leg order of every join. A vault that takes no joins has no leg, so match legs and batches by `vaultId`, not by position. Only grow a group: add a new vault at the end, and never remove or move one. See [A group hides which vault you chose](README.md#a-group-hides-which-vault-you-chose).
+The order of `vaults` is the leg order of every join. A vault that takes no joins has no leg, so match legs and batches by `vaultId`, not by position. Only grow a group: add a new vault at the end, and never remove or move one. See [A group hides which vault you chose](overview.md#a-group-hides-which-vault-you-chose).
 {% endhint %}
 
 ### 2. Create the client
@@ -117,7 +117,7 @@ Before sending, the SDK checks the confidential balance. A confidential transfer
 
 ### 4. Store the batches
 
-`batches` holds the batch every leg landed in, the zero legs included, as `{ vaultId, chainId, batcher, batchId }`. A vault left out of the join has no batch. **Without them, your app cannot read, claim or quit the deposit.** Store them where the user finds them again after a reload or on another device. Store the chosen vault as the [privacy rules](README.md#a-group-hides-which-vault-you-chose) say.
+`batches` holds the batch every leg landed in, the zero legs included, as `{ vaultId, chainId, batcher, batchId }`. A vault left out of the join has no batch. **Without them, your app cannot read, claim or quit the deposit.** Store them where the user finds them again after a reload or on another device. Store the chosen vault as the [privacy rules](overview.md#a-group-hides-which-vault-you-chose) say.
 
 `batchId` is a `bigint`, which `JSON.stringify` cannot serialize. Convert it to a string and back:
 

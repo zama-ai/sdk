@@ -127,7 +127,7 @@ The pages follow these rules:
 - Prereleases from `alpha` never appear.
 - The active major has one page per minor (`{minor}.x`), with `## {version}` sections newest first, each opening with a `_Released YYYY-MM-DD._` line. Older majors have one page each under "Legacy versions".
 - Legacy pages keep the API names of their era and link only to the migration guide, not to the current guides or reference.
-- `changelog/README.md` explains the release channels. It is edited by hand; the scripts never touch it.
+- `changelog/release-channels.md` explains the release channels. It is edited by hand; the scripts never touch it.
 - Nav entries in `SUMMARY.md` nest with a 2-space indent. The LLM corpus derives page depth from that indent.
 
 ### API Reports

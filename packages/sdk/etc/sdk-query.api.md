@@ -449,6 +449,7 @@ export interface FheChain<TId extends number = number> {
     readonly protocolConfigContractAddress?: Address | undefined;
     readonly registryAddress: Address | undefined;
     readonly relayerUrl: string;
+    readonly tokenListUrl?: string | undefined;
     readonly vaultRouterAddress?: Address;
     readonly verifyingContractAddressDecryption: Address;
     readonly verifyingContractAddressInputVerification: Address;
@@ -1009,13 +1010,13 @@ export interface TokenPairQueryConfig extends WrappersRegistryQueryConfig {
     index?: bigint;
 }
 
-// @public
+// @public @deprecated
 export function tokenPairQueryOptions(sdk: ZamaSDK, config: TokenPairQueryConfig): QueryFactoryOptions<TokenWrapperPair, Error, TokenWrapperPair, ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPair>>;
 
-// @public
+// @public @deprecated
 export function tokenPairsLengthQueryOptions(sdk: ZamaSDK, config: WrappersRegistryQueryConfig): QueryFactoryOptions<bigint, Error, bigint, ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairsLength>>;
 
-// @public
+// @public @deprecated
 export function tokenPairsQueryOptions(sdk: ZamaSDK, config: WrappersRegistryQueryConfig): QueryFactoryOptions<readonly TokenWrapperPair[], Error, readonly TokenWrapperPair[], ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairs>>;
 
 // @public
@@ -1024,12 +1025,13 @@ export interface TokenPairsSliceQueryConfig extends WrappersRegistryQueryConfig 
     toIndex?: bigint;
 }
 
-// @public
+// @public @deprecated
 export function tokenPairsSliceQueryOptions(sdk: ZamaSDK, config: TokenPairsSliceQueryConfig): QueryFactoryOptions<readonly TokenWrapperPair[], Error, readonly TokenWrapperPair[], ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairsSlice>>;
 
 // @public
 export interface TokenWrapperPair {
     readonly confidentialTokenAddress: Address;
+    // @deprecated
     readonly isValid: boolean;
     readonly tokenAddress: Address;
 }
@@ -1309,12 +1311,18 @@ export class WrappersRegistry {
         confidentialTokenAddress: Address;
         isValid: boolean;
     } | null>;
+    // @deprecated
     getConfidentialTokenAddress(tokenAddress: Address): Promise<readonly [boolean, Address]>;
     getRegistryAddress(): Promise<Address>;
+    // @deprecated
     getTokenAddress(confidentialTokenAddress: Address): Promise<readonly [boolean, Address]>;
+    // @deprecated
     getTokenPair(index: bigint): Promise<TokenWrapperPair>;
+    // @deprecated
     getTokenPairs(): Promise<readonly TokenWrapperPair[]>;
+    // @deprecated
     getTokenPairsLength(): Promise<bigint>;
+    // @deprecated
     getTokenPairsSlice(fromIndex: bigint, toIndex: bigint): Promise<readonly TokenWrapperPair[]>;
     getUnderlyingToken(confidentialTokenAddress: Address): Promise<{
         tokenAddress: Address;
@@ -1335,6 +1343,7 @@ export interface WrappersRegistryConfig {
     provider: GenericProvider;
     registryAddresses?: Record<number, Address>;
     registryTTL?: number;
+    tokenListUrls?: Record<number, string>;
 }
 
 // @public
@@ -1430,6 +1439,7 @@ export const ZamaErrorCode: {
     readonly InsufficientAllowance: "INSUFFICIENT_ALLOWANCE";
     readonly BalanceCheckUnavailable: "BALANCE_CHECK_UNAVAILABLE";
     readonly ERC20ReadFailed: "ERC20_READ_FAILED";
+    readonly TokenListReadFailed: "TOKEN_LIST_READ_FAILED";
     readonly DelegationExpiryUnchanged: "DELEGATION_EXPIRY_UNCHANGED";
     readonly DelegationDelegateEqualsContract: "DELEGATION_DELEGATE_EQUALS_CONTRACT";
     readonly DelegationDelegateCannotBeWildcard: "DELEGATION_DELEGATE_CANNOT_BE_WILDCARD";
