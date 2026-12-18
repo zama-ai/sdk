@@ -24,10 +24,10 @@ const dynamicFrameSrc = ["https://verify.walletconnect.com", "https://verify.wal
 
 // Everything the page connects to: this origin (relayer proxy, /api/networks, WASM and
 // worker files), the RPC of every network in the table (the SDK probes the wallet's chain
-// on connect, served or not), the host of each network's token list, which `useListPairs`
-// reads, data: URLs, which the FHE runtime fetches to compile its WASM when encryption runs
-// in the page instead of the encrypt worker, and, added per request, the storage the
-// relayers' `keyurl` names for the FHE public key and CRS.
+// on connect, served or not), the host of each network's token list, data: URLs, which
+// the FHE runtime fetches to compile its WASM when encryption runs in the page instead
+// of the encrypt worker, and, added per request, the storage the relayers' `keyurl` names
+// for the FHE public key and CRS.
 const staticConnectSrc = [
   "'self'",
   ...NETWORK_KEYS.map((key) => new URL(networks[key].chain.rpcUrls.default.http[0]).origin),

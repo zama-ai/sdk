@@ -1,6 +1,6 @@
 ---
 title: useTokenPairsSlice
-description: Fetch a range of token wrapper pairs from the registry by index.
+description: Deprecated. Fetch a range of token wrapper pairs by index from the chain's token list.
 ---
 
 # useTokenPairsSlice
@@ -76,7 +76,7 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean;
+  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
 }
 ```
 

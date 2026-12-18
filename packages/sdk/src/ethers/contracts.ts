@@ -260,7 +260,10 @@ export function readTokenPairContract(
   return ethersRead(provider, getTokenPairContract(registry, index));
 }
 
-/** Reads the confidential token registered for a given underlying token in a wrappers registry via an ethers provider. */
+/**
+ * Reads the confidential token registered for a given underlying token in a wrappers registry via an ethers provider.
+ * Fails on an upgraded registry, whose answer does not decode as `(isValid, confidentialToken)`: `WrappersRegistry.getConfidentialToken` reads both.
+ */
 export function readConfidentialTokenAddressContract(
   provider: EthersCallProvider,
   registry: Address,

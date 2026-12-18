@@ -1,6 +1,6 @@
 ---
 title: useTokenPair
-description: Fetch a single token wrapper pair by index from the registry.
+description: Deprecated. Fetch a single token wrapper pair by index from the chain's token list.
 ---
 
 # useTokenPair
@@ -36,7 +36,6 @@ function SinglePair({ index }: { index: bigint }) {
     <div>
       <p>ERC-20: {pair.tokenAddress}</p>
       <p>Confidential: {pair.confidentialTokenAddress}</p>
-      <p>Valid: {pair.isValid ? "Yes" : "No"}</p>
     </div>
   );
 }
@@ -65,7 +64,7 @@ The `data` field resolves to `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean;
+  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
 }
 ```
 

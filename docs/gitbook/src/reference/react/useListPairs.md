@@ -1,13 +1,11 @@
 ---
 title: useListPairs
-description: Fetch paginated token wrapper pairs from the on-chain registry, with optional metadata enrichment.
+description: Fetch paginated token wrapper pairs from the chain's token list, with optional metadata enrichment.
 ---
 
 # useListPairs
 
-Fetches paginated token wrapper pairs from the on-chain `ConfidentialTokenWrappersRegistry`. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
-
-This is the recommended hook for building token-pair listings. For raw index-based access, see the lower-level hooks.
+Fetches paginated token wrapper pairs from the chain's token list, or the registry's on-chain enumeration when the chain has no list. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
 
 ## Import
 
@@ -103,7 +101,7 @@ When `metadata: false` (default), items are `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean; // deprecated: always true for pairs read from the token list
+  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
 }
 ```
 

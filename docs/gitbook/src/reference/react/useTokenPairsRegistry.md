@@ -1,6 +1,6 @@
 ---
 title: useTokenPairsRegistry
-description: Fetch all token wrapper pairs from the on-chain registry.
+description: Deprecated. Fetch all token wrapper pairs from the chain's token list.
 ---
 
 # useTokenPairsRegistry
@@ -10,8 +10,6 @@ description: Fetch all token wrapper pairs from the on-chain registry.
 {% endhint %}
 
 Fetches all token wrapper pairs on the current chain in a single call, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
-
-For large registries, prefer [`useListPairs`](./useListPairs.md) with pagination.
 
 ## Import
 
@@ -38,7 +36,6 @@ function AllPairs() {
       {pairs?.map((pair) => (
         <li key={pair.tokenAddress}>
           {pair.tokenAddress} &rarr; {pair.confidentialTokenAddress}
-          {pair.isValid ? " (valid)" : " (invalid)"}
         </li>
       ))}
     </ul>
@@ -61,7 +58,7 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  readonly isValid: boolean;
+  readonly isValid: boolean; // deprecated: always true for pairs from a token list; check a wrapper with `WrappersRegistry.isConfidentialTokenValid`
 }
 ```
 

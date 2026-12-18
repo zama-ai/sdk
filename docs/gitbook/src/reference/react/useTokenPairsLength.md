@@ -1,6 +1,6 @@
 ---
 title: useTokenPairsLength
-description: Get the total number of token wrapper pairs in the registry.
+description: Deprecated. Get the number of token wrapper pairs in the chain's token list.
 ---
 
 # useTokenPairsLength

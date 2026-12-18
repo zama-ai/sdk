@@ -115,13 +115,17 @@ Use `totalSupplyQueryOptions` / React `useTotalSupply` for cached reads — they
 
 | Builder                                                         | What it does                                                                                                                                                  |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs. **Deprecated:** upgraded registries no longer have this function; use `WrappersRegistry.listPairs`                             |
-| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs. **Deprecated:** upgraded registries no longer have this function; use `WrappersRegistry.listPairs`                                   |
-| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination). **Deprecated:** upgraded registries no longer have this function; use `WrappersRegistry.listPairs`                       |
-| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index. **Deprecated:** upgraded registries no longer have this function; use `WrappersRegistry.listPairs`                              |
+| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                              |
+| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                                    |
+| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination). **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                        |
+| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                                               |
 | `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20. Decodes the answer of registries that are not upgraded yet; `WrappersRegistry.getConfidentialToken` reads both |
-| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token. **Deprecated:** upgraded registries no longer have this function; use `WrappersRegistry.getUnderlyingToken`    |
+| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token. **Deprecated.** Use `WrappersRegistry.getUnderlyingToken`.                                                     |
 | `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry                                                                                                        |
+
+{% hint style="warning" %}
+The deprecated builders call functions that upgraded registries no longer have.
+{% endhint %}
 
 {% hint style="info" %}
 The [WrappersRegistry class](./WrappersRegistry.md) wraps these builders with automatic address resolution. Use builders only when you need raw contract-level control.

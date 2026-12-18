@@ -7,7 +7,7 @@ description: Query the confidential token wrappers registry and its token list. 
 
 High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract and the token list published for each chain. Resolves the correct registry address and token list for the current chain automatically.
 
-Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. The registry reads registries both before and after their upgrade, so code written against this page keeps working through it.
+Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. `WrappersRegistry` reads registries both before and after their upgrade, so code written against this page keeps working through it.
 
 ## Import
 
@@ -116,7 +116,7 @@ const registryAddr = await registry.getRegistryAddress();
 
 List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
 
-On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain lists from the enumeration unless you also set `tokenListUrls` to that registry's own list. On a chain without a list, or when the list cannot be read, it reads the registry's on-chain enumeration. If that fails too, which happens on an upgraded registry, it throws `TokenListReadFailedError`.
+On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain lists from the enumeration unless you also set `tokenListUrls` to that registry's own list. On a chain without a list, or when the list cannot be read, it reads the registry's on-chain enumeration. If the list could not be read and the enumeration fails too, which happens on an upgraded registry, it throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error. A list that does not answer within 10 seconds counts as unreadable.
 
 {% hint style="info" %}
 The token lists are served from `raw.githubusercontent.com`. If your app sets a Content Security Policy, allow that host in `connect-src`.
@@ -183,7 +183,7 @@ registry.refresh();
 ### getTokenPairs
 
 {% hint style="warning" %}
-**Deprecated.** Use `listPairs` instead. Upgraded registries no longer have this function, and it will be removed in the next major version.
+**Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
 {% endhint %}
 
 `() => Promise<readonly TokenWrapperPair[]>`
@@ -193,14 +193,14 @@ Fetch all token wrapper pairs. Reads the same source as `listPairs`.
 ```ts
 const pairs = await registry.getTokenPairs();
 for (const pair of pairs) {
-  console.log(pair.tokenAddress, "→", pair.confidentialTokenAddress, pair.isValid);
+  console.log(pair.tokenAddress, "→", pair.confidentialTokenAddress);
 }
 ```
 
 ### getTokenPairsLength
 
 {% hint style="warning" %}
-**Deprecated.** Use `total` from `listPairs` instead. Upgraded registries no longer have this function, and it will be removed in the next major version.
+**Deprecated.** Use `total` from `listPairs` instead. It will be removed in the next major version.
 {% endhint %}
 
 `() => Promise<bigint>`
@@ -214,7 +214,7 @@ const count = await registry.getTokenPairsLength();
 ### getTokenPairsSlice
 
 {% hint style="warning" %}
-**Deprecated.** Use `listPairs` instead. Upgraded registries no longer have this function, and it will be removed in the next major version.
+**Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
 {% endhint %}
 
 `(fromIndex: bigint, toIndex: bigint) => Promise<readonly TokenWrapperPair[]>`
@@ -228,7 +228,7 @@ const page = await registry.getTokenPairsSlice(0n, 10n);
 ### getTokenPair
 
 {% hint style="warning" %}
-**Deprecated.** Use `listPairs` instead. Upgraded registries no longer have this function, and it will be removed in the next major version.
+**Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
 {% endhint %}
 
 `(index: bigint) => Promise<TokenWrapperPair>`
