@@ -89,7 +89,8 @@ export const polygonAmoy = Object.freeze({
  *
  * Hoodi does not have full FHE infrastructure: use it with `cleartext()` transport.
  * Contract addresses match the cleartext deployment. No deployed `ProtocolConfig`: address-list permits
- * fall back to V1 and wildcard permits are unavailable.
+ * fall back to V1 and wildcard permits are unavailable. No token list is published: set
+ * `tokenListUrl` to your own to list pairs.
  */
 export const hoodi = Object.freeze({
   id: 560048,
@@ -102,7 +103,7 @@ export const hoodi = Object.freeze({
   verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64",
   verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810",
   registryAddress: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f",
-  tokenListUrl: `${TOKEN_LIST_BASE_URL}/ethereum_hoodi.tokenlist.json`,
+  tokenListUrl: undefined,
   executorAddress: "0xC316692627de536368d82e9121F1D44a550894E6",
 } as const satisfies FheChain);
 

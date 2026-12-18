@@ -13,7 +13,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 **`listPairs` reads the chain's token list.** The confidential token registry is being upgraded so that it no longer lists its pairs on-chain. The Mainnet, Polygon, Sepolia, and BNB Smart Chain Testnet presets now set `tokenListUrl`, and `WrappersRegistry.listPairs` returns the list's entries that the registry confirms. On a chain without a list it throws `ConfigurationError`, and when the list cannot be read it throws `TokenListReadFailedError`. Pass `tokenListUrls` to `WrappersRegistry`, or set `tokenListUrl` on a custom chain, to point a chain at another list. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. See [WrappersRegistry](../reference/sdk/WrappersRegistry.md#listpairs).
 
-**`FheChain.tokenListUrl` is required.** Every chain object states its token list, as it does `registryAddress`: a URL, or `undefined` if no list is published. A chain you define without spreading a preset must now set `tokenListUrl`. The `hoodi` preset now has a token list. See [Chain presets](../reference/sdk/network-presets.md).
+**`FheChain.tokenListUrl` is required.** Every chain object states its token list, as it does `registryAddress`: a URL, or `undefined` if no list is published. A chain you define without spreading a preset must now set `tokenListUrl`. See [Chain presets](../reference/sdk/network-presets.md).
 
 **Lookups work before and after the registry upgrade.** `getConfidentialToken` and `getUnderlyingToken` read both registry versions. An upgraded registry forgets revoked pairs, so they return `null` instead of `isValid: false`.
 

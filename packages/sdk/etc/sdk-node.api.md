@@ -215,7 +215,7 @@ export const hoodi: Readonly<{
     readonly verifyingContractAddressDecryption: "0x5ffdaAB0373E62E2ea2944776209aEf29E631A64";
     readonly verifyingContractAddressInputVerification: "0x812b06e1CDCE800494b79fFE4f925A504a9A9810";
     readonly registryAddress: "0x1807aE2f693F8530DFB126D0eF98F2F2518F292f";
-    readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum_hoodi.tokenlist.json";
+    readonly tokenListUrl: undefined;
     readonly executorAddress: "0xC316692627de536368d82e9121F1D44a550894E6";
 }>;
 
