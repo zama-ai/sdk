@@ -1,8 +1,14 @@
-import { hasRevert } from "../utils/error";
+import { findRevertUint256, hasRevert } from "../utils/error";
 import type { ZamaError } from "./base";
-import { HcuBlockLimitExceededError, HcuTransactionLimitExceededError } from "./transaction";
+import {
+  GlobalHcuRateLimitExceededError,
+  HcuBlockLimitExceededError,
+  HcuTransactionLimitExceededError,
+} from "./transaction";
 
-/** The `HCULimit` host contract's reverts, each with the 4-byte selector of its Solidity signature. */
+const GLOBAL_HCU_LIMIT = "0x571a520e";
+
+/** Parameterless HCULimit reverts. */
 const HCU_REVERTS = [
   {
     selector: "0xad251174",
@@ -32,6 +38,16 @@ const HCU_REVERTS = [
  * @internal
  */
 export function matchHcuRevert(error: unknown, operation: string): ZamaError | null {
+  if (hasRevert(error, GLOBAL_HCU_LIMIT, "GlobalHCURateLimitExceeded")) {
+    const seconds = Number(findRevertUint256(error, GLOBAL_HCU_LIMIT));
+    const retryAfter = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined;
+    const when = retryAfter ? `in about ${retryAfter} s` : "later";
+    return new GlobalHcuRateLimitExceededError(
+      `Transaction failed during ${operation}: Global HCU rate limit reached. Simulate again ${when}.`,
+      { cause: error, retryAfter },
+    );
+  }
+
   const match = HCU_REVERTS.find((revert) => hasRevert(error, revert.selector, revert.name));
   return match
     ? new match.ErrorClass(`Transaction failed during ${operation}: ${match.message}`, {

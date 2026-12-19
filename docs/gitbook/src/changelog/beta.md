@@ -39,6 +39,8 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Errors
 
+**Global HCU rate limits.** On chains with a time-based FHE compute budget, a busy network can now return [`GlobalHcuRateLimitExceededError`](../reference/sdk/errors.md#globalhcuratelimitexceedederror) (`GLOBAL_HCU_RATE_LIMIT_EXCEEDED`). Use `retryAfterSeconds(error)` to decide when to simulate again. Chains with a per-block budget still return `HcuBlockLimitExceededError` (`HCU_BLOCK_LIMIT_EXCEEDED`).
+
 **`ViemProvider` and `WagmiProvider` now throw `TransactionReplacedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. The new error has code `TRANSACTION_REPLACED` and carries `txHash` and `reason` (`"cancelled"` or `"replaced"`). A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionReplacedError`](../reference/sdk/errors.md#transactionreplacederror).
 
 **A transaction the user rejects in the wallet now throws `SigningRejectedError`.** Before, a rejected write such as `shield`, `unshield` or `confidentialTransfer` threw `TransactionRevertedError`, as if it had failed on chain. Nothing was sent, so you can offer to try again. If you match `TRANSACTION_REVERTED` to detect a rejection, match `SIGNING_REJECTED` instead. See [`SigningRejectedError`](../reference/sdk/errors.md#signingrejectederror).

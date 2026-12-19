@@ -122,6 +122,7 @@ export {
   TransactionRevertedError,
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
+  GlobalHcuRateLimitExceededError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   TransportKeyPairChangedError,

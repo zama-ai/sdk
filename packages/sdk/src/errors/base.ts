@@ -32,6 +32,8 @@ export const ZamaErrorCode = {
   TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN",
   /** The transaction was cancelled or replaced by another at the same nonce, so it never ran. */
   TransactionReplaced: "TRANSACTION_REPLACED",
+  /** The global FHE compute budget (HCU) needs time to recover. */
+  GlobalHcuRateLimitExceeded: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED",
   /** The block's FHE compute budget (HCU) is spent. Retryable: it resets every block. */
   HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED",
   /** The transaction needs more FHE compute (HCU) than one transaction may use. */
@@ -146,6 +148,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.TransactionReverted]: false,
   [ZamaErrorCode.TransactionOutcomeUnknown]: false, // the transaction may be mined; a retry could submit it twice
   [ZamaErrorCode.TransactionReplaced]: false, // the sender chose to cancel or replace it
+  [ZamaErrorCode.GlobalHcuRateLimitExceeded]: true,
   [ZamaErrorCode.HcuBlockLimitExceeded]: true, // the block budget resets every block
   [ZamaErrorCode.HcuTransactionLimitExceeded]: false, // the same transaction costs the same HCU on every retry
   [ZamaErrorCode.TransportKeyPairExpired]: false,
@@ -237,7 +240,7 @@ export class ZamaError extends Error {
  *   await sdk.decryption.decryptValues([{ encryptedValue, contractAddress }]);
  * } catch (e) {
  *   if (isRetryable(e)) {
- *     // back off and retry (see retryAfterSeconds for a server-suggested delay)
+ *     // back off and retry (see retryAfterSeconds for a suggested delay)
  *   } else {
  *     throw e; // terminal: surface it
  *   }
@@ -249,11 +252,9 @@ export function isRetryable(error: unknown): error is ZamaError & { retryable: t
 }
 
 /**
- * The server-suggested retry delay, in **seconds**, for a retryable
- * {@link ZamaError}, unifying the `retryAfter` field that today lives on
- * {@link RelayerRequestFailedError} and {@link RpcRateLimitError} only.
+ * The retry delay in seconds suggested by the relayer, RPC provider or global HCU meter.
  * `undefined` when the error isn't retryable, or is retryable but carries no
- * server-driven delay (e.g. {@link DelegationNotPropagatedError}: retry that
+ * suggested delay (e.g. {@link DelegationNotPropagatedError}: retry that
  * with your own backoff).
  */
 export function retryAfterSeconds(error: unknown): number | undefined {
