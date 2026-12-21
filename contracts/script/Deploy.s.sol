@@ -15,8 +15,7 @@ contract Deploy is Script {
     function run() external {
         vm.startBroadcast();
 
-        // 1. Deploy the ConfidentialWrapper implementation (for UUPS proxies), from the
-        // protocol-apps release that is live on mainnet and Sepolia (see VERSIONS.md).
+        // 1. Deploy the ConfidentialWrapper implementation (for UUPS proxies).
         ConfidentialWrapper wrapperImpl = new ConfidentialWrapper();
         console.log("WrapperImpl:", address(wrapperImpl));
 
@@ -105,10 +104,23 @@ contract Deploy is Script {
             "data:application/json;utf8,",
             '{"name":"', name, '","symbol":"', symbol, '"}'
         );
-        // Empty denylist, no underlying deny-list selector, no observers, pausing disabled.
+        address[] memory noBlockedUsers = new address[](0);
+        bytes4 noUnderlyingDenyListSelector = bytes4(0);
+        address[] memory noObservers = new address[](0);
+        address noPauser = address(0);
         bytes memory initData = abi.encodeCall(
             ConfidentialWrapper.initialize,
-            (name, symbol, contractURI, underlying, msg.sender, new address[](0), bytes4(0), new address[](0), address(0))
+            (
+                name,
+                symbol,
+                contractURI,
+                underlying,
+                msg.sender,
+                noBlockedUsers,
+                noUnderlyingDenyListSelector,
+                noObservers,
+                noPauser
+            )
         );
         return ConfidentialWrapper(payable(address(new ERC1967Proxy(implementation, initData))));
     }
