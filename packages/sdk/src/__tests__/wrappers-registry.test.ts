@@ -71,39 +71,45 @@ describe("WrappersRegistry", () => {
   });
 
   describe("getConfidentialToken", () => {
-    for (const version of [1, 2] as const) {
-      test(`returns the wrapper a v${version} registry lists, and null for an unlisted token`, async ({
+    // A registry not upgraded yet costs a second read in its own form.
+    for (const [version, reads] of [
+      [1, 2],
+      [2, 1],
+    ] as const) {
+      test(`returns the wrapper a v${version} registry lists, in ${reads} read(s)`, async ({
         provider,
       }) => {
         mockRegistry(provider, version, { [TOKEN]: C_TOKEN });
         const registry = new WrappersRegistry({ provider });
 
         await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(C_TOKEN);
+        expect(provider.readContract).toHaveBeenCalledTimes(reads);
+      });
+    }
+
+    for (const version of [1, 2] as const) {
+      test(`returns null for a token a v${version} registry does not list or revoked`, async ({
+        provider,
+      }) => {
+        mockRegistry(provider, version, { [TOKEN]: C_TOKEN }, { revoked: [C_TOKEN] });
+        const registry = new WrappersRegistry({ provider });
+
+        await expect(registry.getConfidentialToken(TOKEN)).resolves.toBeNull();
         await expect(registry.getConfidentialToken(pairs[0]!.tokenAddress)).resolves.toBeNull();
       });
     }
 
-    test("returns null for a token a v1 registry revoked", async ({ provider }) => {
-      mockRegistry(provider, 1, { [TOKEN]: C_TOKEN }, { revoked: [C_TOKEN] });
+    test("shares one registry read between concurrent lookups of a token", async ({ provider }) => {
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
       const registry = new WrappersRegistry({ provider });
 
-      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBeNull();
-    });
+      const answers = await Promise.all([
+        registry.getConfidentialToken(TOKEN),
+        registry.getConfidentialToken(TOKEN),
+      ]);
 
-    test("rethrows a failed v1 read instead of taking the v1 answer as a v2 address", async ({
-      provider,
-    }) => {
-      mockRegistry(provider, 1, { [TOKEN]: C_TOKEN });
-      const reads = vi.mocked(provider.readContract).getMockImplementation()!;
-      vi.mocked(provider.readContract).mockImplementationOnce(() =>
-        Promise.reject(new Error("RPC timeout")),
-      );
-      const registry = new WrappersRegistry({ provider });
-
-      await expect(registry.getConfidentialToken(TOKEN)).rejects.toThrow("RPC timeout");
-
-      vi.mocked(provider.readContract).mockImplementation(reads);
-      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(C_TOKEN);
+      expect(answers).toEqual([C_TOKEN, C_TOKEN]);
+      expect(provider.readContract).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -309,6 +315,42 @@ describe("WrappersRegistry", () => {
         },
       ]);
     });
+
+    test("marks a pair whose metadata cannot be read instead of failing the page", async ({
+      provider,
+    }) => {
+      mockRegistry(provider, 2, listedPairs);
+      const [readable, unreadable] = [pairs[0]!, pairs[1]!];
+      const registryReads = vi.mocked(provider.readContract).getMockImplementation()!;
+      vi.mocked(provider.readContract).mockImplementation(async (config: any) => {
+        if (config.address === unreadable.tokenAddress && config.functionName === "symbol") {
+          throw new Error("execution reverted");
+        }
+        const metadata: Record<string, unknown> = {
+          name: "Token",
+          symbol: "TKN",
+          decimals: 6,
+          totalSupply: 1n,
+        };
+        return config.functionName in metadata
+          ? metadata[config.functionName]
+          : registryReads(config);
+      });
+      const registry = new WrappersRegistry({
+        provider,
+        tokenListUrls: { 1: tokenListUrl([entry(readable), entry(unreadable)]) },
+      });
+
+      const result = await registry.listPairs({ metadata: true });
+
+      expect(result.total).toBe(2);
+      expect(result.items[0]).toEqual({
+        ...readable,
+        underlying: { name: "Token", symbol: "TKN", decimals: 6, totalSupply: 1n },
+        confidential: { name: "Token", symbol: "TKN", decimals: 6 },
+      });
+      expect(result.items[1]).toMatchObject({ ...unreadable, metadataFailed: true });
+    });
   });
 
   describe("listPairs without a token list", () => {
@@ -380,8 +422,7 @@ describe("WrappersRegistry", () => {
       provider,
     }) => {
       mockRegistry(provider, 2, listedPairs);
-      const fetchList = vi.spyOn(globalThis, "fetch");
-      onTestFinished(() => fetchList.mockRestore());
+      const fetchList = stubFetch(() => new Response(null, { status: 404 }));
       const registry = new WrappersRegistry({
         provider,
         registryAddresses: { [1]: CUSTOM_REGISTRY },
@@ -402,7 +443,7 @@ describe("WrappersRegistry", () => {
 
   describe("caching", () => {
     test("caches lookups until refresh()", async ({ provider }) => {
-      mockRegistry(provider, 1, { [TOKEN]: C_TOKEN });
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
       const registry = new WrappersRegistry({ provider });
 
       await registry.getConfidentialToken(TOKEN);
@@ -444,9 +485,11 @@ describe("WrappersRegistry", () => {
       });
       mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
       await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(C_TOKEN);
+      await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toBe(TOKEN);
 
       mockRegistry(provider, 1, { [TOKEN]: OTHER_C_TOKEN }, { chainId: LOCAL_CHAIN });
       await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(OTHER_C_TOKEN);
+      await expect(registry.getUnderlyingToken(C_TOKEN)).resolves.toBeNull();
     });
 
     test("rejects invalid registryTTL config", ({ provider }) => {

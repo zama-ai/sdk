@@ -86,9 +86,9 @@ export interface ListPairsOptions {
 /** Shorter TTL for negative lookups (5 minutes) so newly registered tokens are discoverable quickly. */
 const NEGATIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 
-/** Cache entry with expiry timestamp. */
-interface CacheEntry<T> {
-  data: T;
+/** A cached read, shared while in flight and valid until `expiresAt`. */
+interface CacheEntry {
+  readonly read: Promise<unknown>;
   expiresAt: number;
 }
 
@@ -175,9 +175,7 @@ export class WrappersRegistry {
   readonly #addresses: Record<number, Address>;
   readonly #tokenListUrls: Record<number, string>;
   readonly #ttlMs: number;
-  readonly #cache = new Map<string, CacheEntry<unknown>>();
-  /** Keys of the registries known to answer lookups in the v2 form. */
-  readonly #v2Registries = new Set<string>();
+  readonly #cache = new Map<string, CacheEntry>();
 
   constructor(config: WrappersRegistryConfig) {
     this.provider = config.provider;
@@ -205,21 +203,36 @@ export class WrappersRegistry {
   // Cache helpers
   // ---------------------------------------------------------------------------
 
-  #getCached<T>(key: string): T | undefined {
-    const entry = this.#cache.get(key);
-    if (!entry) {
-      return undefined;
+  /** `read()`, cached under `key` for `ttlMs(result)`. Concurrent callers share one read; a failed one is not cached. */
+  #cached<T>(
+    key: string,
+    read: () => Promise<T>,
+    ttlMs: (result: T) => number = () => this.#ttlMs,
+  ): Promise<T> {
+    const cached = this.#cache.get(key);
+    if (cached !== undefined && Date.now() < cached.expiresAt) {
+      return cached.read as Promise<T>;
     }
-    if (Date.now() >= entry.expiresAt) {
-      this.#cache.delete(key);
-      return undefined;
-    }
-    return entry.data as T;
+
+    // A read that refresh() dropped only updates its own entry, so it never writes back.
+    const pending = read();
+    const entry: CacheEntry = { read: pending, expiresAt: Number.POSITIVE_INFINITY };
+    this.#cache.set(key, entry);
+    void pending.then(
+      (result) => {
+        entry.expiresAt = Date.now() + ttlMs(result);
+      },
+      () => {
+        if (this.#cache.get(key) === entry) {
+          this.#cache.delete(key);
+        }
+      },
+    );
+    return pending;
   }
 
-  #setCached<T>(key: string, data: T, ttlMs = this.#ttlMs): T {
-    this.#cache.set(key, { data, expiresAt: Date.now() + ttlMs });
-    return data;
+  #lookupTtlMs(found: Address | null): number {
+    return found === null ? NEGATIVE_CACHE_TTL_MS : this.#ttlMs;
   }
 
   /**
@@ -323,7 +336,9 @@ export class WrappersRegistry {
       );
     }
 
-    const candidates = await this.#tokenList(registry.chainId, url);
+    const candidates = await this.#cached(`list:${registry.chainId}:${url}`, () =>
+      readTokenList(url, registry.chainId),
+    );
     const registered = await Promise.all(
       candidates.map(
         async (pair) =>
@@ -340,64 +355,29 @@ export class WrappersRegistry {
     }
 
     const enriched = await Promise.all(
-      items.map((pair) => this.#cachedPairWithMetadata(registry.chainId, pair)),
+      items.map((pair) => this.#pairWithMetadata(registry.chainId, pair)),
     );
     return { items: enriched, total, page, pageSize };
   }
 
-  /**
-   * The pairs the token list at `url` lists on `chainId`, cached.
-   *
-   * @throws if the token list cannot be read. {@link TokenListReadFailedError}
-   */
-  #tokenList(chainId: number, url: string): Promise<readonly TokenWrapperPair[]> {
-    const cacheKey = `list:${chainId}:${url}`;
-    const cached = this.#getCached<Promise<readonly TokenWrapperPair[]>>(cacheKey);
-    if (cached !== undefined) {
-      return cached;
-    }
-
-    // Cached while in flight so concurrent callers share it. A read that refresh() dropped
-    // only updates its own entry, so it never writes back.
-    const read = readTokenList(url, chainId);
-    const entry: CacheEntry<unknown> = { data: read, expiresAt: Number.POSITIVE_INFINITY };
-    this.#cache.set(cacheKey, entry);
-    void read.then(
-      () => {
-        entry.expiresAt = Date.now() + this.#ttlMs;
-      },
-      () => {
-        if (this.#cache.get(cacheKey) === entry) {
-          this.#cache.delete(cacheKey);
-        }
-      },
-    );
-    return read;
-  }
-
   /** One failed read does not fail the page: the pair gets placeholder metadata. */
-  async #cachedPairWithMetadata(
+  async #pairWithMetadata(
     chainId: number,
     pair: TokenWrapperPair,
   ): Promise<TokenWrapperPairWithMetadata> {
-    const cacheKey = `metadata:${chainId}:${pair.tokenAddress}:${pair.confidentialTokenAddress}`;
-    let metadata = this.#getCached<PairMetadata>(cacheKey);
-    if (metadata === undefined) {
-      try {
-        metadata = this.#setCached(cacheKey, await this.#readMetadata(pair));
-      } catch {
-        metadata = this.#setCached(
-          cacheKey,
-          {
-            metadataFailed: true as const,
+    return {
+      ...pair,
+      ...(await this.#cached(
+        `metadata:${chainId}:${pair.tokenAddress}:${pair.confidentialTokenAddress}`,
+        () =>
+          this.#readMetadata(pair).catch((): PairMetadata => ({
+            metadataFailed: true,
             underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
             confidential: { name: "Unknown", symbol: "???", decimals: 0 },
-          },
-          NEGATIVE_CACHE_TTL_MS,
-        );
-      }
-    }
-    return { ...pair, ...metadata };
+          })),
+        (metadata) => (metadata.metadataFailed ? NEGATIVE_CACHE_TTL_MS : this.#ttlMs),
+      )),
+    };
   }
 
   async #readMetadata(pair: TokenWrapperPair): Promise<PairMetadata> {
@@ -421,51 +401,28 @@ export class WrappersRegistry {
   // Lookups
   // ---------------------------------------------------------------------------
 
-  /**
-   * The confidential token `registry` lists for `token`, or `null`. Reads v1
-   * registries (`(isValid, confidentialToken)`) and v2 registries (`confidentialToken`).
-   */
-  async #lookup(registry: ChainRegistry, token: Address): Promise<Address | null> {
-    const cacheKey = `ct:${registry.key}:${token}`;
-    const cached = this.#getCached<Address | null>(cacheKey);
-    if (cached !== undefined) {
-      return cached;
-    }
-
-    let confidentialToken: Address | null;
-    if (this.#v2Registries.has(registry.key)) {
-      confidentialToken = await this.#lookupV2(registry.address, token);
-    } else {
-      try {
-        const [isValid, address] = await this.provider.readContract(
-          getConfidentialTokenAddressV1Contract(registry.address, token),
-        );
-        confidentialToken = isValid && address !== zeroAddress ? getAddress(address) : null;
-      } catch (v1Error) {
-        // A v2 answer is too short to decode as v1. A v1 answer decodes as v2 to the
-        // valid flag (`0x…0` or `0x…1`), so only a longer address proves a v2 registry.
-        confidentialToken = await this.#lookupV2(registry.address, token);
-        if (confidentialToken === V1_VALID_FLAG_AS_ADDRESS) {
-          throw v1Error;
-        }
-        if (confidentialToken !== null) {
-          this.#v2Registries.add(registry.key);
-        }
-      }
-    }
-
-    return this.#setCached(
-      cacheKey,
-      confidentialToken,
-      confidentialToken === null ? NEGATIVE_CACHE_TTL_MS : undefined,
+  /** The confidential token `registry` lists for `token`, or `null`. */
+  #lookup(registry: ChainRegistry, token: Address): Promise<Address | null> {
+    return this.#cached(
+      `ct:${registry.key}:${token}`,
+      () => this.#readLookup(registry.address, token),
+      (found) => this.#lookupTtlMs(found),
     );
   }
 
-  async #lookupV2(registry: Address, token: Address): Promise<Address | null> {
-    const address = await this.provider.readContract(
-      getConfidentialTokenAddressContract(registry, token),
+  // A registry not upgraded yet answers `(bool isValid, address)`, which reads as its valid
+  // flag in the upgraded `address` form, so a set flag needs a second read in its own form.
+  async #readLookup(registry: Address, token: Address): Promise<Address | null> {
+    const answer = getAddress(
+      await this.provider.readContract(getConfidentialTokenAddressContract(registry, token)),
     );
-    return address === zeroAddress ? null : getAddress(address);
+    if (answer === V1_VALID_FLAG_AS_ADDRESS) {
+      const [isValid, address] = await this.provider.readContract(
+        getConfidentialTokenAddressV1Contract(registry, token),
+      );
+      return isValid && address !== zeroAddress ? getAddress(address) : null;
+    }
+    return answer === zeroAddress ? null : answer;
   }
 
   /**
@@ -473,6 +430,7 @@ export class WrappersRegistry {
    *
    * @param tokenAddress - The plain ERC-20 token address.
    * @returns The confidential token address, or `null` if none is registered or it was revoked.
+   * @throws if no registry address is configured for the chain. {@link ConfigurationError}
    *
    * @example
    * ```ts
@@ -492,6 +450,7 @@ export class WrappersRegistry {
    *
    * @param confidentialTokenAddress - The confidential token address.
    * @returns The plain ERC-20 address, or `null` if the registry does not list the pair or the contract is not a wrapper.
+   * @throws if no registry address is configured for the chain. {@link ConfigurationError}
    *
    * @example
    * ```ts
@@ -504,26 +463,28 @@ export class WrappersRegistry {
   async getUnderlyingToken(confidentialTokenAddress: Address): Promise<Address | null> {
     const registry = await this.#chainRegistry();
     const wrapper = getAddress(confidentialTokenAddress);
+    return this.#cached(
+      `ut:${registry.key}:${wrapper}`,
+      async () => {
+        const tokenAddress = await this.#readUnderlying(wrapper);
+        return tokenAddress !== null && (await this.#lookup(registry, tokenAddress)) === wrapper
+          ? tokenAddress
+          : null;
+      },
+      (found) => this.#lookupTtlMs(found),
+    );
+  }
 
-    const cacheKey = `ut:${registry.key}:${wrapper}`;
-    const cached = this.#getCached<Address | null>(cacheKey);
-    if (cached !== undefined) {
-      return cached;
-    }
-
-    let tokenAddress: Address | null = null;
+  /** The token `wrapper` wraps, or `null` when `underlying()` reverts: it is not a wrapper. */
+  async #readUnderlying(wrapper: Address): Promise<Address | null> {
     try {
-      tokenAddress = getAddress(await this.provider.readContract(underlyingContract(wrapper)));
+      return getAddress(await this.provider.readContract(underlyingContract(wrapper)));
     } catch (error) {
-      if (!isContractCallError(error)) {
-        throw error;
+      if (isContractCallError(error)) {
+        return null;
       }
-      // `underlying()` reverts: not a wrapper.
+      throw error;
     }
-    if (tokenAddress !== null && (await this.#lookup(registry, tokenAddress)) === wrapper) {
-      return this.#setCached(cacheKey, tokenAddress);
-    }
-    return this.#setCached(cacheKey, null, NEGATIVE_CACHE_TTL_MS);
   }
 
   /**
@@ -531,6 +492,7 @@ export class WrappersRegistry {
    *
    * @param confidentialTokenAddress - The confidential token address to check.
    * @returns `true` if the registry lists the token.
+   * @throws if no registry address is configured for the chain. {@link ConfigurationError}
    */
   async isConfidentialTokenValid(confidentialTokenAddress: Address): Promise<boolean> {
     const registry = await this.getRegistryAddress();

@@ -213,9 +213,10 @@ export function writeWrapContract(
 
 /**
  * Reads the confidential token registered for an underlying token via an ethers provider.
- * Needs an upgraded registry; `WrappersRegistry.getConfidentialToken` reads both.
+ * `WrappersRegistry.getConfidentialToken` also reads registries that are not upgraded yet.
  *
- * @throws `ConfigurationError` if the registry is not upgraded yet.
+ * @returns The confidential token address, or the zero address when none is registered or it was revoked.
+ * @throws if a registry that is not upgraded yet lists the token as valid. {@link ConfigurationError}
  */
 export async function readConfidentialTokenAddressContract(
   provider: EthersCallProvider,

@@ -5,6 +5,7 @@ import type {
   TokenWrapperPairWithMetadata,
   PaginatedResult,
 } from "../contracts/wrappers-registry";
+import { ConfigurationError } from "../errors";
 import type { WrappersRegistry } from "../wrappers-registry";
 import type { ZamaSDK } from "../zama-sdk";
 import type { QueryFactoryOptions } from "./factory-types";
@@ -37,7 +38,7 @@ export interface ConfidentialTokenAddressQueryConfig extends WrappersRegistryQue
   tokenAddress?: Address;
 }
 
-/** Builds TanStack Query options for reading the confidential token registered for an underlying ERC-20 token (`null` when none is). */
+/** Builds TanStack Query options for reading the confidential token registered for an underlying ERC-20 token (`null` when none is registered or it was revoked). */
 export function confidentialTokenAddressQueryOptions(
   sdk: ZamaSDK,
   config: ConfidentialTokenAddressQueryConfig,
@@ -166,6 +167,9 @@ export interface ListPairsQueryConfig {
  * Accepts a {@link WrappersRegistry} instance rather than a raw provider so that the
  * class-level TTL cache is shared across multiple `queryFn` executions. Pass
  * `sdk.registry` (the ZamaSDK lazy singleton) to ensure a single shared cache.
+ *
+ * Listing retries up to 3 times, except on a {@link ConfigurationError} such as a chain
+ * with no token list, so the app's `QueryClient` retry default does not apply to it.
  */
 export function listPairsQueryOptions(
   registry: WrappersRegistry,
@@ -193,6 +197,8 @@ export function listPairsQueryOptions(
     // Use the registry's own TTL so TanStack Query and the class-level cache
     // operate under the same freshness contract.
     staleTime: registry.ttlMs,
+    // A missing token list or a bad page fails the same way again; a failed list fetch can recover.
+    retry: (failureCount, error) => failureCount < 3 && !(error instanceof ConfigurationError),
     enabled,
   };
 }

@@ -12,9 +12,13 @@ import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
 
 /**
  * Fetches paginated token wrapper pairs from the chain's token list, keeping the ones the registry confirms.
+ * Listing retries up to 3 times, except on a {@link ConfigurationError} such as a chain
+ * with no token list, so the app's `QueryClient` retry default does not apply to it.
  *
- * @returns Query result with `data` as a `PaginatedResult` of pairs.
  * @param options - Query options: `page` (1-indexed, default `1`), `pageSize` (default `100`), `metadata` (fetch on-chain metadata for both tokens, default `false`).
+ * @returns Query result with `data` as a `PaginatedResult` of pairs.
+ * @throws if no token list URL is configured for the chain. {@link ConfigurationError}
+ * @throws if the token list cannot be read. {@link TokenListReadFailedError}
  *
  * @example
  * ```tsx

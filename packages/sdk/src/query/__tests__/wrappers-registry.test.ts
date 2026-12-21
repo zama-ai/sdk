@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 import { getAddress, zeroAddress } from "viem";
 import type { Address } from "viem";
 import { mockRegistry } from "../../test-fixtures/registry";
+import { ConfigurationError, TokenListReadFailedError } from "../../errors";
 
 import type { WrappersRegistry } from "../../wrappers-registry";
 import {
@@ -126,6 +127,19 @@ describe("listPairsQueryOptions", () => {
     const result = await options.queryFn(mockQueryContext(options.queryKey));
     expect(result).toEqual(mockResult);
     expect(listPairs).toHaveBeenCalledWith({ page: 3, pageSize: 20, metadata: true });
+  });
+
+  test("retries every listing error up to 3 times except a configuration error", () => {
+    const { retry } = listPairsQueryOptions(makeRegistry().registry, { registryAddress: REGISTRY });
+    if (typeof retry !== "function") {
+      throw new TypeError("expected a retry function");
+    }
+
+    expect(retry(0, new ConfigurationError("no token list"))).toBe(false);
+    expect(retry(2, new TokenListReadFailedError("token list fetch timed out"))).toBe(true);
+    expect(retry(2, new Error("RPC timeout"))).toBe(true);
+    expect(retry(3, new TokenListReadFailedError("token list fetch timed out"))).toBe(false);
+    expect(retry(3, new Error("RPC timeout"))).toBe(false);
   });
 
   test("uses zeroAddress in query key when registryAddress is undefined", () => {

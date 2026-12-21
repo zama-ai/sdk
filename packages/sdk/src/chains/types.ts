@@ -61,7 +61,8 @@ export interface FheChain<TId extends number = number> {
   /**
    * URL of the chain's confidential token list, in the Token Lists format
    * (https://tokenlists.org). `undefined` for chains where no list is published
-   * (e.g. Hardhat).
+   * (e.g. Hardhat). On a chain with a built-in preset's id, `undefined` uses the
+   * preset's list. A preset's list is read only with the preset's registry.
    */
   readonly tokenListUrl: string | undefined;
   /**

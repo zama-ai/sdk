@@ -77,6 +77,8 @@ export interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
     readonly symbol: string;
     readonly decimals: number;
   };
+  /** Set when the metadata could not be read; `underlying` and `confidential` then hold placeholders. */
+  readonly metadataFailed?: true;
 }
 
 /** Paginated result set modeled after standard API pagination. */
@@ -93,7 +95,11 @@ export interface PaginatedResult<T> {
 
 /**
  * Returns the contract config to look up the confidential token registered for a plain token.
- * Needs a v2 registry. `WrappersRegistry.getConfidentialToken` also reads v1 registries.
+ *
+ * @remarks
+ * On a registry not upgraded yet, the answer decodes to its valid flag (`0x…01` when the pair
+ * is valid, the zero address otherwise) instead of an address. Use `WrappersRegistry.getConfidentialToken`, which reads
+ * both registries, or the viem or ethers `readConfidentialTokenAddressContract`, which refuse the flag.
  *
  * @example
  * ```ts
