@@ -4,12 +4,12 @@ import type { Address } from "viem";
 export function TokenSelectorCard({
   isRegistryPending,
   selectedTokenAddress,
-  validPairs,
+  pairs,
   onSelect,
 }: {
   isRegistryPending: boolean;
   selectedTokenAddress: Address | null;
-  validPairs: TokenWrapperPairWithMetadata[];
+  pairs: TokenWrapperPairWithMetadata[];
   onSelect: (address: Address) => void;
 }) {
   return (
@@ -30,7 +30,7 @@ export function TokenSelectorCard({
             onChange={(event) => onSelect(event.target.value as Address)}
             className="input w-full"
           >
-            {validPairs.map((pair) => (
+            {pairs.map((pair) => (
               <option key={pair.confidentialTokenAddress} value={pair.confidentialTokenAddress}>
                 {pair.confidential.symbol} / {pair.underlying.symbol}
               </option>

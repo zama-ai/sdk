@@ -25,7 +25,7 @@ export function AuthenticatedHome({ walletAddress }: { walletAddress: Address })
   const [isMinting, setIsMinting] = useState(false);
   const [mintError, setMintError] = useState<string | null>(null);
 
-  const { isRegistryPending, validPairs, selectedTokenAddress, selectedPair } =
+  const { isRegistryPending, pairs, selectedTokenAddress, selectedPair } =
     useTokenPairs(selectedTokenAddressState);
   const { data: ethBalance } = useEthBalance(publicClient, walletAddress);
   const { publicBalance, refetchPublicBalance } = usePublicTokenBalance(
@@ -93,7 +93,7 @@ export function AuthenticatedHome({ walletAddress }: { walletAddress: Address })
       <TokenSelectorCard
         isRegistryPending={isRegistryPending}
         selectedTokenAddress={selectedTokenAddress}
-        validPairs={validPairs}
+        pairs={pairs}
         onSelect={(address) => {
           setSelectedTokenAddress(address);
           setIsBalanceRequested(false);
@@ -155,7 +155,7 @@ export function AuthenticatedHome({ walletAddress }: { walletAddress: Address })
         </>
       )}
 
-      {!isRegistryPending && validPairs.length === 0 && (
+      {!isRegistryPending && pairs.length === 0 && (
         <section className="card" aria-label="Token registry status">
           <p className="text-sm text-zinc-500">
             No supported confidential token pairs were found for this network.
