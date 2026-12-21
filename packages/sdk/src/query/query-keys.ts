@@ -11,6 +11,9 @@ const walletAccountKey = (walletAccount?: WalletAccount) =>
   walletAccount
     ? { walletAddress: getAddress(walletAccount.address), walletChainId: walletAccount.chainId }
     : {};
+// The return type keeps the declaration from spelling out the union, whose member order varies between builds.
+const fheTypeKey = (type?: FheTypeName): { fheType?: FheTypeName } =>
+  type === undefined ? {} : { fheType: type };
 
 /**
  * Canonical query-key namespace for `@zama-fhe/sdk/query`.
@@ -184,7 +187,7 @@ export const zamaQueryKeys = {
         "zama.decryption",
         {
           ...walletAccountKey(walletAccount),
-          ...(type === undefined ? {} : { fheType: type }),
+          ...fheTypeKey(type),
           encryptedInputs: [...encryptedInputs]
             .sort((a, b) => a.encryptedValue.localeCompare(b.encryptedValue))
             .map((h) => ({

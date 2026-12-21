@@ -1627,7 +1627,7 @@ export const zamaQueryKeys: {
                 encryptedValue: Hex;
                 contractAddress: `0x${string}`;
             }[];
-            readonly fheType?: "euint64" | "euint256" | "euint8" | "euint16" | "euint32" | "euint128" | "ebool" | "eaddress" | undefined;
+            readonly fheType?: FheTypeName;
             readonly walletAddress: `0x${string}`;
             readonly walletChainId: number;
         } | {
@@ -1635,7 +1635,7 @@ export const zamaQueryKeys: {
                 encryptedValue: Hex;
                 contractAddress: `0x${string}`;
             }[];
-            readonly fheType?: "euint64" | "euint256" | "euint8" | "euint16" | "euint32" | "euint128" | "ebool" | "eaddress" | undefined;
+            readonly fheType?: FheTypeName;
             readonly walletAddress?: undefined;
             readonly walletChainId?: undefined;
         }];

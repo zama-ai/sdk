@@ -79,7 +79,7 @@ export function encryptedValueTypeMismatch(
 /** Whether `value` has the JavaScript type the handle decrypts to; `true` when the handle's FHE type is unknown. */
 export function isClearValueForHandle(encryptedValue: EncryptedValue, value: ClearValue): boolean {
   const type = fheTypeOfHandle(encryptedValue);
-  return type === undefined || typeof value === typeof zeroClearValueOf<FheTypeName>(type);
+  return type === undefined || typeof value === typeof zeroClearValueOf(type);
 }
 
 /** Throw the first {@link encryptedValueTypeMismatch} among `encryptedValues`. */
