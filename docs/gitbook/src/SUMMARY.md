@@ -21,6 +21,7 @@
 - [Release channels](changelog/release-channels.md)
 - [Beta (unreleased)](changelog/beta.md)
 - [3.x (current)](changelog/v3.md)
+  - [3.10.x](changelog/v3-10.md)
   - [3.9.x](changelog/v3-9.md)
   - [3.8.x](changelog/v3-8.md)
   - [3.7.x](changelog/v3-7.md)
