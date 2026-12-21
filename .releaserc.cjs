@@ -1,30 +1,3 @@
-// Override conventional-changelog templates to use `-` bullets instead of `*`.
-// oxfmt normalizes markdown bullets to `-`, so `*` from the default templates
-// causes formatting drift on every release.
-const { readFileSync } = require("node:fs");
-const { resolve, dirname } = require("node:path");
-
-const pkgEntry = require.resolve("conventional-changelog-conventionalcommits");
-const templatesPath = resolve(dirname(pkgEntry), "templates.js");
-const src = readFileSync(templatesPath, "utf8");
-
-// Extract the backtick-delimited body of `export const <name> = `...``. `name`
-// is a fixed literal from the two call sites below, so a string scan (opening
-// marker → next backtick) is enough — no need to build a RegExp from a variable.
-const extract = (name) => {
-  const marker = `export const ${name} = \``;
-  const start = src.indexOf(marker);
-  if (start === -1) {
-    return "";
-  }
-  const contentStart = start + marker.length;
-  const end = src.indexOf("`", contentStart);
-  return end === -1 ? "" : src.slice(contentStart, end);
-};
-
-const mainTemplate = extract("mainTemplate").replace(/^\* /gm, "- ");
-const commitPartial = extract("commitPartial").replace(/^\*/, "-");
-
 // Shell command appending `key=value` lines to the GitHub Actions step output; a no-op outside Actions.
 const githubOutput = (...pairs) =>
   `if [ -n "$GITHUB_OUTPUT" ]; then printf '%s\\n' ${pairs.map((pair) => `'${pair}'`).join(" ")} >> "$GITHUB_OUTPUT"; fi`;
@@ -85,14 +58,13 @@ module.exports = {
             { type: "revert", section: "Reverts" },
             { type: "refactor", section: "Code Refactoring" },
             { type: "build", section: "Build System" },
-            { type: "chore", hidden: true },
-            { type: "ci", hidden: true },
-            { type: "docs", hidden: true },
-            { type: "style", hidden: true },
-            { type: "test", hidden: true },
+            { type: "chore", effect: "hidden" },
+            { type: "ci", effect: "hidden" },
+            { type: "docs", effect: "hidden" },
+            { type: "style", effect: "hidden" },
+            { type: "test", effect: "hidden" },
           ],
         },
-        writerOpts: { mainTemplate, commitPartial },
       },
     ],
     [
