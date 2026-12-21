@@ -75,8 +75,8 @@ export interface ZamaConfigBase<TChains extends AtLeastOneChain = AtLeastOneChai
   /** SDK lifecycle event listener. */
   onEvent?: ZamaSDKEventListener;
   /**
-   * How the SDK usage labels (SDK version, layer, runtime, operation) travel on
-   * relayer requests: `"header"` sends `x-zama-sdk-*` headers (default),
+   * How the SDK usage labels (SDK version, layer, runtime, adapter, operation)
+   * travel on relayer requests: `"header"` sends `x-zama-sdk-*` headers (default),
    * `"query"` sends `zama_sdk_*` query parameters instead, for proxies that
    * rebuild the request headers, and `"off"` sends nothing. `true` and `false`
    * are accepted as `"header"` and `"off"`.
