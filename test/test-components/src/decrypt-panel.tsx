@@ -53,7 +53,7 @@ export function DecryptPanel({
 }
 
 /**
- * Unwrap makes the requested amount publicly decryptable — the panel grabs the
+ * Unwrap makes the requested amount publicly decryptable: the panel grabs the
  * encrypted amount from the UnwrapRequested event log and publicly decrypts it.
  */
 function PublicDecryptSection({ wrapperAddress }: { wrapperAddress: Address }) {
@@ -212,7 +212,7 @@ function BatchDecryptSection({
   secondTokenAddress: Address;
   delegatorAddress: Address;
 }) {
-  // The first token is a wrapper — exercise useWrappedToken alongside useToken.
+  // The first token is a wrapper; exercise useWrappedToken alongside useToken.
   const tokenA = useWrappedToken(tokenAddress);
   const tokenB = useToken(secondTokenAddress);
   const batch = useBatchDecryptBalancesAs([tokenA, tokenB]);
