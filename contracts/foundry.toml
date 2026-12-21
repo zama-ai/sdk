@@ -12,9 +12,12 @@ fs_permissions = [{ access = "read-write", path = "./" }]
 [profile.default.fmt]
 line_length = 120
 
+[soldeer]
+remappings_generate = false
+
 [dependencies]
 "protocol-apps" = { version = "3.2.0", git = "https://github.com/zama-ai/protocol-apps", tag = "v3.2.0" }
-# The versions protocol-apps v3.2.0 builds the wrapper and registry with.
+# Must match the versions protocol-apps builds the wrapper and registry with.
 "@fhevm-solidity" = "0.13.0"
 "@openzeppelin-contracts" = "5.1.0"
 "@openzeppelin-contracts-upgradeable" = "5.1.0"
