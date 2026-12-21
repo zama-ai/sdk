@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-alpha.19](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.18...v4.0.0-alpha.19) (2026-12-21)
+
+### Features
+
+- **sdk:** report the adapter in telemetry ([#1116](https://github.com/zama-ai/sdk/issues/1116)) ([35cf35f]())
+
 ## [4.0.0-alpha.18](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.17...v4.0.0-alpha.18) (2026-12-18)
 
 ### Features

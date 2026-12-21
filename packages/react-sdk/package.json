@@ -1,6 +1,6 @@
 {
   "name": "@zama-fhe/react-sdk",
-  "version": "4.0.0-alpha.18",
+  "version": "4.0.0-alpha.19",
   "description": "React hooks for Zama SDK",
   "keywords": [
     "confidential",
@@ -73,7 +73,7 @@
   },
   "peerDependencies": {
     "@tanstack/react-query": ">=5",
-    "@zama-fhe/sdk": "^4.0.0-alpha.18",
+    "@zama-fhe/sdk": "^4.0.0-alpha.19",
     "react": ">=18",
     "viem": ">=2.42.0",
     "wagmi": ">=2"
