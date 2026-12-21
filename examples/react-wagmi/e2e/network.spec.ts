@@ -184,7 +184,7 @@ test.describe("cleartext network", () => {
       await page.getByRole("combobox", { name: "Network" }).selectOption("hoodi");
 
       await expect(page.getByRole("combobox", { name: "Network" })).toHaveValue("hoodi");
-      await expect(page.getByText("Balances")).toBeVisible();
+      await expect(page.getByText("This network publishes no token list.")).toBeVisible();
       await expect(page.getByRole("combobox", { name: "Confidential token" })).toBeDisabled();
     },
   );

@@ -11,20 +11,14 @@ interface BalancesCardProps {
   account: Address;
   // Every confidential token to grant a decryption permit for in a single signature,
   // so switching tokens later does not require re-signing.
-  validPairs: TokenWrapperPairWithMetadata[];
+  pairs: TokenWrapperPairWithMetadata[];
   disabled: boolean;
   // Called after a successful mint so the parent can refresh the balances it owns
   // (e.g. the native gas balance shown in the header).
   onSuccess?: () => void;
 }
 
-export function BalancesCard({
-  token,
-  account,
-  validPairs,
-  disabled,
-  onSuccess,
-}: BalancesCardProps) {
+export function BalancesCard({ token, account, pairs, disabled, onSuccess }: BalancesCardProps) {
   const permitCheck = useHasPermit({ contractAddresses: [token.confidentialTokenAddress] });
   const isAllowed = permitCheck.data;
 
@@ -86,9 +80,7 @@ export function BalancesCard({
           </form>
         ) : !isAllowed ? (
           <form
-            action={() =>
-              grantPermit.mutate(validPairs.map((pair) => pair.confidentialTokenAddress))
-            }
+            action={() => grantPermit.mutate(pairs.map((pair) => pair.confidentialTokenAddress))}
           >
             <button
               type="submit"

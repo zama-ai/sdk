@@ -35,8 +35,9 @@ export interface WalletConfig {
 
 export interface RpcOptions {
   /**
-   * When true, the token list mock has no tokens and the registry mock registers none.
-   * The UI will show "No tokens available." and token-scoped operation cards will stay hidden.
+   * When true, the token list still lists the pairs but the registry mock registers none, so
+   * the SDK drops every listed pair. The UI will show "No tokens available." and
+   * token-scoped operation cards will stay hidden.
    */
   emptyRegistry?: boolean;
 }
@@ -92,14 +93,14 @@ const TOKEN_META: Record<string, { name: string; symbol: string; decimals: numbe
 };
 
 /** A Token Lists document on Sepolia: `address` is the confidential token. */
-function mockTokenList(empty: boolean) {
+function mockTokenList() {
   const entry = (address: string, underlying: string) => ({
     chainId: 11155111,
     address,
     ...TOKEN_META[address],
     extensions: { underlying },
   });
-  return { name: "Mock token list", tokens: empty ? [] : [entry(CT1, T1), entry(CT2, T2)] };
+  return { name: "Mock token list", tokens: [entry(CT1, T1), entry(CT2, T2)] };
 }
 
 /**
@@ -245,7 +246,7 @@ async function interceptRpc(page: Page, options: RpcOptions = {}) {
       status: 200,
       contentType: "application/json",
       headers: { "access-control-allow-origin": "*" },
-      body: JSON.stringify(mockTokenList(!!options.emptyRegistry)),
+      body: JSON.stringify(mockTokenList()),
     }),
   );
   await page.route("**/ethereum-sepolia-rpc.publicnode.com**", async (route) => {

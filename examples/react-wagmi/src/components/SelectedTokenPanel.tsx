@@ -72,11 +72,11 @@ export function NoTokenPanel() {
 
 interface SelectedTokenPanelProps {
   token: TokenWrapperPairWithMetadata;
-  validPairs: TokenWrapperPairWithMetadata[];
+  pairs: TokenWrapperPairWithMetadata[];
   view: TokenView;
 }
 
-export function SelectedTokenPanel({ token, validPairs, view }: SelectedTokenPanelProps) {
+export function SelectedTokenPanel({ token, pairs, view }: SelectedTokenPanelProps) {
   const queryClient = useQueryClient();
   const { chain } = useNetwork();
   // Wallet state read straight from wagmi in place — nothing wallet-derived is passed in.
@@ -107,14 +107,14 @@ export function SelectedTokenPanel({ token, validPairs, view }: SelectedTokenPan
       <BalancesCard
         token={token}
         account={address}
-        validPairs={validPairs}
+        pairs={pairs}
         disabled={false}
         onSuccess={refreshPublicBalances}
       />
 
       {/* Pending unshield resume — checked for every registered token, not just the selected one.
           key includes address so the component remounts (re-checks IndexedDB) on wallet change. */}
-      {validPairs.map((pair) => (
+      {pairs.map((pair) => (
         <PendingUnshieldCard
           key={`${pair.confidentialTokenAddress}-${address}`}
           token={pair}

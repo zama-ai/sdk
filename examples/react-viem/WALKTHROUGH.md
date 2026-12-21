@@ -162,10 +162,10 @@ The first pair is auto-selected:
 
 ```ts
 useEffect(() => {
-  if (validPairs.length > 0 && selectedTokenAddress === null) {
-    setSelectedTokenAddress(validPairs[0].confidentialTokenAddress);
+  if (pairs.length > 0 && selectedTokenAddress === null) {
+    setSelectedTokenAddress(pairs[0].confidentialTokenAddress);
   }
-}, [validPairs, selectedTokenAddress]);
+}, [pairs, selectedTokenAddress]);
 ```
 
 The token-dependent hooks live inside `SelectedTokenPanel`, which only renders after a real
@@ -316,8 +316,8 @@ const { data: hasPermit } = useHasPermit({ contractAddresses: [token.confidentia
 // so switching tokens does not prompt the wallet again.
 const grantPermits = useGrantPermit();
 function handleDecrypt() {
-  if (validPairs.length === 0) return;
-  grantPermits.mutate(validPairs.map((p) => p.confidentialTokenAddress));
+  if (pairs.length === 0) return;
+  grantPermits.mutate(pairs.map((p) => p.confidentialTokenAddress));
 }
 ```
 
@@ -395,8 +395,8 @@ Tests use Playwright with a mock EIP-1193 provider injected via `page.addInitScr
   and `window.__emitAccountsChanged(accounts)` to simulate wallet events
 - `mockRpc`: serves the Sepolia token list and intercepts Sepolia RPC HTTP calls; routes
   `eth_call` by contract address and function selector to return the registry's ABI-encoded
-  lookups (`useListPairs`) and token metadata; accepts `{ emptyRegistry: true }` to serve an
-  empty token list
+  lookups (`useListPairs`) and token metadata; accepts `{ emptyRegistry: true }` to serve the
+  full token list from a registry that registers none of its pairs
 - `page` override — aborts all `/api/relayer/**` requests for every test; no real network
   calls to the Zama relayer in CI
 

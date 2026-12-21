@@ -272,9 +272,12 @@ store tracks the connection state reactively.
 const {
   data: pairsData,
   isPending: isRegistryPending,
-  isError: isRegistryError,
+  error: registryError,
 } = useListPairs({ metadata: true });
 ```
+
+A `ConfigurationError` means the network publishes no token list: the selector says so as a
+status, not as an error.
 
 `metadata: true` fetches name, symbol, and decimals for both the underlying ERC-20 and the
 confidential wrapper in a single call — no separate `useMetadata` calls needed.
@@ -284,8 +287,7 @@ replaces the pair list) never leaves the selector empty:
 
 ```ts
 const token =
-  validPairs.find((pair) => pair.confidentialTokenAddress === selectedTokenAddress) ??
-  validPairs[0];
+  pairs.find((pair) => pair.confidentialTokenAddress === selectedTokenAddress) ?? pairs[0];
 ```
 
 **Token-dependent hooks live in the local `SelectedTokenPanel` component**: hooks such as `useHasPermit`,
@@ -375,8 +377,8 @@ const { data: hasPermit } = useHasPermit({ contractAddresses: [token.confidentia
 // so switching tokens does not prompt the wallet again.
 const grantPermits = useGrantPermit();
 function handleDecrypt() {
-  if (validPairs.length === 0) return;
-  grantPermits.mutate(validPairs.map((p) => p.confidentialTokenAddress));
+  if (pairs.length === 0) return;
+  grantPermits.mutate(pairs.map((p) => p.confidentialTokenAddress));
 }
 ```
 

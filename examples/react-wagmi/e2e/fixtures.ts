@@ -65,8 +65,9 @@ export interface WalletConfig {
 
 export interface RpcOptions {
   /**
-   * When true, the token list mock has no tokens and the registry mock registers none.
-   * The UI will show "No tokens available." and all action buttons will be disabled.
+   * When true, the token list still lists the pairs but the registry mock registers none, so
+   * the SDK drops every listed pair. The UI will show "No tokens available." and
+   * all action buttons will be disabled.
    */
   emptyRegistry?: boolean;
   /** Which network's RPC host and registry address to mock. Defaults to Sepolia. */
@@ -128,14 +129,14 @@ const TOKEN_META: Record<string, { name: string; symbol: string; decimals: numbe
 };
 
 /** A Token Lists document on `chainId`: `address` is the confidential token. */
-function mockTokenList(chainId: number, empty: boolean) {
+function mockTokenList(chainId: number) {
   const entry = (address: string, underlying: string) => ({
     chainId,
     address,
     ...TOKEN_META[address],
     extensions: { underlying },
   });
-  return { name: "Mock token list", tokens: empty ? [] : [entry(CT1, T1), entry(CT2, T2)] };
+  return { name: "Mock token list", tokens: [entry(CT1, T1), entry(CT2, T2)] };
 }
 
 /**
@@ -319,7 +320,7 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
 async function interceptRpc(page: Page, options: RpcOptions = {}) {
   const network = NETWORKS[options.network ?? "sepolia"];
   if (network.tokenList) {
-    const tokenList = mockTokenList(parseInt(network.chainIdHex, 16), !!options.emptyRegistry);
+    const tokenList = mockTokenList(parseInt(network.chainIdHex, 16));
     await page.route(network.tokenList, (route) =>
       route.fulfill({
         status: 200,

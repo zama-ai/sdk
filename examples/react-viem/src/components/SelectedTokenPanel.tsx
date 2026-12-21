@@ -16,7 +16,7 @@ import { DecryptAsCard } from "@/components/DecryptAsCard";
 interface SelectedTokenPanelProps {
   address: Address;
   token: TokenWrapperPairWithMetadata;
-  validPairs: TokenWrapperPairWithMetadata[];
+  pairs: TokenWrapperPairWithMetadata[];
   isSepolia: boolean;
   ethBalanceKey: readonly unknown[];
 }
@@ -24,7 +24,7 @@ interface SelectedTokenPanelProps {
 export function SelectedTokenPanel({
   address,
   token,
-  validPairs,
+  pairs,
   isSepolia,
   ethBalanceKey,
 }: SelectedTokenPanelProps) {
@@ -45,14 +45,14 @@ export function SelectedTokenPanel({
       <BalancesCard
         token={token}
         account={address}
-        validPairs={validPairs}
+        pairs={pairs}
         disabled={actionsDisabled}
         onSuccess={refreshBalances}
       />
 
       {/* Pending unshield resume — checked for every registered token, not just the selected one.
           key includes address so the component remounts (re-checks IndexedDB) on wallet change. */}
-      {validPairs.map((pair) => (
+      {pairs.map((pair) => (
         <PendingUnshieldCard
           key={`${pair.confidentialTokenAddress}-${address}`}
           token={pair}

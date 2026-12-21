@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { formatEther } from "viem";
 import { useBalance, useConnection, useSwitchChain } from "wagmi";
 import { useListPairs } from "@zama-fhe/react-sdk";
-import type { Address, TokenWrapperPairWithMetadata } from "@zama-fhe/sdk";
+import { ConfigurationError, type Address, type TokenWrapperPairWithMetadata } from "@zama-fhe/sdk";
 import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 import {
   ActionScreen,
@@ -15,6 +15,7 @@ import {
   NetworkPicker,
   TokenSelector,
   type AppTab,
+  type TokenListError,
   type TokenView,
 } from "@/components/PageChrome";
 import { NoTokenPanel, SelectedTokenPanel } from "@/components/SelectedTokenPanel";
@@ -187,7 +188,7 @@ export default function Home() {
             <p className="token-meta">
               Encrypting and decrypting on {unserved.label} needs a relayer. To use it, run the app
               yourself with a relayer configured for {unserved.label}: either Zama's relayer with an{" "}
-              <a href="https://docs.zama.org/protocol/sdk/guides/relayer-api-keys">API key</a> or a{" "}
+              <a href="https://docs.zama.org/protocol/sdk/guides/relayer-api-keys">API key</a> or a
               relayer you host (for access, contact{" "}
               <a href="mailto:support@zama.ai">support@zama.ai</a>).
             </p>
@@ -235,6 +236,11 @@ export default function Home() {
   );
 }
 
+function tokenListError(error: Error | null): TokenListError | undefined {
+  if (!error) return undefined;
+  return error instanceof ConfigurationError ? "no-token-list" : "failed";
+}
+
 // Mounted only on the connected screen, so the token list is never read from a chain this
 // deployment does not serve.
 function TokenScreen({
@@ -261,10 +267,12 @@ function TokenScreen({
   const {
     data: pairsData,
     isPending: isRegistryPending,
-    isError: isRegistryError,
+    error: registryError,
   } = useListPairs({ metadata: true });
 
-  const validPairs = useMemo(
+  // `useListPairs` returns a union of pair types; `metadata: true` yields the metadata one, so
+  // the filter only narrows the type.
+  const pairs = useMemo(
     () =>
       (pairsData?.items ?? []).filter(
         (pair): pair is TokenWrapperPairWithMetadata => "underlying" in pair,
@@ -275,19 +283,18 @@ function TokenScreen({
   // The selected pair, falling back to the first one so a fresh load or a network switch
   // (which replaces the pair list) never leaves the selector empty.
   const token =
-    validPairs.find((pair) => pair.confidentialTokenAddress === selectedTokenAddress) ??
-    validPairs[0];
+    pairs.find((pair) => pair.confidentialTokenAddress === selectedTokenAddress) ?? pairs[0];
 
   return (
     <>
       <TokenSelector
         value={token?.confidentialTokenAddress ?? ""}
-        options={validPairs.map((pair) => ({
+        options={pairs.map((pair) => ({
           address: pair.confidentialTokenAddress,
           symbol: pair.underlying.symbol,
         }))}
         pending={isRegistryPending}
-        error={isRegistryError}
+        error={tokenListError(registryError)}
         onChange={(event) => onSelectToken(event.currentTarget.value as Address)}
       />
 
@@ -295,7 +302,7 @@ function TokenScreen({
         <SelectedTokenPanel
           key={`${chainId}-${address}-${token.confidentialTokenAddress}`}
           token={token}
-          validPairs={validPairs}
+          pairs={pairs}
           view={view}
         />
       )}

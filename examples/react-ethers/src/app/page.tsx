@@ -81,8 +81,9 @@ export default function Home() {
     isError: isRegistryError,
   } = useListPairs({ metadata: true });
 
-  // Keep the pairs that carry metadata.
-  const validPairs = useMemo(
+  // `useListPairs` returns a union of pair types; `metadata: true` yields the metadata one, so
+  // the filter only narrows the type.
+  const pairs = useMemo(
     () =>
       (pairsData?.items ?? []).filter((p): p is TokenWrapperPairWithMetadata => "underlying" in p),
     [pairsData],
@@ -90,13 +91,13 @@ export default function Home() {
 
   // Auto-select the first pair once the registry resolves.
   useEffect(() => {
-    if (validPairs.length > 0 && selectedTokenAddress === null) {
-      setSelectedTokenAddress(validPairs[0].confidentialTokenAddress);
+    if (pairs.length > 0 && selectedTokenAddress === null) {
+      setSelectedTokenAddress(pairs[0].confidentialTokenAddress);
     }
-  }, [validPairs, selectedTokenAddress]);
+  }, [pairs, selectedTokenAddress]);
 
   // Currently selected token pair, or undefined while the registry is loading.
-  const token = validPairs.find((p) => p.confidentialTokenAddress === selectedTokenAddress);
+  const token = pairs.find((p) => p.confidentialTokenAddress === selectedTokenAddress);
 
   // Attempt to switch to Sepolia and update chainId based on the actual result.
   // Safe to call concurrently — duplicate calls are harmless (last write wins).
@@ -279,14 +280,14 @@ export default function Home() {
           className="select"
           value={selectedTokenAddress ?? ""}
           onChange={(e) => setSelectedTokenAddress(e.target.value as Address)}
-          disabled={isRegistryPending || isRegistryError || validPairs.length === 0}
+          disabled={isRegistryPending || isRegistryError || pairs.length === 0}
         >
           {(isRegistryPending || selectedTokenAddress === null) && (
             <option value="" disabled>
-              {isRegistryPending || validPairs.length > 0 ? "Loading…" : "No tokens available"}
+              {isRegistryPending || pairs.length > 0 ? "Loading…" : "No tokens available"}
             </option>
           )}
-          {validPairs.map((pair) => (
+          {pairs.map((pair) => (
             <option key={pair.confidentialTokenAddress} value={pair.confidentialTokenAddress}>
               {pair.underlying.symbol}
             </option>
@@ -298,7 +299,7 @@ export default function Home() {
             Failed to load tokens from registry.
           </p>
         )}
-        {!isRegistryPending && !isRegistryError && validPairs.length === 0 && (
+        {!isRegistryPending && !isRegistryError && pairs.length === 0 && (
           <p className="token-meta">No tokens available.</p>
         )}
       </section>
@@ -308,7 +309,7 @@ export default function Home() {
           key={`${address}-${token.confidentialTokenAddress}`}
           address={address as Address}
           token={token}
-          validPairs={validPairs}
+          pairs={pairs}
           isSepolia={isSepolia}
           ethBalanceKey={ethBalanceKey}
         />

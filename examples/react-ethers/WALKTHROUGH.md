@@ -118,10 +118,10 @@ const { data: pairsData, isPending: isRegistryPending } = useListPairs({ metadat
 
 ```ts
 useEffect(() => {
-  if (validPairs.length > 0 && selectedTokenAddress === null) {
-    setSelectedTokenAddress(validPairs[0].confidentialTokenAddress);
+  if (pairs.length > 0 && selectedTokenAddress === null) {
+    setSelectedTokenAddress(pairs[0].confidentialTokenAddress);
   }
-}, [validPairs, selectedTokenAddress]);
+}, [pairs, selectedTokenAddress]);
 ```
 
 **Token-dependent hooks live in `SelectedTokenPanel`**: hooks such as `useHasPermit`, `useConfidentialBalance`, and operation cards are mounted only after a real registry token is selected. This avoids passing placeholder zero addresses into SDK hooks.

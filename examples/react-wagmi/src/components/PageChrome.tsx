@@ -167,11 +167,13 @@ export function NetworkPicker({ options, value, pending, onChange, error }: Netw
   );
 }
 
+export type TokenListError = "no-token-list" | "failed";
+
 interface TokenSelectorProps {
   value: string;
   options: ReadonlyArray<{ address: string; symbol: string }>;
   pending: boolean;
-  error: boolean;
+  error?: TokenListError;
   onChange: ChangeEventHandler<HTMLSelectElement>;
 }
 
@@ -181,14 +183,16 @@ function tokenSelectorStatus({
   error,
 }: Pick<TokenSelectorProps, "options" | "pending" | "error">): string {
   if (pending) return "Loading tokens from registry…";
-  if (error) return "Failed to load tokens from registry.";
+  if (error === "no-token-list") return "This network publishes no token list.";
+  if (error === "failed") return "Failed to load tokens from registry.";
   if (options.length === 0) return "No tokens available.";
   return `${options.length} token${options.length === 1 ? "" : "s"} available.`;
 }
 
 export function TokenSelector({ value, options, pending, error, onChange }: TokenSelectorProps) {
   const empty = options.length === 0;
-  const disabled = pending || error || empty;
+  const disabled = pending || error !== undefined || empty;
+  const failed = error === "failed";
   return (
     <section className="card" aria-labelledby="token-selector-title">
       <h2 className="card-title" id="token-selector-title">
@@ -218,8 +222,8 @@ export function TokenSelector({ value, options, pending, error, onChange }: Toke
       </select>
       <p
         id="token-selector-status"
-        className={error ? "token-meta token-meta-error" : "token-meta"}
-        role={error ? "alert" : "status"}
+        className={failed ? "token-meta token-meta-error" : "token-meta"}
+        role={failed ? "alert" : "status"}
       >
         {tokenSelectorStatus({ options, pending, error })}
       </p>
