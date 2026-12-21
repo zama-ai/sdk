@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.10.0-beta.8](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.7...v3.10.0-beta.8) (2026-12-21)
+
+### Features
+
+- **sdk:** list confidential tokens from the token list and read upgraded registries ([#1110](https://github.com/zama-ai/sdk/issues/1110)) ([1571b07]())
+
 ## [3.10.0-beta.7](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.6...v3.10.0-beta.7) (2026-12-15)
 
 ### Bug Fixes
