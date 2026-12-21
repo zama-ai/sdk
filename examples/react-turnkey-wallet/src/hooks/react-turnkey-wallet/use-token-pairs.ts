@@ -6,21 +6,23 @@ import type { Address } from "viem";
 export function useTokenPairs(selectedTokenAddressState: Address | null) {
   const { data: pairsData, isPending: isRegistryPending } = useListPairs({ metadata: true });
 
-  const validPairs = useMemo(
+  // `useListPairs` returns a union of pair types; `metadata: true` yields the metadata one, so
+  // the filter only narrows the type.
+  const pairs = useMemo(
     () =>
       (pairsData?.items ?? []).filter(
-        (pair): pair is TokenWrapperPairWithMetadata => pair.isValid && "underlying" in pair,
+        (pair): pair is TokenWrapperPairWithMetadata => "underlying" in pair,
       ),
     [pairsData],
   );
 
   const selectedTokenAddress =
-    selectedTokenAddressState ?? validPairs[0]?.confidentialTokenAddress ?? null;
+    selectedTokenAddressState ?? pairs[0]?.confidentialTokenAddress ?? null;
 
   const selectedPair = useMemo(
-    () => validPairs.find((pair) => pair.confidentialTokenAddress === selectedTokenAddress) ?? null,
-    [selectedTokenAddress, validPairs],
+    () => pairs.find((pair) => pair.confidentialTokenAddress === selectedTokenAddress) ?? null,
+    [selectedTokenAddress, pairs],
   );
 
-  return { isRegistryPending, validPairs, selectedTokenAddress, selectedPair };
+  return { isRegistryPending, pairs, selectedTokenAddress, selectedPair };
 }

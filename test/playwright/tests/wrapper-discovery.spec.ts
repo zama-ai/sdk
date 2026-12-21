@@ -21,12 +21,7 @@ test(
       functionName: "underlying",
     });
 
-    // tokenAddress = the confidential wrapper (provides the signer context)
-    // erc20Address = the underlying ERC-20 to look up in the registry
-    // registryAddress = local test registry (chain 31337 has no default)
-    await page.goto(
-      `/wrapper-discovery?tokenAddress=${contracts.cUSDT}&erc20Address=${underlyingAddress}&registryAddress=${contracts.wrappersRegistry}`,
-    );
+    await page.goto(`/wrapper-discovery?erc20Address=${underlyingAddress}`);
 
     await expect(page.getByTestId("wrapper-discovery-result")).toContainText(contracts.cUSDT, {
       ignoreCase: true,

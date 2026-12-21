@@ -4,7 +4,7 @@ export const SEPOLIA_CHAIN_ID_HEX = "0xaa36a7"; // 11155111 in hex — Sepolia c
 export const WRONG_CHAIN_ID = "0x1"; // Ethereum mainnet — used for wrong-network tests
 export const TEST_ADDRESS = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 
-// On-chain WrappersRegistry address for Sepolia (DefaultRegistryAddresses).
+// On-chain WrappersRegistry address for Sepolia (`sepolia.registryAddress`).
 export const REGISTRY_ADDRESS = "0x2f0750Bbb0A246059d80e94c454586a7F27a128e";
 
 // Mock ERC-20 and confidential token addresses returned by the registry mock.
@@ -13,6 +13,10 @@ export const MOCK_TOKEN1_ADDRESS = "0x1111111111111111111111111111111111111111";
 export const MOCK_CTOKEN1_ADDRESS = "0x2222222222222222222222222222222222222222";
 export const MOCK_TOKEN2_ADDRESS = "0x3333333333333333333333333333333333333333";
 export const MOCK_CTOKEN2_ADDRESS = "0x4444444444444444444444444444444444444444";
+
+// The token list `useListPairs` reads on Sepolia (`sepolia.tokenListUrl`).
+const SEPOLIA_TOKEN_LIST_URL =
+  "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum_sepolia.tokenlist.json";
 
 export interface WalletConfig {
   /**
@@ -31,8 +35,9 @@ export interface WalletConfig {
 
 export interface RpcOptions {
   /**
-   * When true, the token list and the registry mock return 0 pairs.
-   * The UI will show "No tokens available." and token-scoped operation cards will stay hidden.
+   * When true, the token list still lists the pairs but the registry mock registers none, so
+   * the SDK drops every listed pair. The UI will show "No tokens available." and
+   * token-scoped operation cards will stay hidden.
    */
   emptyRegistry?: boolean;
 }
@@ -75,6 +80,11 @@ const CT1 = MOCK_CTOKEN1_ADDRESS.toLowerCase();
 const T2 = MOCK_TOKEN2_ADDRESS.toLowerCase();
 const CT2 = MOCK_CTOKEN2_ADDRESS.toLowerCase();
 
+const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+
+// The confidential token the registry mock answers for each underlying ERC-20.
+const REGISTERED: Record<string, string> = { [T1]: CT1, [T2]: CT2 };
+
 const TOKEN_META: Record<string, { name: string; symbol: string; decimals: number }> = {
   [T1]: { name: "USD Coin Mock", symbol: "USDC Mock", decimals: 6 },
   [CT1]: { name: "Confidential USD Coin", symbol: "cUSDC", decimals: 6 },
@@ -82,17 +92,15 @@ const TOKEN_META: Record<string, { name: string; symbol: string; decimals: numbe
   [CT2]: { name: "Confidential Tether USD", symbol: "cUSDT", decimals: 6 },
 };
 
-/** The registry's wrapper of each mock ERC-20. */
-const CONFIDENTIAL_TOKENS: Record<string, string> = { [T1]: CT1, [T2]: CT2 };
-
-/** The Sepolia preset's token list, which the SDK lists pairs from. */
-function tokenList(options: RpcOptions) {
-  const tokens = Object.entries(CONFIDENTIAL_TOKENS).map(([underlying, address]) => ({
+/** A Token Lists document on Sepolia: `address` is the confidential token. */
+function mockTokenList() {
+  const entry = (address: string, underlying: string) => ({
     chainId: 11155111,
     address,
+    ...TOKEN_META[address],
     extensions: { underlying },
-  }));
-  return { name: "Mock", tokens: options.emptyRegistry ? [] : tokens };
+  });
+  return { name: "Mock token list", tokens: [entry(CT1, T1), entry(CT2, T2)] };
 }
 
 /**
@@ -108,32 +116,12 @@ function resolveEthCall(params: unknown[] | undefined, options: RpcOptions): str
   const sel = (tx.data ?? "").slice(0, 10).toLowerCase();
 
   if (to === REGISTRY) {
-    // getConfidentialTokenAddress(address) → (bool isValid, address confidentialToken)
+    // getConfidentialTokenAddress(address) -> (bool isValid, address confidentialToken), as a
+    // v1 registry answers it: registered for the mock token list's tokens, unregistered otherwise.
     if (sel === "0xdd5ab629") {
-      const wrapper = CONFIDENTIAL_TOKENS["0x" + (tx.data ?? "").slice(34, 74).toLowerCase()];
-      return "0x" + abiBool(wrapper !== undefined) + abiAddr(wrapper ?? `0x${"0".repeat(40)}`);
-    }
-    // getTokenConfidentialTokenPairsLength() → uint256
-    if (sel === "0x483cdcf4") {
-      return "0x" + abiU256(options.emptyRegistry ? 0 : 2);
-    }
-    // getTokenConfidentialTokenPairsSlice(uint256,uint256) → tuple[]
-    if (sel === "0x90c60535") {
-      if (options.emptyRegistry) {
-        // ABI encoding of empty tuple[]: offset + length=0
-        return "0x" + abiU256(32) + abiU256(0);
-      }
-      return (
-        "0x" +
-        abiU256(32) + // offset to array data
-        abiU256(2) + // array length
-        abiAddr(T1) +
-        abiAddr(CT1) +
-        abiBool(true) + // pair[0]
-        abiAddr(T2) +
-        abiAddr(CT2) +
-        abiBool(true) // pair[1]
-      );
+      const token = "0x" + (tx.data ?? "").slice(34, 74).toLowerCase();
+      const wrapper = options.emptyRegistry ? undefined : REGISTERED[token];
+      return "0x" + abiBool(wrapper !== undefined) + abiAddr(wrapper ?? ZERO_ADDRESS);
     }
   }
 
@@ -245,16 +233,21 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
  * Intercepts HTTP requests to the Sepolia RPC endpoint and returns minimal
  * valid JSON-RPC responses.
  *
- * eth_call is routed by contract address and function selector so that
- * useListPairs resolves with two token pairs in tests. All other eth_call
- * requests (e.g. balanceOf) return "0x", causing the corresponding queries
- * to fail gracefully and display "—" in the UI.
+ * Also serves the Sepolia token list. eth_call is routed by contract address and function
+ * selector so that the registry confirms both listed pairs and useListPairs resolves with
+ * them. All other eth_call requests (e.g. balanceOf) return "0x", causing the corresponding
+ * queries to fail gracefully and display a dash in the UI.
  *
  * For react-viem, SDK contract reads go through the publicClient HTTP transport.
  */
 async function interceptRpc(page: Page, options: RpcOptions = {}) {
-  await page.route("**/protocol-registry/main/tokenlist/**", (route) =>
-    route.fulfill({ json: tokenList(options) }),
+  await page.route(SEPOLIA_TOKEN_LIST_URL, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify(mockTokenList()),
+    }),
   );
   await page.route("**/ethereum-sepolia-rpc.publicnode.com**", async (route) => {
     const body = route.request().postDataJSON() as

@@ -65,18 +65,12 @@ export {
   type ConfidentialBalancesQueryConfig,
 } from "./confidential-balances";
 export {
-  tokenPairsQueryOptions,
-  tokenPairsLengthQueryOptions,
-  tokenPairsSliceQueryOptions,
-  tokenPairQueryOptions,
   confidentialTokenAddressQueryOptions,
   tokenAddressQueryOptions,
   isConfidentialTokenValidQueryOptions,
   type WrappersRegistryQueryConfig,
   type ConfidentialTokenAddressQueryConfig,
   type TokenAddressQueryConfig,
-  type TokenPairsSliceQueryConfig,
-  type TokenPairQueryConfig,
   type IsConfidentialTokenValidQueryConfig,
   listPairsQueryOptions,
   type ListPairsQueryConfig,

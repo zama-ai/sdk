@@ -26,13 +26,10 @@ function LookupWrapper({ tokenAddress }: { tokenAddress: `0x${string}` }) {
 
   if (isLoading) return <p>Looking up...</p>;
   if (error) return <p>Error: {error.message}</p>;
-  if (!data) return null;
+  if (data === undefined) return null;
+  if (data === null) return <p>No confidential token registered for this ERC-20</p>;
 
-  const [found, confidentialAddress] = data;
-
-  if (!found) return <p>No confidential token registered for this ERC-20</p>;
-
-  return <p>Confidential token: {confidentialAddress}</p>;
+  return <p>Confidential token: {data}</p>;
 }
 ```
 
@@ -53,11 +50,7 @@ useConfidentialTokenAddress({ tokenAddress: "0xUSDC" });
 
 ## Return Type
 
-The `data` field resolves to `readonly [boolean, Address]`:
-
-- `[true, address]` -- registered and valid; `address` is the confidential token
-- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former confidential token. Only registries that are not upgraded yet return this; upgraded registries return `[false, zeroAddress]` for a revoked pair.
-- `[false, zeroAddress]` -- no registered pair
+The `data` field resolves to `Address | null`: the confidential token, or `null` when no pair is registered or the pair was revoked.
 
 {% include "../../.gitbook/includes/query-result.md" %}
 
@@ -65,5 +58,5 @@ The `data` field resolves to `readonly [boolean, Address]`:
 
 - [useTokenAddress](./useTokenAddress.md) -- reverse lookup (confidential &rarr; plain)
 - [useIsConfidentialTokenValid](./useIsConfidentialTokenValid.md) -- check if a confidential token is valid
-- [useWrapperDiscovery](./useWrapperDiscovery.md) -- alternative lookup via the deployment coordinator
+- [useWrapperDiscovery](./useWrapperDiscovery.md) -- same query under another name; shares this hook's cache
 - [WrappersRegistry](../sdk/WrappersRegistry.md) -- SDK-level `getConfidentialToken()` method

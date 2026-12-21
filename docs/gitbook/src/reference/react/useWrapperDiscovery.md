@@ -5,7 +5,7 @@ description: Find the confidential wrapper contract address for an ERC-20 token 
 
 # useWrapperDiscovery
 
-Find the confidential wrapper contract address for an ERC-20 token via the on-chain registry. The result is cached indefinitely since wrapper addresses never change.
+Find the confidential wrapper contract address for an ERC-20 token via the on-chain registry. It runs the same query as [`useConfidentialTokenAddress`](./useConfidentialTokenAddress.md) and shares its cache entry, so mounting both fetches once.
 
 ## Import
 
@@ -21,12 +21,12 @@ import { useWrapperDiscovery } from "@zama-fhe/react-sdk";
 ```tsx
 import { useWrapperDiscovery } from "@zama-fhe/react-sdk";
 
-function WrapperInfo({ tokenAddress }: { tokenAddress: `0x${string}` }) {
+function WrapperInfo() {
   const {
     data: wrapperAddress,
     isLoading,
     error,
-  } = useWrapperDiscovery({ tokenAddress, erc20Address: "0xUSDC" });
+  } = useWrapperDiscovery({ erc20Address: "0xUSDC" });
 
   if (isLoading) return <p>Discovering wrapper...</p>;
   if (error) return <p>Error: {error.message}</p>;
@@ -40,12 +40,6 @@ function WrapperInfo({ tokenAddress }: { tokenAddress: `0x${string}` }) {
 
 ## Parameters
 
-### tokenAddress
-
-`Address`
-
-Address of any confidential token you control. Used to scope the query cache key and to gate whether the query is enabled — it does not affect which wrapper the registry returns.
-
 ### erc20Address
 
 `Address | undefined`
@@ -53,7 +47,7 @@ Address of any confidential token you control. Used to scope the query cache key
 Address of the ERC-20 token to discover the wrapper for. Pass `undefined` to disable the query.
 
 ```ts
-useWrapperDiscovery({ tokenAddress: "0xConfidentialToken", erc20Address: "0xUSDC" });
+useWrapperDiscovery({ erc20Address: "0xUSDC" });
 ```
 
 ## Return Type
@@ -73,15 +67,14 @@ Use `useWrapperDiscoverySuspense` inside a `<Suspense>` boundary to avoid manual
 ```tsx
 import { useWrapperDiscoverySuspense } from "@zama-fhe/react-sdk";
 
-function WrapperInfo({ tokenAddress }: { tokenAddress: `0x${string}` }) {
-  const { data: wrapperAddress } = useWrapperDiscoverySuspense({
-    tokenAddress,
-    erc20Address: "0xUSDC",
-  });
+function WrapperInfo() {
+  const { data: wrapperAddress } = useWrapperDiscoverySuspense({ erc20Address: "0xUSDC" });
 
   return <p>Wrapper: {wrapperAddress}</p>;
 }
 ```
+
+On a chain with no registry address, it throws `ConfigurationError` to the nearest error boundary.
 
 ## Related
 

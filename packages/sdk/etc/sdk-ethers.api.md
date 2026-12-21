@@ -205,7 +205,7 @@ export interface FheChain<TId extends number = number> {
     readonly protocolConfigContractAddress?: Address | undefined;
     readonly registryAddress: Address | undefined;
     readonly relayerUrl: string;
-    readonly tokenListUrl?: string | undefined;
+    readonly tokenListUrl: string | undefined;
     readonly vaultRouterAddress?: Address;
     readonly verifyingContractAddressDecryption: Address;
     readonly verifyingContractAddressInputVerification: Address;
@@ -325,7 +325,7 @@ export interface RawLog {
 export function readConfidentialBalanceOfContract(provider: EthersCallProvider, tokenAddress: Address, userAddress: Address): Promise<unknown>;
 
 // @public
-export function readConfidentialTokenAddressContract(provider: EthersCallProvider, registry: Address, tokenAddress: Address): Promise<unknown>;
+export function readConfidentialTokenAddressContract(provider: EthersCallProvider, registry: Address, tokenAddress: Address): Promise<`0x${string}`>;
 
 // @public
 export type ReadContractArgs<TAbi extends ContractAbi = ContractAbi, TFunctionName extends ReadFunctionName<TAbi> = ReadFunctionName<TAbi>> = ContractFunctionArgs<TAbi, "pure" | "view", TFunctionName>;
@@ -350,21 +350,6 @@ export function readIsConfidentialTokenValidContract(provider: EthersCallProvide
 
 // @public
 export function readSupportsInterfaceContract(provider: EthersCallProvider, tokenAddress: Address, interfaceId: Address): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenAddressContract(provider: EthersCallProvider, registry: Address, confidentialTokenAddress: Address): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenPairContract(provider: EthersCallProvider, registry: Address, index: bigint): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenPairsContract(provider: EthersCallProvider, registry: Address): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenPairsLengthContract(provider: EthersCallProvider, registry: Address): Promise<unknown>;
-
-// @public @deprecated
-export function readTokenPairsSliceContract(provider: EthersCallProvider, registry: Address, fromIndex: bigint, toIndex: bigint): Promise<unknown>;
 
 // @public
 export function readUnderlyingTokenContract(provider: EthersCallProvider, wrapperAddress: Address): Promise<unknown>;

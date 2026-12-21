@@ -69,7 +69,7 @@ Provider for read-only contract calls. Any `GenericProvider` implementation work
 
 `Record<number, Address> | undefined`
 
-Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet, Polygon, Sepolia, Hoodi, and BNB Smart Chain Testnet are configured by default; pass this only for custom or local chains.
+Per-chain registry address overrides, merged on top of the `registryAddress` of the [network presets](./network-presets.md). Every preset with a deployed registry is configured by default, so pass this only for custom or local chains.
 
 ### tokenListUrls
 
@@ -114,14 +114,9 @@ const registryAddr = await registry.getRegistryAddress();
 
 `(options?: ListPairsOptions) => Promise<PaginatedResult<TokenWrapperPair | TokenWrapperPairWithMetadata>>`
 
-List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
+List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply. A pair whose metadata cannot be read gets placeholder values and `metadataFailed: true` instead of failing the page.
 
-How pairs are sourced:
-
-- **Chain with a token list:** returns the list's entries that the registry confirms, in list order, and `total` counts them.
-- **Custom registry on a preset chain:** a preset's list is used only with the preset's registry, so a custom `registryAddresses` entry falls back to on-chain enumeration unless you also set `tokenListUrls` to that registry's own list.
-- **Fallback and timeout:** on a chain without a list, or when the list cannot be read (a read times out after 10 seconds), `listPairs` reads the registry's on-chain enumeration.
-- **Errors:** if the list could not be read and the enumeration fails too (which happens on an upgraded registry), `listPairs` throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error.
+On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain needs its own list in `tokenListUrls`. On a chain without a list, `listPairs` throws `ConfigurationError`. When the list cannot be read (a read times out after 10 seconds), it throws `TokenListReadFailedError`.
 
 {% hint style="info" %}
 The default token lists are served from `https://raw.githubusercontent.com`. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`.
@@ -149,31 +144,27 @@ for (const pair of enriched.items) {
 
 ### getConfidentialToken
 
-`(tokenAddress: Address) => Promise<{ confidentialTokenAddress: Address; isValid: boolean } | null>`
+`(tokenAddress: Address) => Promise<Address | null>`
 
-Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered. Negative lookups are cached for 5 minutes.
-
-A registry that is not upgraded yet keeps revoked pairs, and returns them with `isValid: false`. An upgraded registry forgets them, so they return `null`. Check `result?.isValid` to handle both.
+Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered or the pair was revoked. Negative lookups are cached for 5 minutes, or for `registryTTL` when it is shorter.
 
 ```ts
-const result = await registry.getConfidentialToken(usdcAddress);
-if (result?.isValid) {
-  console.log(result.confidentialTokenAddress);
+const confidentialToken = await registry.getConfidentialToken(usdcAddress);
+if (confidentialToken) {
+  const token = sdk.createToken(confidentialToken);
 }
 ```
 
 ### getUnderlyingToken
 
-`(confidentialTokenAddress: Address) => Promise<{ tokenAddress: Address; isValid: boolean } | null>`
+`(confidentialTokenAddress: Address) => Promise<Address | null>`
 
 Reverse lookup: find the plain ERC-20 for a confidential token. Reads the token's `underlying()` and checks the pair against the registry. Returns `null` if no pair is registered or the contract is not a wrapper.
 
-As with `getConfidentialToken`, a pre-upgrade registry returns revoked pairs with `isValid: false`, while an upgraded registry returns `null`. Check `result?.isValid` to handle both.
-
 ```ts
-const result = await registry.getUnderlyingToken(cUsdcAddress);
-if (result?.isValid) {
-  console.log(result.tokenAddress);
+const tokenAddress = await registry.getUnderlyingToken(cUsdcAddress);
+if (tokenAddress) {
+  console.log(tokenAddress);
 }
 ```
 
@@ -187,134 +178,16 @@ Force-invalidate the in-memory cache. The next call to any read method will fetc
 registry.refresh();
 ```
 
-### getTokenPairs
-
-{% hint style="warning" %}
-**Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
-{% endhint %}
-
-`() => Promise<readonly TokenWrapperPair[]>`
-
-Fetch all token wrapper pairs. Reads the same source as `listPairs`.
-
-```ts
-const pairs = await registry.getTokenPairs();
-for (const pair of pairs) {
-  console.log(pair.tokenAddress, "→", pair.confidentialTokenAddress);
-}
-```
-
-### getTokenPairsLength
-
-{% hint style="warning" %}
-**Deprecated.** Use `total` from `listPairs` instead. It will be removed in the next major version.
-{% endhint %}
-
-`() => Promise<bigint>`
-
-Get the number of token wrapper pairs. Reads the same source as `listPairs`.
-
-```ts
-const count = await registry.getTokenPairsLength();
-```
-
-### getTokenPairsSlice
-
-{% hint style="warning" %}
-**Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
-{% endhint %}
-
-`(fromIndex: bigint, toIndex: bigint) => Promise<readonly TokenWrapperPair[]>`
-
-Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive. Reads the same source as `listPairs`.
-
-```ts
-const page = await registry.getTokenPairsSlice(0n, 10n);
-```
-
-### getTokenPair
-
-{% hint style="warning" %}
-**Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
-{% endhint %}
-
-`(index: bigint) => Promise<TokenWrapperPair>`
-
-Fetch a single pair by index. Reads the same source as `listPairs`.
-
-```ts
-const pair = await registry.getTokenPair(0n);
-```
-
-### getConfidentialTokenAddress
-
-{% hint style="warning" %}
-**Deprecated.** Use `getConfidentialToken` instead. It will be removed in the next major version.
-{% endhint %}
-
-`(tokenAddress: Address) => Promise<readonly [boolean, Address]>`
-
-Look up the confidential token for a given plain ERC-20. Returns `[isValid, confidentialTokenAddress]`.
-
-The three possible states:
-
-- `[true, nonZeroAddress]` -- registered and valid
-- `[false, nonZeroAddress]` -- registered but revoked (address is the former confidential token). Only registries that are not upgraded yet return this.
-- `[false, zeroAddress]` -- not registered
-
-```ts
-const [isValid, cToken] = await registry.getConfidentialTokenAddress("0xUSDC");
-if (isValid) {
-  const token = sdk.createToken(cToken);
-}
-```
-
-### getTokenAddress
-
-{% hint style="warning" %}
-**Deprecated.** Use `getUnderlyingToken` instead. It will be removed in the next major version.
-{% endhint %}
-
-`(confidentialTokenAddress: Address) => Promise<readonly [boolean, Address]>`
-
-Reverse lookup: find the plain ERC-20 for a confidential token. Returns `[isValid, tokenAddress]`.
-
-The three possible states mirror `getConfidentialTokenAddress`:
-
-- `[true, nonZeroAddress]` -- registered and valid
-- `[false, nonZeroAddress]` -- registered but revoked. Only registries that are not upgraded yet return this.
-- `[false, zeroAddress]` -- not registered, or not a wrapper
-
-```ts
-const [isValid, plainToken] = await registry.getTokenAddress("0xcUSDC");
-```
-
 ### isConfidentialTokenValid
 
 `(confidentialTokenAddress: Address) => Promise<boolean>`
 
-Check whether a confidential token is registered and valid.
+Check whether a confidential token is registered.
 
 ```ts
 if (await registry.isConfidentialTokenValid("0xcUSDC")) {
   // Token is a known valid wrapper
 }
-```
-
-## DefaultRegistryAddresses
-
-`Record<number, Address>`
-
-{% hint style="warning" %}
-**Deprecated.** Read `registryAddress` from the chain presets instead (e.g. `sepolia.registryAddress` from `@zama-fhe/sdk/chains`). This export will be removed in the next major version.
-{% endhint %}
-
-Exported map of built-in registry addresses for every built-in chain with a deployed registry. Includes Mainnet (`1`), Polygon (`137`), Sepolia (`11155111`), Hoodi (`560048`), and BNB Smart Chain Testnet (`97`). Addresses are EIP-55 checksummed.
-
-```ts
-import { sepolia } from "@zama-fhe/sdk/chains";
-
-console.log(sepolia.registryAddress); // "0x2f0750Bb..."
 ```
 
 ## Related

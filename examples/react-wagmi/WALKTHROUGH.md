@@ -265,33 +265,30 @@ store tracks the connection state reactively.
 
 ## 4. Token selection (`page.tsx`)
 
-Registered token pairs are fetched from the on-chain `WrappersRegistry` contract via
-`useListPairs`:
+`useListPairs` fetches the token pairs from the chain's token list that the on-chain
+`WrappersRegistry` confirms:
 
 ```ts
 const {
   data: pairsData,
   isPending: isRegistryPending,
-  isError: isRegistryError,
+  error: registryError,
 } = useListPairs({ metadata: true });
 ```
+
+A `ConfigurationError` means the network publishes no token list: the selector says so as a
+status, not as an error.
 
 `metadata: true` fetches name, symbol, and decimals for both the underlying ERC-20 and the
 confidential wrapper in a single call — no separate `useMetadata` calls needed.
 
-The selection falls back to the first valid pair, so a fresh load or a network switch (which
+The selection falls back to the first pair, so a fresh load or a network switch (which
 replaces the pair list) never leaves the selector empty:
 
 ```ts
 const token =
-  validPairs.find((pair) => pair.confidentialTokenAddress === selectedTokenAddress) ??
-  validPairs[0];
+  pairs.find((pair) => pair.confidentialTokenAddress === selectedTokenAddress) ?? pairs[0];
 ```
-
-With `WagmiSigner` (viem-based), named fields (`tokenAddress`, `confidentialTokenAddress`,
-`isValid`) are directly accessible — no `normalizePair` workaround needed (unlike
-`EthersSigner`, where ethers `Result` non-enumerable prototype getters require a numeric
-index fallback).
 
 **Token-dependent hooks live in the local `SelectedTokenPanel` component**: hooks such as `useHasPermit`,
 `useConfidentialBalance`, and the ERC-20 `useUnderlyingBalance` are mounted only after a registry
@@ -380,8 +377,8 @@ const { data: hasPermit } = useHasPermit({ contractAddresses: [token.confidentia
 // so switching tokens does not prompt the wallet again.
 const grantPermits = useGrantPermit();
 function handleDecrypt() {
-  if (validPairs.length === 0) return;
-  grantPermits.mutate(validPairs.map((p) => p.confidentialTokenAddress));
+  if (pairs.length === 0) return;
+  grantPermits.mutate(pairs.map((p) => p.confidentialTokenAddress));
 }
 ```
 
@@ -564,8 +561,8 @@ The directives that are specific to this app:
 
 - `connect-src`: this origin (the proxy, `/api/networks`, WASM and worker files), the
   RPC origin of every network in the table (the SDK probes the wallet's chain on connect,
-  served or not), the host of each network's token list (`raw.githubusercontent.com` for
-  the presets), the storage each relayer's `keyurl` points the browser at for the FHE
+  served or not), the host of each network's token list (`useListPairs` reads it), the
+  storage each relayer's `keyurl` points the browser at for the FHE
   public key and CRS (the server asks each enabled relayer's `keyurl` and caches the answer
   for an hour), and `data:` URLs (the FHE runtime
   compiles its WASM from one).

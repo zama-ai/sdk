@@ -24,4 +24,14 @@ describe("chain presets", () => {
     const verifier = keyVerificationChain(chain) ?? chain;
     expect(toFhevmChain(verifier).fhevm.contracts.kmsGeneration?.address).toMatch(/^0x/);
   });
+
+  // Token listing reads only the token list, so a preset with wrappers but no list
+  // cannot list them. Cleartext presets (no relayer) publish no list.
+  test.each(
+    Object.values(chains)
+      .filter((chain) => chain.registryAddress !== undefined && chain.relayerUrl !== "")
+      .map((chain) => [chain.id, chain] as const),
+  )("preset %i with a wrappers registry has a token list", (_id, chain) => {
+    expect(chain.tokenListUrl).toMatch(/^https:\/\//);
+  });
 });

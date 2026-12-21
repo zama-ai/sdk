@@ -1,11 +1,13 @@
 ---
 title: useListPairs
-description: Fetch paginated token wrapper pairs from the chain's token list, with optional metadata enrichment.
+description: Fetch paginated token wrapper pairs from the chain's token list, checked against the registry, with optional metadata enrichment.
 ---
 
 # useListPairs
 
-Fetches paginated token wrapper pairs from the chain's token list, or the registry's on-chain enumeration when the chain has no list. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
+Fetches paginated token wrapper pairs from the chain's token list. Each pair is checked against the on-chain `ConfidentialTokenWrappersRegistry`. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
+
+This is the recommended hook for building token-pair listings.
 
 ## Import
 
@@ -101,12 +103,10 @@ When `metadata: false` (default), items are `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
-  /** @deprecated Always `true` for pairs from a token list. */
-  readonly isValid: boolean;
 }
 ```
 
-`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](./useIsConfidentialTokenValid.md).
+To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](./useIsConfidentialTokenValid.md).
 
 When `metadata: true`, items are `TokenWrapperPairWithMetadata`:
 
@@ -123,6 +123,8 @@ interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
     readonly symbol: string;
     readonly decimals: number;
   };
+  /** Set when the pair's metadata could not be read; `underlying` and `confidential` then hold placeholders. */
+  readonly metadataFailed?: true;
 }
 ```
 
@@ -130,7 +132,7 @@ interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
 
 ## Data source
 
-On a chain with a token list, pairs come from that list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. When the list cannot be read and the registry cannot enumerate on-chain, the query fails with [`TokenListReadFailedError`](../sdk/errors.md#tokenlistreadfailederror). See [WrappersRegistry.listPairs](../sdk/WrappersRegistry.md#listpairs).
+Pairs come from the chain's token list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. On a chain without a token list, the query fails with `ConfigurationError`: set `tokenListUrl` on the chain. When the list cannot be read, it fails with [`TokenListReadFailedError`](../sdk/errors.md#tokenlistreadfailederror). A missing token list (`ConfigurationError`) is not retried; other errors, including `TokenListReadFailedError`, follow your `QueryClient`'s `retry` defaults, including per-key ones set with `setQueryDefaults`, or are retried up to 3 times when it sets none. See [WrappersRegistry.listPairs](../sdk/WrappersRegistry.md#listpairs).
 
 ## Caching
 

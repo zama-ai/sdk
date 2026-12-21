@@ -85,11 +85,6 @@ export {
   writeFinalizeUnwrapContract,
   writeSetOperatorContract,
   writeWrapContract,
-  readTokenPairsContract,
-  readTokenPairsLengthContract,
-  readTokenPairsSliceContract,
-  readTokenPairContract,
   readConfidentialTokenAddressContract,
-  readTokenAddressContract,
   readIsConfidentialTokenValidContract,
 } from "./contracts";

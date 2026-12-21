@@ -2,8 +2,8 @@
 
 import { useWrapperDiscovery, type UseWrapperDiscoveryConfig } from "@zama-fhe/react-sdk";
 
-export function WrapperDiscoveryPanel({ tokenAddress, erc20Address }: UseWrapperDiscoveryConfig) {
-  const wrapperDiscovery = useWrapperDiscovery({ tokenAddress, erc20Address });
+export function WrapperDiscoveryPanel({ erc20Address }: UseWrapperDiscoveryConfig) {
+  const wrapperDiscovery = useWrapperDiscovery({ erc20Address });
 
   return (
     <section className="space-y-2">

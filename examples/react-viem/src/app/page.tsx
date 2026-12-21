@@ -66,9 +66,9 @@ export default function Home() {
   // Used in handleAccountsChanged (inside the useEffect below) to invalidate balance caches.
   const queryClient = useQueryClient();
 
-  // Fetch all valid token pairs from the on-chain WrappersRegistry.
-  // Registry address is resolved automatically from the connected chain via DefaultRegistryAddresses
-  // (Sepolia: 0x2f0750Bbb0A246059d80e94c454586a7F27a128e) — no configuration required.
+  // Fetch the token pairs from the connected chain's token list that the WrappersRegistry
+  // confirms. The chain preset supplies the token list URL and the registry address
+  // (Sepolia: 0x2f0750Bbb0A246059d80e94c454586a7F27a128e), so no configuration is required.
   // metadata: true fetches name/symbol/decimals on-chain for both tokens in each pair,
   // removing the need for separate useMetadata calls.
   // isPending stays true until the first successful response — covers both the initial
@@ -82,26 +82,23 @@ export default function Home() {
     isError: isRegistryError,
   } = useListPairs({ metadata: true });
 
-  // Filter pairs: keep only isValid pairs with metadata.
-  // With viem contract reads, named fields (tokenAddress, confidentialTokenAddress, isValid) are
-  // directly accessible — no normalizePair workaround needed (unlike EthersSigner).
-  const validPairs = useMemo(
+  // `useListPairs` returns a union of pair types; `metadata: true` yields the metadata one, so
+  // the filter only narrows the type.
+  const pairs = useMemo(
     () =>
-      (pairsData?.items ?? []).filter(
-        (p): p is TokenWrapperPairWithMetadata => p.isValid && "underlying" in p,
-      ),
+      (pairsData?.items ?? []).filter((p): p is TokenWrapperPairWithMetadata => "underlying" in p),
     [pairsData],
   );
 
-  // Auto-select the first valid pair once the registry resolves.
+  // Auto-select the first pair once the registry resolves.
   useEffect(() => {
-    if (validPairs.length > 0 && selectedTokenAddress === null) {
-      setSelectedTokenAddress(validPairs[0].confidentialTokenAddress);
+    if (pairs.length > 0 && selectedTokenAddress === null) {
+      setSelectedTokenAddress(pairs[0].confidentialTokenAddress);
     }
-  }, [validPairs, selectedTokenAddress]);
+  }, [pairs, selectedTokenAddress]);
 
   // Currently selected token pair, or undefined while the registry is loading.
-  const token = validPairs.find((p) => p.confidentialTokenAddress === selectedTokenAddress);
+  const token = pairs.find((p) => p.confidentialTokenAddress === selectedTokenAddress);
 
   // Attempt to switch to Sepolia and update chainId based on the actual result.
   // Safe to call concurrently — duplicate calls are harmless (last write wins).
@@ -284,14 +281,14 @@ export default function Home() {
           className="select"
           value={selectedTokenAddress ?? ""}
           onChange={(e) => setSelectedTokenAddress(e.target.value as Address)}
-          disabled={isRegistryPending || isRegistryError || validPairs.length === 0}
+          disabled={isRegistryPending || isRegistryError || pairs.length === 0}
         >
           {(isRegistryPending || selectedTokenAddress === null) && (
             <option value="" disabled>
-              {isRegistryPending || validPairs.length > 0 ? "Loading…" : "No tokens available"}
+              {isRegistryPending || pairs.length > 0 ? "Loading…" : "No tokens available"}
             </option>
           )}
-          {validPairs.map((pair) => (
+          {pairs.map((pair) => (
             <option key={pair.confidentialTokenAddress} value={pair.confidentialTokenAddress}>
               {pair.underlying.symbol}
             </option>
@@ -303,7 +300,7 @@ export default function Home() {
             Failed to load tokens from registry.
           </p>
         )}
-        {!isRegistryPending && !isRegistryError && validPairs.length === 0 && (
+        {!isRegistryPending && !isRegistryError && pairs.length === 0 && (
           <p className="token-meta">No tokens available.</p>
         )}
       </section>
@@ -313,7 +310,7 @@ export default function Home() {
           key={`${address}-${token.confidentialTokenAddress}`}
           address={address as Address}
           token={token}
-          validPairs={validPairs}
+          pairs={pairs}
           isSepolia={isSepolia}
           ethBalanceKey={ethBalanceKey}
         />

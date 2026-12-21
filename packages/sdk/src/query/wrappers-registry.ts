@@ -1,3 +1,4 @@
+import type { QueryOptions } from "@tanstack/query-core";
 import { type Address, getAddress, zeroAddress } from "viem";
 import { isConfidentialTokenValidContract } from "../contracts";
 import type {
@@ -5,6 +6,7 @@ import type {
   TokenWrapperPairWithMetadata,
   PaginatedResult,
 } from "../contracts/wrappers-registry";
+import { ConfigurationError } from "../errors";
 import type { WrappersRegistry } from "../wrappers-registry";
 import type { ZamaSDK } from "../zama-sdk";
 import type { QueryFactoryOptions } from "./factory-types";
@@ -31,48 +33,20 @@ export interface WrappersRegistryQueryConfig {
   query?: Record<string, unknown>;
 }
 
-/**
- * Builds TanStack Query options for reading all token wrapper pairs registered in the wrappers registry.
- *
- * @deprecated Use {@link listPairsQueryOptions}. Removed in the next major version.
- */
-export function tokenPairsQueryOptions(
-  sdk: ZamaSDK,
-  config: WrappersRegistryQueryConfig,
-): QueryFactoryOptions<
-  readonly TokenWrapperPair[],
-  Error,
-  readonly TokenWrapperPair[],
-  ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairs>
-> {
-  const enabled = Boolean(config.registryAddress) && config.query?.enabled !== false;
-  const queryKey = zamaQueryKeys.wrappersRegistry.tokenPairs(config.registryAddress ?? zeroAddress);
-  return {
-    ...filterQueryOptions(config.query ?? {}),
-    queryKey,
-    queryFn: async (context) => {
-      const [, { registryAddress }] = context.queryKey;
-      return (await registryFor(sdk, registryAddress)).getTokenPairs();
-    },
-    staleTime: sdk.registry.ttlMs,
-    enabled,
-  };
-}
-
 /** Configuration for {@link confidentialTokenAddressQueryOptions}. */
 export interface ConfidentialTokenAddressQueryConfig extends WrappersRegistryQueryConfig {
   /** Underlying ERC-20 token address whose confidential counterpart to look up. */
   tokenAddress?: Address;
 }
 
-/** Builds TanStack Query options for reading the confidential token address registered for a given underlying ERC-20 token. */
+/** Builds TanStack Query options for reading the confidential token registered for an underlying ERC-20 token (`null` when none is registered or it was revoked). */
 export function confidentialTokenAddressQueryOptions(
   sdk: ZamaSDK,
   config: ConfidentialTokenAddressQueryConfig,
 ): QueryFactoryOptions<
-  readonly [boolean, Address],
+  Address | null,
   Error,
-  readonly [boolean, Address],
+  Address | null,
   ReturnType<typeof zamaQueryKeys.wrappersRegistry.confidentialTokenAddress>
 > {
   const enabled =
@@ -88,7 +62,7 @@ export function confidentialTokenAddressQueryOptions(
     queryKey,
     queryFn: async (context) => {
       const [, { registryAddress, tokenAddress }] = context.queryKey;
-      return (await registryFor(sdk, registryAddress)).getConfidentialTokenAddress(tokenAddress);
+      return (await registryFor(sdk, registryAddress)).getConfidentialToken(tokenAddress);
     },
     staleTime: sdk.registry.ttlMs,
     enabled,
@@ -101,14 +75,14 @@ export interface TokenAddressQueryConfig extends WrappersRegistryQueryConfig {
   confidentialTokenAddress?: Address;
 }
 
-/** Builds TanStack Query options for reading the underlying ERC-20 token address registered for a given confidential token. */
+/** Builds TanStack Query options for reading the underlying ERC-20 token of a registered confidential token (`null` when it is not registered). */
 export function tokenAddressQueryOptions(
   sdk: ZamaSDK,
   config: TokenAddressQueryConfig,
 ): QueryFactoryOptions<
-  readonly [boolean, Address],
+  Address | null,
   Error,
-  readonly [boolean, Address],
+  Address | null,
   ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenAddress>
 > {
   const enabled =
@@ -124,124 +98,7 @@ export function tokenAddressQueryOptions(
     queryKey,
     queryFn: async (context) => {
       const [, { registryAddress, confidentialTokenAddress }] = context.queryKey;
-      return (await registryFor(sdk, registryAddress)).getTokenAddress(confidentialTokenAddress);
-    },
-    staleTime: sdk.registry.ttlMs,
-    enabled,
-  };
-}
-
-/**
- * Builds TanStack Query options for reading the total number of token wrapper pairs in the registry.
- *
- * @deprecated Use {@link listPairsQueryOptions}. Removed in the next major version.
- */
-export function tokenPairsLengthQueryOptions(
-  sdk: ZamaSDK,
-  config: WrappersRegistryQueryConfig,
-): QueryFactoryOptions<
-  bigint,
-  Error,
-  bigint,
-  ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairsLength>
-> {
-  const enabled = Boolean(config.registryAddress) && config.query?.enabled !== false;
-  const queryKey = zamaQueryKeys.wrappersRegistry.tokenPairsLength(
-    config.registryAddress ?? zeroAddress,
-  );
-  return {
-    ...filterQueryOptions(config.query ?? {}),
-    queryKey,
-    queryFn: async (context) => {
-      const [, { registryAddress }] = context.queryKey;
-      return (await registryFor(sdk, registryAddress)).getTokenPairsLength();
-    },
-    staleTime: sdk.registry.ttlMs,
-    enabled,
-  };
-}
-
-/** Configuration for {@link tokenPairsSliceQueryOptions}. */
-export interface TokenPairsSliceQueryConfig extends WrappersRegistryQueryConfig {
-  /** Zero-based index of the first pair in the slice (inclusive). */
-  fromIndex?: bigint;
-  /** Index bounding the end of the slice. */
-  toIndex?: bigint;
-}
-
-/**
- * Builds TanStack Query options for reading a contiguous slice of the registry's token wrapper pairs.
- *
- * @deprecated Use {@link listPairsQueryOptions}. Removed in the next major version.
- */
-export function tokenPairsSliceQueryOptions(
-  sdk: ZamaSDK,
-  config: TokenPairsSliceQueryConfig,
-): QueryFactoryOptions<
-  readonly TokenWrapperPair[],
-  Error,
-  readonly TokenWrapperPair[],
-  ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPairsSlice>
-> {
-  const enabled =
-    Boolean(config.registryAddress) &&
-    config.fromIndex !== undefined &&
-    config.toIndex !== undefined &&
-    config.query?.enabled !== false;
-  const queryKey = zamaQueryKeys.wrappersRegistry.tokenPairsSlice(
-    config.registryAddress ?? zeroAddress,
-    String(config.fromIndex ?? 0n),
-    String(config.toIndex ?? 0n),
-  );
-  return {
-    ...filterQueryOptions(config.query ?? {}),
-    queryKey,
-    queryFn: async (context) => {
-      const [, { registryAddress, fromIndex, toIndex }] = context.queryKey;
-      return (await registryFor(sdk, registryAddress)).getTokenPairsSlice(
-        BigInt(fromIndex),
-        BigInt(toIndex),
-      );
-    },
-    staleTime: sdk.registry.ttlMs,
-    enabled,
-  };
-}
-
-/** Configuration for {@link tokenPairQueryOptions}. */
-export interface TokenPairQueryConfig extends WrappersRegistryQueryConfig {
-  /** Zero-based index of the token wrapper pair to read. */
-  index?: bigint;
-}
-
-/**
- * Builds TanStack Query options for reading a single token wrapper pair by its index in the registry.
- *
- * @deprecated Use {@link listPairsQueryOptions}. Removed in the next major version.
- */
-export function tokenPairQueryOptions(
-  sdk: ZamaSDK,
-  config: TokenPairQueryConfig,
-): QueryFactoryOptions<
-  TokenWrapperPair,
-  Error,
-  TokenWrapperPair,
-  ReturnType<typeof zamaQueryKeys.wrappersRegistry.tokenPair>
-> {
-  const enabled =
-    Boolean(config.registryAddress) &&
-    config.index !== undefined &&
-    config.query?.enabled !== false;
-  const queryKey = zamaQueryKeys.wrappersRegistry.tokenPair(
-    config.registryAddress ?? zeroAddress,
-    String(config.index ?? 0n),
-  );
-  return {
-    ...filterQueryOptions(config.query ?? {}),
-    queryKey,
-    queryFn: async (context) => {
-      const [, { registryAddress, index }] = context.queryKey;
-      return (await registryFor(sdk, registryAddress)).getTokenPair(BigInt(index));
+      return (await registryFor(sdk, registryAddress)).getUnderlyingToken(confidentialTokenAddress);
     },
     staleTime: sdk.registry.ttlMs,
     enabled,
@@ -254,7 +111,7 @@ export interface IsConfidentialTokenValidQueryConfig extends WrappersRegistryQue
   confidentialTokenAddress?: Address;
 }
 
-/** Builds TanStack Query options for checking whether a confidential token is registered and valid in the registry. */
+/** Builds TanStack Query options for checking whether a confidential token is registered in the registry. */
 export function isConfidentialTokenValidQueryOptions(
   sdk: ZamaSDK,
   config: IsConfidentialTokenValidQueryConfig,
@@ -301,8 +158,28 @@ export interface ListPairsQueryConfig {
   pageSize?: number;
   /** When `true`, resolve each pair's on-chain metadata; defaults to `false`. */
   metadata?: boolean;
+  /** TanStack Query `retry` for listing errors; defaults to `3`. A {@link ConfigurationError} is never retried. */
+  retry?: QueryOptions["retry"];
   /** Additional TanStack Query options merged into the generated query (e.g. `staleTime`, `enabled`). */
   query?: Record<string, unknown>;
+}
+
+type Retry = NonNullable<QueryOptions["retry"]>;
+
+/**
+ * Applies `retry` except to a {@link ConfigurationError}, such as a missing token list or a bad
+ * page: it fails the same way again.
+ */
+function retryUnlessConfigurationError(retry: Retry): Retry {
+  return (failureCount, error) => {
+    if (error instanceof ConfigurationError) {
+      return false;
+    }
+    if (typeof retry === "function") {
+      return retry(failureCount, error);
+    }
+    return typeof retry === "number" ? failureCount < retry : retry;
+  };
 }
 
 /**
@@ -311,6 +188,9 @@ export interface ListPairsQueryConfig {
  * Accepts a {@link WrappersRegistry} instance rather than a raw provider so that the
  * class-level TTL cache is shared across multiple `queryFn` executions. Pass
  * `sdk.registry` (the ZamaSDK lazy singleton) to ensure a single shared cache.
+ *
+ * Listing follows `retry`, 3 by default, in place of the `QueryClient` retry default, and never
+ * retries a {@link ConfigurationError} such as a chain with no token list.
  */
 export function listPairsQueryOptions(
   registry: WrappersRegistry,
@@ -338,6 +218,7 @@ export function listPairsQueryOptions(
     // Use the registry's own TTL so TanStack Query and the class-level cache
     // operate under the same freshness contract.
     staleTime: registry.ttlMs,
+    retry: retryUnlessConfigurationError(config.retry ?? 3),
     enabled,
   };
 }
