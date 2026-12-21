@@ -146,7 +146,7 @@ for (const pair of enriched.items) {
 
 `(tokenAddress: Address) => Promise<Address | null>`
 
-Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered or the pair was revoked. Negative lookups are cached for 5 minutes.
+Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered or the pair was revoked. Negative lookups are cached for 5 minutes, or for `registryTTL` when it is shorter.
 
 ```ts
 const confidentialToken = await registry.getConfidentialToken(usdcAddress);

@@ -20,6 +20,7 @@ import { Hex } from 'viem';
 import { MutationFunctionContext } from '@tanstack/query-core';
 import { QueryKey } from '@tanstack/query-core';
 import { QueryObserverOptions } from '@tanstack/query-core';
+import { QueryOptions } from '@tanstack/query-core';
 import { setFhevmRuntimeConfig } from '@fhevm/sdk/viem';
 import { skipToken } from '@tanstack/query-core';
 import { TypedValue } from '@fhevm/sdk/types';
@@ -654,6 +655,7 @@ export interface ListPairsQueryConfig {
     pageSize?: number;
     query?: Record<string, unknown>;
     registryAddress: Address | undefined;
+    retry?: QueryOptions["retry"];
 }
 
 // @public

@@ -10,6 +10,7 @@ import {
   tokenAddressQueryOptions,
   isConfidentialTokenValidQueryOptions,
   listPairsQueryOptions,
+  type ListPairsQueryConfig,
 } from "../wrappers-registry";
 
 const REGISTRY = "0x5e5E5e5e5E5e5E5E5e5E5E5e5e5E5E5E5e5E5E5e" as Address;
@@ -129,17 +130,38 @@ describe("listPairsQueryOptions", () => {
     expect(listPairs).toHaveBeenCalledWith({ page: 3, pageSize: 20, metadata: true });
   });
 
-  test("retries every listing error up to 3 times except a configuration error", () => {
-    const { retry } = listPairsQueryOptions(makeRegistry().registry, { registryAddress: REGISTRY });
-    if (typeof retry !== "function") {
+  function retryOf(retry?: ListPairsQueryConfig["retry"]) {
+    const options = listPairsQueryOptions(makeRegistry().registry, {
+      registryAddress: REGISTRY,
+      retry,
+    });
+    if (typeof options.retry !== "function") {
       throw new TypeError("expected a retry function");
     }
+    return options.retry;
+  }
+
+  test("retries every listing error up to 3 times except a configuration error", () => {
+    const retry = retryOf();
 
     expect(retry(0, new ConfigurationError("no token list"))).toBe(false);
     expect(retry(2, new TokenListReadFailedError("token list fetch timed out"))).toBe(true);
     expect(retry(2, new Error("RPC timeout"))).toBe(true);
     expect(retry(3, new TokenListReadFailedError("token list fetch timed out"))).toBe(false);
     expect(retry(3, new Error("RPC timeout"))).toBe(false);
+  });
+
+  test("follows the given retry except on a configuration error", () => {
+    const unreadable = new TokenListReadFailedError("token list fetch timed out");
+    const noList = new ConfigurationError("no token list");
+
+    expect(retryOf(false)(0, unreadable)).toBe(false);
+    expect(retryOf(1)(0, unreadable)).toBe(true);
+    expect(retryOf(1)(1, unreadable)).toBe(false);
+    expect(retryOf((failureCount) => failureCount < 5)(4, unreadable)).toBe(true);
+    expect(retryOf(true)(10, unreadable)).toBe(true);
+    expect(retryOf(true)(0, noList)).toBe(false);
+    expect(retryOf(() => true)(0, noList)).toBe(false);
   });
 
   test("uses zeroAddress in query key when registryAddress is undefined", () => {

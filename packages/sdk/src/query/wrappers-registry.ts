@@ -1,3 +1,4 @@
+import type { QueryOptions } from "@tanstack/query-core";
 import { type Address, getAddress, zeroAddress } from "viem";
 import { isConfidentialTokenValidContract } from "../contracts";
 import type {
@@ -157,8 +158,28 @@ export interface ListPairsQueryConfig {
   pageSize?: number;
   /** When `true`, resolve each pair's on-chain metadata; defaults to `false`. */
   metadata?: boolean;
+  /** TanStack Query `retry` for listing errors; defaults to `3`. A {@link ConfigurationError} is never retried. */
+  retry?: QueryOptions["retry"];
   /** Additional TanStack Query options merged into the generated query (e.g. `staleTime`, `enabled`). */
   query?: Record<string, unknown>;
+}
+
+type Retry = NonNullable<QueryOptions["retry"]>;
+
+/**
+ * Applies `retry` except to a {@link ConfigurationError}, such as a missing token list or a bad
+ * page: it fails the same way again.
+ */
+function retryUnlessConfigurationError(retry: Retry): Retry {
+  return (failureCount, error) => {
+    if (error instanceof ConfigurationError) {
+      return false;
+    }
+    if (typeof retry === "function") {
+      return retry(failureCount, error);
+    }
+    return typeof retry === "number" ? failureCount < retry : retry;
+  };
 }
 
 /**
@@ -168,8 +189,8 @@ export interface ListPairsQueryConfig {
  * class-level TTL cache is shared across multiple `queryFn` executions. Pass
  * `sdk.registry` (the ZamaSDK lazy singleton) to ensure a single shared cache.
  *
- * Listing retries up to 3 times, except on a {@link ConfigurationError} such as a chain
- * with no token list, so the app's `QueryClient` retry default does not apply to it.
+ * Listing follows `retry`, 3 by default, in place of the `QueryClient` retry default, and never
+ * retries a {@link ConfigurationError} such as a chain with no token list.
  */
 export function listPairsQueryOptions(
   registry: WrappersRegistry,
@@ -197,8 +218,7 @@ export function listPairsQueryOptions(
     // Use the registry's own TTL so TanStack Query and the class-level cache
     // operate under the same freshness contract.
     staleTime: registry.ttlMs,
-    // A missing token list or a bad page fails the same way again; a failed list fetch can recover.
-    retry: (failureCount, error) => failureCount < 3 && !(error instanceof ConfigurationError),
+    retry: retryUnlessConfigurationError(config.retry ?? 3),
     enabled,
   };
 }

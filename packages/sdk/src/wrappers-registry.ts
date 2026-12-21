@@ -83,7 +83,7 @@ export interface ListPairsOptions {
   metadata?: boolean;
 }
 
-/** Shorter TTL for negative lookups (5 minutes) so newly registered tokens are discoverable quickly. */
+/** Upper bound on caching a miss or a failed metadata read, so a new registration or a recovered token shows up soon. */
 const NEGATIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 
 /** A cached read, shared while in flight and valid until `expiresAt`. */
@@ -175,6 +175,7 @@ export class WrappersRegistry {
   readonly #addresses: Record<number, Address>;
   readonly #tokenListUrls: Record<number, string>;
   readonly #ttlMs: number;
+  readonly #negativeTtlMs: number;
   readonly #cache = new Map<string, CacheEntry>();
 
   constructor(config: WrappersRegistryConfig) {
@@ -189,6 +190,7 @@ export class WrappersRegistry {
     );
     this.#ttlMs =
       parseSchema(RegistryTTLSchema, config.registryTTL ?? DEFAULT_REGISTRY_TTL_SECONDS) * 1000;
+    this.#negativeTtlMs = Math.min(this.#ttlMs, NEGATIVE_CACHE_TTL_MS);
   }
 
   /**
@@ -232,7 +234,7 @@ export class WrappersRegistry {
   }
 
   #lookupTtlMs(found: Address | null): number {
-    return found === null ? NEGATIVE_CACHE_TTL_MS : this.#ttlMs;
+    return found === null ? this.#negativeTtlMs : this.#ttlMs;
   }
 
   /**
@@ -375,7 +377,7 @@ export class WrappersRegistry {
             underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
             confidential: { name: "Unknown", symbol: "???", decimals: 0 },
           })),
-        (metadata) => (metadata.metadataFailed ? NEGATIVE_CACHE_TTL_MS : this.#ttlMs),
+        (metadata) => (metadata.metadataFailed ? this.#negativeTtlMs : this.#ttlMs),
       )),
     };
   }

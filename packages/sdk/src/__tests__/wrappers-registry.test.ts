@@ -476,6 +476,60 @@ describe("WrappersRegistry", () => {
       await expect(registry.listPairs()).resolves.toMatchObject({ items: [pair], total: 1 });
     });
 
+    test("finds a token registered after a lookup missed it once results expire", async ({
+      provider,
+    }) => {
+      mockRegistry(provider, 2, {});
+      const registry = new WrappersRegistry({ provider, registryTTL: 0 });
+      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBeNull();
+
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
+
+      await expect(registry.getConfidentialToken(TOKEN)).resolves.toBe(C_TOKEN);
+    });
+
+    test("reads metadata again after a failed read once results expire", async ({ provider }) => {
+      mockRegistry(provider, 2, { [TOKEN]: C_TOKEN });
+      const registryReads = vi.mocked(provider.readContract).getMockImplementation()!;
+      const metadata: Record<string, unknown> = {
+        name: "Token",
+        symbol: "TKN",
+        decimals: 6,
+        totalSupply: 1n,
+      };
+      let metadataReadable = false;
+      vi.mocked(provider.readContract).mockImplementation(async (config: any) => {
+        if (!(config.functionName in metadata)) {
+          return registryReads(config);
+        }
+        if (!metadataReadable) {
+          throw new Error("RPC timeout");
+        }
+        return metadata[config.functionName];
+      });
+      const pair = { tokenAddress: TOKEN, confidentialTokenAddress: C_TOKEN };
+      const registry = new WrappersRegistry({
+        provider,
+        tokenListUrls: { 1: tokenListUrl([entry(pair)]) },
+        registryTTL: 0,
+      });
+      await expect(registry.listPairs({ metadata: true })).resolves.toMatchObject({
+        items: [{ metadataFailed: true }],
+      });
+
+      metadataReadable = true;
+
+      await expect(registry.listPairs({ metadata: true })).resolves.toMatchObject({
+        items: [
+          {
+            ...pair,
+            underlying: { name: "Token", symbol: "TKN", decimals: 6, totalSupply: 1n },
+            confidential: { name: "Token", symbol: "TKN", decimals: 6 },
+          },
+        ],
+      });
+    });
+
     test("keeps lookups apart per chain for a registry at the same address", async ({
       provider,
     }) => {

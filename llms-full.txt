@@ -12760,7 +12760,7 @@ for (const pair of enriched.items) {
 
 `(tokenAddress: Address) => Promise<Address | null>`
 
-Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered or the pair was revoked. Negative lookups are cached for 5 minutes.
+Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered or the pair was revoked. Negative lookups are cached for 5 minutes, or for `registryTTL` when it is shorter.
 
 ```ts
 const confidentialToken = await registry.getConfidentialToken(usdcAddress);
@@ -21713,7 +21713,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 ## Data source
 
-Pairs come from the chain's token list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. On a chain without a token list, the query fails with `ConfigurationError`: set `tokenListUrl` on the chain. When the list cannot be read, it fails with [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror). A missing token list (`ConfigurationError`) is not retried; other errors, including `TokenListReadFailedError`, are retried up to 3 times. See [WrappersRegistry.listPairs](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
+Pairs come from the chain's token list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. On a chain without a token list, the query fails with `ConfigurationError`: set `tokenListUrl` on the chain. When the list cannot be read, it fails with [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror). A missing token list (`ConfigurationError`) is not retried; other errors, including `TokenListReadFailedError`, follow your `QueryClient`'s `retry` defaults, including per-key ones set with `setQueryDefaults`, or are retried up to 3 times when it sets none. See [WrappersRegistry.listPairs](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
 
 ## Caching
 
