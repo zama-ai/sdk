@@ -311,7 +311,9 @@ let status = sdk
 
 ### 5. Batch decryption across tokens (optional)
 
-Decrypt balances across multiple tokens in a single call. The result is a `Map<Address, bigint>`.
+Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance.
+
+The call rejects with the first token's error when every token failed, on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -321,23 +323,16 @@ import { Token } from "@zama-fhe/sdk";
 
 const tokens = addresses.map((a) => sdk.createToken(a));
 
-// Without `onError`, a single failing token rejects the whole call and discards the
-// map. Pass `onError` for a partial result: it's called once per failed token and its
-// return value becomes that token's entry. A failure that affects the whole session
-// (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot
-// be checked, a wallet account switch) still rejects the call. `maxConcurrency` caps
-// parallel decryptions.
-const balances = await Token.batchDecryptBalancesAs(tokens, {
+const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
   delegatorAddress: "0xDelegator",
   maxConcurrency: 3,
-  onError: (err, addr) => {
-    console.error(addr, err);
-    return 0n;
-  },
 });
 
-for (const [address, balance] of balances) {
+for (const [address, balance] of results) {
   console.log(`${address}: ${balance}`);
+}
+for (const [address, error] of errors) {
+  console.error(address, error);
 }
 ```
 
@@ -354,12 +349,7 @@ const tokens = useMemo(() => addresses.map((a) => sdk.createToken(a)), [sdk, add
 
 const { mutateAsync: batchDecryptAs } = useBatchDecryptBalancesAs(tokens);
 
-try {
-  const balances = await batchDecryptAs({ delegatorAddress: "0xDelegator" });
-  // balances is a Map<Address, bigint>. Any single token failing rejects the whole call.
-} catch (err) {
-  console.error(err);
-}
+const { results, errors } = await batchDecryptAs({ delegatorAddress: "0xDelegator" });
 ```
 
 {% endtab %}

@@ -8400,7 +8400,9 @@ let status = sdk
 
 ### 5. Batch decryption across tokens (optional)
 
-Decrypt balances across multiple tokens in a single call. The result is a `Map<Address, bigint>`.
+Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance.
+
+The call rejects with the first token's error when every token failed, on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
 
 ### Tab: Core SDK
@@ -8410,23 +8412,16 @@ import { Token } from "@zama-fhe/sdk";
 
 const tokens = addresses.map((a) => sdk.createToken(a));
 
-// Without `onError`, a single failing token rejects the whole call and discards the
-// map. Pass `onError` for a partial result: it's called once per failed token and its
-// return value becomes that token's entry. A failure that affects the whole session
-// (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot
-// be checked, a wallet account switch) still rejects the call. `maxConcurrency` caps
-// parallel decryptions.
-const balances = await Token.batchDecryptBalancesAs(tokens, {
+const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
   delegatorAddress: "0xDelegator",
   maxConcurrency: 3,
-  onError: (err, addr) => {
-    console.error(addr, err);
-    return 0n;
-  },
 });
 
-for (const [address, balance] of balances) {
+for (const [address, balance] of results) {
   console.log(`${address}: ${balance}`);
+}
+for (const [address, error] of errors) {
+  console.error(address, error);
 }
 ```
 
@@ -8442,12 +8437,7 @@ const tokens = useMemo(() => addresses.map((a) => sdk.createToken(a)), [sdk, add
 
 const { mutateAsync: batchDecryptAs } = useBatchDecryptBalancesAs(tokens);
 
-try {
-  const balances = await batchDecryptAs({ delegatorAddress: "0xDelegator" });
-  // balances is a Map<Address, bigint>. Any single token failing rejects the whole call.
-} catch (err) {
-  console.error(err);
-}
+const { results, errors } = await batchDecryptAs({ delegatorAddress: "0xDelegator" });
 ```
 
 ### Tab: Go
@@ -12321,13 +12311,13 @@ const isWrapper = await token.isWrapper();
 
 `(tokens: Token[], owner: Address) => Promise<BatchBalancesResult>`
 
-Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) rejects the call instead.
+Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. The call rejects with the first token's error when every token failed, or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
 ### Token.batchDecryptBalancesAs _(static)_
 
-`(tokens: Token[], options: BatchDecryptAsOptions) => Promise<Map<Address, bigint>>`
+`(tokens: Token[], options: BatchDecryptAsOptions) => Promise<BatchBalancesResult>`
 
-Batch delegated decryption.
+Decrypts a delegator's balances across multiple tokens. Like `batchBalancesOf`, balances land in `results` and per-token failures in `errors`. Returns and rejects like `batchBalancesOf`, and also rejects on invalid input (tokens from different SDK instances, `encryptedValues` of a different length).
 
 ## Related
 
@@ -15373,7 +15363,7 @@ matchZamaError(error, {
 
 **Code:** `DELEGATION_NOT_FOUND`
 
-No active delegation exists for the given `(delegator, delegate, contract)` tuple. Thrown when attempting to revoke a non-existent delegation, and by `decryptBalanceAs` / `batchDecryptBalancesAs` (including on cache hits) when the delegation is missing or has been revoked.
+No active delegation exists for the given `(delegator, delegate, contract)` tuple. Thrown when attempting to revoke a non-existent delegation, and by `decryptBalanceAs` (including on cache hits) when the delegation is missing or has been revoked. `batchDecryptBalancesAs` reports it per token in `errors`, and throws it when every token fails.
 
 ```ts
 matchZamaError(error, { DELEGATION_NOT_FOUND: () => showError("No active delegation found") });
@@ -24827,11 +24817,7 @@ function PortfolioBalance({
     [sdk, tokenAddresses],
   );
 
-  const {
-    mutateAsync: batchDecryptAs,
-    data: balances,
-    isPending,
-  } = useBatchDecryptBalancesAs(tokens);
+  const { mutateAsync: batchDecryptAs, data, isPending } = useBatchDecryptBalancesAs(tokens);
 
   async function handleDecrypt() {
     await batchDecryptAs({ delegatorAddress });
@@ -24842,10 +24828,16 @@ function PortfolioBalance({
       <button onClick={handleDecrypt} disabled={isPending}>
         {isPending ? "Decrypting..." : "Decrypt all"}
       </button>
-      {balances &&
-        Array.from(balances).map(([address, balance]) => (
+      {data &&
+        Array.from(data.results).map(([address, balance]) => (
           <div key={address}>
             {address}: {balance.toString()}
+          </div>
+        ))}
+      {data &&
+        Array.from(data.errors).map(([address, error]) => (
+          <div key={address}>
+            {address}: {error.message}
           </div>
         ))}
     </div>
@@ -24923,28 +24915,11 @@ The address whose on-chain balance to read. Defaults to `delegatorAddress`.
 
 `number | undefined`
 
-Maximum number of concurrent decrypt calls. Default: `Infinity`.
-
-### onError
-
-`(error: Error, address: Address) => bigint`
-
-Called when decryption fails for a single token. Return a fallback value. A failure that affects the whole session, such as a rejected signature or a wallet account switch, still rejects the mutation.
-
-```ts
-await batchDecryptAs({
-  delegatorAddress: "0xDelegator",
-  maxConcurrency: 3,
-  onError: (err, addr) => {
-    console.error(addr, err);
-    return 0n;
-  },
-});
-```
+Maximum number of concurrent decrypt calls. Default: `10`.
 
 ## Return Type
 
-`data` resolves to `Map<Address, bigint>`, a map from each token address to its decrypted balance.
+`data` resolves to `BatchBalancesResult`: `results` maps each decrypted token address to its balance, `errors` maps each failed token address to its error. The mutation rejects with the first token's error when every token failed, on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session, such as a rejected signature or a wallet account switch.
 
 ### `mutate`
 

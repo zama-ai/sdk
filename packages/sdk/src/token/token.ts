@@ -59,11 +59,9 @@ export interface BatchDecryptAsOptions {
   accountAddress?: Address;
   /** Maximum number of concurrent decrypt calls. Default: 10. */
   maxConcurrency?: number;
-  /** Called when decryption fails for a single token. Return a fallback bigint. */
-  onError?: (error: Error, address: Address) => bigint;
 }
 
-/** Result of {@link Token.batchBalancesOf}. */
+/** Result of {@link Token.batchBalancesOf} and {@link Token.batchDecryptBalancesAs}. */
 export interface BatchBalancesResult {
   /** Successfully decrypted balances, keyed by token address. */
   results: Map<Address, bigint>;
@@ -276,6 +274,7 @@ export class Token {
    * @param tokens - Array of {@link Token} instances bound to the same SDK.
    * @param owner - Balance owner address.
    * @returns `{ results, errors }` partitioning the per-token outcomes.
+   * @throws the first per-token error when every token failed. {@link ZamaError}
    * @throws A failure that affects the whole session (rejected signature,
    *   misconfiguration, RPC rate limit, key unwrapping failure, revoked KMS
    *   context, stored permits that cannot be checked, a wallet account switch)
@@ -291,37 +290,35 @@ export class Token {
   }
 
   /**
-   * Batch decrypt confidential balances as a delegate across multiple tokens.
-   * Mirrors {@link batchBalancesOf} but uses delegated credentials.
+   * Batch decrypt confidential balances as a delegate across multiple tokens,
+   * returning successes and per-token errors separately.
    *
-   * **Error handling:** If a per-token decryption fails and no `onError` callback
-   * is provided, errors are collected and thrown as an aggregated
-   * `DecryptionFailedError`. When the relayer returns no value for an encrypted value,
-   * a `DecryptionFailedError` is thrown for that token (never silently returns `0n`).
-   * Pass `onError: () => 0n` to opt into the silent zero behavior.
+   * Tokens that fail to decrypt land in `errors`; the batch keeps going. A
+   * missing relayer value is an error for that token, never a silent `0n`.
    *
-   * @param tokens - Array of Token instances to decrypt balances for.
+   * @param tokens - Array of {@link Token} instances bound to the same SDK.
    * @param options - Delegated decryption configuration.
-   * @returns A Map from token address to decrypted balance.
-   * @throws if no active delegation exists. {@link DelegationNotFoundError}
-   * @throws if the delegation has expired. {@link DelegationExpiredError}
-   * @throws if any decryption fails and no `onError` is provided. {@link DecryptionFailedError}
-   * @throws A failure that affects the whole session (rejected signature, RPC
-   * rate limit, revoked KMS context, stored permits that cannot be checked, a
-   * wallet account switch) rejects the call even when `onError` is provided.
+   * @returns `{ results, errors }` partitioning the per-token outcomes.
+   * @throws the first per-token error when every token failed, such as
+   *   {@link DelegationNotFoundError} or {@link DelegationExpiredError}.
+   * @throws if `encryptedValues` is given and its length differs from `tokens`. {@link DecryptionFailedError}
+   * @throws if the tokens are bound to different SDK instances. {@link ConfigurationError}
+   * @throws A failure that affects the whole session (rejected signature,
+   *   misconfiguration, RPC rate limit, key unwrapping failure, revoked KMS
+   *   context, stored permits that cannot be checked, a wallet account switch)
+   *   rejects the call instead of landing in `errors`.
    *
    * @example
    * ```ts
-   * const balances = await Token.batchDecryptBalancesAs(tokens, {
+   * const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
    *   delegatorAddress: "0xDelegator",
-   *   onError: (err, addr) => { console.error(addr, err); return 0n; },
    * });
    * ```
    */
   static async batchDecryptBalancesAs(
     tokens: Token[],
     options: BatchDecryptAsOptions,
-  ): Promise<Map<Address, bigint>> {
+  ): Promise<BatchBalancesResult> {
     return batchDecryptBalancesAs(tokens, options);
   }
 

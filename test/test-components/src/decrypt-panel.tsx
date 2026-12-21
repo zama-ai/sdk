@@ -230,9 +230,18 @@ function BatchDecryptSection({
       </button>
       {batch.isSuccess && (
         <ul className="space-y-1">
-          {[...batch.data.entries()].map(([address, balance]) => (
+          {[...batch.data.results.entries()].map(([address, balance]) => (
             <li key={address} className="text-sm text-zama-gray" data-testid="batch-decrypt-item">
               {address}: {balance.toString()}
+            </li>
+          ))}
+          {[...batch.data.errors.entries()].map(([address, error]) => (
+            <li
+              key={address}
+              className="text-sm text-zama-error"
+              data-testid="batch-decrypt-item-error"
+            >
+              {address}: {error.message}
             </li>
           ))}
         </ul>

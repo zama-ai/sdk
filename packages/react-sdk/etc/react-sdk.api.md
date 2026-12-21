@@ -61,7 +61,7 @@ import { ZamaSDK } from '@zama-fhe/sdk';
 export function useApproveUnderlying(address: Address, options?: UseMutationOptions<TransactionResult, Error, ApproveUnderlyingParams, Address>): UseMutationResult<TransactionResult, Error, ApproveUnderlyingParams, `0x${string}`>;
 
 // @public
-export function useBatchDecryptBalancesAs(tokens: Token[], options?: UseMutationOptions<Map<Address, bigint>, Error, BatchDecryptBalancesAsParams>): UseMutationResult<Map<`0x${string}`, bigint>, Error, BatchDecryptAsOptions, unknown>;
+export function useBatchDecryptBalancesAs(tokens: Token[], options?: UseMutationOptions<BatchBalancesResult, Error, BatchDecryptBalancesAsParams>): UseMutationResult<BatchBalancesResult, Error, BatchDecryptAsOptions, unknown>;
 
 // @public
 export function useBatchPreparePermits(options?: UseMutationOptions<PreparedPermit[], Error, PreparePermitRequest>): UseMutationResult<PreparedPermit[], Error, PreparePermitRequest, unknown>;

@@ -140,13 +140,13 @@ const isWrapper = await token.isWrapper();
 
 `(tokens: Token[], owner: Address) => Promise<BatchBalancesResult>`
 
-Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) rejects the call instead.
+Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. The call rejects with the first token's error when every token failed, or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
 ### Token.batchDecryptBalancesAs _(static)_
 
-`(tokens: Token[], options: BatchDecryptAsOptions) => Promise<Map<Address, bigint>>`
+`(tokens: Token[], options: BatchDecryptAsOptions) => Promise<BatchBalancesResult>`
 
-Batch delegated decryption.
+Decrypts a delegator's balances across multiple tokens. Like `batchBalancesOf`, balances land in `results` and per-token failures in `errors`. Returns and rejects like `batchBalancesOf`, and also rejects on invalid input (tokens from different SDK instances, `encryptedValues` of a different length).
 
 ## Related
 
