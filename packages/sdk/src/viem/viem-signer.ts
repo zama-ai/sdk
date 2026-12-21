@@ -14,6 +14,7 @@ import { ConfigurationError } from "../errors";
 import type { EIP712TypedData } from "../relayer/types";
 import { BaseSigner } from "../signer/base-signer";
 import { eip1193Subscribe } from "../signer/eip1193-subscribe";
+import { tagTelemetryAdapter } from "../telemetry";
 import type { WalletAccount, WriteContractConfig } from "../types";
 import { toViemTypedData } from "./typed-data";
 
@@ -116,3 +117,5 @@ export class ViemSigner extends BaseSigner {
     this.#unsubscribeProvider();
   }
 }
+
+tagTelemetryAdapter(ViemSigner, "viem");

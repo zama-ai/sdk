@@ -29,7 +29,11 @@ afterEach(() => {
 describe("node() telemetry", () => {
   test.each(["0", "off"])("ZAMA_SDK_TELEMETRY=%s turns telemetry off for the process", (value) => {
     vi.stubEnv("ZAMA_SDK_TELEMETRY", value);
-    node().createRelayer(anvil, new LoggerService(), { layer: "core", mode: "header" });
+    node().createRelayer(anvil, new LoggerService(), {
+      layer: "core",
+      adapter: "custom",
+      mode: "header",
+    });
 
     expect(relayerConfig().telemetry).toBeUndefined();
   });
@@ -45,7 +49,7 @@ describe("node() telemetry", () => {
       if (env !== undefined) {
         vi.stubEnv("ZAMA_SDK_TELEMETRY", env);
       }
-      const telemetry: TelemetryState = { layer: "core", mode: config };
+      const telemetry: TelemetryState = { layer: "core", adapter: "custom", mode: config };
       node().createRelayer(anvil, new LoggerService(), telemetry);
 
       expect(relayerConfig().telemetry).toEqual({ state: telemetry, runtime: "node", mode });
@@ -54,7 +58,7 @@ describe("node() telemetry", () => {
 
   test("keeps the config's mode when `process` has no env, as some bundler shims define it", () => {
     vi.stubGlobal("process", { ...process, env: undefined });
-    const telemetry: TelemetryState = { layer: "core", mode: "query" };
+    const telemetry: TelemetryState = { layer: "core", adapter: "custom", mode: "query" };
 
     expect(() => node().createRelayer(anvil, new LoggerService(), telemetry)).not.toThrow();
     expect(relayerConfig().telemetry).toEqual({ state: telemetry, runtime: "node", mode: "query" });

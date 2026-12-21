@@ -30,6 +30,18 @@
 - **sdk:** read a revoked KMS context only from host-chain errors ([#1090](https://github.com/zama-ai/sdk/issues/1090)) ([e4c1f3b]())
 - **sdk:** report a transaction the user rejects in the wallet as SigningRejectedError ([#1079](https://github.com/zama-ai/sdk/issues/1079)) ([f4563dd]())
 
+## [3.10.0-beta.9](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.8...v3.10.0-beta.9) (2026-12-21)
+
+### Features
+
+- **sdk:** report the adapter in telemetry ([#1116](https://github.com/zama-ai/sdk/issues/1116)) ([35cf35f]())
+
+## [3.10.0-beta.8](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.7...v3.10.0-beta.8) (2026-12-21)
+
+### Features
+
+- **sdk:** list confidential tokens from the token list and read upgraded registries ([#1110](https://github.com/zama-ai/sdk/issues/1110)) ([1571b07]())
+
 ## [3.10.0-beta.7](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.6...v3.10.0-beta.7) (2026-12-15)
 
 ### Bug Fixes

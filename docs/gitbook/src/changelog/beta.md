@@ -62,3 +62,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 ## Daemon
 
 **Breaking: `DecryptPublicValues` returns cached clear values only.** Go's `DecryptPublicValues` now returns `map[common.Hash]ClearValue` and Rust's `decrypt_public_values` returns `ClearValues`. Proof and ABI-encoded values moved to `SDKContext.DecryptPublicValuesWithProof` in Go and `decrypt_public_values_with_proof` in Rust. Upgrade the client and daemon image together: an older client calling a newer daemon's `DecryptPublicValues` receives an empty proof.
+
+## Telemetry
+
+**Relayer requests report the adapter in use.** A new `x-zama-sdk-adapter` header (`zama_sdk_adapter` with `telemetry: "query"`) carries `viem`, `ethers`, `wagmi`, or `custom`. `telemetry: "off"` still sends nothing. See [SDK usage telemetry](../guides/telemetry.md#what-is-sent).

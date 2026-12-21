@@ -10,17 +10,18 @@ import { SDK_VERSION } from "../version";
 
 describe("telemetryRequestOptions", () => {
   const telemetry = (mode: Exclude<TelemetryMode, "off">) => ({
-    state: { layer: "core" as const, mode },
+    state: { layer: "core" as const, adapter: "viem" as const, mode },
     runtime: "web" as const,
     mode,
   });
 
-  test("stamps the package version, layer, runtime and operation as headers", () => {
+  test("stamps the package version, layer, runtime, adapter and operation as headers", () => {
     expect(telemetryRequestOptions(telemetry("header"), "unshield")).toEqual({
       headers: {
         "x-zama-sdk-version": SDK_VERSION,
         "x-zama-sdk-layer": "core",
         "x-zama-sdk-runtime": "web",
+        "x-zama-sdk-adapter": "viem",
         "x-zama-sdk-operation": "unshield",
       },
     });
@@ -33,6 +34,7 @@ describe("telemetryRequestOptions", () => {
         zama_sdk_version: SDK_VERSION,
         zama_sdk_layer: "core",
         zama_sdk_runtime: "web",
+        zama_sdk_adapter: "viem",
         zama_sdk_operation: "unshield",
       },
     });
@@ -47,7 +49,7 @@ describe("telemetryRequestOptions", () => {
     );
   });
 
-  test("reports the daemon runtime and client when the state names a daemon client", () => {
+  test("reports the daemon runtime and client, and no adapter, when the state names a daemon client", () => {
     const base = telemetry("header");
     const marked = { ...base, state: { ...base.state, daemonClient: "go" as const } };
     expect(telemetryRequestOptions(marked, "unshield").headers).toEqual({

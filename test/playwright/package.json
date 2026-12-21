@@ -15,11 +15,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@zama-fhe/sdk": "workspace:*",
     "@zama-fhe/test-components": "workspace:*",
     "ethers": "^6.17.0",
-    "viem": "^2.58.13"
+    "viem": "^2.58.14"
   },
   "devDependencies": {
     "@fhevm/mock-utils": "0.4.2",

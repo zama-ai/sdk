@@ -19,6 +19,7 @@ import {
   WalletAccountNotReadyError,
   WalletNotConnectedError,
 } from "../errors";
+import { tagTelemetryAdapter } from "../telemetry";
 import type { EIP712TypedData } from "../relayer/types";
 import { BaseSigner } from "../signer/base-signer";
 import { eip1193Subscribe } from "../signer/eip1193-subscribe";
@@ -207,3 +208,5 @@ export class EthersSigner extends BaseSigner {
     return { address: getAddress(accounts[0]), chainId };
   }
 }
+
+tagTelemetryAdapter(EthersSigner, "ethers");

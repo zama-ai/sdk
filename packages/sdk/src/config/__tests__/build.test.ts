@@ -16,6 +16,10 @@ vi.mock("@fhevm/sdk/viem", () => ({
 }));
 
 import { buildZamaConfig } from "../build";
+import { createConfig } from "../create";
+import { EthersProvider } from "../../ethers/ethers-provider";
+import { ViemProvider } from "../../viem/viem-provider";
+import { ViemSigner } from "../../viem/viem-signer";
 
 const relayerConfig = {
   type: "test",
@@ -63,12 +67,59 @@ describe("buildZamaConfig telemetry", () => {
   test("is on by default and hands the context to every relayer", () => {
     const config = buildZamaConfig(undefined, {} as never, params());
 
-    expect(config.telemetry).toEqual({ layer: "core", mode: "header" });
+    expect(config.telemetry).toEqual({ layer: "core", adapter: "custom", mode: "header" });
     expect(relayerConfig.createRelayer).toHaveBeenLastCalledWith(
       hardhat,
       expect.anything(),
       config.telemetry,
     );
+  });
+
+  test.each([
+    {
+      name: "read-only ViemProvider",
+      signer: undefined,
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "viem",
+    },
+    {
+      name: "read-only EthersProvider",
+      signer: undefined,
+      provider: () => new EthersProvider({ provider: {} as never }),
+      expected: "ethers",
+    },
+    {
+      name: "matching ViemSigner and ViemProvider",
+      signer: () => new ViemSigner({ walletClient: {} as never }),
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "viem",
+    },
+    {
+      name: "custom signer with ViemProvider",
+      signer: () => ({}) as never,
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "custom",
+    },
+    {
+      name: "mixed ViemSigner and EthersProvider",
+      signer: () => new ViemSigner({ walletClient: {} as never }),
+      provider: () => new EthersProvider({ provider: {} as never }),
+      expected: "custom",
+    },
+    {
+      name: "custom signer and provider",
+      signer: () => ({}) as never,
+      provider: () => ({}) as never,
+      expected: "custom",
+    },
+  ] as const)("core createConfig resolves $name to $expected", ({ signer, provider, expected }) => {
+    const config = createConfig({
+      ...params(),
+      ...(signer && { signer: signer() }),
+      provider: provider(),
+    });
+
+    expect(config.telemetry?.adapter).toBe(expected);
   });
 
   test.each(["off", false] as const)("telemetry: %j turns it off", (telemetry) => {

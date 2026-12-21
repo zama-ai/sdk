@@ -11,6 +11,7 @@ import {
   type PublicClient,
 } from "viem";
 import { TransactionRevertedError } from "../errors";
+import { tagTelemetryAdapter } from "../telemetry";
 import type {
   ContractAbi,
   GenericProvider,
@@ -174,3 +175,5 @@ export class ViemProvider implements GenericProvider {
     });
   }
 }
+
+tagTelemetryAdapter(ViemProvider, "viem");

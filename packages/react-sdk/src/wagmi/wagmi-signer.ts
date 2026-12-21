@@ -8,7 +8,7 @@ import {
   type WriteContractConfig,
   type WriteFunctionName,
 } from "@zama-fhe/sdk";
-import { toViemTypedData } from "@zama-fhe/sdk/internal";
+import { tagTelemetryAdapter, toViemTypedData } from "@zama-fhe/sdk/internal";
 import { getAddress } from "viem";
 import type { Config } from "wagmi";
 import { signTypedData, writeContract } from "wagmi/actions";
@@ -67,3 +67,5 @@ export class WagmiSigner extends BaseSigner {
     this.#unsubscribeConnection();
   }
 }
+
+tagTelemetryAdapter(WagmiSigner, "wagmi");

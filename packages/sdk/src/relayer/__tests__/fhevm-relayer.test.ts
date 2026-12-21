@@ -728,14 +728,16 @@ describe("FhevmRelayer usage telemetry", () => {
     "x-zama-sdk-version": SDK_VERSION,
     "x-zama-sdk-layer": "core",
     "x-zama-sdk-runtime": "web",
+    "x-zama-sdk-adapter": "custom",
   };
   const staticQuery = {
     zama_sdk_version: SDK_VERSION,
     zama_sdk_layer: "core",
     zama_sdk_runtime: "web",
+    zama_sdk_adapter: "custom",
   };
   const telemetry = (mode: TelemetryState["mode"] = "header") => ({
-    state: { layer: "core", mode } as TelemetryState,
+    state: { layer: "core", adapter: "custom", mode } as TelemetryState,
     runtime: "web" as const,
     mode,
   });
@@ -774,7 +776,7 @@ describe("FhevmRelayer usage telemetry", () => {
   });
 
   test("reports the layer the SDK was constructed under", async () => {
-    const state: TelemetryState = { layer: "core", mode: "header" };
+    const state: TelemetryState = { layer: "core", adapter: "custom", mode: "header" };
     const relayer = makeRelayer({
       chain: hostedChain,
       telemetry: { state, runtime: "web", mode: "header" },
@@ -789,7 +791,7 @@ describe("FhevmRelayer usage telemetry", () => {
 
   test("node() reports the daemon runtime and client set after creation", async () => {
     vi.stubEnv("ZAMA_SDK_TELEMETRY", "");
-    const state: TelemetryState = { layer: "core", mode: "header" };
+    const state: TelemetryState = { layer: "core", adapter: "custom", mode: "header" };
     const relayer = node().createRelayer(hostedChain, new LoggerService(), state);
     state.daemonClient = "go";
     await relayer.fetchFheEncryptionKeyBytes();
@@ -815,7 +817,7 @@ describe("FhevmRelayer usage telemetry", () => {
       const relayer = web({ offloadEncrypt: false }).createRelayer(
         hostedChain,
         new LoggerService(),
-        { layer: "core", mode },
+        { layer: "core", adapter: "custom", mode },
       );
       await relayer.fetchFheEncryptionKeyBytes();
 

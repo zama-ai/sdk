@@ -8,6 +8,44 @@ export type TelemetryLayer = "core" | "react";
 export type TelemetryRuntime = "web" | "node" | "daemon";
 
 /** Values are frozen once shipped, so that dashboards keyed on them survive renames. */
+export type TelemetryAdapter = "viem" | "ethers" | "wagmi" | "custom";
+
+type BuiltInTelemetryAdapter = Exclude<TelemetryAdapter, "custom">;
+
+// `Symbol.for` so a tag set by one copy of the SDK is still read by another copy in the same bundle.
+const TELEMETRY_ADAPTER_SYMBOL = Symbol.for("@zama-fhe/sdk/telemetry-adapter");
+
+export function tagTelemetryAdapter(
+  ctor: abstract new (...args: never[]) => object,
+  adapter: BuiltInTelemetryAdapter,
+): void {
+  Object.defineProperty(ctor.prototype, TELEMETRY_ADAPTER_SYMBOL, { value: adapter });
+}
+
+function readTelemetryAdapter(target: object | undefined): BuiltInTelemetryAdapter | undefined {
+  if (!target) {
+    return undefined;
+  }
+  const value = (target as Record<symbol, unknown>)[TELEMETRY_ADAPTER_SYMBOL];
+  return value === "viem" || value === "ethers" || value === "wagmi" ? value : undefined;
+}
+
+/** @internal */
+export function resolveTelemetryAdapter(
+  signer: object | undefined,
+  provider: object,
+): TelemetryAdapter {
+  const providerAdapter = readTelemetryAdapter(provider);
+  if (!signer) {
+    return providerAdapter ?? "custom";
+  }
+  const signerAdapter = readTelemetryAdapter(signer);
+  return signerAdapter !== undefined && signerAdapter === providerAdapter
+    ? signerAdapter
+    : "custom";
+}
+
+/** Values are frozen once shipped, so that dashboards keyed on them survive renames. */
 export type TelemetryClient = "go" | "rust" | "unknown";
 
 export type TelemetryMode = "header" | "query" | "off";
@@ -51,6 +89,7 @@ export type TelemetryOperation =
  */
 export interface TelemetryState {
   layer: TelemetryLayer;
+  readonly adapter: TelemetryAdapter;
   /** Set only by the daemon; overrides the reported runtime with `daemon`. */
   daemonClient?: TelemetryClient;
   readonly mode: Exclude<TelemetryMode, "off">;
@@ -67,12 +106,12 @@ export function telemetryRequestOptions(
   telemetry: RelayerTelemetry,
   operation: TelemetryOperation | undefined,
 ): { headers?: Record<string, string>; query?: Record<string, string> } {
-  const { layer, daemonClient } = telemetry.state;
+  const { layer, adapter, daemonClient } = telemetry.state;
   const fields = Object.entries({
     version: SDK_VERSION,
     layer,
     ...(daemonClient === undefined
-      ? { runtime: telemetry.runtime }
+      ? { runtime: telemetry.runtime, adapter }
       : { runtime: "daemon" satisfies TelemetryRuntime, client: daemonClient }),
     ...(operation !== undefined && { operation }),
   });

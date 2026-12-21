@@ -19,7 +19,7 @@ import {
   TransactionOutcomeUnknownError,
   TransactionRevertedError,
 } from "@zama-fhe/sdk";
-import { waitForReceiptUnlessReplaced } from "@zama-fhe/sdk/internal";
+import { tagTelemetryAdapter, waitForReceiptUnlessReplaced } from "@zama-fhe/sdk/internal";
 import {
   encodeFunctionData,
   serializeTransaction,
@@ -315,3 +315,5 @@ function ignoreUnsupported(method: string, logger: GenericLogger | undefined) {
     return undefined;
   };
 }
+
+tagTelemetryAdapter(WagmiProvider, "wagmi");
