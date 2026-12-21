@@ -11,5 +11,5 @@ export function createConfig<const TChains extends readonly [FheChain, ...FheCha
 ): ZamaConfig {
   const signer = new ViemSigner({ walletClient: params.walletClient, ethereum: params.ethereum });
   const provider = new ViemProvider({ publicClient: params.publicClient });
-  return buildZamaConfig(signer, provider, params);
+  return buildZamaConfig(signer, provider, params, "viem");
 }

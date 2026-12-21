@@ -24,5 +24,9 @@ export function createConfig<const TChains extends AtLeastOneChain>(
   const { wagmiConfig, ...baseParams } = params;
   const signer = new WagmiSigner({ config: wagmiConfig });
   const provider = new WagmiProvider({ config: wagmiConfig, logger: params.logger });
-  return createCoreConfig({ ...baseParams, signer, provider });
+  const config = createCoreConfig({ ...baseParams, signer, provider });
+  if (config.telemetry) {
+    config.telemetry.adapter = "wagmi";
+  }
+  return config;
 }

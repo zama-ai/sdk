@@ -3,6 +3,8 @@ import { sepolia } from "@zama-fhe/sdk/chains";
 import { createConfig as createEthersConfig, EthersSigner } from "@zama-fhe/sdk/ethers";
 import { createConfig as createViemConfig, ViemSigner } from "@zama-fhe/sdk/viem";
 import { beforeEach, vi } from "vitest";
+import { FhevmRelayer } from "../../../sdk/src/relayer/fhevm-relayer";
+import { telemetryRequestOptions } from "../../../sdk/src/telemetry";
 import { describe, expect, makeLogger, test } from "../test-fixtures";
 import { createConfig as createWagmiConfig } from "../wagmi/config";
 import { WagmiSigner } from "../wagmi/wagmi-signer";
@@ -121,6 +123,41 @@ describe("createConfig", () => {
         relayers: { [11155111]: web() },
       });
       expect(config.router).toBeDefined();
+    });
+  });
+
+  describe("telemetry adapter", () => {
+    const base = { chains: [sepolia] as [typeof sepolia], relayers: { [11155111]: web() } };
+
+    test.each([
+      {
+        name: "viem",
+        adapter: "viem",
+        create: () =>
+          createViemConfig({ ...base, publicClient: {} as any, walletClient: {} as any }),
+      },
+      {
+        name: "ethers (ethereum)",
+        adapter: "ethers",
+        create: () => createEthersConfig({ ...base, ethereum: { request: vi.fn() } as any }),
+      },
+      {
+        name: "ethers (signer)",
+        adapter: "ethers",
+        create: () => createEthersConfig({ ...base, signer: { provider: {} } as any }),
+      },
+      {
+        name: "wagmi",
+        adapter: "wagmi",
+        create: () => createWagmiConfig({ ...base, wagmiConfig: mockWagmiConfig([11155111]) }),
+      },
+    ] as const)("$name config sends its adapter on relayer requests", ({ adapter, create }) => {
+      create();
+      const { telemetry } = vi.mocked(FhevmRelayer).mock.lastCall![0];
+
+      expect(telemetryRequestOptions(telemetry!, undefined).headers).toMatchObject({
+        "x-zama-sdk-adapter": adapter,
+      });
     });
   });
 

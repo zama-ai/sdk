@@ -74,6 +74,9 @@ describe("context factory telemetry", () => {
       "x-zama-sdk-runtime": "daemon",
       "x-zama-sdk-client": client,
     });
+    expect(telemetryRequestOptions(telemetry!, undefined).headers).not.toHaveProperty(
+      "x-zama-sdk-adapter",
+    );
   });
 
   test("ZAMA_SDK_TELEMETRY=query sends the daemon fields as query parameters", async () => {

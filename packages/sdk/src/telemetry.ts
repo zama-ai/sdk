@@ -8,6 +8,9 @@ export type TelemetryLayer = "core" | "react";
 export type TelemetryRuntime = "web" | "node" | "daemon";
 
 /** Values are frozen once shipped, so that dashboards keyed on them survive renames. */
+export type TelemetryAdapter = "viem" | "ethers" | "wagmi" | "custom";
+
+/** Values are frozen once shipped, so that dashboards keyed on them survive renames. */
 export type TelemetryClient = "go" | "rust" | "unknown";
 
 export type TelemetryMode = "header" | "query" | "off";
@@ -43,13 +46,14 @@ export type TelemetryOperation =
   | "offline-finalize-unwrap";
 
 /**
- * Shared by every relayer of a config; `layer` and `daemonClient` are set on it
- * after the relayers exist.
+ * Shared by every relayer of a config; `layer`, `adapter` and `daemonClient` can be
+ * overwritten after the relayers exist.
  *
  * @internal
  */
 export interface TelemetryState {
   layer: TelemetryLayer;
+  adapter: TelemetryAdapter;
   /** Set only by the daemon; overrides the reported runtime with `daemon`. */
   daemonClient?: TelemetryClient;
   readonly mode: Exclude<TelemetryMode, "off">;
@@ -66,12 +70,12 @@ export function telemetryRequestOptions(
   telemetry: RelayerTelemetry,
   operation: TelemetryOperation | undefined,
 ): { headers?: Record<string, string>; query?: Record<string, string> } {
-  const { layer, daemonClient } = telemetry.state;
+  const { layer, adapter, daemonClient } = telemetry.state;
   const fields = Object.entries({
     version: SDK_VERSION,
     layer,
     ...(daemonClient === undefined
-      ? { runtime: telemetry.runtime }
+      ? { runtime: telemetry.runtime, adapter }
       : { runtime: "daemon" satisfies TelemetryRuntime, client: daemonClient }),
     ...(operation !== undefined && { operation }),
   });

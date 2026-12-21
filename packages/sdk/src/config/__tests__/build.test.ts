@@ -16,6 +16,7 @@ vi.mock("@fhevm/sdk/viem", () => ({
 }));
 
 import { buildZamaConfig } from "../build";
+import { createConfig } from "../create";
 
 const relayerConfig = {
   type: "test",
@@ -44,10 +45,10 @@ describe("buildZamaConfig FHEVM runtime configuration", () => {
   ])("$label on a later config, without throwing", ({ secondRuntime, level }) => {
     const provider = {} as never;
     const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
-    buildZamaConfig(undefined, provider, params({ singleThread: true }));
+    buildZamaConfig(undefined, provider, params({ singleThread: true }), "custom");
 
     expect(() =>
-      buildZamaConfig(undefined, provider, { ...params(secondRuntime), logger }),
+      buildZamaConfig(undefined, provider, { ...params(secondRuntime), logger }, "custom"),
     ).not.toThrow();
     // LoggerService forwards `(prefixedMessage, data?)`, so assert the message
     // arg rather than an exact call shape.
@@ -61,9 +62,9 @@ describe("buildZamaConfig FHEVM runtime configuration", () => {
 
 describe("buildZamaConfig telemetry", () => {
   test("is on by default and hands the context to every relayer", () => {
-    const config = buildZamaConfig(undefined, {} as never, params());
+    const config = buildZamaConfig(undefined, {} as never, params(), "custom");
 
-    expect(config.telemetry).toEqual({ layer: "core", mode: "header" });
+    expect(config.telemetry).toEqual({ layer: "core", adapter: "custom", mode: "header" });
     expect(relayerConfig.createRelayer).toHaveBeenLastCalledWith(
       hardhat,
       expect.anything(),
@@ -71,8 +72,14 @@ describe("buildZamaConfig telemetry", () => {
     );
   });
 
+  test("core createConfig reports the custom adapter", () => {
+    const config = createConfig({ ...params(), signer: {} as never, provider: {} as never });
+
+    expect(config.telemetry?.adapter).toBe("custom");
+  });
+
   test.each(["off", false] as const)("telemetry: %j turns it off", (telemetry) => {
-    const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry });
+    const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry }, "custom");
 
     expect(config.telemetry).toBeUndefined();
   });

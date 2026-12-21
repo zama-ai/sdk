@@ -133,7 +133,7 @@ For application-owned storage, use your backend's own backup and restore procedu
 
 ## Telemetry
 
-Relayer requests the daemon makes carry the SDK's [usage telemetry](../../guides/telemetry.md) headers, with `x-zama-sdk-runtime: daemon` and `x-zama-sdk-client` set to the client language (`go`, `rust`, or `unknown` for a custom client). The values carry no identifiers. Because the client and daemon must run the same version ([compatibility](../reference/client-and-daemon-compatibility.md)), `x-zama-sdk-version` also gives the client version.
+Relayer requests the daemon makes carry the SDK's [usage telemetry](../../guides/telemetry.md) headers, with `x-zama-sdk-runtime: daemon` and `x-zama-sdk-client` set to the client language (`go`, `rust`, or `unknown` for a custom client). The daemon sends no `x-zama-sdk-adapter`. The values carry no identifiers. Because the client and daemon must run the same version ([compatibility](../reference/client-and-daemon-compatibility.md)), `x-zama-sdk-version` also gives the client version.
 
 Set `ZAMA_SDK_TELEMETRY` on the daemon process, not the application. `query` sends every field as a `zama_sdk_*` query parameter (`zama_sdk_runtime`, `zama_sdk_client`, ...) instead of a header, and `off` disables telemetry entirely:
 

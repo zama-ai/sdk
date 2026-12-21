@@ -10,7 +10,7 @@ import {
   TransportKeyPairTTLSchema,
 } from "../credentials/schemas";
 import { LoggerService } from "../services/logger-service";
-import { parseTelemetryMode, type TelemetryState } from "../telemetry";
+import { parseTelemetryMode, type TelemetryAdapter, type TelemetryState } from "../telemetry";
 import type { GenericProvider, GenericSigner } from "../types";
 import { parseSchema } from "../validation";
 import { DEFAULT_REGISTRY_TTL_SECONDS, RegistryTTLSchema } from "../wrappers-registry";
@@ -28,6 +28,7 @@ export function buildZamaConfig(
   signer: GenericSigner | undefined,
   provider: GenericProvider,
   params: ZamaConfigBase,
+  adapter: TelemetryAdapter,
 ): ZamaConfig {
   const logger = new LoggerService(params.logger);
   const consumerLogger = params.logger;
@@ -61,7 +62,7 @@ export function buildZamaConfig(
 
   const mode = parseTelemetryMode(params.telemetry) ?? "header";
   const telemetry: TelemetryState | undefined =
-    mode === "off" ? undefined : { layer: "core", mode };
+    mode === "off" ? undefined : { layer: "core", adapter, mode };
   const router = new ChainRouter(params.chains, params.relayers, logger, telemetry);
 
   return {

@@ -52,3 +52,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 **`sdk.decryption.decryptPublicValues` takes `{ proof: false }` to return clear values only, cached per encrypted value.** Use it to display values: the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen. Without the option, the call still returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. The default form now also writes its clear values to the cache, and throws [`DecryptionFailedError`](../reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. See [Decrypt public values](../guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
 
 **A decrypt still running when the decrypt cache is cleared no longer caches its values.** Before, a `decryptValues`, `delegatedDecryptValues` or `delegatedBatchDecryptValues` call in flight during `permits.clear()`, `permits.revokePermits()` or a wallet account change wrote its values to storage after the clear, so the cleared account's values stayed cached. The call still returns its values. See [Persistent caching](../guides/encrypt-decrypt.md#persistent-caching).
+
+## Telemetry
+
+**Relayer requests report the `createConfig` in use.** A new `x-zama-sdk-adapter` header (`zama_sdk_adapter` with `telemetry: "query"`) carries `viem`, `ethers`, `wagmi`, or `custom`. `telemetry: "off"` still sends nothing. See [Telemetry](../guides/telemetry.md#what-is-sent).
