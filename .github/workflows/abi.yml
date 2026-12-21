@@ -5,6 +5,7 @@ on:
     branches: [main, beta, alpha]
     paths:
       - "contracts/src/**"
+      - "contracts/script/**"
       - "contracts/foundry.toml"
       - "contracts/soldeer.lock"
       - "contracts/remappings.txt"

@@ -2,11 +2,11 @@ name: Build contracts
 description: >-
   Install the pinned Foundry toolchain and materialise the contracts build
   (contracts/out + dependencies) through a keyed cache. On a cache miss it
-  installs Soldeer deps and builds the project contracts, then saves the cache. With `fhevm: "true"` it also
-  fetches the fhevm submodule and builds the fhevm cleartext host contracts on
-  every run (never cached); the caller must then check out with
-  `persist-credentials: false`. Assumes the repo is already checked out — local
-  composite actions only resolve after checkout.
+  installs Soldeer deps and builds the project contracts, then saves the
+  cache. With `fhevm: "true"` it also fetches the fhevm submodule and builds
+  the fhevm cleartext host contracts on every run (never cached); the caller
+  must then check out with `persist-credentials: false`. Assumes the repo is
+  already checked out: local composite actions only resolve after checkout.
 
 inputs:
   fhevm:
@@ -51,7 +51,7 @@ runs:
       with:
         version: v1.5.1
 
-    # Key includes every soldeer.lock so a dependency bump busts the cache —
+    # Key includes soldeer.lock so a dependency bump busts the cache:
     # building stale deps is the failure mode a lockfile is meant to prevent.
     # fhevm outputs are deliberately excluded: fork PR runs can restore this
     # cache, and they must not get fhevm contents without the App token.
@@ -94,4 +94,4 @@ runs:
           contracts/out
           contracts/cache
           contracts/dependencies
-        key: forge-build-v4-${{ runner.os }}-${{ hashFiles('contracts/src/**/*.sol', 'contracts/script/**/*.sol', 'contracts/foundry.toml', 'contracts/soldeer.lock', 'contracts/remappings.txt') }}
+        key: ${{ steps.forge-build-cache.outputs.cache-primary-key }}
