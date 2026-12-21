@@ -103,7 +103,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vitest/runner": "^4.1.12",
     "@vitest/ui": "^4.1.12",
     "codemod": "^2.2.1",
