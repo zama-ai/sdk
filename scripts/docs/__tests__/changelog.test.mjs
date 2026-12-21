@@ -28,18 +28,29 @@ import {
 
 // ─────────────────────────────────────────────────────────────── parser ──
 
-// Mirrors real semantic-release output: newest-first, a beta tip above the
-// last mainline release, multiple typed H3 sections, a BREAKING CHANGES block
-// with real squash noise (Co-Authored-By lines + a `*`-prefixed stray bullet
-// that must NOT be picked up as a real bullet), and both hash-link shapes
-// (`([hash]())` empty and a full commit URL).
+// Mirrors real semantic-release output: newest-first, a beta tip written by the
+// conventionalcommits v10 preset (`*` bullets, full commit URLs, a BREAKING CHANGES
+// block whose squash noise is indented under its bullet) above a mainline release
+// written by v9 (`-` bullets, both hash-link shapes: `([hash]())` empty and a full
+// commit URL).
 const FIXTURE_CHANGELOG = `# Changelog
 
 ## [3.4.0-beta.6](https://github.com/zama-ai/sdk/compare/v3.4.0-beta.5...v3.4.0-beta.6) (2026-07-16)
 
+### ⚠ BREAKING CHANGES
+
+* **sdk:** buildRelayer removed from public API.
+
+  Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+
+  * refactor(sdk): self-register node transport handler in node() factory
+
+  Move the transport handler registration from a top-level side-effect
+  into the node() factory itself (lazy, runs once on first call).
+
 ### Code Refactoring
 
-- **codemod:** rewrite renamed credentials config keys, flag silent drops [SDK-249] ([#544](https://github.com/zama-ai/sdk/issues/544)) ([c0c54ca]())
+* **codemod:** rewrite renamed credentials config keys, flag silent drops [SDK-249] ([#544](https://github.com/zama-ai/sdk/issues/544)) ([c0c54ca](https://github.com/zama-ai/sdk/commit/c0c54ca0000000000000000000000000000000))
 
 ## [3.3.0](https://github.com/zama-ai/sdk/compare/v3.2.0...v3.3.0) (2026-07-08)
 
@@ -59,15 +70,6 @@ const FIXTURE_CHANGELOG = `# Changelog
 ### ⚠ BREAKING CHANGES
 
 - **sdk:** buildRelayer removed from public API.
-
-Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
-
-* refactor(sdk): self-register node transport handler in node() factory
-
-Move the transport handler registration from a top-level side-effect
-into the node() factory itself (lazy, runs once on first call).
-
-Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
 `;
 
 describe("parseChangelog", () => {
@@ -98,11 +100,11 @@ describe("parseChangelog", () => {
   });
 
   test("BREAKING CHANGES section is marked lowTrust, and squash noise doesn't corrupt the real bullet", () => {
-    const mainline = releases[1];
-    const breaking = mainline.sections.find((s) => s.type === "⚠ BREAKING CHANGES");
+    const beta = releases[0];
+    const breaking = beta.sections.find((s) => s.type === "⚠ BREAKING CHANGES");
     expect(breaking.lowTrust).toBe(true);
-    // Only the genuine `- ` bullet is captured: the `*`-prefixed stray line and
-    // the Co-Authored-By/prose noise are ignored, not merged into it.
+    // Only the top-level bullet is captured: the indented squashed header and the
+    // Co-Authored-By/prose noise are ignored, not merged into it.
     expect(breaking.bullets).toHaveLength(1);
     expect(breaking.bullets[0]).toMatchObject({
       scope: "sdk",
@@ -133,6 +135,34 @@ describe("parseChangelog", () => {
     expect(bullet.hashLink).toEqual({
       hash: "7b2b916",
       url: "https://github.com/zama-ai/sdk/commit/7b2b9160000000000000000000000000000000",
+    });
+  });
+
+  test("a `*` bullet from the conventionalcommits v10 preset parses like a `-` one", () => {
+    const refactoring = releases[0].sections.find((s) => s.type === "Code Refactoring");
+    expect(refactoring.bullets).toHaveLength(1);
+    expect(refactoring.bullets[0]).toMatchObject({
+      scope: "codemod",
+      subject: "rewrite renamed credentials config keys, flag silent drops [SDK-249]",
+      prNumber: "544",
+    });
+    expect(refactoring.bullets[0].hashLink).toEqual({
+      hash: "c0c54ca",
+      url: "https://github.com/zama-ai/sdk/commit/c0c54ca0000000000000000000000000000000",
+    });
+  });
+
+  test("a `, references …` tail from the v10 preset is kept out of the subject", () => {
+    const [release] = parseChangelog(`## [1.0.0](url) (2026-01-01)
+
+### Features
+
+* **vaults:** add prepareRecover to the vault client ([#1082](https://github.com/zama-ai/sdk/issues/1082)) ([4b07783](https://github.com/zama-ai/sdk/commit/4b07783)), references [zama-ai/super-app#1062](https://github.com/zama-ai/super-app/issues/1062)
+`);
+    expect(release.sections[0].bullets[0]).toMatchObject({
+      scope: "vaults",
+      subject: "add prepareRecover to the vault client",
+      prNumber: "1082",
     });
   });
 

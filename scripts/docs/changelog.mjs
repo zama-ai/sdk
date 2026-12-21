@@ -52,7 +52,7 @@ const BETA_EMPTY_PLACEHOLDER = "_Nothing is staged for the next release yet._";
 /** `## [X.Y.Z](compare-url) (YYYY-MM-DD)`, the semantic-release version heading. */
 const VERSION_HEADING_RE = /^## \[([^\]]+)\]\(([^)]+)\)\s+\((\d{4}-\d{2}-\d{2})\)\s*$/;
 const SECTION_HEADING_RE = /^###\s+(.+?)\s*$/;
-const BULLET_RE = /^-\s+(.+)$/;
+const BULLET_RE = /^[-*]\s+(.+)$/;
 
 export function isBetaVersion(version) {
   return /-beta\.\d+$/.test(version);
@@ -94,19 +94,19 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** Strip the trailing `([#PR](url)) ([hash](url))` metadata and `, closes …` tail
- *  from a bullet's text, leaving the human subject. */
+/** Strip the trailing `([#PR](url)) ([hash](url))` metadata and `, closes …` or
+ *  `, references …` tail from a bullet's text, leaving the human subject. */
 function stripBulletMeta(text) {
   return text
-    .replace(/,\s*closes\s+.*$/iu, "")
+    .replace(/,\s*(?:closes|references)\s+.*$/iu, "")
     .replace(/(?:\s*\(\[[^\]]*\]\([^)]*\)\))+\s*$/u, "")
     .trim();
 }
 
-/** Parse one `- …` bullet into its parts. Tolerant of both empty `([h]())` and
+/** Parse one `- …` or `* …` bullet into its parts. Tolerant of both empty `([h]())` and
  *  full-URL `([h](https://…))` hash links, and of missing scope/PR. */
 export function parseBullet(line) {
-  const raw = BULLET_RE.exec(line)?.[1] ?? line.replace(/^-\s+/, "");
+  const raw = BULLET_RE.exec(line)?.[1] ?? line.replace(/^[-*]\s+/, "");
   let text = raw;
 
   let scope = null;
@@ -138,9 +138,9 @@ export function parseBullet(line) {
 /**
  * Parse CHANGELOG.md into a newest-first list of releases. Each release has typed
  * H3 sections; each section a list of parsed bullets. `### ⚠ BREAKING CHANGES`
- * blocks carry squash noise (Co-Authored-By lines, stray `*`/`-` bullets), so they
+ * blocks carry squash noise (Co-Authored-By lines, squashed commit headers), so they
  * are marked `lowTrust` so callers know not to render them verbatim. The parser
- * never throws on that noise: non-`- ` lines are simply ignored.
+ * never throws on that noise: lines that are not top-level bullets are ignored.
  */
 export function parseChangelog(text) {
   const releases = [];
