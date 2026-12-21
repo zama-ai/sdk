@@ -659,6 +659,8 @@ matchZamaError(error, {
   RELAYER_REQUEST_FAILED: async (e) => {
     if (e.statusCode === 401) {
       showError("Authentication failed");
+    } else if (e.statusCode === 400) {
+      showError(e.message);
     } else if (e.retryable) {
       // Honour the server's delay (seconds) when provided; fall back to your own backoff.
       await sleep((e.retryAfter ?? 1) * 1000);
@@ -1028,7 +1030,7 @@ The SDK automatically maps known ACL Solidity revert reasons to typed `ZamaError
 | `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                      |
 | `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                       |
 | `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                       |
-| `RelayerRequestFailedError`                 | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.          |
+| `RelayerRequestFailedError`                 | Wrong relayer URL, missing auth, or request rejected (HTTP 400)                       | On a 400, don't retry: inspect the error message. Otherwise verify `relayerUrl` and `auth`.      |
 | `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.              |
 | `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.               |
 | `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.       |
