@@ -61,6 +61,8 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Daemon
 
+**The daemon image runs Node.js 26.** The runtime ships inside the image, so Go and Rust apps need no change.
+
 **Breaking: `DecryptPublicValues` returns cached clear values only.** Go's `DecryptPublicValues` now returns `map[common.Hash]ClearValue` and Rust's `decrypt_public_values` returns `ClearValues`. Proof and ABI-encoded values moved to `SDKContext.DecryptPublicValuesWithProof` in Go and `decrypt_public_values_with_proof` in Rust. Upgrade the client and daemon image together: an older client calling a newer daemon's `DecryptPublicValues` receives an empty proof.
 
 ## Telemetry
