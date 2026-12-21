@@ -660,7 +660,8 @@ matchZamaError(error, {
     if (e.statusCode === 401) {
       showError("Authentication failed");
     } else if (e.statusCode === 400) {
-      showError(e.message);
+      console.error("Relayer rejected request:", e.message);
+      showError("Request could not be processed.");
     } else if (e.retryable) {
       // Honour the server's delay (seconds) when provided; fall back to your own backoff.
       await sleep((e.retryAfter ?? 1) * 1000);
@@ -672,7 +673,7 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** For a 429, wait `.retryAfter` seconds (when present) before retrying instead of inventing a backoff. For a 400, don't retry: show or log the error message. Otherwise, check `relayerUrl` in your transport config, verify the `auth` option if using API key authentication, and check relayer service health.
+**How to handle:** For a 429, wait `.retryAfter` seconds (when present) before retrying instead of inventing a backoff. For a 400, don't retry: inspect the error message. Otherwise, check `relayerUrl` in your transport config, verify the `auth` option if using API key authentication, and check relayer service health.
 
 > **Browser note:** back-pressure is reliable server-side. In the browser, the relayer's 429 is served cross-origin without CORS headers, so `.retryAfter` (and sometimes `.statusCode`) may be unavailable. Fall back to your own backoff.
 
