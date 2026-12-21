@@ -4,6 +4,7 @@ export { SigningRejectedError, SigningFailedError, type SigningErrorMetadata } f
 export {
   EncryptionFailedError,
   DecryptionFailedError,
+  EncryptedValueTypeMismatchError,
   EncryptOffloadUnavailableError,
 } from "./encryption";
 export {

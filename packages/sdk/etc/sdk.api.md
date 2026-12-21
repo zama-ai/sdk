@@ -554,16 +554,16 @@ export interface BatchDecryptAsOptions {
 }
 
 // @public
-export interface BatchDecryptItem {
+export interface BatchDecryptItem<T extends FheTypeName | undefined = undefined> {
     contractAddress: Address;
     encryptedValue: EncryptedValue;
     error?: ZamaError;
-    value?: ClearValue;
+    value?: ClearValueOf<T>;
 }
 
 // @public
-export interface BatchDecryptResult {
-    items: BatchDecryptItem[];
+export interface BatchDecryptResult<T extends FheTypeName | undefined = undefined> {
+    items: BatchDecryptItem<T>[];
 }
 
 // @public
@@ -644,6 +644,21 @@ export interface CleartextRelayerConfig extends RelayerConfig {
 
 // @public
 export type ClearValue = TypedValue["value"] | bigint | string | undefined;
+
+// @public
+export type ClearValueOf<T extends FheTypeName | undefined> = [T] extends [FheTypeName] ? ClearValueTypeMap[T] : ClearValue;
+
+// @public
+export interface ClearValueTypeMap {
+    eaddress: Address;
+    ebool: boolean;
+    euint128: bigint;
+    euint16: number;
+    euint256: bigint;
+    euint32: number;
+    euint64: bigint;
+    euint8: number;
+}
 
 // @public
 export function confidentialBalanceOfContract(tokenAddress: Address, userAddress: Address): {
@@ -7698,18 +7713,18 @@ export interface DecryptInput {
 
 // @public
 export class Decryption {
-    decryptPublicValues(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    decryptPublicValues<T extends FheTypeName | undefined = undefined>(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
     decryptPublicValuesWithProof(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<DecryptPublicValuesWithProofResult>;
-    decryptValues(encryptedInput: DecryptInput[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
-    delegatedBatchDecryptValues(input: {
+    decryptValues<T extends FheTypeName | undefined = undefined>(encryptedInput: DecryptInput[], options?: RelayerRequestOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
+    delegatedBatchDecryptValues<T extends FheTypeName | undefined = undefined>(input: {
         encryptedInputs: DecryptInput[];
         delegatorAddress: Address;
         accountAddress?: Address;
         maxConcurrency?: number;
-    } & DelegatedDecryptOptions): Promise<BatchDecryptResult>;
-    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    } & DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<BatchDecryptResult<T>>;
+    delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(encryptedInputs: DecryptInput[], delegatorAddress: Address, options?: DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
     // @deprecated
-    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress: Address | undefined, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress: Address | undefined, options?: DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
 }
 
 // @public
@@ -7725,12 +7740,17 @@ export interface DecryptPublicValuesWithProofResult {
 }
 
 // @public
-export type DecryptResult = Readonly<Record<EncryptedValue, ClearValue>>;
+export type DecryptResult<T extends FheTypeName | undefined = undefined> = Readonly<Record<EncryptedValue, ClearValueOf<T>>>;
 
 // @public
 export interface DecryptStartEvent extends BaseEvent {
     encryptedValues: EncryptedValue[];
     type: typeof ZamaSDKEvents.DecryptStart;
+}
+
+// @public
+export interface DecryptTypeOptions<T extends FheTypeName | undefined = undefined> {
+    readonly type?: T;
 }
 
 export { DecryptValuesParameters }
@@ -8080,6 +8100,18 @@ export type EIP712TypedData = Eip712Like;
 export type EncryptedValue = Hex;
 
 // @public
+export class EncryptedValueTypeMismatchError extends ZamaError {
+    constructor(args: {
+        encryptedValue: EncryptedValue;
+        expected: FheTypeName;
+        actual: FheTypeName | undefined;
+    }, options?: ErrorOptions);
+    readonly actual: FheTypeName | undefined;
+    readonly encryptedValue: EncryptedValue;
+    readonly expected: FheTypeName;
+}
+
+// @public
 export interface EncryptEndEvent extends BaseEvent {
     durationMs: number;
     type: typeof ZamaSDKEvents.EncryptEnd;
@@ -8164,6 +8196,7 @@ export interface ErrorForCode {
     [ZamaErrorCode.DelegationNotPropagated]: DelegationNotPropagatedError;
     [ZamaErrorCode.DelegationSelfNotAllowed]: DelegationSelfNotAllowedError;
     [ZamaErrorCode.EncryptOffloadUnavailable]: EncryptOffloadUnavailableError;
+    [ZamaErrorCode.EncryptedValueTypeMismatch]: EncryptedValueTypeMismatchError;
     [ZamaErrorCode.EncryptionFailed]: EncryptionFailedError;
     [ZamaErrorCode.ERC20ReadFailed]: ERC20ReadFailedError;
     [ZamaErrorCode.HcuBlockLimitExceeded]: HcuBlockLimitExceededError;
@@ -8244,6 +8277,9 @@ export type FheKeyVerification = {
         };
     };
 };
+
+// @public
+export type FheTypeName = EncryptInput["type"];
 
 // @public
 export type FhevmClient = ReturnType<typeof createFhevmClient>;
@@ -25040,6 +25076,7 @@ export const ZamaErrorCode: {
     readonly SigningFailed: "SIGNING_FAILED";
     readonly EncryptionFailed: "ENCRYPTION_FAILED";
     readonly DecryptionFailed: "DECRYPTION_FAILED";
+    readonly EncryptedValueTypeMismatch: "ENCRYPTED_VALUE_TYPE_MISMATCH";
     readonly EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE";
     readonly TransactionReverted: "TRANSACTION_REVERTED";
     readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";

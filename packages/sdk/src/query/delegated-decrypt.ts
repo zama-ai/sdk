@@ -1,5 +1,10 @@
 import type { Address } from "viem";
-import type { ClearValue, EncryptedValue } from "../relayer/types";
+import type {
+  ClearValueOf,
+  DecryptTypeOptions,
+  EncryptedValue,
+  FheTypeName,
+} from "../relayer/types";
 import type { EncryptedInput } from "./user-decrypt";
 import type { ZamaSDK } from "../zama-sdk";
 import type { MutationFactoryOptions } from "./factory-types";
@@ -12,17 +17,27 @@ export interface DelegatedDecryptValuesMutationParams {
   delegatorAddress: Address;
 }
 
-/** Builds TanStack Query mutation options for {@link Decryption.delegatedDecryptValues | decrypting} encrypted values via delegated decryption credentials. @see {@link DelegatedDecryptValuesMutationParams} */
-export function delegatedDecryptValuesMutationOptions(
+/**
+ * Builds TanStack Query mutation options for {@link Decryption.delegatedDecryptValues | decrypting}
+ * encrypted values via delegated decryption credentials. `type` applies to every mutation run
+ * with these options. @see {@link DelegatedDecryptValuesMutationParams}
+ */
+export function delegatedDecryptValuesMutationOptions<
+  T extends FheTypeName | undefined = undefined,
+>(
   sdk: ZamaSDK,
+  options: DecryptTypeOptions<T> = {},
 ): MutationFactoryOptions<
   readonly ["zama.delegatedDecryptValues"],
   DelegatedDecryptValuesMutationParams,
-  Readonly<Record<EncryptedValue, ClearValue>>
+  Readonly<Record<EncryptedValue, ClearValueOf<T>>>
 > {
+  const { type } = options;
   return {
     mutationKey: ["zama.delegatedDecryptValues"],
     mutationFn: async (params) =>
-      sdk.decryption.delegatedDecryptValues(params.encryptedInputs, params.delegatorAddress),
+      sdk.decryption.delegatedDecryptValues(params.encryptedInputs, params.delegatorAddress, {
+        type,
+      }),
   };
 }

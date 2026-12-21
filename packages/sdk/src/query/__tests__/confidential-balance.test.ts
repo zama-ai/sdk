@@ -1,6 +1,6 @@
 import type { Address } from "viem";
 import { WalletAccountChangedError } from "../../errors";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
 import { Token } from "../../token/token";
 import { confidentialBalanceQueryOptions } from "../confidential-balance";
 
@@ -108,7 +108,7 @@ describe("confidentialBalanceQueryOptions", () => {
     signer,
     mockQueryContext,
   }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(`0x${"aa".repeat(32)}`);
+    vi.mocked(provider.readContract).mockResolvedValue(encryptedValueOfType("euint64"));
     const options = confidentialBalanceQueryOptions(
       token,
       { tokenAddress: token.address, account: owner },

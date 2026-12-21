@@ -1,5 +1,6 @@
 import { getAddress } from "viem";
 import type { Address, Hex } from "viem";
+import type { FheTypeName } from "../relayer/types";
 import type { WalletAccount } from "../types";
 
 const normalizeAddresses = (addresses: Address[]): Address[] =>
@@ -177,11 +178,13 @@ export const zamaQueryKeys = {
     encryptedInputs: (
       encryptedInputs: readonly { encryptedValue: string; contractAddress: Address }[],
       walletAccount?: WalletAccount,
+      type?: FheTypeName,
     ) =>
       [
         "zama.decryption",
         {
           ...walletAccountKey(walletAccount),
+          ...(type === undefined ? {} : { fheType: type }),
           encryptedInputs: [...encryptedInputs]
             .sort((a, b) => a.encryptedValue.localeCompare(b.encryptedValue))
             .map((h) => ({

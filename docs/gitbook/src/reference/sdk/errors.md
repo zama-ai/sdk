@@ -18,6 +18,7 @@ import {
   EncryptionFailedError,
   EncryptOffloadUnavailableError,
   DecryptionFailedError,
+  EncryptedValueTypeMismatchError,
   TransactionRevertedError,
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
@@ -130,6 +131,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `EncryptionFailedError`                   | `ENCRYPTION_FAILED`                      | FHE encryption failed in the WASM runtime                                                                                                        |
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                         |
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                            |
+| `EncryptedValueTypeMismatchError`         | `ENCRYPTED_VALUE_TYPE_MISMATCH`          | An encrypted value is not of the FHE `type` the decrypt call stated; nothing was decrypted                                                       |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                                   |
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                            |
 | `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                         |
@@ -321,6 +323,23 @@ matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed. T
 ```
 
 **How to handle:** If this happens after a page reload during unshield, use `getPendingUnshield()` and `resumeUnshield()` to recover. Otherwise, calling `sdk.permits.clear()` and retrying forces a fresh transport key pair.
+
+### EncryptedValueTypeMismatchError
+
+**Code:** `ENCRYPTED_VALUE_TYPE_MISMATCH`
+
+A decrypt call stated a `type` (see [Expected FHE type](ZamaSDK.md#expected-fhe-type)), and an encrypted value is of another FHE type, or its type is unknown. The SDK throws it before any cache read or relayer call. In `delegatedBatchDecryptValues`, `Token.batchBalancesOf` and `Token.batchDecryptBalancesAs`, it fails only that entry. Not retryable: an encrypted value's type never changes.
+
+The error carries `encryptedValue`, `expected`, and `actual` (`undefined` when the type is unknown).
+
+```ts
+matchZamaError(error, {
+  ENCRYPTED_VALUE_TYPE_MISMATCH: (e) =>
+    reportBug(`${e.encryptedValue} is ${e.actual}, not ${e.expected}`),
+});
+```
+
+**How to handle:** Check that the encrypted value comes from the contract field you expect, and pass the type declared for that field in Solidity.
 
 ### TransactionRevertedError
 

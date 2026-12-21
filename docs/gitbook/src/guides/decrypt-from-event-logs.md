@@ -58,6 +58,7 @@ const transfers = logs.flatMap((log) => decodeConfidentialTransfer(log) ?? []);
 //    contract and returns a record keyed by the encrypted value.
 const cleartext = await sdk.decryption.decryptValues(
   transfers.map((t) => ({ encryptedValue: t.encryptedAmount, contractAddress: tokenAddress })),
+  { type: "euint64" },
 );
 
 for (const transfer of transfers) {
@@ -283,6 +284,7 @@ const cleartext = await sdk.decryption.decryptValues(
     encryptedValue: transfer.encryptedAmount,
     contractAddress: tokenAddress,
   })),
+  { type: "euint64" }, // transfer amounts are euint64, so `cleartext` values are bigint
 );
 
 // cleartext maps each encrypted value back to its clear-text amount:

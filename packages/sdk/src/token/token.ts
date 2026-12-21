@@ -25,7 +25,6 @@ import type { EncryptedValue } from "../relayer/types";
 import { requireAlignedWalletAccount, requireChainAlignment } from "../utils/alignment";
 import { assertConfidentialBalance } from "../utils/assert-balance";
 import type { TelemetryOperation } from "../telemetry";
-import { assertBigint } from "../utils/assertions";
 import { isEncryptedValueZero } from "../utils/handles";
 import {
   type CheckedSender,
@@ -146,6 +145,7 @@ export class Token {
    *
    * @param owner - Balance owner address.
    * @returns The decrypted plaintext balance as a bigint.
+   * @throws if the balance is not a `euint64`. {@link EncryptedValueTypeMismatchError}
    * @throws if FHE decryption fails. {@link DecryptionFailedError}
    * @throws if the wallet switches to another account before the decrypt starts.
    *   {@link WalletAccountChangedError}
@@ -177,13 +177,12 @@ export class Token {
     const result = await this.sdk.decryption.decryptValuesForAccount(
       [{ encryptedValue, contractAddress: this.address }],
       account,
-      { operation: telemetryOperation },
+      { operation: telemetryOperation, type: "euint64" },
     );
     const value = result[encryptedValue];
     if (value === undefined) {
       throw new DecryptionFailedError(`Decryption returned no value for ${encryptedValue}`);
     }
-    assertBigint(value, "balanceOf: result[encryptedValue]");
     return value;
   }
 
@@ -218,6 +217,7 @@ export class Token {
    * @returns The decrypted plaintext balance as a bigint.
    * @throws if no active delegation exists. {@link DelegationNotFoundError}
    * @throws if the delegation has expired. {@link DelegationExpiredError}
+   * @throws if the balance is not a `euint64`. {@link EncryptedValueTypeMismatchError}
    * @throws if delegated decryption fails. {@link DecryptionFailedError}
    * @throws if the wallet has switched to another account when the decrypt needs a permit.
    *   {@link WalletAccountChangedError}
@@ -248,7 +248,7 @@ export class Token {
     const result = await this.sdk.decryption.delegatedDecryptValues(
       [{ encryptedValue, contractAddress: this.address }],
       normalizedDelegator,
-      { operation: "decrypt-balance-as" },
+      { operation: "decrypt-balance-as", type: "euint64" },
     );
 
     const value = result[encryptedValue];
@@ -257,7 +257,6 @@ export class Token {
         `Delegated decryption returned no value for ${encryptedValue}`,
       );
     }
-    assertBigint(value, "decryptBalanceAs: result[encryptedValue]");
     return value;
   }
 
@@ -294,7 +293,8 @@ export class Token {
    * returning successes and per-token errors separately.
    *
    * Tokens that fail to decrypt land in `errors`; the batch keeps going. A
-   * missing relayer value is an error for that token, never a silent `0n`.
+   * missing relayer value is an error for that token, never a silent `0n`, and
+   * a balance that is not a `euint64` is an {@link EncryptedValueTypeMismatchError} there.
    *
    * @param tokens - Array of {@link Token} instances bound to the same SDK.
    * @param options - Delegated decryption configuration.

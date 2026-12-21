@@ -90,8 +90,11 @@ const encryptedValue = (await sdk.provider.readContract({
   args: [userAddress],
 })) as `0x${string}`;
 
-// 4. Decrypt — assembles the transport key pair + EIP-712 permit, then caches
-const decrypted = await sdk.decryption.decryptValues([{ encryptedValue, contractAddress }]);
+// 4. Decrypt: assembles the transport key pair + EIP-712 permit, then caches.
+//    `type` checks the value is a euint64 and types the result as bigint.
+const decrypted = await sdk.decryption.decryptValues([{ encryptedValue, contractAddress }], {
+  type: "euint64",
+});
 console.log(decrypted[encryptedValue]); // 42n
 ```
 
@@ -807,6 +810,8 @@ const decrypted = await sdk.decryption.decryptValues([
 
 // decrypted: { "0xvalue1...": 500n, "0xvalue2...": 200n, "0xvalue3...": 1000n }
 ```
+
+Pass `{ type: "euint64" }` as the second argument when every value has the same FHE type: the SDK checks each value's type before decrypting and types the result for it. See [Expected FHE type](../reference/sdk/ZamaSDK.md#expected-fhe-type).
 
 On a backend signer (a local private key), the permit is signed silently. In a browser, the first call surfaces a wallet prompt — trigger it from an explicit user action, not on load. Reuse the same `sdk` instance so cached permits and decrypted values persist across calls.
 

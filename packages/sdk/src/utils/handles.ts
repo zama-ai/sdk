@@ -1,4 +1,6 @@
-import type { EncryptedValue } from "../relayer/types";
+import { zeroAddress } from "viem";
+import { EncryptedValueTypeMismatchError } from "../errors/encryption";
+import type { ClearValueOf, EncryptedValue, FheTypeName } from "../relayer/types";
 
 /** All-zero encrypted-value sentinel — a 32-byte zero handle representing the cleartext value `0`. */
 export const ZERO_ENCRYPTED_VALUE =
@@ -22,17 +24,86 @@ export const MAX_DECRYPTION_REQUEST_BITS = 2048;
 /** Max encryption bit width among all currently-known FHE types (euint256). */
 const MAX_KNOWN_ENCRYPTION_BITS = 256;
 
-/** Encryption bit width per FHE type id: ebool, euint8 to euint128, eaddress, euint256 (id 1 is retired). */
-const ENCRYPTION_BITS_BY_FHE_TYPE_ID: Readonly<Record<number, number>> = {
-  0: 2,
-  2: 8,
-  3: 16,
-  4: 32,
-  5: 64,
-  6: 128,
-  7: 160,
-  8: 256,
+/** FHE type and encryption bit width per handle type id (id 1 is retired). */
+const FHE_TYPES_BY_ID: Readonly<Record<number, { name: FheTypeName; bits: number }>> = {
+  0: { name: "ebool", bits: 2 },
+  2: { name: "euint8", bits: 8 },
+  3: { name: "euint16", bits: 16 },
+  4: { name: "euint32", bits: 32 },
+  5: { name: "euint64", bits: 64 },
+  6: { name: "euint128", bits: 128 },
+  7: { name: "eaddress", bits: 160 },
+  8: { name: "euint256", bits: 256 },
 };
+
+/** The handle's FHE type id (byte 30), or `undefined` when the value is not parseable hex. */
+function fheTypeIdOfHandle(encryptedValue: EncryptedValue): number | undefined {
+  let handleValue: bigint;
+  try {
+    handleValue = BigInt(encryptedValue);
+  } catch {
+    return undefined;
+  }
+  return Number((handleValue >> 8n) & 0xffn);
+}
+
+const HANDLE_PATTERN = /^0x[0-9a-fA-F]{64}$/;
+
+/** The FHE type encoded in a handle, or `undefined` for an unknown type byte or a value that is not a 32-byte handle. */
+function fheTypeOfHandle(encryptedValue: EncryptedValue): FheTypeName | undefined {
+  if (!HANDLE_PATTERN.test(encryptedValue)) {
+    return undefined;
+  }
+  const id = fheTypeIdOfHandle(encryptedValue);
+  return id === undefined ? undefined : FHE_TYPES_BY_ID[id]?.name;
+}
+
+/**
+ * The mismatch error for a non-zero handle whose FHE type is not `expected`, or `undefined`
+ * when it matches or no type is expected. A zero handle carries no type byte, so it always matches.
+ */
+export function encryptedValueTypeMismatch(
+  encryptedValue: EncryptedValue,
+  expected: FheTypeName | undefined,
+): EncryptedValueTypeMismatchError | undefined {
+  if (expected === undefined || isEncryptedValueZero(encryptedValue)) {
+    return undefined;
+  }
+  const actual = fheTypeOfHandle(encryptedValue);
+  if (actual === expected) {
+    return undefined;
+  }
+  return new EncryptedValueTypeMismatchError({ encryptedValue, expected, actual });
+}
+
+/** Throw the first {@link encryptedValueTypeMismatch} among `encryptedValues`. */
+export function assertEncryptedValueTypes(
+  encryptedValues: readonly EncryptedValue[],
+  expected: FheTypeName | undefined,
+): void {
+  for (const encryptedValue of encryptedValues) {
+    const mismatch = encryptedValueTypeMismatch(encryptedValue, expected);
+    if (mismatch) {
+      throw mismatch;
+    }
+  }
+}
+
+/** The clear value a zero handle decrypts to: the zero of `type`, or `0n` without one. */
+export function zeroClearValueOf<T extends FheTypeName | undefined>(type: T): ClearValueOf<T> {
+  switch (type) {
+    case "ebool":
+      return false as ClearValueOf<T>;
+    case "eaddress":
+      return zeroAddress as ClearValueOf<T>;
+    case "euint8":
+    case "euint16":
+    case "euint32":
+      return 0 as ClearValueOf<T>;
+    default:
+      return 0n as ClearValueOf<T>;
+  }
+}
 
 /**
  * Cleartext bit cost of decrypting a single handle, derived from its FHE
@@ -48,14 +119,8 @@ const ENCRYPTION_BITS_BY_FHE_TYPE_ID: Readonly<Record<number, number>> = {
  * FHE handle. Do not tighten this to match relayer semantics.
  */
 export function encryptionBitsForHandle(encryptedValue: EncryptedValue): number {
-  let handleValue: bigint;
-  try {
-    handleValue = BigInt(encryptedValue);
-  } catch {
-    return MAX_KNOWN_ENCRYPTION_BITS;
-  }
-  const typeByte = Number((handleValue >> 8n) & 0xffn);
-  return ENCRYPTION_BITS_BY_FHE_TYPE_ID[typeByte] ?? MAX_KNOWN_ENCRYPTION_BITS;
+  const id = fheTypeIdOfHandle(encryptedValue);
+  return (id === undefined ? undefined : FHE_TYPES_BY_ID[id]?.bits) ?? MAX_KNOWN_ENCRYPTION_BITS;
 }
 
 /**

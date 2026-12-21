@@ -7,7 +7,7 @@ import {
   type ZamaError,
 } from "../../errors";
 import type { EncryptedValue } from "../../relayer/types";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
 import { batchBalancesOf } from "../batch-balances";
 import { Token } from "../token";
 import type { ZamaSDK } from "../../zama-sdk";
@@ -24,8 +24,7 @@ function tokenAddressAt(index: number): Address {
 }
 
 function handleAt(index: number): EncryptedValue {
-  const byte = (index + 1).toString(16).padStart(2, "0");
-  return `0x${byte.repeat(32)}` as EncryptedValue;
+  return encryptedValueOfType("euint64", (index + 1).toString(16).padStart(2, "0"));
 }
 
 function makeTokens(sdk: ZamaSDK, count = TOKEN_COUNT): Token[] {

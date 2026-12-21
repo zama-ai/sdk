@@ -4,8 +4,11 @@ import type { EncryptedInput } from "../query/user-decrypt";
 import type { ChainRouter } from "../chains/router";
 import type {
   ClearValue,
+  ClearValueOf,
   DecryptPublicValuesWithProofResult,
+  DecryptTypeOptions,
   EncryptedValue,
+  FheTypeName,
   RelayerRequestOptions,
 } from "../relayer/types";
 import type {
@@ -18,7 +21,12 @@ import type { GenericProvider, GenericSigner } from "../types";
 import { requireAlignedWalletAccount } from "../utils/alignment";
 import { assertNonNullable } from "../utils";
 import { pLimit } from "../utils/concurrency";
-import { chunkHandlesByBitBudget, isEncryptedValueZero } from "../utils/handles";
+import {
+  assertEncryptedValueTypes,
+  chunkHandlesByBitBudget,
+  isEncryptedValueZero,
+  zeroClearValueOf,
+} from "../utils/handles";
 import { withOperation } from "../telemetry";
 
 /**
@@ -69,13 +77,16 @@ export class Decryption {
    * Decrypt one or more FHE encrypted values. Results are cached: repeated calls
    * for the same encrypted value skip the relayer round-trip.
    *
-   * Zero encrypted values are mapped to `0n` without hitting the relayer.
+   * Zero encrypted values are mapped to `0n` (or the zero of `type`) without hitting the relayer.
    * Events (`DecryptStart/End/Error`) are emitted uniformly.
    * Relayer errors are wrapped into typed SDK errors.
    *
    * @param encryptedInput - Encrypted values to decrypt, each paired with its contract address.
-   * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip.
+   * @param options - Per-call `signal` and `timeout` forwarded to the relayer round-trip, and the
+   *   FHE `type` every value must have, which types the result.
    * @returns A record mapping each encrypted value to its decrypted clear-text value.
+   * @throws if a value is not of `type`, before any cache read or relayer call.
+   *   {@link EncryptedValueTypeMismatchError}
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
    * @throws if the wallet has switched to another account when the decrypt needs a permit.
@@ -83,16 +94,17 @@ export class Decryption {
    *
    * @example
    * ```ts
-   * const values = await sdk.decryption.decryptValues([
-   *   { encryptedValue: balance, contractAddress: cUSDT },
-   * ]);
-   * console.log(values[balance]); // 1000n
+   * const values = await sdk.decryption.decryptValues(
+   *   [{ encryptedValue: balance, contractAddress: cUSDT }],
+   *   { type: "euint64" },
+   * );
+   * console.log(values[balance]); // 1000n, typed as bigint
    * ```
    */
-  async decryptValues(
+  async decryptValues<T extends FheTypeName | undefined = undefined>(
     encryptedInput: EncryptedInput[],
-    options?: RelayerRequestOptions,
-  ): Promise<Record<EncryptedValue, ClearValue>> {
+    options?: RelayerRequestOptions & DecryptTypeOptions<T>,
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>> {
     return this.#decryptValues(encryptedInput, options);
   }
 
@@ -103,19 +115,23 @@ export class Decryption {
    *   {@link WalletAccountChangedError}
    * @internal
    */
-  async decryptValuesForAccount(
+  async decryptValuesForAccount<T extends FheTypeName | undefined = undefined>(
     encryptedInput: EncryptedInput[],
     account: Address,
-    options?: RelayerRequestOptions,
-  ): Promise<Record<EncryptedValue, ClearValue>> {
+    options?: RelayerRequestOptions & DecryptTypeOptions<T>,
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>> {
     return this.#decryptValues(encryptedInput, options, account);
   }
 
-  async #decryptValues(
+  async #decryptValues<T extends FheTypeName | undefined>(
     encryptedInput: EncryptedInput[],
-    options: RelayerRequestOptions | undefined,
+    options: (RelayerRequestOptions & DecryptTypeOptions<T>) | undefined,
     expected?: Address,
-  ): Promise<Record<EncryptedValue, ClearValue>> {
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>> {
+    assertEncryptedValueTypes(
+      encryptedInput.map((input) => input.encryptedValue),
+      options?.type,
+    );
     const service = this.#requireDecryptionService("decryptValues");
     // Cached values are scoped to the requester, so only the wallet's own account may read them.
     const { address } = await requireAlignedWalletAccount(
@@ -130,8 +146,8 @@ export class Decryption {
   /**
    * Decrypt one or more FHE encrypted values using delegated credentials.
    *
-   * Mirrors {@link decryptValues} with delegated credentials: same caching and
-   * zero-value short-circuit. Before reading from cache or calling the relayer,
+   * Mirrors {@link decryptValues} with delegated credentials: same caching,
+   * zero-value short-circuit and `type` check. Before reading from cache or calling the relayer,
    * every non-zero encrypted value's contract must have an active delegation from the
    * delegator to the connected signer; missing or expired delegations fail fast.
    *
@@ -139,8 +155,11 @@ export class Decryption {
    * @param delegatorAddress - The address that granted delegation rights.
    * @param options - Delegated-decrypt options. By default the call rides out the
    *   gateway propagation window ({@link DelegatedDecryptOptions.waitForPropagation});
-   *   pass `{ waitForPropagation: false }` to fail fast instead.
+   *   pass `{ waitForPropagation: false }` to fail fast instead. `type` checks and types
+   *   the values as in {@link decryptValues}.
    * @returns Map of encrypted value → clear-text value.
+   * @throws if a value is not of `type`, before any cache read or relayer call.
+   *   {@link EncryptedValueTypeMismatchError}
    * @throws if the wallet has switched to another account when the decrypt needs a permit.
    *   {@link WalletAccountChangedError}
    *
@@ -152,33 +171,37 @@ export class Decryption {
    * console.log(values[balance]); // 1000n
    * ```
    */
-  delegatedDecryptValues(
+  delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
-    options?: DelegatedDecryptOptions,
-  ): Promise<Record<EncryptedValue, ClearValue>>;
+    options?: DelegatedDecryptOptions & DecryptTypeOptions<T>,
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
   /**
    * Same as the three-argument form, with an `accountAddress` that is ignored.
    *
    * @deprecated `accountAddress` is ignored. Call
    *   `delegatedDecryptValues(encryptedInputs, delegatorAddress, options)` instead.
    */
-  delegatedDecryptValues(
+  delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
     accountAddress: Address | undefined,
-    options?: DelegatedDecryptOptions,
-  ): Promise<Record<EncryptedValue, ClearValue>>;
-  async delegatedDecryptValues(
+    options?: DelegatedDecryptOptions & DecryptTypeOptions<T>,
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
+  async delegatedDecryptValues<T extends FheTypeName | undefined>(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
-    optionsOrAccountAddress?: DelegatedDecryptOptions | Address,
-    deprecatedOptions?: DelegatedDecryptOptions,
-  ): Promise<Record<EncryptedValue, ClearValue>> {
+    optionsOrAccountAddress?: (DelegatedDecryptOptions & DecryptTypeOptions<T>) | Address,
+    deprecatedOptions?: DelegatedDecryptOptions & DecryptTypeOptions<T>,
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>> {
     const options =
       typeof optionsOrAccountAddress === "string"
         ? deprecatedOptions
         : (optionsOrAccountAddress ?? deprecatedOptions);
+    assertEncryptedValueTypes(
+      encryptedInputs.map((input) => input.encryptedValue),
+      options?.type,
+    );
     const service = this.#requireDecryptionService("delegatedDecryptValues");
     const account = await requireAlignedWalletAccount(
       "delegatedDecryptValues",
@@ -198,13 +221,16 @@ export class Decryption {
    *
    * Requires no signer, transport key pair, or permit. Returns cached values
    * from `storage` when available and only calls the relayer for uncached
-   * values. Zero encrypted values (32 zero bytes) resolve to `0n` without
-   * hitting the relayer. If you need a KMS proof for on-chain verification,
+   * values. Zero encrypted values (32 zero bytes) resolve to `0n` (or the zero
+   * of `type`) without hitting the relayer. If you need a KMS proof for on-chain verification,
    * call {@link decryptPublicValuesWithProof} instead.
    *
    * @param encryptedValues - FHE encrypted values to decrypt publicly.
-   * @param options - Per-call `signal` and `timeout` forwarded to the relayer.
+   * @param options - Per-call `signal` and `timeout` forwarded to the relayer, and the FHE
+   *   `type` every value must have, as in {@link decryptValues}.
    * @returns A record mapping each encrypted value to its decrypted clear-text value.
+   * @throws if a value is not of `type`, before any cache read or relayer call.
+   *   {@link EncryptedValueTypeMismatchError}
    * @throws if the relayer rejects the request. {@link RelayerRequestFailedError}
    * @throws if decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested. {@link DecryptionFailedError}
    *
@@ -214,11 +240,13 @@ export class Decryption {
    * console.log(values[totalSupply]); // 1000000n
    * ```
    */
-  async decryptPublicValues(
+  async decryptPublicValues<T extends FheTypeName | undefined = undefined>(
     encryptedValues: EncryptedValue[],
-    options?: RelayerRequestOptions,
-  ): Promise<Record<EncryptedValue, ClearValue>> {
-    const relayerOptions = withOperation(options, "decrypt-public-values");
+    options?: RelayerRequestOptions & DecryptTypeOptions<T>,
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>> {
+    const { type, ...rest } = options ?? {};
+    assertEncryptedValueTypes(encryptedValues, type);
+    const relayerOptions = withOperation(rest, "decrypt-public-values");
     // Keyed by lowercase so mixed-case duplicates share one cache read and one relayer slot.
     const unique = new Map<string, EncryptedValue>();
     for (const encryptedValue of encryptedValues) {
@@ -234,7 +262,9 @@ export class Decryption {
       const entries = [...unique];
       const cached = await Promise.all(
         entries.map(async ([, encryptedValue]) =>
-          isEncryptedValueZero(encryptedValue) ? 0n : this.#cache.getPublic(encryptedValue),
+          isEncryptedValueZero(encryptedValue)
+            ? zeroClearValueOf<FheTypeName | undefined>(type)
+            : this.#cache.getPublic(encryptedValue),
         ),
       );
       const missing: EncryptedValue[] = [];
@@ -287,7 +317,7 @@ export class Decryption {
       assertNonNullable(clear, `clear value for ${encryptedValue}`);
       result[encryptedValue] = clear;
     }
-    return result;
+    return result as Record<EncryptedValue, ClearValueOf<T>>;
   }
 
   /**
@@ -369,6 +399,8 @@ export class Decryption {
    * @param maxConcurrency - Maximum parallel decrypt calls during per-entry fallback.
    * @param waitForPropagation - Ride out the gateway propagation window on the
    *   initial batch attempt (default `true`). See {@link DelegatedDecryptOptions.waitForPropagation}.
+   * @param type - FHE type every value must have, as in {@link decryptValues}. An entry of
+   *   another type fails alone with {@link EncryptedValueTypeMismatchError}; the others still decrypt.
    * @returns Per-entry results, each with a value or an error.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
@@ -392,19 +424,21 @@ export class Decryption {
    * }
    * ```
    */
-  async delegatedBatchDecryptValues({
+  async delegatedBatchDecryptValues<T extends FheTypeName | undefined = undefined>({
     encryptedInputs,
     delegatorAddress,
     maxConcurrency,
     waitForPropagation,
     operation,
+    type,
   }: {
     encryptedInputs: EncryptedInput[];
     delegatorAddress: Address;
     /** @deprecated Ignored; leave unset. */
     accountAddress?: Address;
     maxConcurrency?: number;
-  } & DelegatedDecryptOptions): Promise<BatchDecryptResult> {
+  } & DelegatedDecryptOptions &
+    DecryptTypeOptions<T>): Promise<BatchDecryptResult<T>> {
     const service = this.#requireDecryptionService("delegatedBatchDecryptValues");
     const account = await requireAlignedWalletAccount(
       "delegatedBatchDecryptValues",
@@ -418,6 +452,7 @@ export class Decryption {
       maxConcurrency,
       waitForPropagation,
       operation: operation ?? "delegated-batch-decrypt-values",
+      type,
     });
   }
 }

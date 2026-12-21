@@ -112,10 +112,10 @@ Cached decrypted values. Populated by [`useDecryptValues`](./useDecryptValues.md
 import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 ```
 
-| Key                                                   | Scope                                          |
-| ----------------------------------------------------- | ---------------------------------------------- |
-| `.encryptedValue(encryptedValue, contractAddress?)`   | Single clear value by encrypted value          |
-| `.encryptedInputs(encryptedInputs[], walletAccount?)` | Multiple clear values by encrypted-input array |
+| Key                                                          | Scope                                                                  |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `.encryptedValue(encryptedValue, contractAddress?)`          | Single clear value by encrypted value                                  |
+| `.encryptedInputs(encryptedInputs[], walletAccount?, type?)` | Multiple clear values by encrypted-input array and expected FHE `type` |
 
 ### `vaultQueryKeys`
 

@@ -5731,14 +5731,17 @@ if (isEncryptedValueZero(encryptedValue)) {
 }
 
 // Decrypt an encrypted value you already have
-const result = await sdk.decryption.decryptValues([
-  { encryptedValue, contractAddress: token.address },
-]);
-const value = result[encryptedValue] as bigint;
+// `type` checks that the value is a euint64, as balances are, and types the result as bigint
+const result = await sdk.decryption.decryptValues(
+  [{ encryptedValue, contractAddress: token.address }],
+  { type: "euint64" },
+);
+const value = result[encryptedValue];
 
 // Decrypt multiple encrypted values at once (must include the contract address per entry)
 const decrypted = await sdk.decryption.decryptValues(
   [value1, value2, value3].map((v) => ({ encryptedValue: v, contractAddress: token.address })),
+  { type: "euint64" },
 );
 ```
 
@@ -5938,6 +5941,7 @@ const transfers = logs.flatMap((log) => decodeConfidentialTransfer(log) ?? []);
 //    contract and returns a record keyed by the encrypted value.
 const cleartext = await sdk.decryption.decryptValues(
   transfers.map((t) => ({ encryptedValue: t.encryptedAmount, contractAddress: tokenAddress })),
+  { type: "euint64" },
 );
 
 for (const transfer of transfers) {
@@ -6155,6 +6159,7 @@ const cleartext = await sdk.decryption.decryptValues(
     encryptedValue: transfer.encryptedAmount,
     contractAddress: tokenAddress,
   })),
+  { type: "euint64" }, // transfer amounts are euint64, so `cleartext` values are bigint
 );
 
 // cleartext maps each encrypted value back to its clear-text amount:
@@ -6391,6 +6396,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `SIGNING_FAILED`                    | `SigningFailedError`                   | Check wallet connectivity. Hardware wallets may need a firmware update.                                                                                                                                                                                                                                                       |
 | `ENCRYPTION_FAILED`                 | `EncryptionFailedError`                | Check your CSP headers -- WASM execution needs `wasm-unsafe-eval`.                                                                                                                                                                                                                                                            |
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
+| `ENCRYPTED_VALUE_TYPE_MISMATCH`     | `EncryptedValueTypeMismatchError`      | Terminal -- don't retry. The decrypt call's `type` does not match the encrypted value: check that it comes from the field you expect and pass the type Solidity declares for it.                                                                                                                                              |
 | `TRANSACTION_REVERTED`              | `TransactionRevertedError`             | Inspect the revert reason. Common causes: insufficient balance, expired approval.                                                                                                                                                                                                                                             |
 | `TRANSACTION_OUTCOME_UNKNOWN`       | `TransactionOutcomeUnknownError`       | The transaction was sent, but its receipt could not be read. Don't retry yet: look up `error.txHash` first, since the transaction may have been mined.                                                                                                                                                                        |
 | `TRANSACTION_REPLACED`              | `TransactionReplacedError`             | The user cancelled or replaced the transaction in the wallet, so it never ran. Treat it like a rejected signature.                                                                                                                                                                                                            |
@@ -8336,6 +8342,19 @@ let balance = balances.get(&encrypted_balance);
 
 Clear values are cached in storage, keyed by `(signer, delegator, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
 
+For delegated values other than a token balance, call `sdk.decryption.delegatedDecryptValues`. Pass `type` to check the values' FHE type and type the result, as described in [Expected FHE type](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#expected-fhe-type):
+
+```ts
+const values = await sdk.decryption.delegatedDecryptValues(
+  [{ encryptedValue: encryptedScore, contractAddress: game }],
+  "0xDelegator",
+  { type: "euint32" },
+);
+const score: number = values[encryptedScore];
+```
+
+`sdk.decryption.delegatedBatchDecryptValues` takes the same `type`. There, a value of another type fails only its own item, with an [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror) in `error`; the other items still decrypt.
+
 ### 4. Check delegation status (optional)
 
 Query whether a delegation is currently active between a delegator and a delegate, along with its expiry:
@@ -8400,7 +8419,7 @@ let status = sdk
 
 ### 5. Batch decryption across tokens (optional)
 
-Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance.
+Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance. A balance that is not a `euint64` lands there too, as an [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror).
 
 The call rejects with the first token's error when every token failed, on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
@@ -8841,8 +8860,11 @@ const encryptedValue = (await sdk.provider.readContract({
   args: [userAddress],
 })) as `0x${string}`;
 
-// 4. Decrypt — assembles the transport key pair + EIP-712 permit, then caches
-const decrypted = await sdk.decryption.decryptValues([{ encryptedValue, contractAddress }]);
+// 4. Decrypt: assembles the transport key pair + EIP-712 permit, then caches.
+//    `type` checks the value is a euint64 and types the result as bigint.
+const decrypted = await sdk.decryption.decryptValues([{ encryptedValue, contractAddress }], {
+  type: "euint64",
+});
 console.log(decrypted[encryptedValue]); // 42n
 ```
 
@@ -9544,6 +9566,8 @@ const decrypted = await sdk.decryption.decryptValues([
 
 // decrypted: { "0xvalue1...": 500n, "0xvalue2...": 200n, "0xvalue3...": 1000n }
 ```
+
+Pass `{ type: "euint64" }` as the second argument when every value has the same FHE type: the SDK checks each value's type before decrypting and types the result for it. See [Expected FHE type](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#expected-fhe-type).
 
 On a backend signer (a local private key), the permit is signed silently. In a browser, the first call surfaces a wallet prompt — trigger it from an explicit user action, not on load. Reuse the same `sdk` instance so cached permits and decrypted values persist across calls.
 
@@ -11880,7 +11904,7 @@ await sdk.permits.batchRegisterPermits(signed);
 
 ### decryption.decryptValues
 
-`(inputs: DecryptInput[]) => Promise<Record<EncryptedValue, ClearValue>>`
+`(inputs: DecryptInput[], options?: RelayerRequestOptions & { type?: FheTypeName }) => Promise<Record<EncryptedValue, ClearValue>>`
 
 
 > [!INFO]
@@ -11889,7 +11913,7 @@ await sdk.permits.batchRegisterPermits(signed);
 
 Decrypt one or more FHE encrypted values. Returns cached values when available, only calling the relayer for uncached inputs. Results are written through the SDK's internal CachingService so subsequent calls for the same inputs return instantly.
 
-Inputs from different contracts can be mixed: they are grouped by `contractAddress`, and each group is sent to the relayer as one or more requests (up to 5 concurrently): a group is automatically split into multiple chunked requests when its cumulative cleartext-bit cost would exceed the KMS gateway's per-request budget, so an oversized batch for one contract still succeeds instead of being rejected. Zero encrypted values (32 zero bytes) resolve to `0n` without hitting the relayer.
+Inputs from different contracts can be mixed: they are grouped by `contractAddress`, and each group is sent to the relayer as one or more requests (up to 5 concurrently): a group is automatically split into multiple chunked requests when its cumulative cleartext-bit cost would exceed the KMS gateway's per-request budget, so an oversized batch for one contract still succeeds instead of being rejected. Zero encrypted values (32 zero bytes) resolve to `0n`, or the zero of `type` (see [Expected FHE type](#expected-fhe-type)), without hitting the relayer.
 
 When the relayer is actually called, permits are resolved from the contract addresses of the full input set (including cached and zero entries), ensuring a stable permit scope regardless of which entries happen to be cached. If every entry is zero or already cached, no permits are needed and no wallet prompt is shown.
 
@@ -11900,6 +11924,27 @@ const values = await sdk.decryption.decryptValues([
 ]);
 console.log(values[balance]); // 1000n
 ```
+
+#### Expected FHE type
+
+Pass `type` to state the FHE type every input must have. The result is then typed for it, so you don't check the clear values yourself:
+
+```ts
+const values = await sdk.decryption.decryptValues(
+  [{ encryptedValue: balance, contractAddress: cUSDT }],
+  { type: "euint64" },
+);
+const amount: bigint = values[balance];
+```
+
+| `type`                                  | Clear value type        | Zero encrypted value                         |
+| --------------------------------------- | ----------------------- | -------------------------------------------- |
+| `"ebool"`                               | `boolean`               | `false`                                      |
+| `"euint8"`, `"euint16"`, `"euint32"`    | `number`                | `0`                                          |
+| `"euint64"`, `"euint128"`, `"euint256"` | `bigint`                | `0n`                                         |
+| `"eaddress"`                            | `Address` (checksummed) | `0x0000000000000000000000000000000000000000` |
+
+The SDK reads each encrypted value's FHE type from the value itself, before any cache read or relayer call. If one is of another type, the call throws [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror) and decrypts nothing. Without `type`, the result stays `ClearValue` and zero encrypted values resolve to `0n`. One `type` applies to every input of the call: decrypt values of different types in separate calls.
 
 To observe decryption lifecycle, subscribe to SDK events (`DecryptStart`, `DecryptEnd`, `DecryptError`) via the `onEvent` config. Events fire only when the relayer is actually called: the all-zero and fully-cached paths return silently.
 
@@ -11994,13 +12039,13 @@ emitter.on(
 
 ### decryption.decryptPublicValues
 
-`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions) => Promise<Record<EncryptedValue, ClearValue>>`
+`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions & { type?: FheTypeName }) => Promise<Record<EncryptedValue, ClearValue>>`
 
 Decrypt one or more FHE encrypted values marked publicly decryptable on-chain. No signer, transport key pair, or permit is required.
 
-Returns cached values from `storage` when available and only calls the relayer for uncached values. Zero encrypted values (32 zero bytes) resolve to `0n` without hitting the relayer. If you need a KMS proof to pass to a contract, call [`decryptPublicValuesWithProof`](#decryption-decryptpublicvalueswithproof) instead.
+Returns cached values from `storage` when available and only calls the relayer for uncached values. Zero encrypted values (32 zero bytes) resolve to `0n`, or the zero of `type` (see [Expected FHE type](#expected-fhe-type)), without hitting the relayer. If you need a KMS proof to pass to a contract, call [`decryptPublicValuesWithProof`](#decryption-decryptpublicvalueswithproof) instead.
 
-`options` accepts a per-call `signal` and `timeout`. Throws [`RelayerRequestFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#relayerrequestfailederror) if the relayer rejects the request, and [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) if decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested.
+`options` accepts a per-call `signal` and `timeout`, and an optional `type` that checks and types the values as described in [Expected FHE type](#expected-fhe-type). Throws [`RelayerRequestFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#relayerrequestfailederror) if the relayer rejects the request, and [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) if decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested.
 
 ```ts
 const values = await sdk.decryption.decryptPublicValues([totalSupply]);
@@ -14498,6 +14543,7 @@ import {
   EncryptionFailedError,
   EncryptOffloadUnavailableError,
   DecryptionFailedError,
+  EncryptedValueTypeMismatchError,
   TransactionRevertedError,
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
@@ -14610,6 +14656,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `EncryptionFailedError`                   | `ENCRYPTION_FAILED`                      | FHE encryption failed in the WASM runtime                                                                                                        |
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                         |
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                            |
+| `EncryptedValueTypeMismatchError`         | `ENCRYPTED_VALUE_TYPE_MISMATCH`          | An encrypted value is not of the FHE `type` the decrypt call stated; nothing was decrypted                                                       |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                                   |
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                            |
 | `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                         |
@@ -14801,6 +14848,23 @@ matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed. T
 ```
 
 **How to handle:** If this happens after a page reload during unshield, use `getPendingUnshield()` and `resumeUnshield()` to recover. Otherwise, calling `sdk.permits.clear()` and retrying forces a fresh transport key pair.
+
+### EncryptedValueTypeMismatchError
+
+**Code:** `ENCRYPTED_VALUE_TYPE_MISMATCH`
+
+A decrypt call stated a `type` (see [Expected FHE type](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#expected-fhe-type)), and an encrypted value is of another FHE type, or its type is unknown. The SDK throws it before any cache read or relayer call. In `delegatedBatchDecryptValues`, `Token.batchBalancesOf` and `Token.batchDecryptBalancesAs`, it fails only that entry. Not retryable: an encrypted value's type never changes.
+
+The error carries `encryptedValue`, `expected`, and `actual` (`undefined` when the type is unknown).
+
+```ts
+matchZamaError(error, {
+  ENCRYPTED_VALUE_TYPE_MISMATCH: (e) =>
+    reportBug(`${e.encryptedValue} is ${e.actual}, not ${e.expected}`),
+});
+```
+
+**How to handle:** Check that the encrypted value comes from the contract field you expect, and pass the type declared for that field in Solidity.
 
 ### TransactionRevertedError
 
@@ -23479,13 +23543,23 @@ const { data } = useDecryptValues(
 
 ### options (second argument)
 
-`{ enabled?: boolean } | undefined`
+`{ enabled?: boolean; type?: FheTypeName } | undefined`, plus the other `useQuery` options except `queryKey` and `queryFn`.
 
 Pass `{ enabled: false }` as the second argument to disable the query.
 
+Pass `type` to state the FHE type every input must have. `data` is then typed for it (`bigint` for `"euint64"`), and a value of another type fails the query with [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror) without decrypting anything. `type` is part of the query key. See [Expected FHE type](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#expected-fhe-type) for each type's clear value and zero value.
+
+```tsx
+const { data } = useDecryptValues([{ encryptedValue, contractAddress: CONTRACT }], {
+  type: "euint64",
+  enabled: !!hasPermit,
+});
+const amount: bigint | undefined = data?.[encryptedValue];
+```
+
 ## Return Type
 
-Returns a standard `useQuery` result. `data` resolves to `Record<EncryptedValue, ClearValue>`, a map from each encrypted value to its decrypted plaintext value (`bigint`, `boolean`, or `string`).
+Returns a standard `useQuery` result. `data` resolves to `Record<EncryptedValue, ClearValue>`, a map from each encrypted value to its decrypted plaintext value (`bigint`, `number`, `boolean`, or an address string). With `type`, each value has that type's clear value type.
 
 When all requested inputs are already cached, `data` contains the cached values immediately (no relayer call). Freshly decrypted results are written through the SDK's internal CachingService, scoped by `(signer, contract, encryptedValue)`, so that subsequent renders return instantly, even after a page reload. The cache is cleared on `permits.revokePermits()`, `permits.clear()`, and, by default, on wallet account changes and disconnects. Set `clearCredentialsOnWalletChange: false` on `createConfig` to keep it across account changes: entries are keyed per signer, so switching back to an account serves its cached values again.
 
@@ -23628,7 +23702,16 @@ function RevealResult({ encryptedValues }: { encryptedValues: EncryptedValue[] }
 
 ## Parameters
 
-This hook takes no arguments.
+### options
+
+`{ type?: FheTypeName } | undefined`
+
+Pass `type` to state the FHE type every value must have. `data` is then typed for it, and a value of another type fails the mutation with [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror) without decrypting anything. See [Expected FHE type](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#expected-fhe-type).
+
+```tsx
+const { mutate: decryptPublicValues, data } = useDecryptPublicValues({ type: "ebool" });
+// data?.[encryptedValue] is a boolean
+```
 
 ---
 
@@ -23677,7 +23760,7 @@ decryptPublicValues(["0xEncryptedValue1", "0xEncryptedValue2"]);
 
 ## Return Type
 
-The `data` property (after a successful mutation) is a `Record<EncryptedValue, ClearValue>`: the decrypted clear-text values keyed by their encrypted value.
+The `data` property (after a successful mutation) is a `Record<EncryptedValue, ClearValue>`: the decrypted clear-text values keyed by their encrypted value. With `type`, each value has that type's clear value type.
 
 ```ts
 // data => { "0xEncryptedValue1": 500n, ... }
@@ -24130,7 +24213,16 @@ function DecryptAsDelegate({
 
 ## Parameters
 
-This hook takes no arguments.
+### options
+
+`{ type?: FheTypeName } | undefined`
+
+Pass `type` to state the FHE type every value must have. `data` is then typed for it, and a value of another type fails the mutation with [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror) without decrypting anything. See [Expected FHE type](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#expected-fhe-type).
+
+```tsx
+const { mutate: decrypt, data } = useDelegatedDecryptValues({ type: "euint64" });
+// data?.[encryptedValue] is a bigint
+```
 
 ---
 
@@ -24197,7 +24289,7 @@ decrypt({
 
 ## Return Type
 
-The `data` property (after a successful mutation) is `Record<EncryptedValue, ClearValue>` — a map from each encrypted value to its decrypted plaintext value (`bigint`, `boolean`, or `string`).
+The `data` property (after a successful mutation) is `Record<EncryptedValue, ClearValue>`: a map from each encrypted value to its decrypted plaintext value (`bigint`, `number`, `boolean`, or an address string). With `type`, each value has that type's clear value type.
 
 ```ts
 // data => { "0xEncryptedValue1": 1000n }
@@ -26610,10 +26702,10 @@ Cached decrypted values. Populated by [`useDecryptValues`](https://raw.githubuse
 import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 ```
 
-| Key                                                   | Scope                                          |
-| ----------------------------------------------------- | ---------------------------------------------- |
-| `.encryptedValue(encryptedValue, contractAddress?)`   | Single clear value by encrypted value          |
-| `.encryptedInputs(encryptedInputs[], walletAccount?)` | Multiple clear values by encrypted-input array |
+| Key                                                          | Scope                                                                  |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `.encryptedValue(encryptedValue, contractAddress?)`          | Single clear value by encrypted value                                  |
+| `.encryptedInputs(encryptedInputs[], walletAccount?, type?)` | Multiple clear values by encrypted-input array and expected FHE `type` |
 
 ### `vaultQueryKeys`
 

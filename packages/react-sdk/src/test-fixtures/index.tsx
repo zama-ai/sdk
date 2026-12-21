@@ -25,6 +25,7 @@ expect.extend({ ...mutationAssertions });
 
 export { expect };
 export {
+  encryptedValueOfType,
   joinedLog,
   makeLogger,
   mockEncryptedLegs,

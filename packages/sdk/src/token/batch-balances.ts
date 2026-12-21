@@ -3,7 +3,6 @@ import { ConfigurationError, DecryptionFailedError, isFatalBatchError, ZamaError
 import type { EncryptedValue } from "../relayer/types";
 import { toError } from "../utils";
 import { requireAlignedWalletAccount } from "../utils/alignment";
-import { assertBigint } from "../utils/assertions";
 import { pLimit } from "../utils/concurrency";
 import { isEncryptedValueZero } from "../utils/handles";
 import type { ZamaSDK } from "../zama-sdk";
@@ -144,6 +143,7 @@ export async function batchDecryptBalancesAs(
       delegatorAddress: options.delegatorAddress,
       maxConcurrency,
       operation: "batch-decrypt-balances-as",
+      type: "euint64",
     });
 
     for (const [index, item] of decrypted.items.entries()) {
@@ -162,15 +162,6 @@ export async function batchDecryptBalancesAs(
           new DecryptionFailedError(
             `Batch delegated decryption returned no value for ${item.encryptedValue} on token ${request.token.address}`,
           ),
-        );
-        continue;
-      }
-      try {
-        assertBigint(value, "batchDecryptBalancesAs: result[encryptedValue]");
-      } catch (error) {
-        errors.set(
-          request.token.address,
-          new DecryptionFailedError(toError(error).message, { cause: error }),
         );
         continue;
       }

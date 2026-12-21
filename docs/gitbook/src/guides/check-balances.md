@@ -137,14 +137,17 @@ if (isEncryptedValueZero(encryptedValue)) {
 }
 
 // Decrypt an encrypted value you already have
-const result = await sdk.decryption.decryptValues([
-  { encryptedValue, contractAddress: token.address },
-]);
-const value = result[encryptedValue] as bigint;
+// `type` checks that the value is a euint64, as balances are, and types the result as bigint
+const result = await sdk.decryption.decryptValues(
+  [{ encryptedValue, contractAddress: token.address }],
+  { type: "euint64" },
+);
+const value = result[encryptedValue];
 
 // Decrypt multiple encrypted values at once (must include the contract address per entry)
 const decrypted = await sdk.decryption.decryptValues(
   [value1, value2, value3].map((v) => ({ encryptedValue: v, contractAddress: token.address })),
+  { type: "euint64" },
 );
 ```
 

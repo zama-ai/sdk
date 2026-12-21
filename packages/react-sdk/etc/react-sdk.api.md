@@ -9,7 +9,7 @@ import { ApproveUnderlyingParams } from '@zama-fhe/sdk/query';
 import { BatchBalancesResult } from '@zama-fhe/sdk';
 import { BatchDecryptAsOptions } from '@zama-fhe/sdk';
 import { BatchDecryptBalancesAsParams } from '@zama-fhe/sdk/query';
-import { ClearValue } from '@zama-fhe/sdk';
+import { ClearValueOf } from '@zama-fhe/sdk';
 import { ConfidentialSetOperatorParams } from '@zama-fhe/sdk/query';
 import { ConfidentialTransferAndCallParams } from '@zama-fhe/sdk/query';
 import { ConfidentialTransferFromAndCallParams } from '@zama-fhe/sdk/query';
@@ -19,11 +19,13 @@ import { DecryptBalanceAsParams } from '@zama-fhe/sdk/query';
 import { DecryptInput } from '@zama-fhe/sdk/query';
 import { DecryptPublicValuesWithProofResult } from '@zama-fhe/sdk';
 import { DecryptResult } from '@zama-fhe/sdk/query';
+import { DecryptTypeOptions } from '@zama-fhe/sdk';
 import { DelegatedDecryptValuesMutationParams } from '@zama-fhe/sdk/query';
 import { DelegateDecryptionParams } from '@zama-fhe/sdk/query';
 import { DelegationStatus } from '@zama-fhe/sdk/query';
 import { EncryptParams } from '@zama-fhe/sdk';
 import { EncryptResult } from '@zama-fhe/sdk';
+import { FheTypeName } from '@zama-fhe/sdk';
 import { FinalizeUnwrapParams } from '@zama-fhe/sdk/query';
 import { Hex } from '@zama-fhe/sdk';
 import { InvalidateDecryptionSignaturesParams } from '@zama-fhe/sdk/query';
@@ -156,19 +158,19 @@ export function useConfidentialTransferFromAndCall(address: Address, options?: U
 export function useDecryptBalanceAs(address: Address, options?: UseMutationOptions<bigint, Error, DecryptBalanceAsParams>): UseMutationResult<bigint, Error, DecryptBalanceAsParams, unknown>;
 
 // @public
-export function useDecryptPublicValues(): UseMutationResult<Record<`0x${string}`, ClearValue>, Error, `0x${string}`[], unknown>;
+export function useDecryptPublicValues<T extends FheTypeName | undefined = undefined>(options?: DecryptTypeOptions<T>): UseMutationResult<Record<`0x${string}`, ClearValueOf<T>>, Error, `0x${string}`[], unknown>;
 
 // @public
 export function useDecryptPublicValuesWithProof(): UseMutationResult<DecryptPublicValuesWithProofResult, Error, `0x${string}`[], unknown>;
 
 // @public
-export function useDecryptValues(inputs: DecryptInput[], options?: Omit<UseQueryOptions<DecryptResult>, "queryKey" | "queryFn">): UseQueryResult<Readonly<Record<`0x${string}`, ClearValue>>, Error>;
+export function useDecryptValues<T extends FheTypeName | undefined = undefined>(inputs: DecryptInput[], options?: Omit<UseQueryOptions<DecryptResult<T>>, "queryKey" | "queryFn"> & DecryptTypeOptions<T>): UseQueryResult<Readonly<Record<`0x${string}`, ClearValueOf<T>>>, Error>;
 
 // @public
-export type UseDecryptValuesResult = ReturnType<typeof useDecryptValues>;
+export type UseDecryptValuesResult<T extends FheTypeName | undefined = undefined> = ReturnType<typeof useDecryptValues<T>>;
 
 // @public
-export function useDelegatedDecryptValues(): UseMutationResult<Record<`0x${string}`, ClearValue>, Error, DelegatedDecryptValuesMutationParams, unknown>;
+export function useDelegatedDecryptValues<T extends FheTypeName | undefined = undefined>(options?: DecryptTypeOptions<T>): UseMutationResult<Record<`0x${string}`, ClearValueOf<T>>, Error, DelegatedDecryptValuesMutationParams, unknown>;
 
 // @public
 export function useDelegateDecryption(address: Address, options?: UseMutationOptions<TransactionResult, Error, DelegateDecryptionParams>): UseMutationResult<TransactionResult, Error, DelegateDecryptionParams, unknown>;
