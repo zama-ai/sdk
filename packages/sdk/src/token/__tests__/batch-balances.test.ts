@@ -215,14 +215,18 @@ describe("Token.batchBalancesOf", () => {
     expect(error.cause).toBe(cause);
   });
 
-  test("throws the first error when every token fails non-fatally", async ({ sdk }) => {
+  test("returns every error when every token fails non-fatally", async ({ sdk }) => {
     const tokens = makeTokens(sdk);
-    const first = new DecryptionFailedError("token 0 failed");
     stubBalances(tokens, async (index) => {
-      throw index === 0 ? first : new DecryptionFailedError(`token ${index} failed`);
+      throw new DecryptionFailedError(`token ${index} failed`);
     });
 
-    await expect(Token.batchBalancesOf(tokens, OWNER)).rejects.toBe(first);
+    const { results, errors } = await Token.batchBalancesOf(tokens, OWNER);
+
+    expect(results.size).toBe(0);
+    expect(tokens.map((token) => errors.get(token.address)?.message)).toEqual(
+      tokens.map((_, index) => `token ${index} failed`),
+    );
   });
 
   test("spends a single recovery prompt when the KMS context is revoked", async ({
