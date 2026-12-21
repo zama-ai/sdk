@@ -74,7 +74,7 @@ function SuspenseSections({
     spender: account,
   });
   const allowance = useUnderlyingAllowanceSuspense({ address: tokenAddress, owner: account });
-  const discoveredWrapper = useWrapperDiscoverySuspense({ tokenAddress, erc20Address });
+  const discoveredWrapper = useWrapperDiscoverySuspense({ erc20Address });
 
   return (
     <dl className="space-y-2 text-sm">

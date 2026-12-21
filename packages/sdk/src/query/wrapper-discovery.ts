@@ -1,61 +1,32 @@
 import type { Address } from "viem";
-import type { WrappersRegistry } from "../wrappers-registry";
-import type { QueryFactoryOptions } from "./factory-types";
-import { zamaQueryKeys } from "./query-keys";
-import { assertNonNullable } from "../utils/assertions";
-import { filterQueryOptions } from "./utils";
+import type { ZamaSDK } from "../zama-sdk";
+import { confidentialTokenAddressQueryOptions } from "./wrappers-registry";
 
 /** Configuration for {@link wrapperDiscoveryQueryOptions}. */
 export interface WrapperDiscoveryQueryConfig {
-  /**
-   * Address of any confidential token you control.
-   * Used to scope the query cache key and to gate whether the query
-   * is enabled — it does not affect which wrapper the registry returns.
-   */
-  tokenAddress?: Address;
-  /**
-   * The ERC-20 token address to discover the confidential wrapper for.
-   * The registry is resolved automatically from chain config.
-   */
+  /** The ERC-20 token address to discover the confidential wrapper for. `undefined` disables the query. */
   erc20Address?: Address;
   /**
-   * The resolved registry contract address for the current chain.
-   * Included in the query key so that switching chains invalidates
-   * stale cached results. Pass `undefined` when the chain ID is not
-   * yet known — the query will be disabled.
+   * The registry contract address for the current chain, part of the query key so a chain
+   * switch never serves another chain's answer. `undefined` disables the query.
    */
   registryAddress?: Address;
   /** Additional TanStack Query options merged into the generated query (e.g. `staleTime`, `enabled`). */
   query?: Record<string, unknown>;
 }
 
-/** Builds TanStack Query options for discovering the confidential wrapper address for a given ERC-20 token (resolves to `null` when none is registered or the registered wrapper has been revoked). */
+/**
+ * Builds TanStack Query options for discovering the confidential wrapper of an ERC-20 token
+ * (`null` when none is registered or it was revoked). Shares its cache entry with
+ * {@link confidentialTokenAddressQueryOptions}.
+ */
 export function wrapperDiscoveryQueryOptions(
-  registry: WrappersRegistry,
+  sdk: ZamaSDK,
   config: WrapperDiscoveryQueryConfig,
-): QueryFactoryOptions<
-  Address | null,
-  Error,
-  Address | null,
-  ReturnType<typeof zamaQueryKeys.wrapperDiscovery.token>
-> {
-  const queryKey = zamaQueryKeys.wrapperDiscovery.token(
-    config.tokenAddress,
-    config.erc20Address,
-    config.registryAddress,
-  );
-
-  return {
-    ...filterQueryOptions(config.query ?? {}),
-    queryKey,
-    queryFn: async (context) => {
-      const [, { erc20Address }] = context.queryKey;
-      assertNonNullable(erc20Address, "wrapperDiscoveryQueryOptions: erc20Address");
-      return registry.getConfidentialToken(erc20Address);
-    },
-    staleTime: registry.ttlMs,
-    enabled:
-      Boolean(config.tokenAddress && config.erc20Address && config.registryAddress) &&
-      config.query?.enabled !== false,
-  };
+): ReturnType<typeof confidentialTokenAddressQueryOptions> {
+  return confidentialTokenAddressQueryOptions(sdk, {
+    registryAddress: config.registryAddress,
+    tokenAddress: config.erc20Address,
+    query: config.query,
+  });
 }

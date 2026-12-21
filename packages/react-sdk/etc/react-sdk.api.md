@@ -319,7 +319,6 @@ export function useWrapperDiscovery(config: UseWrapperDiscoveryConfig, options?:
 // @public
 export interface UseWrapperDiscoveryConfig {
     erc20Address: Address | undefined;
-    tokenAddress: Address;
 }
 
 // @public
@@ -328,7 +327,6 @@ export function useWrapperDiscoverySuspense(config: UseWrapperDiscoverySuspenseC
 // @public
 export interface UseWrapperDiscoverySuspenseConfig {
     erc20Address: Address;
-    tokenAddress: Address;
 }
 
 // @public

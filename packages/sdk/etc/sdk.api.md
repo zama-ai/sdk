@@ -16279,6 +16279,7 @@ export interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
         readonly symbol: string;
         readonly decimals: number;
     };
+    readonly metadataFailed?: true;
     readonly underlying: {
         readonly name: string;
         readonly symbol: string;

@@ -1018,6 +1018,7 @@ export interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
         readonly symbol: string;
         readonly decimals: number;
     };
+    readonly metadataFailed?: true;
     readonly underlying: {
         readonly name: string;
         readonly symbol: string;
@@ -1272,11 +1273,10 @@ export interface WrapperDiscoveryQueryConfig {
     erc20Address?: Address;
     query?: Record<string, unknown>;
     registryAddress?: Address;
-    tokenAddress?: Address;
 }
 
 // @public
-export function wrapperDiscoveryQueryOptions(registry: WrappersRegistry, config: WrapperDiscoveryQueryConfig): QueryFactoryOptions<Address | null, Error, Address | null, ReturnType<typeof zamaQueryKeys.wrapperDiscovery.token>>;
+export function wrapperDiscoveryQueryOptions(sdk: ZamaSDK, config: WrapperDiscoveryQueryConfig): ReturnType<typeof confidentialTokenAddressQueryOptions>;
 
 // @public
 export class WrappersRegistry {
@@ -1477,14 +1477,6 @@ export const zamaQueryKeys: {
         readonly all: readonly ["zama.isWrapper"];
         readonly token: (tokenAddress: Address) => readonly ["zama.isWrapper", {
             readonly tokenAddress: `0x${string}`;
-        }];
-    };
-    readonly wrapperDiscovery: {
-        readonly all: readonly ["zama.wrapperDiscovery"];
-        readonly token: (tokenAddress?: Address, erc20Address?: Address, registryAddress?: Address) => readonly ["zama.wrapperDiscovery", {
-            readonly registryAddress?: `0x${string}` | undefined;
-            readonly erc20Address?: `0x${string}` | undefined;
-            readonly tokenAddress?: `0x${string}` | undefined;
         }];
     };
     readonly underlyingAllowance: {
