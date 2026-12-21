@@ -13,7 +13,7 @@ A single-page dashboard where a connected wallet can manage confidential ERC-20 
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 26+
 - A wallet browser extension (MetaMask or similar)
 - Testnet ETH on Sepolia
 - An encrypted ERC-20 token address deployed on Sepolia

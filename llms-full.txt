@@ -198,7 +198,7 @@ The first three tabs are for **browser apps** (React dApp, vanilla viem, or ethe
 
 In browser apps, prefix client-side variables with `NEXT_PUBLIC_` (Next.js) or `VITE_` (Vite) so the bundler exposes them.
 
-The SDK runs on all major browsers and Node.js 22+; see [Supported environments](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/tutorials/supported-environments.md) for the exact floors.
+The SDK runs on all major browsers and Node.js 26+; see [Supported environments](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/tutorials/supported-environments.md) for the exact floors.
 
 ## Authentication
 
@@ -938,7 +938,7 @@ A single-page dashboard where a connected wallet can manage confidential ERC-20 
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 26+
 - A wallet browser extension (MetaMask or similar)
 - Testnet ETH on Sepolia
 - An encrypted ERC-20 token address deployed on Sepolia
@@ -1501,7 +1501,7 @@ Every page in these docs has a **Copy ▾** menu (top-right) with built-in agent
 | Safari             | 15.6            |
 | Firefox            | 115             |
 | Samsung Internet   | 20              |
-| Node.js            | 22              |
+| Node.js            | 26              |
 
 ## Go and Rust
 
@@ -2311,6 +2311,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 > [!WARNING]
 > **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
+
+## Node.js
+
+**Breaking: `@zama-fhe/sdk` and `@zama-fhe/react-sdk` require Node.js 26 or later.** Upgrade Node.js wherever the SDK runs on it: backends, scripts, server-side rendering and build containers. Browser support is unchanged. See [Supported environments](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/tutorials/supported-environments.md).
 
 ## Wrappers registry
 
@@ -6605,7 +6609,7 @@ Never retry when `isRetryable(error)` is `false` -- a `NotEntitledError`, for ex
 
 # Node.js backend
 
-The SDK works in Node.js 22+ with the same API as in the browser. The main difference is storage isolation for concurrent requests, which you handle with `asyncLocalStorage`.
+The SDK works in Node.js 26+ with the same API as in the browser. The main difference is storage isolation for concurrent requests, which you handle with `asyncLocalStorage`.
 
 
 > [!INFO]
@@ -6662,7 +6666,7 @@ For servers handling multiple users concurrently, use `asyncLocalStorage` instea
 
 ### 4. Isolate per-request state with `asyncLocalStorage`
 
-On a server where each HTTP request belongs to a different user, you need per-request transport key pair isolation. `asyncLocalStorage` wraps Node.js [`AsyncLocalStorage`](https://nodejs.org/docs/latest-v24.x/api/async_context.html#class-asynclocalstorage) to scope storage to the current async context.
+On a server where each HTTP request belongs to a different user, you need per-request transport key pair isolation. `asyncLocalStorage` wraps Node.js [`AsyncLocalStorage`](https://nodejs.org/docs/latest-v26.x/api/async_context.html#class-asynclocalstorage) to scope storage to the current async context.
 
 ```ts
 import { asyncLocalStorage } from "@zama-fhe/sdk/node";
@@ -14442,7 +14446,7 @@ const sdk = new ZamaSDK(config); // config from createConfig()
 import { asyncLocalStorage } from "@zama-fhe/sdk/node";
 ```
 
-Node.js per-request storage using [`AsyncLocalStorage`](https://nodejs.org/docs/latest-v24.x/api/async_context.html#class-asynclocalstorage). Isolates transport key pairs across concurrent requests on a server.
+Node.js per-request storage using [`AsyncLocalStorage`](https://nodejs.org/docs/latest-v26.x/api/async_context.html#class-asynclocalstorage). Isolates transport key pairs across concurrent requests on a server.
 
 ```ts
 import { asyncLocalStorage } from "@zama-fhe/sdk/node";

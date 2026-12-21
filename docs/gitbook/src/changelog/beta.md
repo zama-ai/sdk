@@ -9,6 +9,10 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 {% endhint %}
 
+## Node.js
+
+**Breaking: `@zama-fhe/sdk` and `@zama-fhe/react-sdk` require Node.js 26 or later.** Upgrade Node.js wherever the SDK runs on it: backends, scripts, server-side rendering and build containers. Browser support is unchanged. See [Supported environments](../tutorials/supported-environments.md).
+
 ## Wrappers registry
 
 **`listPairs` reads the chain's token list.** The confidential token registry is being upgraded so that it no longer lists its pairs on-chain. The Mainnet, Polygon, Sepolia, and BNB Smart Chain Testnet presets now set `tokenListUrl`, and `WrappersRegistry.listPairs` returns the list's entries that the registry confirms. On a chain without a list, or when the list cannot be read, it reads the on-chain enumeration as before. Pass `tokenListUrls` to `WrappersRegistry`, or set `tokenListUrl` on a custom chain, to point a chain at another list. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. See [WrappersRegistry](../reference/sdk/WrappersRegistry.md#listpairs).
