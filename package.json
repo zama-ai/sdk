@@ -144,7 +144,7 @@
     "samsung >= 20"
   ],
   "engines": {
-    "node": ">=22",
+    "node": ">=26.13",
     "pnpm": ">=11"
   },
   "packageManager": "pnpm@12.29.0"

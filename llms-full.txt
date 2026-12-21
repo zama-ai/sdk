@@ -30216,7 +30216,7 @@ pnpm add @zama-fhe/react-sdk @tanstack/react-query
 
 ### Development
 
-**Prerequisites:** Node.js >= 22, pnpm >= 11
+**Prerequisites:** Node.js >= 26.13, pnpm >= 11
 
 ```bash
 pnpm install                # Install dependencies
