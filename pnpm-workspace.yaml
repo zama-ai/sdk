@@ -25,6 +25,9 @@ overrides:
   "minimatch@^10.0.0": ">=11.0.1 <12"
   next: ">=16.4.6"
   "@walletconnect/ethereum-provider": "^2.23.7"
+  # One viem across the workspace: test-nextjs and test-vite compile with TypeScript 7, and a viem
+  # peered on the root's TypeScript 6 gives the SDK types those apps cannot assign to.
+  "viem>typescript": "7.0.2"
   lodash: ">=4.18.0"
   lodash-es: ">=4.18.0"
   # Security floors for transitive dev-tooling deps flagged by Dependabot.
