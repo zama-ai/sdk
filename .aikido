@@ -1,5 +1,5 @@
 # Safe Chain's package-age policy. Keep it in line with minimumReleaseAge and
-# minimumReleaseAgeExclude in pnpm-workspace.yaml.
+# minimumReleaseAgeExclude in pnpm-workspace.yaml, and with examples/*/.npmrc.
 safe-chain:
   minimumPackageAgeHours: 72
   npm:
