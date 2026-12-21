@@ -324,9 +324,9 @@ let status = sdk
 
 ### 5. Batch decryption across tokens (optional)
 
-Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance. A balance that is not a `euint64` lands there too, as an [`EncryptedValueTypeMismatchError`](../reference/sdk/errors.md#encryptedvaluetypemismatcherror).
+Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance. A balance that is not a `euint64` lands there too, as an [`EncryptedValueTypeMismatchError`](../reference/sdk/errors.md#encryptedvaluetypemismatcherror). When every token fails, the call still resolves, with an empty `results`.
 
-The call rejects with the first token's error when every token failed, on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
+The call rejects only on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
 {% tabs %}
 {% tab title="Core SDK" %}

@@ -268,12 +268,11 @@ export class Token {
    * up front, then decrypts each balance for the wallet account connected when
    * the call started.
    *
-   * Tokens that fail to decrypt land in `errors`; the batch keeps going.
+   * Tokens that fail to decrypt land in `errors`, even when every token fails.
    *
    * @param tokens - Array of {@link Token} instances bound to the same SDK.
    * @param owner - Balance owner address.
    * @returns `{ results, errors }` partitioning the per-token outcomes.
-   * @throws the first per-token error when every token failed. {@link ZamaError}
    * @throws A failure that affects the whole session (rejected signature,
    *   misconfiguration, RPC rate limit, key unwrapping failure, revoked KMS
    *   context, stored permits that cannot be checked, a wallet account switch)
@@ -292,15 +291,15 @@ export class Token {
    * Batch decrypt confidential balances as a delegate across multiple tokens,
    * returning successes and per-token errors separately.
    *
-   * Tokens that fail to decrypt land in `errors`; the batch keeps going. A
-   * missing relayer value is an error for that token, never a silent `0n`, and
-   * a balance that is not a `euint64` is an {@link EncryptedValueTypeMismatchError} there.
+   * Tokens that fail to decrypt land in `errors`, even when every token fails:
+   * for example with a {@link DelegationNotFoundError}, a
+   * {@link DelegationExpiredError}, or an {@link EncryptedValueTypeMismatchError}
+   * when the balance is not a `euint64`. A missing relayer value is an error for
+   * that token, never a silent `0n`.
    *
    * @param tokens - Array of {@link Token} instances bound to the same SDK.
    * @param options - Delegated decryption configuration.
    * @returns `{ results, errors }` partitioning the per-token outcomes.
-   * @throws the first per-token error when every token failed, such as
-   *   {@link DelegationNotFoundError} or {@link DelegationExpiredError}.
    * @throws if `encryptedValues` is given and its length differs from `tokens`. {@link DecryptionFailedError}
    * @throws if the tokens are bound to different SDK instances. {@link ConfigurationError}
    * @throws A failure that affects the whole session (rejected signature,

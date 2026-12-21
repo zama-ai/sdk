@@ -902,7 +902,7 @@ matchZamaError(error, {
 
 **Code:** `DELEGATION_NOT_FOUND`
 
-No active delegation exists for the given `(delegator, delegate, contract)` tuple. Thrown when attempting to revoke a non-existent delegation, and by `decryptBalanceAs` (including on cache hits) when the delegation is missing or has been revoked. `batchDecryptBalancesAs` reports it per token in `errors`, and throws it when every token fails.
+No active delegation exists for the given `(delegator, delegate, contract)` tuple. Thrown when attempting to revoke a non-existent delegation, and by `decryptBalanceAs` (including on cache hits) when the delegation is missing or has been revoked. `batchDecryptBalancesAs` reports it per token in `errors`.
 
 ```ts
 matchZamaError(error, { DELEGATION_NOT_FOUND: () => showError("No active delegation found") });

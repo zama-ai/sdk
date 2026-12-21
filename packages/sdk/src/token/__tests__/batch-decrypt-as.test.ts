@@ -152,7 +152,7 @@ describe("Token.batchDecryptBalancesAs", () => {
     expect(results.get(TOKEN_A)).toBe(42n);
   });
 
-  test("throws the delegation error on cache hit when delegation is revoked", async ({
+  test("reports the delegation error on cache hit when delegation is revoked", async ({
     relayer,
     createMockSigner,
     createMockProvider,
@@ -171,13 +171,15 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     const token = new Token(delegateSdk, TOKEN_A);
 
-    await expect(
-      Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR }),
-    ).rejects.toMatchObject({ code: "DELEGATION_NOT_FOUND" });
+    const { results, errors } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
+    });
+    expect(results.size).toBe(0);
+    expect(errors.get(TOKEN_A)).toMatchObject({ code: "DELEGATION_NOT_FOUND" });
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
-  test("throws the delegation error when no delegation exists", async ({
+  test("reports the delegation error when no delegation exists", async ({
     relayer,
     createMockSigner,
     createMockProvider,
@@ -194,13 +196,15 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     const token = new Token(delegateSdk, TOKEN_A);
 
-    await expect(
-      Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR }),
-    ).rejects.toMatchObject({ code: "DELEGATION_NOT_FOUND" });
+    const { results, errors } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
+    });
+    expect(results.size).toBe(0);
+    expect(errors.get(TOKEN_A)).toMatchObject({ code: "DELEGATION_NOT_FOUND" });
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
-  test("throws the delegation error when delegation has expired", async ({
+  test("reports the delegation error when delegation has expired", async ({
     relayer,
     createMockSigner,
     createMockProvider,
@@ -218,9 +222,11 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     const token = new Token(delegateSdk, TOKEN_A);
 
-    await expect(
-      Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR }),
-    ).rejects.toMatchObject({ code: "DELEGATION_EXPIRED" });
+    const { results, errors } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
+    });
+    expect(results.size).toBe(0);
+    expect(errors.get(TOKEN_A)).toMatchObject({ code: "DELEGATION_EXPIRED" });
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
@@ -273,7 +279,7 @@ describe("Token.batchDecryptBalancesAs", () => {
     expect(errors.get(TOKEN_B)).toBeInstanceOf(EncryptedValueTypeMismatchError);
   });
 
-  test("throws the first error when every token failed", async ({
+  test("returns every error when every token failed", async ({
     createMockSigner,
     createMockProvider,
     createSDK,
@@ -285,32 +291,14 @@ describe("Token.batchDecryptBalancesAs", () => {
     const tokens = [new Token(delegateSdk, TOKEN_A), new Token(delegateSdk, TOKEN_B)];
     stubDelegatedBatchDecrypt(delegateSdk, {});
 
-    await expect(
-      Token.batchDecryptBalancesAs(tokens, {
-        delegatorAddress: DELEGATOR,
-        encryptedValues: [HANDLE_A, HANDLE_B],
-      }),
-    ).rejects.toThrow(`No value for ${HANDLE_A}`);
-  });
-
-  test("throws when the same token appears twice and fails both times", async ({
-    createMockSigner,
-    createMockProvider,
-    createSDK,
-  }) => {
-    const delegateSdk = createSDK({
-      signer: createMockSigner(DELEGATE),
-      provider: createMockProvider(),
+    const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
+      delegatorAddress: DELEGATOR,
+      encryptedValues: [HANDLE_A, HANDLE_B],
     });
-    const tokens = [new Token(delegateSdk, TOKEN_A), new Token(delegateSdk, TOKEN_A)];
-    stubDelegatedBatchDecrypt(delegateSdk, {});
 
-    await expect(
-      Token.batchDecryptBalancesAs(tokens, {
-        delegatorAddress: DELEGATOR,
-        encryptedValues: [HANDLE_A, HANDLE_B],
-      }),
-    ).rejects.toBeInstanceOf(DecryptionFailedError);
+    expect(results.size).toBe(0);
+    expect(errors.get(TOKEN_A)?.message).toBe(`No value for ${HANDLE_A}`);
+    expect(errors.get(TOKEN_B)?.message).toBe(`No value for ${HANDLE_B}`);
   });
 
   test("rejects the whole call on a session-wide decrypt failure", async ({

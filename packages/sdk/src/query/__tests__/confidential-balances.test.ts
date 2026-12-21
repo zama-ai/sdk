@@ -145,14 +145,14 @@ describe("confidentialBalancesQueryOptions", () => {
     expect(spy).toHaveBeenCalledWith([t1], owner, undefined);
   });
 
-  test("queryFn propagates errors thrown by batchBalancesOf (total failure)", async ({
+  test("queryFn propagates errors thrown by batchBalancesOf", async ({
     createMockToken,
     signer,
     mockQueryContext,
   }) => {
     const t1 = createMockToken(tokenA);
     vi.spyOn(batchBalances, "batchBalancesOf").mockRejectedValue(
-      new DecryptionFailedError("all failed"),
+      new DecryptionFailedError("batch rejected"),
     );
 
     const options = confidentialBalancesQueryOptions(

@@ -92,7 +92,7 @@ export async function batchBalancesOf(
     }
   }
 
-  return partialResultOrThrow(results, errors);
+  return { results, errors };
 }
 
 /** {@link Token.batchDecryptBalancesAs}. */
@@ -169,7 +169,7 @@ export async function batchDecryptBalancesAs(
     }
   }
 
-  return partialResultOrThrow(results, errors);
+  return { results, errors };
 }
 
 async function readBalanceHandlesBatch(
@@ -228,18 +228,6 @@ async function readBalanceHandlesBatch(
     );
   }
   return encryptedValues;
-}
-
-/** Throws the first error when every token failed, so callers know nothing decrypted. */
-function partialResultOrThrow(
-  results: Map<Address, bigint>,
-  errors: Map<Address, ZamaError>,
-): BatchBalancesResult {
-  const [firstError] = errors.values();
-  if (firstError !== undefined && results.size === 0) {
-    throw firstError;
-  }
-  return { results, errors };
 }
 
 /** Verify all tokens share the same SDK instance and return it. */

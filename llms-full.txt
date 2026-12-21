@@ -2352,6 +2352,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Decryption
 
+**Breaking: `Token.batchDecryptBalancesAs` and `useBatchDecryptBalancesAs` return `{ results, errors }`.** They returned a `Map<Address, bigint>`. Read balances from `results` and per-token failures from `errors`. The `onError` option is removed.
+
+**Breaking: a batch in which every token fails no longer rejects.** `Token.batchBalancesOf`, `Token.batchDecryptBalancesAs` and their hooks `useConfidentialBalances` and `useBatchDecryptBalancesAs` now resolve with an empty `results` and one error per token in `errors`. If you use `catch` or `isError` to detect that every token failed, check `errors` instead. Invalid input and failures that affect the whole session, such as a rejected signature, still reject.
+
 **Breaking: `sdk.decryption.decryptPublicValues` returns cached clear values only.** It now returns `Record<EncryptedValue, ClearValue>` instead of `{ clearValues, decryptionProof, abiEncodedClearValues }`, caching each clear value in `storage` so subsequent calls only hit the relayer for uncached values.
 
 - **Need an on-chain proof?** Call the new [`sdk.decryption.decryptPublicValuesWithProof`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#decryption-decryptpublicvalueswithproof). It always calls the relayer (a proof only verifies for the exact list it was issued for), writes each clear value to the cache, and throws [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) if the relayer's response does not match the requested values.
@@ -8419,9 +8423,9 @@ let status = sdk
 
 ### 5. Batch decryption across tokens (optional)
 
-Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance. A balance that is not a `euint64` lands there too, as an [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror).
+Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance. A balance that is not a `euint64` lands there too, as an [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror). When every token fails, the call still resolves, with an empty `results`.
 
-The call rejects with the first token's error when every token failed, on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
+The call rejects only on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
 
 ### Tab: Core SDK
@@ -12356,13 +12360,13 @@ const isWrapper = await token.isWrapper();
 
 `(tokens: Token[], owner: Address) => Promise<BatchBalancesResult>`
 
-Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. The call rejects with the first token's error when every token failed, or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
+Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. When every token fails, the call still resolves, with an empty `results`. It rejects only on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
 ### Token.batchDecryptBalancesAs _(static)_
 
 `(tokens: Token[], options: BatchDecryptAsOptions) => Promise<BatchBalancesResult>`
 
-Decrypts a delegator's balances across multiple tokens. Like `batchBalancesOf`, balances land in `results` and per-token failures in `errors`. Returns and rejects like `batchBalancesOf`, and also rejects on invalid input (tokens from different SDK instances, `encryptedValues` of a different length).
+Decrypts a delegator's balances across multiple tokens. Like `batchBalancesOf`, balances land in `results` and per-token failures in `errors`. It rejects like `batchBalancesOf`, and also on invalid input (tokens from different SDK instances, `encryptedValues` of a different length).
 
 ## Related
 
@@ -15427,7 +15431,7 @@ matchZamaError(error, {
 
 **Code:** `DELEGATION_NOT_FOUND`
 
-No active delegation exists for the given `(delegator, delegate, contract)` tuple. Thrown when attempting to revoke a non-existent delegation, and by `decryptBalanceAs` (including on cache hits) when the delegation is missing or has been revoked. `batchDecryptBalancesAs` reports it per token in `errors`, and throws it when every token fails.
+No active delegation exists for the given `(delegator, delegate, contract)` tuple. Thrown when attempting to revoke a non-existent delegation, and by `decryptBalanceAs` (including on cache hits) when the delegation is missing or has been revoked. `batchDecryptBalancesAs` reports it per token in `errors`.
 
 ```ts
 matchZamaError(error, { DELEGATION_NOT_FOUND: () => showError("No active delegation found") });
@@ -17232,7 +17236,7 @@ Re-fetch when the browser tab regains focus. Defaults to `true`.
 
 ## Return Type
 
-The `data` property is `BatchBalancesResult | undefined`: an object with `results: Map<Address, bigint>` (successfully decrypted balances) and `errors: Map<Address, ZamaError>` (per-token errors). A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) errors the query instead of filling `errors`.
+The `data` property is `BatchBalancesResult | undefined`: an object with `results: Map<Address, bigint>` (successfully decrypted balances) and `errors: Map<Address, ZamaError>` (per-token errors). When every token fails, the query still succeeds, with an empty `results`: check `errors`, not `isError`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) errors the query instead of filling `errors`.
 
 ### `data`
 
@@ -25011,7 +25015,7 @@ Maximum number of concurrent decrypt calls. Default: `10`.
 
 ## Return Type
 
-`data` resolves to `BatchBalancesResult`: `results` maps each decrypted token address to its balance, `errors` maps each failed token address to its error. The mutation rejects with the first token's error when every token failed, on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session, such as a rejected signature or a wallet account switch.
+`data` resolves to `BatchBalancesResult`: `results` maps each decrypted token address to its balance, `errors` maps each failed token address to its error. When every token fails, the mutation still succeeds, with an empty `results`. It rejects only on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session, such as a rejected signature or a wallet account switch.
 
 ### `mutate`
 

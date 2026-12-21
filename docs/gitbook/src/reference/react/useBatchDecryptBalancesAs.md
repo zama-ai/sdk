@@ -117,7 +117,7 @@ Maximum number of concurrent decrypt calls. Default: `10`.
 
 ## Return Type
 
-`data` resolves to `BatchBalancesResult`: `results` maps each decrypted token address to its balance, `errors` maps each failed token address to its error. The mutation rejects with the first token's error when every token failed, on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session, such as a rejected signature or a wallet account switch.
+`data` resolves to `BatchBalancesResult`: `results` maps each decrypted token address to its balance, `errors` maps each failed token address to its error. When every token fails, the mutation still succeeds, with an empty `results`. It rejects only on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session, such as a rejected signature or a wallet account switch.
 
 {% include ".gitbook/includes/mutation-result.md" %}
 
