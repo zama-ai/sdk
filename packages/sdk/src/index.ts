@@ -123,7 +123,6 @@ export {
   isRetryable,
   KeyWrappingError,
   matchZamaError,
-  NoCiphertextError,
   NotEntitledError,
   PermitCheckUnavailableError,
   PreparedPermitChainMismatchError,

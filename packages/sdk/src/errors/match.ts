@@ -3,7 +3,6 @@ import type { ZamaErrorCode } from "./base";
 import type { ChainMismatchError } from "./chain";
 import type {
   KeyWrappingError,
-  NoCiphertextError,
   PermitCheckUnavailableError,
   PreparedPermitChainMismatchError,
   PreparedPermitExpiredError,
@@ -101,8 +100,6 @@ export interface ErrorForCode {
   [ZamaErrorCode.InvalidTransportKeyPair]: InvalidTransportKeyPairError;
   /** Thrown for {@link ZamaErrorCode.RevokedKmsContext}. */
   [ZamaErrorCode.RevokedKmsContext]: RevokedKmsContextError;
-  /** Thrown for {@link ZamaErrorCode.NoCiphertext}. */
-  [ZamaErrorCode.NoCiphertext]: NoCiphertextError;
   /** Thrown for {@link ZamaErrorCode.RelayerRequestFailed}. */
   [ZamaErrorCode.RelayerRequestFailed]: RelayerRequestFailedError;
   /** Thrown for {@link ZamaErrorCode.NotEntitled}. */

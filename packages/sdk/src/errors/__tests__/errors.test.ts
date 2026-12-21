@@ -4,7 +4,6 @@ import {
   ZamaError,
   isRetryable,
   retryAfterSeconds,
-  NoCiphertextError,
   NotEntitledError,
   RelayerRequestFailedError,
   RpcRateLimitError,
@@ -86,7 +85,7 @@ describe("retryAfterSeconds", () => {
   });
 
   test("is undefined for a terminal cause and for non-ZamaError values", () => {
-    expect(retryAfterSeconds(new NoCiphertextError("missing"))).toBeUndefined();
+    expect(retryAfterSeconds(new RelayerRequestFailedError("bad request", 400))).toBeUndefined();
     expect(retryAfterSeconds(new Error("plain"))).toBeUndefined();
     expect(retryAfterSeconds(null)).toBeUndefined();
   });

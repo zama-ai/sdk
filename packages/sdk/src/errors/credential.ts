@@ -35,18 +35,6 @@ export class RevokedKmsContextError extends ZamaError {
 }
 
 /**
- * The relayer rejected a decryption request with HTTP 400. It does not mean the
- * account has no balance: a balance that was never set reads as `0n` without a
- * relayer call.
- */
-export class NoCiphertextError extends ZamaError {
-  constructor(message: string, options?: ErrorOptions) {
-    super(ZamaErrorCode.NoCiphertext, message, options);
-    this.name = "NoCiphertextError";
-  }
-}
-
-/**
  * Wrapping or unwrapping the transport private key with `transportKeyPairDerivationSecret` failed:
  * a scoped entry that fails to unwrap may belong to a peer using a different secret, so it fails
  * loudly instead of silently regenerating and clobbering that peer's entry, or the underlying

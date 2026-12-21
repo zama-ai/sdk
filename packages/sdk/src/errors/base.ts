@@ -44,8 +44,6 @@ export const ZamaErrorCode = {
   InvalidTransportKeyPair: "INVALID_KEYPAIR",
   /** The permit's KMS context was revoked on-chain; the SDK's evict-and-regrant retry also failed. */
   RevokedKmsContext: "REVOKED_KMS_CONTEXT",
-  /** The relayer rejected a decryption request with HTTP 400. */
-  NoCiphertext: "NO_CIPHERTEXT",
   /** Relayer HTTP request failed. */
   RelayerRequestFailed: "RELAYER_REQUEST_FAILED",
   /** The configured signer/account is not entitled (ACL) to decrypt this encrypted value. Don't retry: wait for a grant. */
@@ -160,7 +158,6 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.TransportKeyPairExpired]: false,
   [ZamaErrorCode.InvalidTransportKeyPair]: false,
   [ZamaErrorCode.RevokedKmsContext]: false, // the retry already re-granted; a blind retry re-hits the stale validity cache
-  [ZamaErrorCode.NoCiphertext]: false,
   [ZamaErrorCode.RelayerRequestFailed]: false, // conditional: see doc above
   [ZamaErrorCode.NotEntitled]: false,
   [ZamaErrorCode.RpcRateLimited]: true,

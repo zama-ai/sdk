@@ -1,5 +1,5 @@
 import { describe, test, expect } from "../../test-fixtures";
-import { NoCiphertextError, WalletAccountChangedError } from "..";
+import { RelayerRequestFailedError, WalletAccountChangedError } from "..";
 import { isFatalBatchError } from "../fatal-batch";
 
 describe("isFatalBatchError", () => {
@@ -13,6 +13,6 @@ describe("isFatalBatchError", () => {
   });
 
   test("returns false for a non-fatal per-item error", () => {
-    expect(isFatalBatchError(new NoCiphertextError("no ciphertext"))).toBe(false);
+    expect(isFatalBatchError(new RelayerRequestFailedError("bad request", 400))).toBe(false);
   });
 });

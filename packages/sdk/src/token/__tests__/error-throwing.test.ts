@@ -1,8 +1,11 @@
+import { assert } from "vitest";
 import { describe, expect, test, vi } from "../../test-fixtures";
-import { DecryptionFailedError, NoCiphertextError, RelayerRequestFailedError } from "../../errors";
+import { DecryptionFailedError, RelayerRequestFailedError } from "../../errors";
 
-describe("NoCiphertextError detection (P3)", () => {
-  test("throws NoCiphertextError when relayer returns 400", async ({
+const RELAYER_400_MESSAGE = "Relayer API error [validation_failed]: invalid request body";
+
+describe("decrypt error classification", () => {
+  test("throws a non-retryable RelayerRequestFailedError when the relayer returns 400", async ({
     relayer,
     token,
     handle,
@@ -10,11 +13,12 @@ describe("NoCiphertextError detection (P3)", () => {
     provider,
   }) => {
     vi.mocked(provider.readContract).mockResolvedValue(handle);
-    const error = new Error("No ciphertext found") as Error & { statusCode?: number };
-    error.statusCode = 400;
+    const error = Object.assign(new Error(RELAYER_400_MESSAGE), { statusCode: 400 });
     vi.mocked(relayer.decryptValues).mockRejectedValue(error);
 
-    await expect(token.balanceOf(userAddress)).rejects.toBeInstanceOf(NoCiphertextError);
+    const err = await token.balanceOf(userAddress).catch((error: unknown) => error);
+    assert.instanceOf(err, RelayerRequestFailedError);
+    expect(err).toMatchObject({ statusCode: 400, retryable: false, message: RELAYER_400_MESSAGE });
   });
 
   test("throws RelayerRequestFailedError for non-400 HTTP errors", async ({
@@ -46,33 +50,20 @@ describe("NoCiphertextError detection (P3)", () => {
     await expect(token.balanceOf(userAddress)).rejects.toBeInstanceOf(DecryptionFailedError);
   });
 
-  test("throws NoCiphertextError when sdk.decryptValues receives 400", async ({
+  test("throws RelayerRequestFailedError when sdk.decryptValues receives 400", async ({
     sdk,
     relayer,
     token,
     handle,
   }) => {
-    const error = new Error("No ciphertext") as Error & { statusCode?: number };
-    error.statusCode = 400;
+    const error = Object.assign(new Error(RELAYER_400_MESSAGE), { statusCode: 400 });
     vi.mocked(relayer.decryptValues).mockRejectedValue(error);
 
-    await expect(
-      sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: token.address }]),
-    ).rejects.toBeInstanceOf(NoCiphertextError);
-  });
-
-  test("passes through NoCiphertextError without re-wrapping", async ({
-    relayer,
-    token,
-    handle,
-    userAddress,
-    provider,
-  }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(handle);
-    const original = new NoCiphertextError("already typed");
-    vi.mocked(relayer.decryptValues).mockRejectedValue(original);
-
-    await expect(token.balanceOf(userAddress)).rejects.toBe(original);
+    const err = await sdk.decryption
+      .decryptValues([{ encryptedValue: handle, contractAddress: token.address }])
+      .catch((error: unknown) => error);
+    assert.instanceOf(err, RelayerRequestFailedError);
+    expect(err.statusCode).toBe(400);
   });
 
   test("passes through RelayerRequestFailedError without re-wrapping", async ({
@@ -89,7 +80,7 @@ describe("NoCiphertextError detection (P3)", () => {
     await expect(token.balanceOf(userAddress)).rejects.toBe(original);
   });
 
-  test("wraps non-Error thrown value with statusCode 400 as NoCiphertextError", async ({
+  test("wraps non-Error thrown value with statusCode 400 as RelayerRequestFailedError", async ({
     relayer,
     token,
     handle,
@@ -99,7 +90,9 @@ describe("NoCiphertextError detection (P3)", () => {
     vi.mocked(provider.readContract).mockResolvedValue(handle);
     vi.mocked(relayer.decryptValues).mockRejectedValue({ statusCode: 400, message: "bad" });
 
-    await expect(token.balanceOf(userAddress)).rejects.toBeInstanceOf(NoCiphertextError);
+    const err = await token.balanceOf(userAddress).catch((error: unknown) => error);
+    assert.instanceOf(err, RelayerRequestFailedError);
+    expect(err.statusCode).toBe(400);
   });
 
   test("wraps non-Error thrown value with other statusCode as RelayerRequestFailedError", async ({
@@ -115,20 +108,5 @@ describe("NoCiphertextError detection (P3)", () => {
     const err = await token.balanceOf(userAddress).catch((error) => error);
     expect(err).toBeInstanceOf(RelayerRequestFailedError);
     expect(err.statusCode).toBe(502);
-  });
-
-  test("handles 400 error for multi-handle sdk.decryptValues", async ({
-    sdk,
-    relayer,
-    token,
-    handle,
-  }) => {
-    const error = new Error("No ciphertext") as Error & { statusCode?: number };
-    error.statusCode = 400;
-    vi.mocked(relayer.decryptValues).mockRejectedValue(error);
-
-    await expect(
-      sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: token.address }]),
-    ).rejects.toBeInstanceOf(NoCiphertextError);
   });
 });
