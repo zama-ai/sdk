@@ -55,4 +55,4 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Telemetry
 
-**Relayer requests report the `createConfig` in use.** A new `x-zama-sdk-adapter` header (`zama_sdk_adapter` with `telemetry: "query"`) carries `viem`, `ethers`, `wagmi`, or `custom`. `telemetry: "off"` still sends nothing. See [Telemetry](../guides/telemetry.md#what-is-sent).
+**Relayer requests report the adapter in use.** A new `x-zama-sdk-adapter` header (`zama_sdk_adapter` with `telemetry: "query"`) carries `viem`, `ethers`, `wagmi`, or `custom`. `telemetry: "off"` still sends nothing. See [SDK usage telemetry](../guides/telemetry.md#what-is-sent).

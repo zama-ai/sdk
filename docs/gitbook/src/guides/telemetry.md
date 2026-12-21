@@ -20,11 +20,11 @@ Telemetry is on by default. One config option switches it to query parameters, f
 | `x-zama-sdk-client`    | `go` / `rust` / `unknown`              | Native client language. Only sent when the runtime is `daemon`; `unknown` for a custom client that does not set it.                                                                                                   |
 | `x-zama-sdk-operation` | `confidential-transfer`                | The public SDK method the request belongs to (see below). Omitted on the FHE key fetch.                                                                                                                               |
 
-A custom signer passed to the core `createConfig` reports `custom`, even when it wraps viem or ethers.
+A custom signer or provider passed to the core `createConfig` reports `custom`, even when it wraps viem or ethers.
 
 The headers ride on the requests the SDK makes anyway: input-proof generation (`encrypt`), user and public decryption, and the FHE key fetch. They add no extra requests.
 
-With `telemetry: "query"` (see [below](#sending-query-parameters-instead-of-headers)) the same fields (up to five) travel as `zama_sdk_*` query parameters instead: `x-zama-sdk-version` becomes `zama_sdk_version`, and so on, with identical values. The relayer accepts either form.
+With `telemetry: "query"` (see [below](#sending-query-parameters-instead-of-headers)) the same fields (up to five per request) travel as `zama_sdk_*` query parameters instead: `x-zama-sdk-version` becomes `zama_sdk_version`, and so on, with identical values. The relayer accepts either form.
 
 **Never sent:** wallet addresses, encrypted values or handles, amounts, transaction hashes, or any user or session identifier. The relayer already sees the request itself; the headers only label it.
 
