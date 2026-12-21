@@ -85,7 +85,7 @@ The proxy defaults to the public Sepolia testnet relayer. No `RELAYER_URL` or `R
 
 ### Wallet reactivity
 
-Unlike `EthersSigner`, `ViemSigner` does **not** infer the account from the EIP-1193 provider at call time — it reads `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
+Unlike `EthersSigner`, `ViemSigner` does **not** read the initial account from the EIP-1193 provider: it takes `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
 
 **1. `walletKey` bump on page load**
 
@@ -94,14 +94,13 @@ Unlike `EthersSigner`, `ViemSigner` does **not** infer the account from the EIP-
 (ethereum.request({ method: "eth_accounts" }) as Promise<string[]>).then((accounts) => {
   liveAccountsRef.current = accounts;
   refSeededRef.current = true;
-  // Bump walletKey so signer is recreated with the correct account address.
-  // Without this, a wallet already connected on page load would get a signer with no
-  // account, and all write operations would throw "WalletClient has no account".
+  // ViemSigner reads its initial account only from walletClient.account, so rebuild
+  // it with the seeded account or signing and writes throw WalletNotConnectedError.
   if (accounts.length > 0) setWalletKey((k) => k + 1);
 });
 ```
 
-The `walletKey` is also bumped on `accountsChanged` (wallet switch) for the same reason. `refSeededRef` guards against spurious events fired by some wallets before `eth_accounts` resolves.
+The `walletKey` is also bumped on `accountsChanged`. On first connection this is required: a signer built without an account does not pick one up from the event alone. On a switch between accounts, `ViemSigner` already signs as the new account, so the bump is not needed for signing: it rebuilds the signer and remounts `ZamaProvider`. `refSeededRef` guards against spurious events fired by some wallets before `eth_accounts` resolves.
 
 **2. `getAddress()` checksum normalization**
 

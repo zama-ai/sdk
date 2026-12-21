@@ -16,7 +16,7 @@ import { isValidRetryAfterSeconds } from "../utils/error";
  * ```
  */
 export const ZamaErrorCode = {
-  /** User rejected the wallet signature prompt. */
+  /** User rejected the request in the wallet (a signature or a transaction). */
   SigningRejected: "SIGNING_REJECTED",
   /** Wallet signature failed for a reason other than rejection. */
   SigningFailed: "SIGNING_FAILED",
@@ -30,6 +30,8 @@ export const ZamaErrorCode = {
   TransactionReverted: "TRANSACTION_REVERTED",
   /** A transaction was sent, but its receipt could not be read. It may have been mined. */
   TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN",
+  /** The transaction was cancelled or replaced by another at the same nonce, so it never ran. */
+  TransactionReplaced: "TRANSACTION_REPLACED",
   /** The block's FHE compute budget (HCU) is spent. Retryable: it resets every block. */
   HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED",
   /** The transaction needs more FHE compute (HCU) than one transaction may use. */
@@ -68,6 +70,8 @@ export const ZamaErrorCode = {
   BalanceCheckUnavailable: "BALANCE_CHECK_UNAVAILABLE",
   /** Public ERC-20 read (e.g. balanceOf) failed due to a network or contract error. */
   ERC20ReadFailed: "ERC20_READ_FAILED",
+  /** The chain's confidential token list could not be fetched or is not a token list. */
+  TokenListReadFailed: "TOKEN_LIST_READ_FAILED",
   /** The new expiration date equals the current one, so no on-chain change is needed. */
   DelegationExpiryUnchanged: "DELEGATION_EXPIRY_UNCHANGED",
   /** Delegate address cannot be the contract address. */
@@ -90,6 +94,8 @@ export const ZamaErrorCode = {
   WalletNotConnected: "WALLET_NOT_CONNECTED",
   /** Wallet account discovery is still resolving. */
   WalletAccountNotReady: "WALLET_ACCOUNT_NOT_READY",
+  /** The wallet switched to another account during an operation, so the SDK stopped it. */
+  WalletAccountChanged: "WALLET_ACCOUNT_CHANGED",
   /** Wrapping or unwrapping the transport private key with `transportKeyPairDerivationSecret` failed. */
   KeyWrappingFailed: "KEY_WRAPPING_FAILED",
   /** The transport key pair changed between `preparePermit` and `registerPermit`. */
@@ -139,6 +145,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.EncryptOffloadUnavailable]: false, // the worker realm is unusable for this page; a retry hits the same environment
   [ZamaErrorCode.TransactionReverted]: false,
   [ZamaErrorCode.TransactionOutcomeUnknown]: false, // the transaction may be mined; a retry could submit it twice
+  [ZamaErrorCode.TransactionReplaced]: false, // the sender chose to cancel or replace it
   [ZamaErrorCode.HcuBlockLimitExceeded]: true, // the block budget resets every block
   [ZamaErrorCode.HcuTransactionLimitExceeded]: false, // the same transaction costs the same HCU on every retry
   [ZamaErrorCode.TransportKeyPairExpired]: false,
@@ -158,6 +165,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.InsufficientAllowance]: false, // terminal: caller must approve a larger allowance
   [ZamaErrorCode.BalanceCheckUnavailable]: false,
   [ZamaErrorCode.ERC20ReadFailed]: false, // conservative: conflates network (transient) and contract (terminal) faults, see class doc
+  [ZamaErrorCode.TokenListReadFailed]: false, // conservative: conflates network (transient) and content (terminal) faults
   [ZamaErrorCode.DelegationExpiryUnchanged]: false,
   [ZamaErrorCode.DelegationDelegateEqualsContract]: false,
   [ZamaErrorCode.DelegationDelegateCannotBeWildcard]: false,
@@ -169,6 +177,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.SignerNotConfigured]: false,
   [ZamaErrorCode.WalletNotConnected]: false,
   [ZamaErrorCode.WalletAccountNotReady]: true, // async wallet-account discovery still resolving
+  [ZamaErrorCode.WalletAccountChanged]: false, // a blind retry would act for the new account, so the user must choose
   [ZamaErrorCode.KeyWrappingFailed]: false, // a transportKeyPairDerivationSecret mismatch or environment capability issue, not transient
   [ZamaErrorCode.TransportKeyPairChanged]: false, // caller must prepare the permit again against the current key pair
   [ZamaErrorCode.PreparedPermitChainMismatch]: false, // caller must register against the chain the permit was prepared for

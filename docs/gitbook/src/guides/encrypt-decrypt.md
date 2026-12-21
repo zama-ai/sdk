@@ -1022,6 +1022,8 @@ Decrypted values are stored through the SDK's internal CachingService, scoped by
 
 The cache is cleared on `permits.revokePermits()`, `permits.clear()`, and, by default, on wallet account changes and disconnects. Set `clearCredentialsOnWalletChange: false` on `createConfig` to keep it across account changes: entries are keyed per signer, so switching back to an account serves its cached values again.
 
+Public decryptions are cached separately and never cleared: see [Decrypt public values](#4-decrypt-public-values-advanced).
+
 {% hint style="info" %}
 **Decryption fails with an invalid or expired transport key pair?** The transport key pair has a TTL (default: 30 days). If the key pair was generated more than `transportKeyPairTTL` seconds ago, the relayer rejects it. Grant a fresh permit again (`sdk.permits.grantPermit` / `useGrantPermit`) to generate a new transport key pair and permits.
 {% endhint %}
@@ -1033,12 +1035,20 @@ For values marked as publicly decryptable on-chain, no transport key pair or sig
 {% tabs %}
 {% tab title="Core SDK" %}
 
+**Displaying values?** Pass `{ proof: false }`. You get the clear values only, and the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen:
+
 ```ts
-const { clearValues } = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
-// clearValues: { "0xEncryptedValue...": 1000n }
+const values = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."], { proof: false });
+// values: { "0xEncryptedValue...": 1000n }
 ```
 
-`decryptPublicValues` also returns `decryptionProof` and `abiEncodedClearValues` alongside `clearValues`, so you can submit on-chain finalization transactions that verify the decryption.
+**Sending the result to a contract?** Leave `proof` out. You also get `decryptionProof` and `abiEncodedClearValues`, which on-chain finalization calls such as `finalizeUnwrap` need to verify the decryption:
+
+```ts
+const { clearValues, decryptionProof, abiEncodedClearValues } =
+  await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
+// clearValues: { "0xEncryptedValue...": 1000n }
+```
 
 {% endtab %}
 {% tab title="React SDK" %}
@@ -1061,6 +1071,8 @@ function PublicDecryptExample() {
 ```
 
 {% endcode %}
+
+`useDecryptPublicValues` always returns the proof and always calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from `useZamaSDK()`.
 
 {% endtab %}
 {% tab title="Go" %}
@@ -1088,6 +1100,12 @@ let result = sdk
 
 {% endtab %}
 {% endtabs %}
+
+A proof is a set of signatures from the KMS (the Zama network's key management service) over exactly the list you asked for, in that order. It can't prove a different list and stops verifying once its KMS context is revoked on-chain, so the proof form calls the relayer every time. Its clear values still go to the cache, where `{ proof: false }` reuses them for any later list.
+
+`{ proof: false }` is not available in the Go and Rust clients: they always return the proof.
+
+Cached public values are keyed by encrypted value alone, so every account shares them. They have no TTL and no SDK call removes them: `permits.clear()`, `permits.revokePermits()` and account changes leave them in place, and `storage` gains one entry per distinct value. Without `transportKeyPairDerivationSecret`, entries carry no integrity tag, so anything that can write to `storage` can change the values `{ proof: false }` returns.
 
 ## Next steps
 

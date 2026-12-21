@@ -20,30 +20,40 @@ test.afterEach(() => {
 });
 
 test.describe("NEXT_PUBLIC_<NETWORK>_VAULTS", () => {
-  test("reads one vault per pair, checksummed and on the row's chain", () => {
-    // Spaces and a trailing comma are fine; addresses come back checksummed.
-    const networks = loadNetworks(` ${DEPOSIT.toLowerCase()} : ${REDEEM} , ${REDEEM}:${DEPOSIT}, `);
-    const chainId = networks.sepolia.chain.id;
-    expect(networks.sepolia.vaults).toEqual([
-      { chainId, depositBatcher: DEPOSIT, redeemBatcher: REDEEM },
-      { chainId, depositBatcher: REDEEM, redeemBatcher: DEPOSIT },
-    ]);
-    expect(networks.mainnet.vaults).toEqual([]);
-  });
+  test(
+    "reads one vault per pair, checksummed and on the row's chain",
+    { tag: ["@story:S-APP-4"] },
+    () => {
+      // Spaces and a trailing comma are fine; addresses come back checksummed.
+      const networks = loadNetworks(
+        ` ${DEPOSIT.toLowerCase()} : ${REDEEM} , ${REDEEM}:${DEPOSIT}, `,
+      );
+      const chainId = networks.sepolia.chain.id;
+      expect(networks.sepolia.vaults).toEqual([
+        { chainId, depositBatcher: DEPOSIT, redeemBatcher: REDEEM },
+        { chainId, depositBatcher: REDEEM, redeemBatcher: DEPOSIT },
+      ]);
+      expect(networks.mainnet.vaults).toEqual([]);
+    },
+  );
 
-  test("reads an empty value as no vaults", () => {
+  test("reads an empty value as no vaults", { tag: ["@story:S-APP-4"] }, () => {
     expect(loadNetworks("").sepolia.vaults).toEqual([]);
   });
 
-  test("rejects a malformed pair, naming the variable and the entry", () => {
-    expect(() => loadNetworks(DEPOSIT)).toThrow(
-      `NEXT_PUBLIC_SEPOLIA_VAULTS: expected depositBatcher:redeemBatcher, got "${DEPOSIT}"`,
-    );
-    expect(() => loadNetworks(`${DEPOSIT}:${REDEEM}:${DEPOSIT}`)).toThrow(
-      /expected depositBatcher:redeemBatcher/,
-    );
-    expect(() => loadNetworks(`${DEPOSIT}:0xnope`)).toThrow(
-      "NEXT_PUBLIC_SEPOLIA_VAULTS is not a valid address: 0xnope",
-    );
-  });
+  test(
+    "rejects a malformed pair, naming the variable and the entry",
+    { tag: ["@story:S-APP-4"] },
+    () => {
+      expect(() => loadNetworks(DEPOSIT)).toThrow(
+        `NEXT_PUBLIC_SEPOLIA_VAULTS: expected depositBatcher:redeemBatcher, got "${DEPOSIT}"`,
+      );
+      expect(() => loadNetworks(`${DEPOSIT}:${REDEEM}:${DEPOSIT}`)).toThrow(
+        /expected depositBatcher:redeemBatcher/,
+      );
+      expect(() => loadNetworks(`${DEPOSIT}:0xnope`)).toThrow(
+        "NEXT_PUBLIC_SEPOLIA_VAULTS is not a valid address: 0xnope",
+      );
+    },
+  );
 });

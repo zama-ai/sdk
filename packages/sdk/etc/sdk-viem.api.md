@@ -121,6 +121,7 @@ export interface FheChain<TId extends number = number> {
     readonly network: EIP1193Provider | string;
     readonly registryAddress: Address | undefined;
     readonly relayerUrl: string;
+    readonly tokenListUrl?: string | undefined;
     readonly vaultRouterAddress?: Address;
     readonly verifyingContractAddressDecryption: Address;
     readonly verifyingContractAddressInputVerification: Address;
@@ -254,27 +255,27 @@ export function readIsConfidentialTokenValidContract(client: PublicClient, regis
 // @public
 export function readSupportsInterfaceContract(client: PublicClient, tokenAddress: Address, interfaceId: Address): Promise<boolean>;
 
-// @public
+// @public @deprecated
 export function readTokenAddressContract(client: PublicClient, registry: Address, confidentialTokenAddress: Address): Promise<readonly [boolean, `0x${string}`]>;
 
-// @public
+// @public @deprecated
 export function readTokenPairContract(client: PublicClient, registry: Address, index: bigint): Promise<{
     tokenAddress: `0x${string}`;
     confidentialTokenAddress: `0x${string}`;
     isValid: boolean;
 }>;
 
-// @public
+// @public @deprecated
 export function readTokenPairsContract(client: PublicClient, registry: Address): Promise<readonly {
     tokenAddress: `0x${string}`;
     confidentialTokenAddress: `0x${string}`;
     isValid: boolean;
 }[]>;
 
-// @public
+// @public @deprecated
 export function readTokenPairsLengthContract(client: PublicClient, registry: Address): Promise<bigint>;
 
-// @public
+// @public @deprecated
 export function readTokenPairsSliceContract(client: PublicClient, registry: Address, fromIndex: bigint, toIndex: bigint): Promise<readonly {
     tokenAddress: `0x${string}`;
     confidentialTokenAddress: `0x${string}`;

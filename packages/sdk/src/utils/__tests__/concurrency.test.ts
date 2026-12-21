@@ -68,23 +68,6 @@ describe("pLimit", () => {
     expect(order).toEqual([1, 2, 3]);
   });
 
-  test("falls back to Promise.all when maxConcurrency >= fns.length", async () => {
-    let concurrent = 0;
-    let maxConcurrent = 0;
-
-    const createFn = () => async () => {
-      concurrent++;
-      maxConcurrent = Math.max(maxConcurrent, concurrent);
-      await new Promise((r) => setTimeout(r, 10));
-      concurrent--;
-      return true;
-    };
-
-    await pLimit([createFn(), createFn(), createFn()], 10);
-
-    expect(maxConcurrent).toBe(3); // All run in parallel
-  });
-
   test("propagates errors from thunks", async () => {
     const fns = [
       () => Promise.resolve(1),

@@ -22,6 +22,9 @@ export interface TransactionReceipt {
 export interface TransactionResult {
   /** The transaction hash. */
   txHash: Hex;
-  /** The mined transaction receipt. */
+  /**
+   * The mined transaction receipt. For a smart-account (ERC-4337) write,
+   * `logs` holds only the logs of the signer's user operation.
+   */
   receipt: TransactionReceipt;
 }

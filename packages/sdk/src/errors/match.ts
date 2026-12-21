@@ -39,9 +39,11 @@ import type {
 } from "./balance";
 import type { ConfigurationError, RelayerRequestFailedError } from "./relayer";
 import type { NotEntitledError } from "./entitlement";
+import type { TokenListReadFailedError } from "./registry";
 import type { RpcRateLimitError } from "./rpc";
 import type {
   SignerNotConfiguredError,
+  WalletAccountChangedError,
   WalletAccountNotReadyError,
   WalletNotConnectedError,
 } from "./signer";
@@ -50,6 +52,7 @@ import type {
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
 } from "./transaction";
 import type { UnshieldAlreadyFinalizedError, UnwrapNotMinedError } from "./unshield";
@@ -80,6 +83,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.TransactionReverted]: TransactionRevertedError;
   /** Thrown for {@link ZamaErrorCode.TransactionOutcomeUnknown}. */
   [ZamaErrorCode.TransactionOutcomeUnknown]: TransactionOutcomeUnknownError;
+  /** Thrown for {@link ZamaErrorCode.TransactionReplaced}. */
+  [ZamaErrorCode.TransactionReplaced]: TransactionReplacedError;
   /** Thrown for {@link ZamaErrorCode.HcuBlockLimitExceeded}. */
   [ZamaErrorCode.HcuBlockLimitExceeded]: HcuBlockLimitExceededError;
   /** Thrown for {@link ZamaErrorCode.HcuTransactionLimitExceeded}. */
@@ -118,6 +123,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.BalanceCheckUnavailable]: BalanceCheckUnavailableError;
   /** Thrown for {@link ZamaErrorCode.ERC20ReadFailed}. */
   [ZamaErrorCode.ERC20ReadFailed]: ERC20ReadFailedError;
+  /** Thrown for {@link ZamaErrorCode.TokenListReadFailed}. */
+  [ZamaErrorCode.TokenListReadFailed]: TokenListReadFailedError;
   /** Thrown for {@link ZamaErrorCode.DelegationExpiryUnchanged}. */
   [ZamaErrorCode.DelegationExpiryUnchanged]: DelegationExpiryUnchangedError;
   /** Thrown for {@link ZamaErrorCode.DelegationDelegateEqualsContract}. */
@@ -140,6 +147,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.WalletNotConnected]: WalletNotConnectedError;
   /** Thrown for {@link ZamaErrorCode.WalletAccountNotReady}. */
   [ZamaErrorCode.WalletAccountNotReady]: WalletAccountNotReadyError;
+  /** Thrown for {@link ZamaErrorCode.WalletAccountChanged}. */
+  [ZamaErrorCode.WalletAccountChanged]: WalletAccountChangedError;
   /** Thrown for {@link ZamaErrorCode.KeyWrappingFailed}. */
   [ZamaErrorCode.KeyWrappingFailed]: KeyWrappingError;
   /** Thrown for {@link ZamaErrorCode.TransportKeyPairChanged}. */

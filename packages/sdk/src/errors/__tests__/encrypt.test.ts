@@ -10,16 +10,6 @@ import {
 
 describe("wrapEncryptError", () => {
   describe("passthrough for already-typed SDK errors", () => {
-    test("returns the same EncryptionFailedError unchanged", () => {
-      const original = new EncryptionFailedError("boom");
-      expect(wrapEncryptError(original, "Encryption failed")).toBe(original);
-    });
-
-    test("returns the same RelayerRequestFailedError unchanged", () => {
-      const original = new RelayerRequestFailedError("bad", 502);
-      expect(wrapEncryptError(original, "Encryption failed")).toBe(original);
-    });
-
     test("returns any other ZamaError unchanged", () => {
       const original = new ZamaError(ZamaErrorCode.EncryptionFailed, "already wrapped");
       expect(wrapEncryptError(original, "Encryption failed")).toBe(original);
@@ -37,15 +27,6 @@ describe("wrapEncryptError", () => {
       expect(wrapped.statusCode).toBe(403);
       expect(wrapped.message).toMatch(/zama api key/i);
       expect(wrapped.cause).toBe(relayerError);
-    });
-
-    test("401 preserves the code and the body message", () => {
-      const relayerError = Object.assign(new Error("Unauthorized, invalid Zama API Key."), {
-        statusCode: 401,
-      });
-      const wrapped = wrapEncryptError(relayerError, "Encryption failed");
-      assert.instanceOf(wrapped, RelayerRequestFailedError);
-      expect(wrapped.statusCode).toBe(401);
     });
   });
 

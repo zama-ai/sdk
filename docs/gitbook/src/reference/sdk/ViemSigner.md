@@ -20,7 +20,12 @@ import { createWalletClient, custom } from "viem";
 import { sepolia } from "viem/chains";
 import { ViemSigner } from "@zama-fhe/sdk/viem";
 
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 ```
@@ -35,7 +40,7 @@ You rarely need to instantiate `ViemSigner` directly. The viem `createConfig` bu
 
 `WalletClient`
 
-Viem wallet client for signing transactions and typed data.
+Viem wallet client for signing transactions and typed data. Create it with an `account` and a `chain`: the signer reports that account as connected.
 
 ```ts
 const signer = new ViemSigner({ walletClient });
@@ -49,6 +54,8 @@ const signer = new ViemSigner({ walletClient });
 
 Raw EIP-1193 provider for wallet lifecycle event subscriptions. When provided, the signer emits wallet account transitions on disconnect, account change, and chain change, which the SDK uses to switch the relayer chain, clear the previous account's credentials (unless `clearCredentialsOnWalletChange` is `false`), and refresh React queries. Omit if you handle lifecycle events manually.
 
+After an account change, the signer signs and sends as the new account. A local account (for example from `privateKeyToAccount`) or a smart account signs only as itself, so `signTypedData` and `writeContract` throw `ConfigurationError` once the wallet reports a different account.
+
 ```ts
 const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 ```
@@ -57,12 +64,12 @@ const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 
 All methods are inherited from [GenericSigner](./GenericSigner.md).
 
-| Method                   | Behavior              |
-| ------------------------ | --------------------- |
-| `walletAccount` store    | Sync observable store |
-| `requireWalletAccount()` | From wallet client    |
-| `signTypedData()`        | Via wallet client     |
-| `writeContract()`        | Via wallet client     |
+| Method                   | Behavior                               |
+| ------------------------ | -------------------------------------- |
+| `walletAccount` store    | Sync observable store                  |
+| `requireWalletAccount()` | From wallet client, then wallet events |
+| `signTypedData()`        | Via wallet client                      |
+| `writeContract()`        | Via wallet client                      |
 
 {% hint style="info" %}
 Wallet account transitions are only emitted when you pass the `ethereum` option. Without it, the SDK still works, but it never observes an account change, so it cannot switch the relayer chain, clear credentials, or refresh React queries for you, and the `clearCredentialsOnWalletChange` option has no effect.

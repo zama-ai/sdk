@@ -5,7 +5,7 @@ description: Reference for defineVault, defineVaultGroup, createVaultClient and 
 
 # VaultClient
 
-The client for confidential ERC-4626 vaults. For how batches, keepers and groups work, see the [Vaults overview](../../guides/vaults/README.md).
+The client for confidential ERC-4626 vaults. For how batches, keepers and groups work, see the [Vaults overview](../../guides/vaults/overview.md).
 
 ## Import
 
@@ -120,6 +120,7 @@ const prepared = await vaults.prepareDeposit(STABLE, {
 - [`VaultBatcherReadFailedError`](errors.md#vaultbatcherreadfailederror) when a batcher of any vault of the target cannot be read. Retryable when the cause is.
 - [`InsufficientConfidentialBalanceError`](errors.md#insufficientconfidentialbalanceerror) when the balance is below `amount`.
 - [`BalanceCheckUnavailableError`](errors.md#balancecheckunavailableerror) when the balance cannot be decrypted: no signer is connected, or `account` is not the signer. Pass `skipBalanceCheck: true`.
+- [`WalletAccountChangedError`](errors.md#walletaccountchangederror) when the wallet switches to another account during the balance check.
 
 ### prepareRedeem
 
@@ -156,6 +157,16 @@ Builds the claim of a finalized batch. Anyone may send it. It pays `account`, wh
 
 ```ts
 const call = vaults.prepareClaim(batchRef, "0xUser");
+```
+
+### prepareRecover
+
+`prepareRecover(batch: BatchRef, account: Address) => Call`
+
+Builds the refund of `account`'s deposit from a canceled batch. Anyone may send it. It pays `account`, whoever sends it. A second recover pays an encrypted zero without reverting. Reads nothing.
+
+```ts
+const call = vaults.prepareRecover(batchRef, "0xUser");
 ```
 
 ### prepareQuit
@@ -201,8 +212,11 @@ Each send method prepares the same calls as its `prepare*` counterpart, signs th
 
 - [`SignerNotConfiguredError`](errors.md#signernotconfigurederror) when the SDK has no signer.
 - [`ChainMismatchError`](errors.md#chainmismatcherror) when the wallet is not on the target's or batch's chain.
+- [`SigningRejectedError`](errors.md#signingrejectederror) when the user rejects a transaction in the wallet.
 - [`TransactionRevertedError`](errors.md#transactionrevertederror) when a transaction reverts or fails to send.
 - [`TransactionOutcomeUnknownError`](errors.md#transactionoutcomeunknownerror) when a transaction was sent but its receipt could not be read.
+
+`deposit`, `redeem`, `quit`, and `claim` (when `account` is not passed) also throw [`WalletAccountChangedError`](errors.md#walletaccountchangederror) when the wallet switches to another account after the checks ran.
 
 ### deposit
 
@@ -423,6 +437,6 @@ The mutation options invalidate nothing. Call `invalidateAfterVaultAction(queryC
 
 ## Related
 
-- [Vaults overview](../../guides/vaults/README.md)
+- [Vaults overview](../../guides/vaults/overview.md)
 - [Vault deposits and redemptions](../../guides/vaults/deposits.md)
 - [Errors](errors.md#vaultbatcherpausederror): the vault errors

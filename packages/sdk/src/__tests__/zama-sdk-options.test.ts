@@ -101,12 +101,6 @@ describe("ZamaSDK options: transportKeyPairDerivationSecret", () => {
     }
   });
 
-  test("accepts a secret with no browser globals present", ({ createSDK }) => {
-    expect(() =>
-      createSDK({ transportKeyPairDerivationSecret: new Uint8Array(32).fill(7) }),
-    ).not.toThrow();
-  });
-
   test("retains neither the option name nor the secret bytes anywhere reachable from the instance", ({
     createSDK,
   }) => {

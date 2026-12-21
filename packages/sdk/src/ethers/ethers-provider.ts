@@ -16,6 +16,7 @@ import {
   TransactionOutcomeUnknownError,
   TransactionRevertedError,
 } from "../errors";
+import { tagTelemetryAdapter } from "../telemetry";
 import type {
   ContractAbi,
   GenericProvider,
@@ -266,6 +267,8 @@ export class EthersProvider implements GenericProvider {
     return tx.unsignedSerialized as Hex;
   }
 }
+
+tagTelemetryAdapter(EthersProvider, "ethers");
 
 function toReceipt(receipt: ethers.TransactionReceipt): TransactionReceipt {
   const status =

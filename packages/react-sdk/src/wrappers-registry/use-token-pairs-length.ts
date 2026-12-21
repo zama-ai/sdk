@@ -7,6 +7,8 @@ import { useWrappersRegistryAddress } from "./use-wrappers-registry-address";
 
 /**
  * Returns the total number of token wrapper pairs in the registry.
+ *
+ * @deprecated Use {@link useListPairs}. Removed in the next major version.
  */
 export function useTokenPairsLength() {
   const sdk = useZamaSDK();

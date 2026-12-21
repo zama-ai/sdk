@@ -204,6 +204,7 @@ export interface FheChain<TId extends number = number> {
     readonly network: EIP1193Provider | string;
     readonly registryAddress: Address | undefined;
     readonly relayerUrl: string;
+    readonly tokenListUrl?: string | undefined;
     readonly vaultRouterAddress?: Address;
     readonly verifyingContractAddressDecryption: Address;
     readonly verifyingContractAddressInputVerification: Address;
@@ -343,19 +344,19 @@ export function readIsConfidentialTokenValidContract(provider: EthersCallProvide
 // @public
 export function readSupportsInterfaceContract(provider: EthersCallProvider, tokenAddress: Address, interfaceId: Address): Promise<unknown>;
 
-// @public
+// @public @deprecated
 export function readTokenAddressContract(provider: EthersCallProvider, registry: Address, confidentialTokenAddress: Address): Promise<unknown>;
 
-// @public
+// @public @deprecated
 export function readTokenPairContract(provider: EthersCallProvider, registry: Address, index: bigint): Promise<unknown>;
 
-// @public
+// @public @deprecated
 export function readTokenPairsContract(provider: EthersCallProvider, registry: Address): Promise<unknown>;
 
-// @public
+// @public @deprecated
 export function readTokenPairsLengthContract(provider: EthersCallProvider, registry: Address): Promise<unknown>;
 
-// @public
+// @public @deprecated
 export function readTokenPairsSliceContract(provider: EthersCallProvider, registry: Address, fromIndex: bigint, toIndex: bigint): Promise<unknown>;
 
 // @public

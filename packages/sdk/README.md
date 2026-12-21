@@ -34,7 +34,12 @@ import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const rpcUrl = "https://sepolia.infura.io/v3/YOUR_KEY";
 const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const chain = {
   ...sepoliaFhe,

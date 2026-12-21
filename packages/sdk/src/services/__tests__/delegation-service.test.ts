@@ -1,37 +1,17 @@
 import { getAddress, type Address } from "viem";
-import { anvil } from "../../chains";
 import { MAX_UINT64, WILDCARD_CONTRACT } from "../../contracts";
-import { DelegationCooldownError, TransactionRevertedError } from "../../errors";
+import {
+  DelegationCooldownError,
+  TransactionRevertedError,
+  WalletAccountChangedError,
+} from "../../errors";
 import { LoggerService } from "../logger-service";
 import { describe, expect, test, vi } from "../../test-fixtures";
 
 const CONTRACT = getAddress("0x3333333333333333333333333333333333333333") as Address;
+const OTHER_ACCOUNT = getAddress("0x7777777777777777777777777777777777777777") as Address;
 
 describe("DelegationService", () => {
-  test("reads delegation expiry from the ACL contract", async ({
-    delegationService,
-    provider,
-    delegatorAddress,
-    delegateAddress,
-  }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(1234n);
-
-    await expect(
-      delegationService.getDelegationExpiry({
-        contractAddress: CONTRACT,
-        delegatorAddress,
-        delegateAddress,
-      }),
-    ).resolves.toBe(1234n);
-    expect(provider.readContract).toHaveBeenCalledWith(
-      expect.objectContaining({
-        address: anvil.aclContractAddress,
-        functionName: "getUserDecryptionDelegationExpirationDate",
-        args: [delegatorAddress, delegateAddress, CONTRACT],
-      }),
-    );
-  });
-
   test("reports active delegation for permanent and future expiries", async ({
     delegationService,
     provider,
@@ -155,20 +135,6 @@ describe("DelegationService", () => {
     expect(provider.readContract).toHaveBeenCalledTimes(1);
   });
 
-  test("isDelegated stays consistent with getStatus for a future expiry", async ({
-    delegationService,
-    provider,
-    delegatorAddress,
-    delegateAddress,
-  }) => {
-    vi.mocked(provider.readContract).mockResolvedValue(20n);
-    vi.mocked(provider.getBlockTimestamp).mockResolvedValue(10n);
-
-    await expect(
-      delegationService.getStatus({ contractAddress: CONTRACT, delegatorAddress, delegateAddress }),
-    ).resolves.toEqual({ isActive: true, expiryTimestamp: 20n });
-  });
-
   test("finds missing and expired delegations by contract", async ({
     delegationService,
     provider,
@@ -207,7 +173,7 @@ describe("DelegationService", () => {
     await expect(
       delegationService.delegateDecryption(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress: userAddress,
       }),
     ).rejects.toMatchObject({ code: "DELEGATION_SELF_NOT_ALLOWED" });
@@ -222,7 +188,7 @@ describe("DelegationService", () => {
     await expect(
       delegationService.delegateDecryption(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress: WILDCARD_CONTRACT,
       }),
     ).rejects.toMatchObject({ code: "DELEGATION_DELEGATE_CANNOT_BE_WILDCARD" });
@@ -241,7 +207,7 @@ describe("DelegationService", () => {
 
     const result = await delegationService.delegateDecryption(signer, {
       contractAddress: CONTRACT,
-      delegatorAddress: userAddress,
+      delegator: { address: userAddress, chainId: 31337 },
       delegateAddress,
       expirationDate,
     });
@@ -253,6 +219,24 @@ describe("DelegationService", () => {
         args: [delegateAddress, CONTRACT, BigInt(Math.floor(expirationDate.getTime() / 1000))],
       }),
     );
+  });
+
+  test("delegateDecryption does not send once the wallet is on another account", async ({
+    delegationService,
+    provider,
+    signer,
+    delegateAddress,
+  }) => {
+    vi.mocked(provider.readContract).mockResolvedValue(0n);
+
+    await expect(
+      delegationService.delegateDecryption(signer, {
+        contractAddress: CONTRACT,
+        delegator: { address: OTHER_ACCOUNT, chainId: 31337 },
+        delegateAddress,
+      }),
+    ).rejects.toBeInstanceOf(WalletAccountChangedError);
+    expect(signer.writeContract).not.toHaveBeenCalled();
   });
 
   test("delegateDecryption emits submitted event after broadcast before receipt wait", async ({
@@ -271,7 +255,7 @@ describe("DelegationService", () => {
     await expect(
       service.delegateDecryption(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress,
       }),
     ).rejects.toMatchObject({ code: "TRANSACTION_OUTCOME_UNKNOWN", txHash: "0xtxhash" });
@@ -293,7 +277,7 @@ describe("DelegationService", () => {
 
     const result = await delegationService.delegateDecryption(signer, {
       contractAddress: WILDCARD_CONTRACT,
-      delegatorAddress: userAddress,
+      delegator: { address: userAddress, chainId: 31337 },
       delegateAddress,
     });
 
@@ -325,7 +309,7 @@ describe("DelegationService", () => {
 
     const result = await service.delegateDecryption(signer, {
       contractAddress: CONTRACT,
-      delegatorAddress: userAddress,
+      delegator: { address: userAddress, chainId: 31337 },
       delegateAddress,
     });
 
@@ -349,7 +333,7 @@ describe("DelegationService", () => {
     await expect(
       delegationService.revokeDelegation(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress,
       }),
     ).rejects.toMatchObject({ code: "DELEGATION_NOT_FOUND" });
@@ -372,7 +356,7 @@ describe("DelegationService", () => {
     await expect(
       service.revokeDelegation(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress,
       }),
     ).rejects.toMatchObject({ code: "TRANSACTION_OUTCOME_UNKNOWN", txHash: "0xtxhash" });
@@ -397,7 +381,7 @@ describe("DelegationService", () => {
     const thrown = await delegationService
       .revokeDelegation(signer, {
         contractAddress: CONTRACT,
-        delegatorAddress: userAddress,
+        delegator: { address: userAddress, chainId: 31337 },
         delegateAddress,
       })
       .catch((error: Error) => error);

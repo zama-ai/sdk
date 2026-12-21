@@ -7,7 +7,7 @@ import { ZamaSDKEvents } from "../events/sdk-events";
 import type { CachingService } from "../services/caching-service";
 import type { GenericLogger, GenericProvider, GenericSigner } from "../types";
 import { swallow } from "../utils";
-import { requireAlignedWalletAccount, requireChainAlignment } from "../utils/alignment";
+import { requireAlignedWalletAccount } from "../utils/alignment";
 
 /**
  * Public namespace for permit and transport-key-pair management.
@@ -97,19 +97,29 @@ export class Permits {
    *   initialize. Nothing is signed. {@link PermitCheckUnavailableError}
    * @throws if the FHE backend rejects the transport key pair. The key pair is evicted, so the
    *   next call generates a new one. {@link InvalidTransportKeyPairError}
+   * @throws if the wallet switches account before a permit is signed.
+   *   {@link WalletAccountChangedError}
    */
   async grantPermit(contracts: Address[]): Promise<void> {
+    return this.#grantPermit(contracts);
+  }
+
+  /**
+   * {@link grantPermit} for `account`, the wallet account the caller resolved earlier.
+   *
+   * @throws if the wallet's account is not `account`. {@link WalletAccountChangedError}
+   * @internal
+   */
+  async grantPermitForAccount(contracts: Address[], account: Address): Promise<void> {
+    return this.#grantPermit(contracts, account);
+  }
+
+  async #grantPermit(contracts: Address[], expected?: Address): Promise<void> {
     if (contracts.length === 0) {
       return;
     }
-    let service: CredentialService;
-    try {
-      service = this.#requireCredentialService("grantPermit");
-      await requireChainAlignment("grantPermit", this.#signer, this.#provider);
-    } catch (error) {
-      this.#failPermit("grantPermit", error);
-    }
-    await service.grantPermit(contracts);
+    const { service, walletAddress } = await this.#prepareGrant("grantPermit", expected);
+    await service.grantPermit(contracts, { signer: walletAddress });
   }
 
   /**
@@ -124,19 +134,33 @@ export class Permits {
    *   initialize. Nothing is signed. {@link PermitCheckUnavailableError}
    * @throws if the FHE backend rejects the transport key pair. The key pair is evicted, so the
    *   next call generates a new one. {@link InvalidTransportKeyPairError}
+   * @throws if the wallet switches account before a permit is signed.
+   *   {@link WalletAccountChangedError}
    */
   async grantDelegationPermit(delegator: Address, contracts: Address[]): Promise<void> {
     if (contracts.length === 0) {
       return;
     }
-    let service: CredentialService;
+    const { service, walletAddress } = await this.#prepareGrant("grantDelegationPermit");
+    await service.grantPermit(contracts, { signer: walletAddress, delegator });
+  }
+
+  async #prepareGrant(
+    operation: PermitOperation,
+    expected?: Address,
+  ): Promise<{ service: CredentialService; walletAddress: Address }> {
     try {
-      service = this.#requireCredentialService("grantDelegationPermit");
-      await requireChainAlignment("grantDelegationPermit", this.#signer, this.#provider);
+      const service = this.#requireCredentialService(operation);
+      const account = await requireAlignedWalletAccount(
+        operation,
+        this.#signer,
+        this.#provider,
+        expected,
+      );
+      return { service, walletAddress: account.address };
     } catch (error) {
-      this.#failPermit("grantDelegationPermit", error);
+      return this.#failPermit(operation, error);
     }
-    await service.grantPermit(contracts, delegator);
   }
 
   /**

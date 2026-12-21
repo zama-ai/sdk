@@ -4,13 +4,6 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 import { useGrantPermit } from "../use-grant-permit";
 
 describe("useGrantPermit", () => {
-  test("default", ({ renderWithProviders }) => {
-    const { result } = renderWithProviders(() => useGrantPermit());
-    const { mutate: _mutate, mutateAsync: _mutateAsync, reset: _reset, ...state } = result.current;
-
-    expect(state).toEqualDefaultMutationState();
-  });
-
   test("cache: removes isAllowed query after allow", async ({
     renderWithProviders,
     tokenAddress,

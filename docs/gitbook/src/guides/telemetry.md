@@ -11,17 +11,20 @@ Telemetry is on by default. One config option switches it to query parameters, f
 
 ## What is sent
 
-| Header                 | Example value             | Meaning                                                                                                                                                    |
-| ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `x-zama-sdk-version`   | `3.7.0`                   | The `@zama-fhe/sdk` version (`@zama-fhe/react-sdk` ships the same version).                                                                                |
-| `x-zama-sdk-layer`     | `core` / `react`          | `react` when the SDK is driven by `ZamaProvider`, `core` otherwise.                                                                                        |
-| `x-zama-sdk-runtime`   | `web` / `node` / `daemon` | `web` for the `web()` transport, `node` for `node()`, `daemon` for requests made by the [SDK daemon](../native/operations/run-in-production.md#telemetry). |
-| `x-zama-sdk-client`    | `go` / `rust` / `unknown` | Native client language. Only sent when the runtime is `daemon`; `unknown` for a custom client that does not set it.                                        |
-| `x-zama-sdk-operation` | `confidential-transfer`   | The public SDK method the request belongs to (see below). Omitted on the FHE key fetch.                                                                    |
+| Header                 | Example value                          | Meaning                                                                                                                                                                                                    |
+| ---------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `x-zama-sdk-version`   | `3.7.0`                                | The `@zama-fhe/sdk` version (`@zama-fhe/react-sdk` ships the same version).                                                                                                                                |
+| `x-zama-sdk-layer`     | `core` / `react`                       | `react` when the SDK is driven by `ZamaProvider`, `core` otherwise.                                                                                                                                        |
+| `x-zama-sdk-runtime`   | `web` / `node` / `daemon`              | `web` for the `web()` transport, `node` for `node()`, `daemon` for requests made by the [SDK daemon](../native/operations/run-in-production.md#telemetry).                                                 |
+| `x-zama-sdk-adapter`   | `viem` / `ethers` / `wagmi` / `custom` | The built-in adapter in use: `viem` (`@zama-fhe/sdk/viem`), `ethers` (`@zama-fhe/sdk/ethers`), `wagmi` (`@zama-fhe/react-sdk/wagmi`), or `custom` for a custom signer or provider. Not sent by the daemon. |
+| `x-zama-sdk-client`    | `go` / `rust` / `unknown`              | Native client language. Only sent when the runtime is `daemon`; `unknown` for a custom client that does not set it.                                                                                        |
+| `x-zama-sdk-operation` | `confidential-transfer`                | The public SDK method the request belongs to (see below). Omitted on the FHE key fetch.                                                                                                                    |
+
+Read-only and offline-signing configs that pass a built-in provider (`ViemProvider` or `EthersProvider`) to the core `createConfig` report that adapter. A custom signer or provider (including one that wraps viem or ethers, or a custom signer paired with a built-in provider) reports `custom`.
 
 The headers ride on the requests the SDK makes anyway: input-proof generation (`encrypt`), user and public decryption, and the FHE key fetch. They add no extra requests.
 
-With `telemetry: "query"` (see [below](#sending-query-parameters-instead-of-headers)) the same fields (up to five) travel as `zama_sdk_*` query parameters instead: `x-zama-sdk-version` becomes `zama_sdk_version`, and so on, with identical values. The relayer accepts either form.
+With `telemetry: "query"` (see [below](#sending-query-parameters-instead-of-headers)) the same fields (up to five per request) travel as `zama_sdk_*` query parameters instead: `x-zama-sdk-version` becomes `zama_sdk_version`, and so on, with identical values. The relayer accepts either form.
 
 **Never sent:** wallet addresses, encrypted values or handles, amounts, transaction hashes, or any user or session identifier. The relayer already sees the request itself; the headers only label it.
 
@@ -57,7 +60,7 @@ Each public method that reaches the relayer sends its own value. When a method m
 | `offline-unwrap`                      | `sdk.offline.prepare`, `Unwrap`                       |
 | `offline-finalize-unwrap`             | `sdk.offline.prepare`, `FinalizeUnwrap`               |
 
-Calls made directly on `sdk.relayer` carry the version, layer and runtime headers (plus the client on the daemon) but no operation.
+Calls made directly on `sdk.relayer` carry the version, layer, runtime and adapter headers (the daemon sends the client instead of the adapter) but no operation.
 
 Shielding (`WrappedToken.shield`) never calls the relayer, so it produces no telemetry at all.
 

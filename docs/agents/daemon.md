@@ -4,7 +4,7 @@
 
 - Daemon-only pages (quickstarts, wallet and storage callbacks, events, recovery, operations, reference, concepts) live in `docs/gitbook/src/native/`.
 - Shared tasks live in `docs/gitbook/src/guides/`, with Go and Rust tabs next to the Core SDK and React SDK tabs. The Configuration guide's Go and Rust tabs include the daemon connection.
-- Follow `zama-developer:sdk-documentation` and [conventions](conventions.md), except the TypeScript reference template: Go and Rust reference comes from godoc and rustdoc. The skill is internal (`zama-ai/zama-marketplace`, installed by `pnpm setup:claude`); without it, `conventions.md` and this file are the rules.
+- Follow `zama-developer:sdk-documentation`, except the TypeScript reference template: Go and Rust reference comes from godoc and rustdoc. The skill is internal (`zama-ai/zama-marketplace`, installed by `pnpm setup:claude`); without it, this file is the rule.
 - Contributor build, code generation, and test instructions belong in `CONTRIBUTING.md`.
 - Daemon release notes go under a `## Daemon` topic on the Beta changelog page.
 - `proto/README.md` is for contributors and client implementers, so the partner-facing rules don't apply to it.
@@ -24,7 +24,6 @@
 ## Release-pinned values
 
 - Install commands pin one version: `export ZAMA_SDK_VERSION=<version>`, then `go get …@v$ZAMA_SDK_VERSION`, `cargo add zama_sdk@=$ZAMA_SDK_VERSION`, or the image tag `:${ZAMA_SDK_VERSION}`. Keep these forms and keep them out of tables. The client and the daemon image must match exactly.
-- `scripts/release/prepare-lockstep.mjs` rewrites the pinned version only in the files it lists: the `export ZAMA_SDK_VERSION=` line on doc pages, and the `go get` or `cargo add` line in the client READMEs. A new file that pins the version must be added to that list.
 - Supply-chain details (Trivy scans, attestations, `.trivyignore`) are in `CONTRIBUTING.md`. Image verification commands (`gh attestation verify`, cosign, `ZAMA_SDK_DAEMON_DIGEST`) appear only on the deployment page; other pages link to its "Verify and pin the image" section.
 
 ## Experimental status

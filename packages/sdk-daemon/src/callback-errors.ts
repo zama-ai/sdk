@@ -26,9 +26,10 @@ export function decodeCallbackError(value: SdkError): DecodedCallbackError {
       error: invalidArgument("Retry delay must be positive whole seconds within uint32 range."),
     };
   }
-  // TransactionOutcomeUnknownError needs a hash a callback cannot supply, so this code stays foreign.
+  // These errors need a hash a callback cannot supply, so their codes stay foreign.
   const code =
-    value.code === ZamaErrorCode.TransactionOutcomeUnknown
+    value.code === ZamaErrorCode.TransactionOutcomeUnknown ||
+    value.code === ZamaErrorCode.TransactionReplaced
       ? undefined
       : Object.values(ZamaErrorCode).find((candidate) => candidate === value.code);
   if (code !== undefined) {

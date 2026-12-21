@@ -31,7 +31,7 @@ export interface WalletConfig {
 
 export interface RpcOptions {
   /**
-   * When true, the registry mock returns 0 pairs (length = 0).
+   * When true, the token list and the registry mock return 0 pairs.
    * The UI will show "No tokens available." and token-scoped operation cards will stay hidden.
    */
   emptyRegistry?: boolean;
@@ -82,6 +82,19 @@ const TOKEN_META: Record<string, { name: string; symbol: string; decimals: numbe
   [CT2]: { name: "Confidential Tether USD", symbol: "cUSDT", decimals: 6 },
 };
 
+/** The registry's wrapper of each mock ERC-20. */
+const CONFIDENTIAL_TOKENS: Record<string, string> = { [T1]: CT1, [T2]: CT2 };
+
+/** The Sepolia preset's token list, which the SDK lists pairs from. */
+function tokenList(options: RpcOptions) {
+  const tokens = Object.entries(CONFIDENTIAL_TOKENS).map(([underlying, address]) => ({
+    chainId: 11155111,
+    address,
+    extensions: { underlying },
+  }));
+  return { name: "Mock", tokens: options.emptyRegistry ? [] : tokens };
+}
+
 /**
  * Route a single `eth_call` request to the correct ABI-encoded response.
  *
@@ -95,6 +108,11 @@ function resolveEthCall(params: unknown[] | undefined, options: RpcOptions): str
   const sel = (tx.data ?? "").slice(0, 10).toLowerCase();
 
   if (to === REGISTRY) {
+    // getConfidentialTokenAddress(address) → (bool isValid, address confidentialToken)
+    if (sel === "0xdd5ab629") {
+      const wrapper = CONFIDENTIAL_TOKENS["0x" + (tx.data ?? "").slice(34, 74).toLowerCase()];
+      return "0x" + abiBool(wrapper !== undefined) + abiAddr(wrapper ?? `0x${"0".repeat(40)}`);
+    }
     // getTokenConfidentialTokenPairsLength() → uint256
     if (sel === "0x483cdcf4") {
       return "0x" + abiU256(options.emptyRegistry ? 0 : 2);
@@ -235,6 +253,9 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
  * For react-viem, SDK contract reads go through the publicClient HTTP transport.
  */
 async function interceptRpc(page: Page, options: RpcOptions = {}) {
+  await page.route("**/protocol-registry/main/tokenlist/**", (route) =>
+    route.fulfill({ json: tokenList(options) }),
+  );
   await page.route("**/ethereum-sepolia-rpc.publicnode.com**", async (route) => {
     const body = route.request().postDataJSON() as
       | { id?: number; method?: string; params?: unknown[] }

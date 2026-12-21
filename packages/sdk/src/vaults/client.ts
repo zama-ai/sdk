@@ -19,6 +19,7 @@ import type { TransactionOperation } from "../events/sdk-events";
 import type { EncryptedValue } from "../relayer/types";
 import type { TelemetryOperation } from "../telemetry";
 import { Token } from "../token";
+import { batchBalancesOf } from "../token/batch-balances";
 import type {
   ContractAbi,
   GenericSigner,
@@ -26,6 +27,7 @@ import type {
   ReadContractConfig,
   ReadFunctionName,
   TransactionResult,
+  WalletAccount,
   WriteContractConfig,
 } from "../types";
 import { decryptPublicUint } from "../relayer/public-decrypt";
@@ -33,7 +35,7 @@ import { requireWriteChain } from "../utils/alignment";
 import { assertConfidentialBalance } from "../utils/assert-balance";
 import { assertNonNullable } from "../utils/assertions";
 import { isEncryptedValueZero } from "../utils/handles";
-import { submitTransaction } from "../utils/submit-transaction";
+import { type CheckedSender, submitTransaction } from "../utils/submit-transaction";
 import type { ZamaSDK } from "../zama-sdk";
 import { scopeOf, type Vault, type VaultGroup, type VaultIdOf } from "./config";
 import { readBatchState, readNextBatches, waitsOnPrevious } from "./next-batch";
@@ -52,6 +54,7 @@ import {
   fromTokenContract,
   pausedContract,
   quitContract,
+  recoverContract,
   routerJoinContract,
   unwrapRequestIdContract,
 } from "./contracts";
@@ -254,6 +257,14 @@ export class VaultClient {
   }
 
   /**
+   * Pay `account`'s deposit in a canceled batch back to it. Anyone may send it; the deposit
+   * always goes to `account` and then reads as an encrypted zero, so a second recover pays zero.
+   */
+  prepareRecover(batch: BatchRef, account: Address): Call {
+    return toCall(recoverContract(getAddress(batch.batcher), batch.batchId, getAddress(account)));
+  }
+
+  /**
    * Take the sender's deposit back from a pending batch, or from a canceled
    * one. Only the depositor may send it, and it leaves the deposit as an
    * encrypted zero. After a group join, quit every leg of it: quitting only the
@@ -322,7 +333,9 @@ export class VaultClient {
    * @throws as {@link prepareDeposit}.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the vault's chain. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if a transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    * @throws if the join was mined but its receipt does not confirm every leg; the join most likely
    *   went through. {@link VaultJoinUnconfirmedError}
    */
@@ -386,16 +399,22 @@ export class VaultClient {
    *
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
+   * @throws if no `account` is given and the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async claim(batch: BatchRef, account?: Address): Promise<TransactionResult> {
-    const signer = await this.#writeAccount(batch.chainId, "claim");
+    const checked = await this.#writeAccount(batch.chainId, "claim");
     const call = claimContract(
       getAddress(batch.batcher),
       batch.batchId,
-      getAddress(account ?? signer),
+      getAddress(account ?? checked.address),
     );
-    return this.#send(call, "vault:claim");
+    return this.#send(
+      call,
+      "vault:claim",
+      account === undefined ? checked : { chainId: checked.chainId },
+    );
   }
 
   /**
@@ -405,11 +424,17 @@ export class VaultClient {
    *
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async quit(batch: BatchRef): Promise<TransactionResult> {
-    await this.#writeAccount(batch.chainId, "quit");
-    return this.#send(quitContract(getAddress(batch.batcher), batch.batchId), "vault:quit");
+    const checked = await this.#writeAccount(batch.chainId, "quit");
+    return this.#send(
+      quitContract(getAddress(batch.batcher), batch.batchId),
+      "vault:quit",
+      checked,
+    );
   }
 
   /**
@@ -418,10 +443,13 @@ export class VaultClient {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batcher's chain. {@link ChainMismatchError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async dispatch(batch: BatcherRef): Promise<TransactionResult> {
-    await this.#writeAccount(batch.chainId, "dispatch");
-    return this.#send(dispatchBatchContract(getAddress(batch.batcher)), "vault:dispatchBatch");
+    const { chainId } = await this.#writeAccount(batch.chainId, "dispatch");
+    return this.#send(dispatchBatchContract(getAddress(batch.batcher)), "vault:dispatchBatch", {
+      chainId,
+    });
   }
 
   /**
@@ -431,11 +459,12 @@ export class VaultClient {
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if the wallet is not on the provider's chain or on the batch's chain. {@link ChainMismatchError}
    * @throws if the transaction fails or reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async finalize(batch: BatchRef): Promise<TransactionResult> {
     // Before the public decryption, so a wrong chain fails before the relayer round trip.
-    await this.#writeAccount(batch.chainId, "finalize");
-    return this.#send((await this.#planFinalize(batch)).config, "vault:finalize");
+    const { chainId } = await this.#writeAccount(batch.chainId, "finalize");
+    return this.#send((await this.#planFinalize(batch)).config, "vault:finalize", { chainId });
   }
 
   /**
@@ -679,7 +708,8 @@ export class VaultClient {
   ): Promise<JoinOutcome> {
     const signer = this.#signer(direction);
     const { chainId } = scopeOf(target);
-    const account = await this.#writeAccount(chainId, direction);
+    const checked = await this.#writeAccount(chainId, direction);
+    const account = checked.address;
     const { prepared, planned } = await this.#planJoin(
       direction,
       target,
@@ -695,6 +725,7 @@ export class VaultClient {
         signer,
         provider: this.#sdk.provider,
         config,
+        checked,
         onSubmitted: index === planned.length - 1 ? options?.onJoinSubmitted : undefined,
         emit: (event) => this.#sdk.emitEvent(event, call.to),
         logger: this.#sdk.logger,
@@ -758,18 +789,15 @@ export class VaultClient {
       );
     }
     await assertConfidentialBalance({
-      operation: direction,
       tokenAddress: target.token,
       amount: target.amount,
       account,
-      signer: this.#sdk.signer,
-      provider: this.#sdk.provider,
       // Every leg's token is decrypted, not only the chosen one's: a lone decrypt would tell the relayer which vault was picked.
       readBalance: async (owner) => {
         const tokens = [...new Set(legs.map((leg) => leg.token))].map(
           (address) => new Token(this.#sdk, address),
         );
-        const { results, errors } = await Token.batchBalancesOf(tokens, owner);
+        const { results, errors } = await batchBalancesOf(tokens, owner, account);
         const balance = results.get(target.token);
         if (balance === undefined) {
           throw (
@@ -871,25 +899,27 @@ export class VaultClient {
     return this.#sdk.signer;
   }
 
-  async #writeAccount(chainId: number, operation: string): Promise<Address> {
+  async #writeAccount(chainId: number, operation: string): Promise<WalletAccount> {
     const account = await requireWriteChain(
       `vault ${operation}`,
       this.#signer(operation),
       this.#sdk.provider,
       chainId,
     );
-    return getAddress(account.address);
+    return { address: getAddress(account.address), chainId: account.chainId };
   }
 
   async #send(
     config: WriteContractConfig,
     operation: TransactionOperation,
+    checked: CheckedSender,
   ): Promise<TransactionResult> {
     return submitTransaction({
       operation,
       signer: this.#signer(operation),
       provider: this.#sdk.provider,
       config,
+      checked,
       emit: (event) => this.#sdk.emitEvent(event, config.address),
       logger: this.#sdk.logger,
     });

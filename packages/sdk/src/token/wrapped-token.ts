@@ -21,6 +21,7 @@ import {
   InsufficientERC20BalanceError,
   SignerNotConfiguredError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   TransactionRevertedError,
   UnshieldAlreadyFinalizedError,
   UnwrapNotMinedError,
@@ -38,7 +39,9 @@ import type {
   UnshieldCallbacks,
   UnshieldOptions,
   UnwrapResult,
+  WalletAccount,
   WrapOptions,
+  WriteContractConfig,
 } from "../types";
 import { decryptPublicUint } from "../relayer/public-decrypt";
 import type { RawLog } from "../types/transaction";
@@ -150,8 +153,10 @@ export class WrappedToken extends Token {
    * @param options - Optional: `approvalStrategy`, `to`, callbacks.
    * @returns The transaction hash and mined receipt.
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if the ERC-20 balance is less than `amount`. {@link InsufficientERC20BalanceError}
    * @throws if the ERC-20 approval or shield transaction reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    *
    * @example
    * ```ts
@@ -163,9 +168,21 @@ export class WrappedToken extends Token {
 
     const isPayableToken = await this.isPayable();
     const underlying = await this.#getUnderlying();
-    const userAddress = getAddress(account.address);
+    // Runs on both shield paths and every wallet type: a public read needs no signature.
+    await this.#assertErc20Balance(underlying, getAddress(account.address), amount, "shield");
 
-    // ERC-20 balance check always runs (public read, no signing needed, works for all wallet types)
+    if (isPayableToken) {
+      return this.#shieldViaTransferAndCall(amount, underlying, account, options);
+    }
+    return this.#shieldViaApproveAndWrap(amount, account, options);
+  }
+
+  async #assertErc20Balance(
+    underlying: Address,
+    userAddress: Address,
+    amount: bigint,
+    operation: "shield" | "wrap",
+  ): Promise<void> {
     let erc20Balance: bigint;
     try {
       erc20Balance = await this.sdk.provider.readContract(
@@ -176,7 +193,7 @@ export class WrappedToken extends Token {
         throw error;
       }
       throw new ERC20ReadFailedError(
-        `Could not read ERC-20 balance for shield validation (token: ${underlying})`,
+        `Could not read ERC-20 balance for ${operation} validation (token: ${underlying})`,
         { cause: toError(error) },
       );
     }
@@ -186,20 +203,16 @@ export class WrappedToken extends Token {
         { requested: amount, available: erc20Balance, token: underlying },
       );
     }
-
-    if (isPayableToken) {
-      return this.#shieldViaTransferAndCall(amount, underlying, userAddress, options);
-    }
-    return this.#shieldViaApproveAndWrap(amount, userAddress, options);
   }
 
   async #shieldViaTransferAndCall(
     amount: bigint,
     underlying: Address,
-    userAddress: Address,
+    account: WalletAccount,
     options?: ShieldOptions,
   ): Promise<TransactionResult> {
     this.#requireSigner("shield");
+    const userAddress = getAddress(account.address);
     const recipient = options?.to ? getAddress(options.to) : userAddress;
     // ERC7984ERC20Wrapper.onTransferReceived decodes the recipient via
     // `address(bytes20(data))` — i.e. the first 20 bytes of `data`. We pass
@@ -209,6 +222,7 @@ export class WrappedToken extends Token {
 
     return this.submitTransaction({
       operation: "shield:transferAndCall",
+      checked: account,
       config: transferAndCallContract(underlying, this.address, amount, data),
       onSubmitted: options?.onShieldSubmitted,
     });
@@ -230,6 +244,7 @@ export class WrappedToken extends Token {
    * @throws if reading the ERC-20 balance or allowance fails. {@link ERC20ReadFailedError}
    * @throws if the ERC-20 balance is less than `amount`. {@link InsufficientERC20BalanceError}
    * @throws if the allowance granted to the wrapper is less than `amount`. {@link InsufficientAllowanceError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -242,27 +257,7 @@ export class WrappedToken extends Token {
     const account = await requireAlignedWalletAccount("wrap", this.sdk.signer, this.sdk.provider);
     const underlying = await this.#getUnderlying();
     const userAddress = getAddress(account.address);
-
-    let erc20Balance: bigint;
-    try {
-      erc20Balance = await this.sdk.provider.readContract(
-        balanceOfContract(underlying, userAddress),
-      );
-    } catch (error) {
-      if (error instanceof ZamaError) {
-        throw error;
-      }
-      throw new ERC20ReadFailedError(
-        `Could not read ERC-20 balance for wrap validation (token: ${underlying})`,
-        { cause: toError(error) },
-      );
-    }
-    if (erc20Balance < amount) {
-      throw new InsufficientERC20BalanceError(
-        `Insufficient ERC-20 balance: requested ${amount}, available ${erc20Balance} (token: ${underlying})`,
-        { requested: amount, available: erc20Balance, token: underlying },
-      );
-    }
+    await this.#assertErc20Balance(underlying, userAddress, amount, "wrap");
 
     let allowance: bigint;
     try {
@@ -288,6 +283,7 @@ export class WrappedToken extends Token {
     const recipient = options?.to ? getAddress(options.to) : userAddress;
     return this.submitTransaction({
       operation: "wrap",
+      checked: account,
       config: wrapContract(this.address, recipient, amount),
       onSubmitted: options?.onWrapSubmitted,
     });
@@ -295,17 +291,18 @@ export class WrappedToken extends Token {
 
   async #shieldViaApproveAndWrap(
     amount: bigint,
-    userAddress: Address,
+    account: WalletAccount,
     options?: ShieldOptions,
   ): Promise<TransactionResult> {
     this.#requireSigner("shield");
     const strategy = options?.approvalStrategy ?? "exact";
     if (strategy !== "skip") {
-      await this.#ensureAllowance(amount, strategy === "max", options);
+      await this.#ensureAllowance(amount, account, strategy === "max", options);
     }
-    const recipient = options?.to ? getAddress(options.to) : userAddress;
+    const recipient = options?.to ? getAddress(options.to) : getAddress(account.address);
     return this.submitTransaction({
       operation: "shield:approveAndWrap",
+      checked: account,
       config: wrapContract(this.address, recipient, amount),
       onSubmitted: options?.onShieldSubmitted,
     });
@@ -318,6 +315,7 @@ export class WrappedToken extends Token {
    *
    * @param amount - Optional approval amount. Defaults to max uint256.
    * @returns The transaction hash and mined receipt.
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -345,6 +343,7 @@ export class WrappedToken extends Token {
       if (currentAllowance > 0n) {
         await this.submitTransaction({
           operation: "approveUnderlying:reset",
+          checked: account,
           config: approveContract(underlying, this.address, 0n),
         });
       }
@@ -352,6 +351,7 @@ export class WrappedToken extends Token {
 
     return this.submitTransaction({
       operation: "approveUnderlying",
+      checked: account,
       config: approveContract(underlying, this.address, approvalAmount),
     });
   }
@@ -370,6 +370,7 @@ export class WrappedToken extends Token {
    * @returns The finalize transaction hash and mined receipt.
    * @throws if the unwrap request was already finalized, for example by another tab or
    *   account. The funds arrived, so treat it as completion. {@link UnshieldAlreadyFinalizedError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -384,15 +385,19 @@ export class WrappedToken extends Token {
       onFinalizeSubmitted,
     } = options ?? {};
 
+    this.#requireSigner("unshield");
+    const account = await requireAlignedWalletAccount(
+      "unshield",
+      this.sdk.signer,
+      this.sdk.provider,
+    );
     if (!skipBalanceCheck) {
-      await this.assertConfidentialBalance(amount, "unshield");
+      await this.assertConfidentialBalance(amount, account.address, "unshield");
     }
 
     const callbacks: UnshieldCallbacks = { onFinalizing, onFinalizeSubmitted };
     const operationId = crypto.randomUUID();
-    const unwrapResult = await this.#unwrap(amount, "unshield", (txHash) =>
-      this.#savePendingUnshield(txHash),
-    );
+    const unwrapResult = await this.#unwrap(amount, account, "unshield", "unshield");
     void swallow(
       "unshield: onUnwrapSubmitted",
       () => onUnwrapSubmitted?.(unwrapResult.txHash),
@@ -417,6 +422,7 @@ export class WrappedToken extends Token {
    * @throws if the balance is zero. {@link DecryptionFailedError}
    * @throws if the unwrap request was already finalized, for example by another tab or
    *   account. The funds arrived, so treat it as completion. {@link UnshieldAlreadyFinalizedError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -425,7 +431,7 @@ export class WrappedToken extends Token {
    */
   async unshieldAll(callbacks?: UnshieldCallbacks): Promise<TransactionResult> {
     const operationId = crypto.randomUUID();
-    const unwrapResult = await this.#unwrapAll((txHash) => this.#savePendingUnshield(txHash));
+    const unwrapResult = await this.#unwrapAll("unshieldAll");
     void swallow(
       "unshieldAll: onUnwrapSubmitted",
       () => callbacks?.onUnwrapSubmitted?.(unwrapResult.txHash),
@@ -457,6 +463,7 @@ export class WrappedToken extends Token {
    *   dropped or replaced. Its saved entry is kept. {@link UnwrapNotMinedError}
    * @throws if the unwrap receipt could not be read. Its saved entry is kept.
    *   {@link TransactionOutcomeUnknownError}
+   * @throws if the user rejects the finalize transaction in the wallet. {@link SigningRejectedError}
    *
    * @example
    * ```ts
@@ -565,6 +572,7 @@ export class WrappedToken extends Token {
    *
    * @param amount - The plaintext amount to unwrap (encrypted automatically).
    * @returns The tx hash, mined receipt, and the `unwrapRequestId` for `finalizeUnwrap`.
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -573,16 +581,17 @@ export class WrappedToken extends Token {
    * ```
    */
   async unwrap(amount: bigint): Promise<UnwrapResult> {
-    return this.#unwrap(amount, "unwrap");
+    this.#requireSigner("unwrap");
+    const account = await requireAlignedWalletAccount("unwrap", this.sdk.signer, this.sdk.provider);
+    return this.#unwrap(amount, account, "unwrap");
   }
 
   async #unwrap(
     amount: bigint,
+    account: WalletAccount,
     telemetryOperation: TelemetryOperation,
-    beforeReceipt?: (txHash: Hex) => Promise<void>,
+    pendingOperation?: string,
   ): Promise<UnwrapResult> {
-    this.#requireSigner("unwrap");
-    const account = await requireAlignedWalletAccount("unwrap", this.sdk.signer, this.sdk.provider);
     const userAddress = getAddress(account.address);
 
     const { encryptedValues, inputProof } = await this.sdk.encrypt(
@@ -595,13 +604,12 @@ export class WrappedToken extends Token {
       throw new EncryptionFailedError("Encryption returned no encrypted values");
     }
 
-    const result = await this.submitTransaction({
-      operation: "unwrap",
-      config: unwrapContract(this.address, userAddress, userAddress, encryptedAmount, inputProof),
-      beforeReceipt,
-    });
-
-    return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
+    return this.#submitUnwrap(
+      "unwrap",
+      account,
+      unwrapContract(this.address, userAddress, userAddress, encryptedAmount, inputProof),
+      pendingOperation,
+    );
   }
 
   /**
@@ -611,6 +619,7 @@ export class WrappedToken extends Token {
    *
    * @returns The tx hash, mined receipt, and the `unwrapRequestId` for `finalizeUnwrap`.
    * @throws if the balance is zero. {@link DecryptionFailedError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    *
    * @example
    * ```ts
@@ -622,7 +631,7 @@ export class WrappedToken extends Token {
     return this.#unwrapAll();
   }
 
-  async #unwrapAll(beforeReceipt?: (txHash: Hex) => Promise<void>): Promise<UnwrapResult> {
+  async #unwrapAll(pendingOperation?: string): Promise<UnwrapResult> {
     this.#requireSigner("unwrapAll");
     const account = await requireAlignedWalletAccount(
       "unwrapAll",
@@ -636,13 +645,12 @@ export class WrappedToken extends Token {
       throw new DecryptionFailedError("Cannot unshield: balance is zero");
     }
 
-    const result = await this.submitTransaction({
-      operation: "unwrapAll",
-      config: unwrapFromBalanceContract(this.address, userAddress, userAddress, encryptedValue),
-      beforeReceipt,
-    });
-
-    return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
+    return this.#submitUnwrap(
+      "unwrapAll",
+      account,
+      unwrapFromBalanceContract(this.address, userAddress, userAddress, encryptedValue),
+      pendingOperation,
+    );
   }
 
   /**
@@ -659,6 +667,7 @@ export class WrappedToken extends Token {
    *   account. The funds arrived, so treat it as completion. {@link UnshieldAlreadyFinalizedError}
    * @throws if the finalize reverts, including for a request id of another
    *   wrapper or when the ownership check cannot be read. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    *
    * @example
    * ```ts
@@ -687,13 +696,18 @@ export class WrappedToken extends Token {
     unwrapTxHash?: Hex,
   ): Promise<TransactionResult> {
     this.#requireSigner("finalizeUnwrap");
-    await requireChainAlignment("finalizeUnwrap", this.sdk.signer, this.sdk.provider);
+    const chainId = await requireChainAlignment(
+      "finalizeUnwrap",
+      this.sdk.signer,
+      this.sdk.provider,
+    );
     const { value, decryptionProof } = await decryptPublicUint(this.sdk.relayer, unwrapRequestId, {
       operation: telemetryOperation,
     });
     try {
       return await this.submitTransaction({
         operation: "finalizeUnwrap",
+        checked: { chainId },
         config: finalizeUnwrapContract(this.address, unwrapRequestId, value, decryptionProof),
       });
     } catch (error) {
@@ -764,6 +778,46 @@ export class WrappedToken extends Token {
       return requester === zeroAddress ? "settled" : "open";
     } catch {
       return "unknown";
+    }
+  }
+
+  /**
+   * With `pendingOperation`, saves the unwrap hash as a pending unshield before
+   * the receipt wait, and drops it when the unwrap never opens a request:
+   * {@link TransactionRevertedError} (reverted, or no request opened) or
+   * {@link TransactionReplacedError} (cancelled or replaced).
+   */
+  async #submitUnwrap(
+    operation: "unwrap" | "unwrapAll",
+    account: WalletAccount,
+    config: WriteContractConfig,
+    pendingOperation: string | undefined,
+  ): Promise<UnwrapResult> {
+    let savedTxHash: Hex | undefined;
+    const beforeReceipt =
+      pendingOperation === undefined
+        ? undefined
+        : (txHash: Hex) => {
+            savedTxHash = txHash;
+            return this.#savePendingUnshield(txHash);
+          };
+    try {
+      const result = await this.submitTransaction({
+        operation,
+        checked: account,
+        config,
+        beforeReceipt,
+      });
+      return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
+    } catch (error) {
+      if (
+        pendingOperation !== undefined &&
+        savedTxHash !== undefined &&
+        (error instanceof TransactionRevertedError || error instanceof TransactionReplacedError)
+      ) {
+        await this.#clearStoredPendingUnshield(pendingOperation, savedTxHash);
+      }
+      throw error;
     }
   }
 
@@ -859,16 +913,12 @@ export class WrappedToken extends Token {
 
   async #ensureAllowance(
     amount: bigint,
+    account: WalletAccount,
     maxApproval: boolean,
     callbacks?: ShieldCallbacks,
   ): Promise<void> {
     this.#requireSigner("approveUnderlying");
     const underlying = await this.#getUnderlying();
-    const account = await requireAlignedWalletAccount(
-      "approveUnderlying",
-      this.sdk.signer,
-      this.sdk.provider,
-    );
     const userAddress = getAddress(account.address);
     const allowance = await this.sdk.provider.readContract(
       allowanceContract(underlying, userAddress, this.address),
@@ -884,6 +934,7 @@ export class WrappedToken extends Token {
     if (allowance > 0n) {
       await this.submitTransaction({
         operation: "approveUnderlying:reset",
+        checked: account,
         config: approveContract(underlying, this.address, 0n),
       });
     }
@@ -892,6 +943,7 @@ export class WrappedToken extends Token {
 
     await this.submitTransaction({
       operation: "approveUnderlying",
+      checked: account,
       config: approveContract(underlying, this.address, approvalAmount),
       onSubmitted: callbacks?.onApprovalSubmitted,
     });

@@ -57,11 +57,23 @@ function taggedCodec(derivationSecret: DerivationSecretHolder): CacheEntryCodec 
   };
 }
 
+/** @internal */
+export interface CacheWriter {
+  set(
+    requester: Address,
+    contractAddress: Address,
+    encryptedValue: EncryptedValue,
+    value: ClearValue,
+    delegator?: Address,
+  ): Promise<void>;
+}
+
 /**
  * Storage-backed cache for decrypted FHE plaintext values.
  *
- * Entries are scoped to the connected signer and, on delegated decrypts, to the
- * delegator, so different signers cannot read each other's cached decryptions.
+ * User decryptions are scoped to the connected signer and, on delegated decrypts,
+ * to the delegator, so different signers cannot read each other's cached
+ * decryptions. Public decryptions are keyed by encrypted value alone.
  *
  * With a derivation secret, each entry is stored with a tag derived from that
  * secret, and an entry whose tag does not verify is a miss.
@@ -74,7 +86,8 @@ export class CachingService {
   readonly #decryptNamespace = "zama:decrypt";
   readonly #decryptKeysNamespace = `${this.#decryptNamespace}:keys`;
   readonly #codec: CacheEntryCodec;
-  #indexWriteQueue: Promise<void> = Promise.resolve();
+  #writeQueue: Promise<void> = Promise.resolve();
+  #clearCount = 0;
 
   constructor(
     storage: GenericStorage,
@@ -92,42 +105,30 @@ export class CachingService {
     encryptedValue: EncryptedValue,
     delegator?: Address,
   ): Promise<ClearValue | null> {
-    try {
-      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
-      const stored = await this.#storage.get(key);
-      if (stored === null) {
-        return null;
-      }
-      const value = await this.#codec.decode(key, stored);
-      if (value === null) {
-        await this.delete(requester, contractAddress, encryptedValue, delegator);
-      }
-      return value;
-    } catch (error) {
-      this.#logger.warn("CachingService.get failed", { error });
-      return null;
-    }
+    return this.#get(this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator));
   }
 
-  async set(
-    requester: Address,
-    contractAddress: Address,
-    encryptedValue: EncryptedValue,
-    value: ClearValue,
-    delegator?: Address,
-  ): Promise<void> {
-    try {
-      const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
-      await this.#storage.set(key, await this.#codec.encode(key, CacheValueSchema.parse(value)));
-      this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-        this.#addToIndex(key).catch((error) => {
-          this.#logger.warn("CachingService index write failed", { error });
-        }),
-      );
-      await this.#indexWriteQueue;
-    } catch (error) {
-      this.#logger.warn("CachingService.set failed", { error });
-    }
+  /** Writes are dropped once any clear, of any requester, starts after this call. */
+  writer(): CacheWriter {
+    const clearCount = this.#clearCount;
+    return {
+      set: async (requester, contractAddress, encryptedValue, value, delegator) => {
+        try {
+          const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
+          const entry = await this.#codec.encode(key, CacheValueSchema.parse(value));
+          // One queued step, so a clear cannot run between the entry write and its index add.
+          await this.#enqueue("CachingService.set", async () => {
+            if (clearCount !== this.#clearCount) {
+              return;
+            }
+            await this.#storage.set(key, entry);
+            await this.#addToIndex(key);
+          });
+        } catch (error) {
+          this.#logger.warn("CachingService.set failed", { error });
+        }
+      },
+    };
   }
 
   async delete(
@@ -136,31 +137,65 @@ export class CachingService {
     encryptedValue: EncryptedValue,
     delegator?: Address,
   ): Promise<void> {
-    const key = this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator);
-    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-      this.#doDelete(key).catch((error) => {
-        this.#logger.warn("CachingService.delete failed", { error });
-      }),
+    await this.#delete(
+      this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator),
     );
-    await this.#indexWriteQueue;
+  }
+
+  async getPublic(encryptedValue: EncryptedValue): Promise<ClearValue | null> {
+    return this.#get(this.#buildPublicStorageKey(encryptedValue));
+  }
+
+  /** Unindexed, so index-driven clears never remove it and the index does not grow with every public value. */
+  async setPublic(encryptedValue: EncryptedValue, value: ClearValue): Promise<void> {
+    try {
+      const key = this.#buildPublicStorageKey(encryptedValue);
+      await this.#storage.set(key, await this.#codec.encode(key, CacheValueSchema.parse(value)));
+    } catch (error) {
+      this.#logger.warn("CachingService.setPublic failed", { error });
+    }
+  }
+
+  async #get(key: string): Promise<ClearValue | null> {
+    try {
+      const stored = await this.#storage.get(key);
+      if (stored === null) {
+        return null;
+      }
+      const value = await this.#codec.decode(key, stored);
+      if (value === null) {
+        await this.#delete(key);
+      }
+      return value;
+    } catch (error) {
+      this.#logger.warn("CachingService.get failed", { error });
+      return null;
+    }
+  }
+
+  async #delete(key: string): Promise<void> {
+    await this.#enqueue("CachingService.delete", () => this.#doDelete(key));
   }
 
   async clearForRequester(requester: Address): Promise<void> {
-    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-      this.#doClearForRequester(requester).catch((error) => {
-        this.#logger.warn("CachingService.clearForRequester failed", { error });
-      }),
+    this.#clearCount++;
+    await this.#enqueue("CachingService.clearForRequester", () =>
+      this.#doClearForRequester(requester),
     );
-    await this.#indexWriteQueue;
   }
 
   async clearAll(): Promise<void> {
-    this.#indexWriteQueue = this.#indexWriteQueue.then(() =>
-      this.#doClearAll().catch((error) => {
-        this.#logger.warn("CachingService.clearAll failed", { error });
+    this.#clearCount++;
+    await this.#enqueue("CachingService.clearAll", () => this.#doClearAll());
+  }
+
+  async #enqueue(label: string, fn: () => Promise<void>): Promise<void> {
+    this.#writeQueue = this.#writeQueue.then(() =>
+      fn().catch((error) => {
+        this.#logger.warn(`${label} failed`, { error });
       }),
     );
-    await this.#indexWriteQueue;
+    await this.#writeQueue;
   }
 
   async #doDelete(key: string): Promise<void> {
@@ -205,6 +240,10 @@ export class CachingService {
       ? `${getAddress(requester)}:${getAddress(delegator)}`
       : getAddress(requester);
     return `${this.#decryptNamespace}:${owner}:${getAddress(contractAddress)}:${encryptedValue.toLowerCase()}`;
+  }
+
+  #buildPublicStorageKey(encryptedValue: EncryptedValue): string {
+    return `${this.#decryptNamespace}:public:${encryptedValue.toLowerCase()}`;
   }
 
   async #readIndex(): Promise<string[]> {

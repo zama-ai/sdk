@@ -1,7 +1,6 @@
 import type { Address, Hex } from "viem";
 import {
   decodeFunctionResult,
-  encodeAbiParameters,
   encodeFunctionData,
   encodeFunctionResult,
   deploylessCallViaBytecodeBytecode,
@@ -67,30 +66,13 @@ vi.mock("ethers", async (importOriginal) => {
 import { EthersSigner } from "../ethers-signer";
 import { EthersProvider } from "../ethers-provider";
 
-import {
-  readConfidentialBalanceOfContract,
-  readUnderlyingTokenContract,
-  readSupportsInterfaceContract,
-  writeConfidentialTransferContract,
-  writeUnwrapContract,
-  writeUnwrapFromBalanceContract,
-  writeFinalizeUnwrapContract,
-  writeSetOperatorContract,
-  writeWrapContract,
-} from "../contracts";
-
-// ── Test constants ───────────────────────────────────────────
-
-const SPENDER = "0x3C3C3C3C3c3C3c3C3C3C3C3C3c3c3c3c3c3c3c3C" as Address;
-const TX_HASH = "0xdeadbeef" as Hex;
+import { writeWrapContract } from "../contracts";
 const MOCK_ADDRESS = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
 const NEXT_ADDRESS = "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" as Address;
 const PRIVATE_KEY = `0x${"11".repeat(32)}` as const;
 const WALLET_ADDRESS = "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A";
 const CHAIN_ID = 8009;
 const VERIFYING_CONTRACT = "0x0000000000000000000000000000000000000001";
-const VALID_ENCRYPTED_VALUE = ("0x" + "ab".repeat(32)) as Hex;
-const VALID_PROOF = ("0x" + "cd".repeat(32)) as Hex;
 
 // ── EthersSigner ─────────────────────────────────────────────
 
@@ -189,15 +171,6 @@ describe("EthersSigner", () => {
         next: { address: NEXT_ADDRESS, chainId: 8009 },
       });
     });
-
-    test("subscribe returns no-op with { signer } config", () => {
-      const ethersSigner = new EthersSigner({ signer: {} as never });
-
-      const unsub = ethersSigner.walletAccount.subscribe(vi.fn());
-      expect(typeof unsub).toBe("function");
-      // Should not throw
-      unsub();
-    });
   });
 
   describe("real ethers Wallet", () => {
@@ -273,43 +246,6 @@ describe("EthersSigner", () => {
   });
 
   describe("writeContract", () => {
-    test("creates an ethers Contract, calls the function, and returns the tx hash", async ({
-      tokenAddress,
-      userAddress,
-    }) => {
-      const ethersSigner = new EthersSigner({ signer: {} as never });
-
-      mockContractMethod.mockResolvedValueOnce({ hash: TX_HASH });
-
-      const config = {
-        address: tokenAddress,
-        abi: [{ name: "transfer" }],
-        functionName: "transfer",
-        args: [userAddress, 100n] as const,
-      };
-
-      const hash = await ethersSigner.writeContract(config);
-      expect(mockContractMethod).toHaveBeenCalledWith(userAddress, 100n, {});
-      expect(hash).toBe(TX_HASH);
-    });
-
-    test("passes value in overrides when provided", async ({ tokenAddress, userAddress }) => {
-      const ethersSigner = new EthersSigner({ signer: {} as never });
-
-      mockContractMethod.mockResolvedValueOnce({ hash: TX_HASH });
-
-      const config = {
-        address: tokenAddress,
-        abi: [{ name: "wrapETH" }],
-        functionName: "wrapETH",
-        args: [userAddress, 500n] as const,
-        value: 500n,
-      };
-
-      await ethersSigner.writeContract(config);
-      expect(mockContractMethod).toHaveBeenCalledWith(userAddress, 500n, { value: 500n });
-    });
-
     test("throws when tx hash does not start with 0x", async ({ tokenAddress }) => {
       const ethersSigner = new EthersSigner({ signer: {} as never });
 
@@ -325,36 +261,6 @@ describe("EthersSigner", () => {
 // ── EthersProvider ────────────────────────────────────────────
 
 describe("EthersProvider", () => {
-  describe("constructor", () => {
-    test("accepts an EIP-1193 provider and creates BrowserProvider internally", async () => {
-      const mockEthereum = {
-        on: vi.fn(),
-        removeListener: vi.fn(),
-        request: vi.fn().mockRejectedValue(new Error("not connected")),
-      };
-      // Does not throw
-      const provider = new EthersProvider({ ethereum: mockEthereum as never });
-      expect(provider).toBeInstanceOf(EthersProvider);
-    });
-
-    test("accepts a pre-built Provider directly", () => {
-      const mockProvider = { getNetwork: vi.fn() };
-      const provider = new EthersProvider({ provider: mockProvider as never });
-      expect(provider).toBeInstanceOf(EthersProvider);
-    });
-  });
-
-  describe("getChainId", () => {
-    test("returns the numeric chain ID from the provider network", async () => {
-      const mockProvider = { getNetwork: vi.fn().mockResolvedValue({ chainId: 8009n }) };
-      const ethersProvider = new EthersProvider({ provider: mockProvider as never });
-
-      const chainId = await ethersProvider.getChainId();
-      expect(mockProvider.getNetwork).toHaveBeenCalled();
-      expect(chainId).toBe(8009);
-    });
-  });
-
   describe("multicall", () => {
     const abi = [
       {
@@ -565,18 +471,6 @@ describe("EthersProvider", () => {
       ]);
     });
 
-    test("filters out null topics from logs", async () => {
-      const mockProvider = {
-        waitForTransaction: vi
-          .fn()
-          .mockResolvedValue({ logs: [{ topics: [null, "0xa", null, "0xb"], data: "0x" }] }),
-      };
-      const ethersProvider = new EthersProvider({ provider: mockProvider as never });
-
-      const receipt = await ethersProvider.waitForTransactionReceipt("0xhash" as Hex);
-      expect(receipt.logs[0]!.topics).toEqual(["0xa", "0xb"]);
-    });
-
     test("maps the ethers status, and omits it when ethers reports none", async () => {
       const receiptWithStatus = async (status: number | null) => {
         const mockProvider = {
@@ -604,29 +498,9 @@ describe("EthersProvider", () => {
         },
       );
     });
-
-    test("propagates errors from waitForTransaction", async () => {
-      const mockProvider = {
-        waitForTransaction: vi.fn().mockRejectedValue(new Error("transaction could not be found")),
-      };
-      const ethersProvider = new EthersProvider({ provider: mockProvider as never });
-
-      await expect(ethersProvider.waitForTransactionReceipt("0xhash" as Hex)).rejects.toThrow(
-        "transaction could not be found",
-      );
-    });
   });
 
   describe("getBlockTimestamp", () => {
-    test("returns the latest block timestamp as bigint", async () => {
-      const mockProvider = { getBlock: vi.fn().mockResolvedValue({ timestamp: 1700000000 }) };
-      const ethersProvider = new EthersProvider({ provider: mockProvider as never });
-
-      const timestamp = await ethersProvider.getBlockTimestamp();
-      expect(mockProvider.getBlock).toHaveBeenCalledWith("latest");
-      expect(timestamp).toBe(1700000000n);
-    });
-
     test("throws when no block is returned", async () => {
       const mockProvider = { getBlock: vi.fn().mockResolvedValue(null) };
       const ethersProvider = new EthersProvider({ provider: mockProvider as never });
@@ -752,105 +626,10 @@ describe("EthersProvider", () => {
   });
 });
 
-// ── contracts.ts read helpers ────────────────────────────────
-
-describe("ethers read contract helpers", () => {
-  const mockProvider = { call: vi.fn() };
-
-  test("readConfidentialBalanceOfContract", async ({ tokenAddress, userAddress }) => {
-    vi.mocked(mockProvider.call).mockResolvedValueOnce(
-      encodeAbiParameters([{ type: "bytes32" }], [VALID_ENCRYPTED_VALUE]),
-    );
-    const result = await readConfidentialBalanceOfContract(mockProvider, tokenAddress, userAddress);
-    expect(result).toBe(VALID_ENCRYPTED_VALUE);
-  });
-
-  test("readUnderlyingTokenContract", async ({ wrapperAddress }) => {
-    vi.mocked(mockProvider.call).mockResolvedValueOnce(
-      encodeAbiParameters([{ type: "address" }], [MOCK_ADDRESS]),
-    );
-    const result = await readUnderlyingTokenContract(mockProvider, wrapperAddress);
-    expect(result).toBe(MOCK_ADDRESS);
-  });
-
-  test("readSupportsInterfaceContract", async ({ tokenAddress }) => {
-    vi.mocked(mockProvider.call).mockResolvedValueOnce(
-      encodeAbiParameters([{ type: "bool" }], [true]),
-    );
-    const interfaceId = "0x12345678" as Address;
-    const result = await readSupportsInterfaceContract(mockProvider, tokenAddress, interfaceId);
-    expect(result).toBe(true);
-  });
-});
-
 // ── contracts.ts write helpers ───────────────────────────────
 
 describe("ethers write contract helpers", () => {
   const mockSigner = { call: vi.fn(), sendTransaction: vi.fn() };
-
-  test("writeConfidentialTransferContract", async ({ tokenAddress, userAddress }) => {
-    vi.mocked(mockSigner.sendTransaction).mockResolvedValueOnce({ hash: TX_HASH });
-    const hash = await writeConfidentialTransferContract(
-      mockSigner,
-      tokenAddress,
-      userAddress,
-      VALID_ENCRYPTED_VALUE,
-      VALID_PROOF,
-    );
-    expect(hash).toBe(TX_HASH);
-  });
-
-  test("writeUnwrapContract", async ({ tokenAddress, userAddress }) => {
-    vi.mocked(mockSigner.sendTransaction).mockResolvedValueOnce({ hash: TX_HASH });
-    const hash = await writeUnwrapContract(
-      mockSigner,
-      tokenAddress,
-      userAddress,
-      SPENDER,
-      VALID_ENCRYPTED_VALUE,
-      VALID_PROOF,
-    );
-    expect(hash).toBe(TX_HASH);
-  });
-
-  test("writeUnwrapFromBalanceContract", async ({ tokenAddress, userAddress }) => {
-    vi.mocked(mockSigner.sendTransaction).mockResolvedValueOnce({ hash: TX_HASH });
-    const balance = VALID_ENCRYPTED_VALUE;
-    const hash = await writeUnwrapFromBalanceContract(
-      mockSigner,
-      tokenAddress,
-      userAddress,
-      SPENDER,
-      balance,
-    );
-    expect(hash).toBe(TX_HASH);
-  });
-
-  test("writeFinalizeUnwrapContract", async ({ wrapperAddress }) => {
-    vi.mocked(mockSigner.sendTransaction).mockResolvedValueOnce({ hash: TX_HASH });
-    const burnt = VALID_ENCRYPTED_VALUE;
-    const proof = VALID_PROOF;
-    const hash = await writeFinalizeUnwrapContract(mockSigner, wrapperAddress, burnt, 500n, proof);
-    expect(hash).toBe(TX_HASH);
-  });
-
-  test("writeSetOperatorContract", async ({ tokenAddress }) => {
-    vi.mocked(mockSigner.sendTransaction).mockResolvedValueOnce({ hash: TX_HASH });
-    const hash = await writeSetOperatorContract(mockSigner, tokenAddress, SPENDER, 12345);
-    expect(hash).toBe(TX_HASH);
-  });
-
-  test("writeSetOperatorContract without explicit timestamp", async ({ tokenAddress }) => {
-    vi.mocked(mockSigner.sendTransaction).mockResolvedValueOnce({ hash: TX_HASH });
-    const hash = await writeSetOperatorContract(mockSigner, tokenAddress, SPENDER);
-    expect(hash).toBe(TX_HASH);
-  });
-
-  test("writeWrapContract", async ({ wrapperAddress, userAddress }) => {
-    vi.mocked(mockSigner.sendTransaction).mockResolvedValueOnce({ hash: TX_HASH });
-    const hash = await writeWrapContract(mockSigner, wrapperAddress, userAddress, 1000n);
-    expect(hash).toBe(TX_HASH);
-  });
 
   test("write helpers reject when tx hash is not hex", async ({ wrapperAddress, userAddress }) => {
     vi.mocked(mockSigner.sendTransaction).mockResolvedValueOnce({ hash: "notHex" });

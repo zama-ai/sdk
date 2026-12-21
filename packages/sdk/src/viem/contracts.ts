@@ -146,17 +146,29 @@ export function writeWrapContract(
 
 // ── Registry read helpers ──────────────────────────────────
 
-/** Reads all underlying/confidential token pairs from a wrappers registry via a viem client. */
+/**
+ * Reads all underlying/confidential token pairs from a wrappers registry via a viem client.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ */
 export function readTokenPairsContract(client: PublicClient, registry: Address) {
   return client.readContract(getTokenPairsContract(registry));
 }
 
-/** Reads the number of token pairs in a wrappers registry via a viem client. */
+/**
+ * Reads the number of token pairs in a wrappers registry via a viem client.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ */
 export function readTokenPairsLengthContract(client: PublicClient, registry: Address) {
   return client.readContract(getTokenPairsLengthContract(registry));
 }
 
-/** Reads a slice of token pairs (`fromIndex` to `toIndex`) from a wrappers registry via a viem client. */
+/**
+ * Reads a slice of token pairs (`fromIndex` to `toIndex`) from a wrappers registry via a viem client.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ */
 export function readTokenPairsSliceContract(
   client: PublicClient,
   registry: Address,
@@ -166,12 +178,19 @@ export function readTokenPairsSliceContract(
   return client.readContract(getTokenPairsSliceContract(registry, fromIndex, toIndex));
 }
 
-/** Reads the token pair at `index` from a wrappers registry via a viem client. */
+/**
+ * Reads the token pair at `index` from a wrappers registry via a viem client.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ */
 export function readTokenPairContract(client: PublicClient, registry: Address, index: bigint) {
   return client.readContract(getTokenPairContract(registry, index));
 }
 
-/** Reads the confidential token registered for a given underlying token in a wrappers registry via a viem client. */
+/**
+ * Reads the confidential token registered for a given underlying token in a wrappers registry via a viem client.
+ * Fails on an upgraded registry, whose answer does not decode as `(isValid, confidentialToken)`: `WrappersRegistry.getConfidentialToken` reads both.
+ */
 export function readConfidentialTokenAddressContract(
   client: PublicClient,
   registry: Address,
@@ -180,7 +199,11 @@ export function readConfidentialTokenAddressContract(
   return client.readContract(getConfidentialTokenAddressContract(registry, tokenAddress));
 }
 
-/** Reads the underlying token registered for a given confidential token in a wrappers registry via a viem client. */
+/**
+ * Reads the underlying token registered for a given confidential token in a wrappers registry via a viem client.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.getUnderlyingToken` instead. Removed in the next major version.
+ */
 export function readTokenAddressContract(
   client: PublicClient,
   registry: Address,

@@ -11,8 +11,11 @@
     "ethers": "^6.17.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "tsx": "^4.23.0",
-    "typescript": "7.0.2"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "7.1.2"
+  },
+  "overrides": {
+    "ws@^8": ">=8.23.0 <9"
   }
 }

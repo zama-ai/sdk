@@ -215,17 +215,29 @@ export function writeWrapContract(
 
 // ── Registry read helpers ──────────────────────────────────
 
-/** Reads all underlying/confidential token pairs from a wrappers registry via an ethers provider. */
+/**
+ * Reads all underlying/confidential token pairs from a wrappers registry via an ethers provider.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ */
 export function readTokenPairsContract(provider: EthersCallProvider, registry: Address) {
   return ethersRead(provider, getTokenPairsContract(registry));
 }
 
-/** Reads the number of token pairs in a wrappers registry via an ethers provider. */
+/**
+ * Reads the number of token pairs in a wrappers registry via an ethers provider.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ */
 export function readTokenPairsLengthContract(provider: EthersCallProvider, registry: Address) {
   return ethersRead(provider, getTokenPairsLengthContract(registry));
 }
 
-/** Reads a slice of token pairs (`fromIndex` to `toIndex`) from a wrappers registry via an ethers provider. */
+/**
+ * Reads a slice of token pairs (`fromIndex` to `toIndex`) from a wrappers registry via an ethers provider.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ */
 export function readTokenPairsSliceContract(
   provider: EthersCallProvider,
   registry: Address,
@@ -235,7 +247,11 @@ export function readTokenPairsSliceContract(
   return ethersRead(provider, getTokenPairsSliceContract(registry, fromIndex, toIndex));
 }
 
-/** Reads the token pair at `index` from a wrappers registry via an ethers provider. */
+/**
+ * Reads the token pair at `index` from a wrappers registry via an ethers provider.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.listPairs` instead. Removed in the next major version.
+ */
 export function readTokenPairContract(
   provider: EthersCallProvider,
   registry: Address,
@@ -244,7 +260,10 @@ export function readTokenPairContract(
   return ethersRead(provider, getTokenPairContract(registry, index));
 }
 
-/** Reads the confidential token registered for a given underlying token in a wrappers registry via an ethers provider. */
+/**
+ * Reads the confidential token registered for a given underlying token in a wrappers registry via an ethers provider.
+ * Fails on an upgraded registry, whose answer does not decode as `(isValid, confidentialToken)`: `WrappersRegistry.getConfidentialToken` reads both.
+ */
 export function readConfidentialTokenAddressContract(
   provider: EthersCallProvider,
   registry: Address,
@@ -253,7 +272,11 @@ export function readConfidentialTokenAddressContract(
   return ethersRead(provider, getConfidentialTokenAddressContract(registry, tokenAddress));
 }
 
-/** Reads the underlying token registered for a given confidential token in a wrappers registry via an ethers provider. */
+/**
+ * Reads the underlying token registered for a given confidential token in a wrappers registry via an ethers provider.
+ *
+ * @deprecated Upgraded registries no longer have this function: use `WrappersRegistry.getUnderlyingToken` instead. Removed in the next major version.
+ */
 export function readTokenAddressContract(
   provider: EthersCallProvider,
   registry: Address,

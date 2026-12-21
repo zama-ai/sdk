@@ -56,7 +56,7 @@ useConfidentialTokenAddress({ tokenAddress: "0xUSDC" });
 The `data` field resolves to `readonly [boolean, Address]`:
 
 - `[true, address]` -- registered and valid; `address` is the confidential token
-- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former confidential token
+- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former confidential token. Only registries that are not upgraded yet return this; upgraded registries return `[false, zeroAddress]` for a revoked pair.
 - `[false, zeroAddress]` -- no registered pair
 
 {% include "../../.gitbook/includes/query-result.md" %}
@@ -66,4 +66,4 @@ The `data` field resolves to `readonly [boolean, Address]`:
 - [useTokenAddress](./useTokenAddress.md) -- reverse lookup (confidential &rarr; plain)
 - [useIsConfidentialTokenValid](./useIsConfidentialTokenValid.md) -- check if a confidential token is valid
 - [useWrapperDiscovery](./useWrapperDiscovery.md) -- alternative lookup via the deployment coordinator
-- [WrappersRegistry](../sdk/WrappersRegistry.md) -- SDK-level `getConfidentialTokenAddress()` method
+- [WrappersRegistry](../sdk/WrappersRegistry.md) -- SDK-level `getConfidentialToken()` method

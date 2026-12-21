@@ -33,8 +33,11 @@ export function decryptValuesQueryOptions(
       signerContext.walletAccount,
     ),
     queryFn: (context) => {
-      const [, { encryptedInputs: keyedInputs }] = context.queryKey;
-      return sdk.decryption.decryptValues(keyedInputs);
+      const [, { encryptedInputs: keyedInputs, walletAddress }] = context.queryKey;
+      // Decrypt for the keyed account so another account's values are never cached under its key.
+      return walletAddress === undefined
+        ? sdk.decryption.decryptValues(keyedInputs)
+        : sdk.decryption.decryptValuesForAccount(keyedInputs, walletAddress);
     },
     staleTime: Infinity,
     enabled: encryptedInputs.length > 0 && signerContext.walletAccount !== undefined,

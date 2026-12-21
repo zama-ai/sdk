@@ -53,12 +53,14 @@ export class Delegations {
    * @returns The transaction hash and mined receipt.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if `expirationDate` is less than 1 hour in the future. {@link DelegationExpirationTooSoonError}
    * @throws if the delegate equals the connected wallet. {@link DelegationSelfNotAllowedError}
    * @throws if the delegate is the wildcard address. {@link DelegationDelegateCannotBeWildcardError}
    * @throws if the delegate equals the contract address. {@link DelegationDelegateEqualsContractError}
    * @throws if the new expiry equals the current one. {@link DelegationExpiryUnchangedError}
    * @throws if the delegation transaction reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async delegateDecryption({
     contractAddress,
@@ -78,7 +80,7 @@ export class Delegations {
     return this.#delegationService.delegateDecryption(signer, {
       contractAddress,
       delegateAddress,
-      delegatorAddress: account.address,
+      delegator: account,
       expirationDate,
     });
   }
@@ -92,8 +94,10 @@ export class Delegations {
    * @returns The transaction hash and mined receipt.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
    * @throws if signer and provider are on different chains. {@link ChainMismatchError}
+   * @throws if the wallet switches to another account after the checks ran. {@link WalletAccountChangedError}
    * @throws if no delegation exists for this (delegator, delegate, contract) tuple. {@link DelegationNotFoundError}
    * @throws if the revocation transaction reverts. {@link TransactionRevertedError}
+   * @throws if the user rejects the transaction in the wallet. {@link SigningRejectedError}
    */
   async revokeDelegation({
     contractAddress,
@@ -111,7 +115,7 @@ export class Delegations {
     return this.#delegationService.revokeDelegation(signer, {
       contractAddress,
       delegateAddress,
-      delegatorAddress: account.address,
+      delegator: account,
     });
   }
 

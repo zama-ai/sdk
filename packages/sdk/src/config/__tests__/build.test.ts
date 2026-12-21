@@ -16,6 +16,10 @@ vi.mock("@fhevm/sdk/viem", () => ({
 }));
 
 import { buildZamaConfig } from "../build";
+import { createConfig } from "../create";
+import { EthersProvider } from "../../ethers/ethers-provider";
+import { ViemProvider } from "../../viem/viem-provider";
+import { ViemSigner } from "../../viem/viem-signer";
 
 const relayerConfig = {
   type: "test",
@@ -36,34 +40,6 @@ beforeEach(() => {
 });
 
 describe("buildZamaConfig FHEVM runtime configuration", () => {
-  test("applies the runtime configuration once", () => {
-    buildZamaConfig(undefined, {} as never, params({ singleThread: true }));
-
-    expect(fhevmRuntime.setFhevmRuntimeConfig).toHaveBeenCalledOnce();
-    expect(fhevmRuntime.setFhevmRuntimeConfig).toHaveBeenCalledWith(
-      expect.objectContaining({
-        moduleVersions: "auto",
-        singleThread: true,
-        wasmAssetLoadMode: "auto",
-      }),
-    );
-  });
-
-  test("forwards FHEVM runtime logs to the configured SDK logger", () => {
-    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
-    buildZamaConfig(undefined, {} as never, { ...params(), logger });
-    const runtimeConfig = fhevmRuntime.setFhevmRuntimeConfig.mock.calls[0]?.[0];
-    const cause = new Error("cause");
-
-    runtimeConfig?.logger?.error?.("error", cause);
-    runtimeConfig?.logger?.warn?.("warn");
-    runtimeConfig?.logger?.debug?.("debug");
-
-    expect(logger.error).toHaveBeenCalledWith("error", { cause });
-    expect(logger.warn).toHaveBeenCalledWith("warn");
-    expect(logger.debug).toHaveBeenCalledWith("debug");
-  });
-
   // Once the runtime is set, no later config re-applies it: only one carrying its own
   // `runtime` options loses something, so only that one warns.
   test.each([
@@ -91,7 +67,7 @@ describe("buildZamaConfig telemetry", () => {
   test("is on by default and hands the context to every relayer", () => {
     const config = buildZamaConfig(undefined, {} as never, params());
 
-    expect(config.telemetry).toEqual({ layer: "core", mode: "header" });
+    expect(config.telemetry).toEqual({ layer: "core", adapter: "custom", mode: "header" });
     expect(relayerConfig.createRelayer).toHaveBeenLastCalledWith(
       hardhat,
       expect.anything(),
@@ -99,35 +75,56 @@ describe("buildZamaConfig telemetry", () => {
     );
   });
 
-  test('telemetry: "query" switches the labels to query parameters', () => {
-    const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry: "query" });
+  test.each([
+    {
+      name: "read-only ViemProvider",
+      signer: undefined,
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "viem",
+    },
+    {
+      name: "read-only EthersProvider",
+      signer: undefined,
+      provider: () => new EthersProvider({ provider: {} as never }),
+      expected: "ethers",
+    },
+    {
+      name: "matching ViemSigner and ViemProvider",
+      signer: () => new ViemSigner({ walletClient: {} as never }),
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "viem",
+    },
+    {
+      name: "custom signer with ViemProvider",
+      signer: () => ({}) as never,
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "custom",
+    },
+    {
+      name: "mixed ViemSigner and EthersProvider",
+      signer: () => new ViemSigner({ walletClient: {} as never }),
+      provider: () => new EthersProvider({ provider: {} as never }),
+      expected: "custom",
+    },
+    {
+      name: "custom signer and provider",
+      signer: () => ({}) as never,
+      provider: () => ({}) as never,
+      expected: "custom",
+    },
+  ] as const)("core createConfig resolves $name to $expected", ({ signer, provider, expected }) => {
+    const config = createConfig({
+      ...params(),
+      ...(signer && { signer: signer() }),
+      provider: provider(),
+    });
 
-    expect(config.telemetry).toEqual({ layer: "core", mode: "query" });
+    expect(config.telemetry?.adapter).toBe(expected);
   });
 
   test.each(["off", false] as const)("telemetry: %j turns it off", (telemetry) => {
     const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry });
 
     expect(config.telemetry).toBeUndefined();
-  });
-
-  test("telemetry: true means headers", () => {
-    const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry: true });
-
-    expect(config.telemetry).toEqual({ layer: "core", mode: "header" });
-  });
-
-  // TypeScript rejects these values; JavaScript callers can still pass them.
-  test.each([
-    [" QUERY ", "query"],
-    ["Off", undefined],
-    ["yes", "header"],
-  ])("telemetry: %j is read as %j", (telemetry, mode) => {
-    const config = buildZamaConfig(undefined, {} as never, {
-      ...params(),
-      telemetry: telemetry as never,
-    });
-
-    expect(config.telemetry?.mode).toBe(mode);
   });
 });

@@ -84,11 +84,8 @@ export function Providers({ children }: { children: ReactNode }) {
       (accounts) => {
         liveAccountsRef.current = accounts;
         refSeededRef.current = true;
-        // ViemSigner requires walletClient.account to be set — it does not infer the
-        // account from the EIP-1193 provider at call time (unlike EthersSigner).
-        // Bump walletKey so the signer is recreated with the correct account address.
-        // Without this, a wallet already connected on page load would get a signer
-        // with no account, and all write operations would throw "WalletClient has no account".
+        // ViemSigner reads its initial account only from walletClient.account, so rebuild
+        // it with the seeded account or signing and writes throw WalletNotConnectedError.
         if (accounts.length > 0) {
           setWalletKey((k) => k + 1);
         }
@@ -141,11 +138,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
     let signer: ViemSigner | undefined;
 
-    // ViemSigner.writeContract calls walletClient.account to get the signer address —
-    // it does NOT fall back to eth_requestAccounts at call time. The account must be
-    // set on the walletClient itself. liveAccountsRef is always up-to-date here because
-    // walletKey is bumped synchronously after liveAccountsRef is updated (both in the
-    // eth_accounts seed and in handleAccountsChanged).
+    // liveAccountsRef is already updated whenever an account change bumps walletKey.
     //
     // getAddress() normalizes to EIP-55 checksummed format. Lowercase addresses
     // returned by eth_accounts can cause relayer address validation failures —

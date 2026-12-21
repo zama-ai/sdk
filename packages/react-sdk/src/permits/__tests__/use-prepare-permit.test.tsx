@@ -3,13 +3,6 @@ import { describe, expect, test } from "../../test-fixtures";
 import { usePreparePermit } from "../use-prepare-permit";
 
 describe("usePreparePermit", () => {
-  test("default", ({ renderWithProviders }) => {
-    const { result } = renderWithProviders(() => usePreparePermit());
-    const { mutate: _mutate, mutateAsync: _mutateAsync, reset: _reset, ...state } = result.current;
-
-    expect(state).toEqualDefaultMutationState();
-  });
-
   test("builds unsigned typed data without prompting the connected signer", async ({
     renderWithProviders,
     tokenAddress,

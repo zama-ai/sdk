@@ -5,6 +5,7 @@ import { ConfigurationError } from "../errors";
 import type { RelayerSDK } from "../relayer/types";
 import type { LoggerService } from "../services/logger-service";
 import type { TelemetryState } from "../telemetry";
+import { assertNonNullable } from "../utils/assertions";
 
 /**
  * Multichain router. Owns chain management (chains / chain / switchChain) and
@@ -84,11 +85,8 @@ export class ChainRouter {
   /** The single-chain backend for the currently active chain. */
   get relayer(): RelayerSDK {
     const relayer = this.#relayers.get(this.chain.id);
-    if (relayer === undefined) {
-      throw new ConfigurationError(
-        `No relayer configured for chain ${this.#chainId}. Add it to the relayers object.`,
-      );
-    }
+    // The constructor builds a backend for every chain, and `chain` throws for any other id.
+    assertNonNullable(relayer, "ChainRouter.relayer");
     return relayer;
   }
 }

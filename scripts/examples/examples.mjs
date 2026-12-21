@@ -1,6 +1,7 @@
 // Lists the example apps and the SDK packages each one depends on.
-// `node scripts/examples/examples.mjs --json` prints the list for the CI matrix.
+// `--json` prints the list for the CI matrix; `--install` runs `npm ci` in each example that has e2e tests.
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,9 +33,15 @@ export function listExamples() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (process.argv[2] !== "--json") {
-    console.error("Usage: node scripts/examples/examples.mjs --json");
+  const mode = process.argv[2];
+  if (mode === "--json") {
+    console.log(JSON.stringify(listExamples().map(({ name, e2e }) => ({ name, e2e }))));
+  } else if (mode === "--install") {
+    for (const { dir } of listExamples().filter((example) => example.e2e)) {
+      execFileSync("npm", ["ci", "--prefix", dir], { stdio: "inherit" });
+    }
+  } else {
+    console.error("Usage: node scripts/examples/examples.mjs --json | --install");
     process.exit(1);
   }
-  console.log(JSON.stringify(listExamples().map(({ name, e2e }) => ({ name, e2e }))));
 }

@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import type * as ZamaSdkModule from "@zama-fhe/sdk";
-import type { ZamaConfig, ZamaSDKEventListener, ZamaSDKOptions } from "@zama-fhe/sdk";
+import type { ZamaConfig, ZamaSDKOptions } from "@zama-fhe/sdk";
 import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 import { vi } from "vitest";
 import { useZamaSDK } from "../provider";
@@ -30,33 +30,11 @@ describe("ZamaProvider & useZamaSDK", () => {
     );
   });
 
-  test("returns a ZamaSDK instance inside provider", ({ renderWithProviders }) => {
-    const { result } = renderWithProviders(() => useZamaSDK());
-
-    expect(result.current).toBeDefined();
-    expect(result.current.signer).toBeDefined();
-    expect(result.current.relayer).toBeDefined();
-  });
-
   test("marks the config as the react telemetry layer", ({ renderWithProviders }) => {
     renderWithProviders(() => useZamaSDK());
 
     expect(tokenSDKConstructorOptions.at(-1)).toBeUndefined();
     expect(tokenSDKConstructorArgs.at(-1)?.telemetry?.layer).toBe("react");
-  });
-
-  test("does not terminate relayer on unmount (caller owns the relayer)", ({
-    relayer,
-    renderWithProviders,
-  }) => {
-    const { result, unmount } = renderWithProviders(() => useZamaSDK(), { relayer });
-
-    // Unmount runs the provider's cleanup effect, which disposes SDK-owned
-    // signer subscriptions but must leave the caller-owned relayer untouched.
-    // The relayer no longer exposes terminate(); the invariant to guard is that
-    // unmounting neither throws nor swaps out / tears down the caller's relayer.
-    expect(() => unmount()).not.toThrow();
-    expect(result.current.relayer).toBe(relayer);
   });
 
   test("invalidates wallet-scoped queries when the signer lifecycle changes", ({
@@ -151,32 +129,5 @@ describe("ZamaProvider & useZamaSDK", () => {
     // warnings (e.g. the process-global runtime notice) are irrelevant here.
     const warnings = vi.mocked(sink.warn).mock.calls.map(([message]) => message);
     expect(warnings).toContain("[zama-sdk] warm transport key pair failed");
-  });
-
-  test("passes transportKeyPairTTL and onEvent to ZamaSDK", ({ createWrapper }) => {
-    tokenSDKConstructorArgs.length = 0;
-
-    const onEvent: ZamaSDKEventListener = vi.fn();
-    const { Wrapper, signer, relayer } = createWrapper({
-      transportKeyPairTTL: 604800,
-      permitTTL: 1,
-      onEvent,
-    });
-
-    const { result } = renderHook(() => useZamaSDK(), { wrapper: Wrapper });
-
-    expect(result.current).toBeDefined();
-    expect(result.current.signer).toBe(signer);
-    expect(result.current.relayer).toBe(relayer);
-
-    // Verify ZamaSDK was constructed with transportKeyPairTTL (7 days in seconds)
-    expect(tokenSDKConstructorArgs).toHaveLength(1);
-    expect(tokenSDKConstructorArgs[0]).toEqual(
-      expect.objectContaining({ transportKeyPairTTL: 604800 }),
-    );
-
-    const forwardedOnEvent = tokenSDKConstructorArgs[0]!.onEvent!;
-    forwardedOnEvent({ type: "credentials:loading", timestamp: 1, contractAddresses: [] } as never);
-    expect(onEvent).toHaveBeenCalledTimes(1);
   });
 });

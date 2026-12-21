@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
 import { ZamaError, ZamaErrorCode, retryAfterSeconds } from "../base";
-import { fatalBatchErrors, isFatalBatchError } from "../fatal-batch";
+import { isFatalBatchError } from "../fatal-batch";
 import { InvalidTransportKeyPairError } from "../credential";
-import { reviveZamaError } from "../revive";
+import { revivableErrors, reviveZamaError } from "../revive";
+import { WalletAccountChangedError } from "../signer";
 
-test.each(Object.values(fatalBatchErrors))(
+test.each(Object.values(revivableErrors))(
   "callback revival preserves batch-fatal class and canonical retryability: %s",
   (Constructor) => {
     const original = new Constructor("callback failed");
@@ -52,6 +53,16 @@ test("invalid transport key pair callbacks preserve the code without a recovery 
   expect(revived).toBeInstanceOf(ZamaError);
   expect(revived).not.toBeInstanceOf(InvalidTransportKeyPairError);
   expect(revived.code).toBe(ZamaErrorCode.InvalidTransportKeyPair);
+  expect(isFatalBatchError(revived)).toBe(false);
+});
+
+test("wallet account switch callbacks preserve the code without the account fields", () => {
+  const revived = reviveZamaError(ZamaErrorCode.WalletAccountChanged, "switched", {
+    retryable: false,
+  });
+  expect(revived).toBeInstanceOf(ZamaError);
+  expect(revived).not.toBeInstanceOf(WalletAccountChangedError);
+  expect(revived.code).toBe(ZamaErrorCode.WalletAccountChanged);
   expect(isFatalBatchError(revived)).toBe(false);
 });
 

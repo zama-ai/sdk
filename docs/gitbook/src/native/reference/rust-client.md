@@ -42,7 +42,7 @@ Each daemon operation runs the matching TypeScript SDK method. The `Sdk` exposes
 
 `revoke_permits(None)` revokes every permit for the current signer; an empty slice revokes nothing. `Client::sdk_version` returns the daemon's bundled SDK version.
 
-`batchPreparePermits`, `batchRegisterPermits`, and the `Token` and `WrappedToken` APIs have no Rust equivalent yet.
+`batchPreparePermits`, `batchRegisterPermits`, the `proof: false` option of `decryption.decryptPublicValues`, and the `Token` and `WrappedToken` APIs have no Rust equivalent yet.
 
 ## Callback channels
 

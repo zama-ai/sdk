@@ -198,6 +198,9 @@ jobs:
       - name: Run Node e2e tests
         run: pnpm e2e:test:node
 
+      - name: Check node e2e tests catch each guard mutant
+        run: pnpm test:guards e2e
+
       - name: Upload test results
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         if: ${{ !cancelled() }}

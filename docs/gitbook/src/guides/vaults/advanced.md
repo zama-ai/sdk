@@ -22,7 +22,7 @@ Each transaction is one wallet prompt. Most actions send one transaction. A grou
 | `claim`, `dispatch`, `finalize` | 1 per batch | 1 per batch       |
 | `quit` the whole join           | 1           | N                 |
 
-A group redemption first approves the router as operator on each share token the account has not approved yet, one prompt each, then sends the join. An approval lasts 365 days, so redemptions within that time ask for none. To skip the approvals, use a [bundling wallet](#bundling-wallets). For why the router needs them, see [A group join goes through the vault router](README.md#a-group-join-goes-through-the-vault-router).
+A group redemption first approves the router as operator on each share token the account has not approved yet, one prompt each, then sends the join. An approval lasts 365 days, so redemptions within that time ask for none. To skip the approvals, use a [bundling wallet](#bundling-wallets). For why the router needs them, see [A group join goes through the vault router](overview.md#a-group-join-goes-through-the-vault-router).
 
 The router's address comes from `vaultRouterAddress` in the [chain preset](../../reference/sdk/network-presets.md). For a chain whose preset names none, set it on the chain you pass to the SDK, or group joins through the router throw `ConfigurationError`.
 
@@ -87,7 +87,7 @@ await sendBundle(prepared.calls);
 `sendBundle` stands in for your wallet's atomic batch call.
 
 {% hint style="danger" %}
-Send the direct calls of a group as one atomic bundle. Sent one by one, they can show which vault the user picked. See [A group join goes through the vault router](README.md#a-group-join-goes-through-the-vault-router).
+Send the direct calls of a group as one atomic bundle. Sent one by one, they can show which vault the user picked. See [A group join goes through the vault router](overview.md#a-group-join-goes-through-the-vault-router).
 {% endhint %}
 
 ## Send through your own pipeline
@@ -108,14 +108,14 @@ for (const call of prepared.calls) {
 invalidateAfterVaultAction(queryClient);
 ```
 
-`sendTransaction` stands in for your pipeline. Send the calls in order, from `account`: the encryption proofs are bound to it. Then call `invalidateAfterVaultAction` so the React hooks read fresh data. Store a prepared join only in the user's own storage, as [the privacy rules](README.md#a-group-hides-which-vault-you-chose) say. See [`PreparedJoin`](../../reference/sdk/VaultClient.md#preparedjoin) for its fields.
+`sendTransaction` stands in for your pipeline. Send the calls in order, from `account`: the encryption proofs are bound to it. Then call `invalidateAfterVaultAction` so the React hooks read fresh data. Store a prepared join only in the user's own storage, as [the privacy rules](overview.md#a-group-hides-which-vault-you-chose) say. See [`PreparedJoin`](../../reference/sdk/VaultClient.md#preparedjoin) for its fields.
 
 ### Check the balance
 
 `prepareDeposit` and `prepareRedeem` check the balance by default. The check decrypts as the SDK's signer, so it only works when `account` is the signer. For any other account, or with no signer, they throw `BalanceCheckUnavailableError` until you pass `skipBalanceCheck: true`.
 
 {% hint style="warning" %}
-**If you skip the check, check the balance yourself.** A join above the balance does not revert: it joins every batch with nothing and still costs the transaction. Follow [Decrypt every leg together](README.md#a-group-hides-which-vault-you-chose).
+**If you skip the check, check the balance yourself.** A join above the balance does not revert: it joins every batch with nothing and still costs the transaction. Follow [Decrypt every leg together](overview.md#a-group-hides-which-vault-you-chose).
 {% endhint %}
 
 ### Act on a batch
@@ -124,12 +124,13 @@ The batch actions take a `BatchRef`, except `prepareDispatch`, which acts on wha
 
 ```ts
 const claim = vaults.prepareClaim(batchRef, "0xUser");
+const recover = vaults.prepareRecover(batchRef, "0xUser");
 const quit = vaults.prepareQuit(batchRef);
 const dispatch = vaults.prepareDispatch({ chainId: 1, batcher });
 const { call: finalize } = await vaults.prepareFinalize(batchRef);
 ```
 
-`prepareClaim`, `prepareQuit` and `prepareDispatch` read nothing, so a batch may have changed state by the time you send. Read it with `readBatch` first and send only what its `actions` lists.
+`prepareClaim`, `prepareRecover`, `prepareQuit` and `prepareDispatch` read nothing, so a batch may have changed state by the time you send. Read it with `readBatch` first and send only what its `actions` lists. `actions` never lists a recover: send one only for a batch whose `state` is `canceled`.
 
 ### Find the batches of a join
 

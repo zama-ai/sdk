@@ -1,5 +1,75 @@
 # Changelog
 
+## [3.10.0-beta.9](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.8...v3.10.0-beta.9) (2026-12-21)
+
+### Features
+
+- **sdk:** report the adapter in telemetry ([#1116](https://github.com/zama-ai/sdk/issues/1116)) ([35cf35f]())
+
+## [3.10.0-beta.8](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.7...v3.10.0-beta.8) (2026-12-21)
+
+### Features
+
+- **sdk:** list confidential tokens from the token list and read upgraded registries ([#1110](https://github.com/zama-ai/sdk/issues/1110)) ([1571b07]())
+
+## [3.10.0-beta.7](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.6...v3.10.0-beta.7) (2026-12-15)
+
+### Bug Fixes
+
+- **sdk:** fail the write when the smart account's user operation failed ([#1093](https://github.com/zama-ai/sdk/issues/1093)) ([0fd5b1f]())
+
+## [3.10.0-beta.6](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.5...v3.10.0-beta.6) (2026-12-10)
+
+### Bug Fixes
+
+- **sdk:** pin one wallet account through decrypts, permits and balance reads ([#1096](https://github.com/zama-ai/sdk/issues/1096)) ([e56e42b]())
+
+## [3.10.0-beta.5](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.4...v3.10.0-beta.5) (2026-12-08)
+
+### Features
+
+- **sdk:** refuse a write when the wallet switches account after its checks ([#1092](https://github.com/zama-ai/sdk/issues/1092)) ([6f23045]())
+
+## [3.10.0-beta.4](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.3...v3.10.0-beta.4) (2026-12-08)
+
+### Bug Fixes
+
+- **sdk:** do not cache a decrypted value after its cache was cleared ([#1091](https://github.com/zama-ai/sdk/issues/1091)) ([ac4a77e]())
+
+## [3.10.0-beta.3](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.2...v3.10.0-beta.3) (2026-12-08)
+
+### Bug Fixes
+
+- **sdk:** read a revoked KMS context only from host-chain errors ([#1090](https://github.com/zama-ai/sdk/issues/1090)) ([e4c1f3b]())
+- **sdk:** report a transaction the user rejects in the wallet as SigningRejectedError ([#1079](https://github.com/zama-ai/sdk/issues/1079)) ([f4563dd]())
+
+## [3.10.0-beta.2](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.1...v3.10.0-beta.2) (2026-12-08)
+
+### Features
+
+- **sdk:** cache public clear values with decryptPublicValues({ proof: false }) ([#1072](https://github.com/zama-ai/sdk/issues/1072)) ([ef0c576]())
+
+### Build System
+
+- **sdk:** raise the zod floor to 4.6.6 ([#1089](https://github.com/zama-ai/sdk/issues/1089)) ([0b620dc]())
+
+## [3.10.0-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.3-beta.1...v3.10.0-beta.1) (2026-12-07)
+
+### Features
+
+- **vaults:** add prepareRecover to the vault client ([#1082](https://github.com/zama-ai/sdk/issues/1082)) ([4b07783]()), closes [zama-ai/super-app#1062]()
+
+### Bug Fixes
+
+- **sdk:** fail the receipt wait when the wallet cancels or replaces the transaction ([#1057](https://github.com/zama-ai/sdk/issues/1057)) ([c5bea1f]()), closes [zama-ai/sdk-internal#21]()
+
+## [3.9.3-beta.1](https://github.com/zama-ai/sdk/compare/v3.9.2...v3.9.3-beta.1) (2026-12-04)
+
+### Bug Fixes
+
+- **react-sdk:** reset delegated decrypt hooks when the wallet account changes ([#1056](https://github.com/zama-ai/sdk/issues/1056)) ([52c3ffb]()), closes [zama-ai/sdk-internal#19]()
+- **sdk:** sign and send with the account ViemSigner reports ([#1058](https://github.com/zama-ai/sdk/issues/1058)) ([b78d3fa]()), closes [zama-ai/sdk-internal#18]()
+
 ## [3.9.2](https://github.com/zama-ai/sdk/compare/v3.9.1...v3.9.2) (2026-12-04)
 
 ### Bug Fixes

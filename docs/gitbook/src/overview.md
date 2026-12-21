@@ -101,7 +101,12 @@ import { web } from "@zama-fhe/sdk/web";
 import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const publicClient = createPublicClient({ chain: sepolia, transport: http() });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -147,6 +152,6 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository

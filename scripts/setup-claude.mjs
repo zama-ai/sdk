@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Installs claude-setup/ into the gitignored .claude/.
-//   pnpm setup:claude          copy from this checkout
-//   pnpm setup:claude --sync   copy from TRUSTED_REF (both also install the plugins)
-//   pnpm setup:claude --off    stop the update reports from the git hooks
+//   pnpm setup:claude          copy from this checkout; the git hooks then leave this worktree alone
+//   pnpm setup:claude --sync   copy from TRUSTED_REF and let the git hooks keep it in sync
+//   (both also install the plugins)
+//   pnpm setup:claude --off    stop the git hooks from installing or syncing .claude/ in any worktree
 //   --first-run (from `prepare`) installs the git hooks and asks once on the terminal.
 //   --hooks (from .husky/) moves installs that still use husky to these git hooks.
-// --sync, --first-run and the hook reports read claude-setup/ from TRUSTED_REF, not the checked-out branch. The
-// checkout and merge hooks live in the git dir, not the working tree, so checking out a branch under review runs
-// none of its code.
+//   --hook-sync (from the git hooks) installs or syncs .claude/ from TRUSTED_REF when needed.
+// After a branch checkout (including git worktree add) or a merge, the hooks install .claude/ when it does not exist
+// and sync it when a TRUSTED_REF install no longer matches; they leave local and hand-made .claude/ alone.
+// The checkout and merge hooks live in the git dir, not the working tree, and run only TRUSTED_REF's copy of this
+// script, so checking out a branch under review runs none of its code.
 
 import { execFileSync } from "node:child_process";
 import {
@@ -29,6 +32,8 @@ import { dirname, join } from "node:path";
 
 const TRUSTED_REF = "origin/beta";
 const SOURCE = "claude-setup";
+const SCRIPT = "scripts/setup-claude.mjs";
+// Unset, "sync" or the older "notify" keep .claude/ in sync; only "off" opts out.
 const MODE_KEY = "zama.claudeSetup";
 const PLUGINS = [
   ["zama-ai/zama-marketplace", "zama-developer@zama-marketplace"],
@@ -37,19 +42,23 @@ const PLUGINS = [
 const git = (...args) => execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
 const ROOT = git("rev-parse", "--show-toplevel").toString().trim();
 const TARGET = join(ROOT, ".claude");
+// "<kind> <tree>": kind is beta for TRUSTED_REF installs and checkout for local ones. Older installs wrote a bare
+// tree, read as beta, or "worktree" for a checkout with uncommitted claude-setup/ changes.
 const SOURCE_MARK = ".claude/.claude-setup-source";
-// A branch can force-add files under the gitignored .claude/, which Claude Code would then load.
-const WARN = `git ls-files --error-unmatch .claude >/dev/null 2>&1 &&
+const CHECKOUT_NOTE = `Run pnpm setup:claude --sync to switch to ${TRUSTED_REF}.`;
+const NOT_FETCHED = `ℹ️  ${TRUSTED_REF} is not fetched, so .claude/ can't be synced. Run git fetch origin beta, or pnpm setup:claude --off to stop this message.`;
+// Kept fixed so installed hooks never need rewriting: the decisions live in TRUSTED_REF's script.
+// Must exit 0 on every path: a failing post-checkout hook makes git report the checkout as failed.
+const TRAMPOLINE = `git ls-files --error-unmatch .claude >/dev/null 2>&1 &&
   echo "⚠️  This branch commits files under .claude/. Review them before you run Claude Code here."
-`;
-const REPORT = `[ "$(git config ${MODE_KEY})" = notify ] || exit 0
-tree=$(git rev-parse -q --verify ${TRUSTED_REF}:${SOURCE}) || exit 0
-[ -f ${SOURCE_MARK} ] || {
-  echo "ℹ️  .claude/ is not set up in this worktree. Run pnpm setup:claude --sync, or pnpm setup:claude --off to stop these reports."
-  exit 0
-}
-[ "$(cat ${SOURCE_MARK})" = "$tree" ] ||
-  echo "ℹ️  ${SOURCE}/ changed on ${TRUSTED_REF}. Run pnpm setup:claude --sync to update .claude/."
+[ -z "$CI" ] && [ "$(git config ${MODE_KEY})" != off ] && command -v node >/dev/null 2>&1 || exit 0
+if script=$(git show ${TRUSTED_REF}:${SCRIPT} 2>/dev/null); then
+  # Exit 2 is the usage error of an older script without --hook-sync: nothing to sync yet.
+  printf '%s\n' "$script" | node --input-type=module - --hook-sync 2>/dev/null
+  case $? in 0 | 2) ;; *) echo "⚠️  Could not sync .claude/ with ${TRUSTED_REF}. Run pnpm setup:claude --sync to see why." ;; esac
+elif ! git rev-parse -q --verify ${TRUSTED_REF} >/dev/null; then
+  [ -e .claude ] || echo "${NOT_FETCHED}"
+fi
 exit 0
 `;
 // pre-commit runs the branch's own checks, which committing to a branch already trusts.
@@ -61,9 +70,9 @@ exec .githooks/pre-commit "$@"
   // $3 is 1 for a branch checkout (including git worktree add) and 0 for a file checkout.
   "post-checkout": `#!/bin/sh
 [ "$3" = "1" ] || exit 0
-${WARN}${REPORT}`,
+${TRAMPOLINE}`,
   "post-merge": `#!/bin/sh
-${WARN}${REPORT}`,
+${TRAMPOLINE}`,
 };
 // The files the last install wrote, so the next one can remove the ones the source dropped.
 const MANIFEST = join(TARGET, ".claude-setup.json");
@@ -124,12 +133,42 @@ function sourceTree(ref) {
   }
 }
 
+// Created by Claude Code or macOS, not by hand: a .claude/ holding only these can be installed into.
+const UNMANAGED = new Set([".DS_Store", "settings.local.json", "worktrees"]);
+
+function handMade() {
+  return existsSync(TARGET) && readdirSync(TARGET).some((name) => !UNMANAGED.has(name));
+}
+
+function refExists(ref) {
+  try {
+    git("rev-parse", "-q", "--verify", ref);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function gitConfig(key) {
   try {
     return git("config", key).toString().trim();
   } catch {
     return "";
   }
+}
+
+function readMark() {
+  let text;
+  try {
+    text = readFileSync(join(ROOT, SOURCE_MARK), "utf8").trim();
+  } catch {
+    return null;
+  }
+  const [kind, tree] = text.split(" ");
+  if (tree !== undefined) {
+    return { kind, tree };
+  }
+  return text === "worktree" ? { kind: "checkout", tree: text } : { kind: "beta", tree: text };
 }
 
 function readManifest() {
@@ -150,7 +189,12 @@ function settingsFor(dst, data) {
   }
   // Hook entries are objects, so unioning them would keep superseded hooks running.
   const merged = { ...merge(current, template), hooks: template.hooks };
-  return Buffer.from(JSON.stringify(merged, null, 2) + "\n");
+  return {
+    data: Buffer.from(JSON.stringify(merged, null, 2) + "\n"),
+    permissionsChanged:
+      existsSync(dst) &&
+      JSON.stringify(current.permissions ?? {}) !== JSON.stringify(merged.permissions ?? {}),
+  };
 }
 
 function writeIfChanged(dst, data, mode = 0o644) {
@@ -171,10 +215,11 @@ function remove(dst) {
   }
 }
 
-function install(files, tree) {
+function install({ kind, tree, files }) {
   const items = files.map((file) => ({ ...file, rel: file.path.slice(SOURCE.length + 1) }));
   const written = items.map(({ rel }) => rel);
   const changes = [];
+  let permissionsChanged = false;
   // Drop first so a path that changes between file and directory does not collide with the new one.
   for (const dropped of readManifest().files.filter((rel) => !written.includes(rel))) {
     if (existsSync(join(TARGET, dropped))) {
@@ -184,22 +229,29 @@ function install(files, tree) {
   }
   for (const { rel, data, mode } of items) {
     const dst = join(TARGET, rel);
-    const content = rel === "settings.json" ? settingsFor(dst, data) : data;
+    let content = data;
+    if (rel === "settings.json") {
+      const settings = settingsFor(dst, data);
+      content = settings.data;
+      permissionsChanged = settings.permissionsChanged;
+    }
     if (writeIfChanged(dst, content, mode)) {
       changes.push(`updated ${rel}`);
     }
   }
   mkdirSync(TARGET, { recursive: true });
-  writeFileSync(join(ROOT, SOURCE_MARK), tree + "\n");
+  writeFileSync(join(ROOT, SOURCE_MARK), `${kind} ${tree}\n`);
   writeFileSync(MANIFEST, JSON.stringify({ files: written }, null, 2) + "\n");
-  console.log(
-    changes.length
-      ? `✅ .claude/ updated (${changes.length} changed)`
-      : "✅ .claude/ is up to date",
-  );
-  for (const change of changes) {
-    console.log(`  ${change}`);
-  }
+  return { kind, changes, permissionsChanged };
+}
+
+function summary({ kind, changes, permissionsChanged }) {
+  const source = kind === "beta" ? `synced with ${TRUSTED_REF}` : "installed from this checkout";
+  const count = `${changes.length} file${changes.length === 1 ? "" : "s"} changed`;
+  const permissions = permissionsChanged
+    ? "; permissions changed, review .claude/settings.json"
+    : "";
+  return `✅ .claude/ ${source} (${count})${permissions}`;
 }
 
 function installPlugins() {
@@ -244,27 +296,68 @@ function fail(message) {
 }
 
 const trusted = () => ({
+  kind: "beta",
   tree:
     sourceTree(TRUSTED_REF) ??
     fail(`${TRUSTED_REF} has no ${SOURCE}/. Run git fetch origin, then retry.`),
   files: filesAtRef(TRUSTED_REF),
 });
 
-// Uncommitted edits to claude-setup/ get a marker that never equals a tree, so the hook reports a difference.
 const checkout = () => ({
+  kind: "checkout",
   tree: git("status", "--porcelain", "--", SOURCE).length
     ? "worktree"
     : (sourceTree("HEAD") ?? fail(`HEAD has no ${SOURCE}/.`)),
   files: filesInCheckout(),
 });
 
-function setUp({ tree, files }) {
+function setUp(source) {
   // `pnpm install --ignore-scripts` skips `prepare`, which otherwise installs the git hooks.
   installHooks();
-  install(files, tree);
-  git("config", MODE_KEY, "notify");
-  console.log(`✅ Git hooks will tell you when ${SOURCE}/ changes on ${TRUSTED_REF}.`);
+  const result = install(source);
+  console.log(result.changes.length ? summary(result) : "✅ .claude/ is up to date");
+  for (const change of result.changes) {
+    console.log(`  ${change}`);
+  }
+  if (source.kind === "beta") {
+    git("config", MODE_KEY, "sync");
+    console.log(
+      `✅ Git hooks will install .claude/ in new worktrees and keep ${TRUSTED_REF} installs in sync.`,
+    );
+  } else {
+    console.log(`ℹ️  Git hooks will not sync this install. ${CHECKOUT_NOTE}`);
+  }
   installPlugins();
+}
+
+// Plugins are skipped: the template's settings.json enables them, and installing them goes to the network.
+function hookSync() {
+  const mark = readMark();
+  if (mark?.kind === "checkout") {
+    console.log(`ℹ️  .claude/ is installed from this checkout, not synced. ${CHECKOUT_NOTE}`);
+    return;
+  }
+  if (!mark && handMade()) {
+    console.log(
+      "ℹ️  .claude/ exists but was not set up by pnpm setup:claude. Run pnpm setup:claude --sync to replace it with the synced config, or pnpm setup:claude --off to stop this message.",
+    );
+    return;
+  }
+  const tree = sourceTree(TRUSTED_REF);
+  if (!tree) {
+    // A fetched TRUSTED_REF without claude-setup/ has nothing to sync.
+    if (!refExists(TRUSTED_REF)) {
+      console.log(NOT_FETCHED);
+    }
+    return;
+  }
+  if (mark?.tree === tree) {
+    return;
+  }
+  const result = install({ kind: "beta", tree, files: filesAtRef(TRUSTED_REF) });
+  if (result.changes.length) {
+    console.log(summary(result));
+  }
 }
 
 function firstRun() {
@@ -279,18 +372,27 @@ function firstRun() {
   } catch {
     return;
   }
-  writeSync(tty, "\nInstall the Zama Claude Code config (skills, hooks) into .claude/? [y/N] ");
+  writeSync(
+    tty,
+    `\nInstall the Zama Claude Code config into .claude/ and keep it in sync with ${TRUSTED_REF}? [Y/n] `,
+  );
   const buffer = Buffer.alloc(64);
   let answer = "";
   try {
     answer = buffer.toString("utf8", 0, readSync(tty, buffer, 0, buffer.length, null));
   } catch {
-    // No answer counts as no.
+    // Leaves the mode unset, so the next install asks again.
   }
   closeSync(tty);
-  if (!/^y(es)?$/i.test(answer.split("\n")[0].trim())) {
+  // Only an answered line takes the default. End of input (Ctrl-D) leaves the mode unset: the git hooks still sync,
+  // and the next prepare asks again.
+  if (!answer.includes("\n")) {
+    console.log("");
+    return;
+  }
+  if (!/^(y(es)?)?$/i.test(answer.split("\n")[0].trim())) {
     git("config", MODE_KEY, "off");
-    console.log("Skipped. Run pnpm setup:claude any time to install it.");
+    console.log("Skipped. Run pnpm setup:claude --sync any time to install it.");
     return;
   }
   setUp(trusted());
@@ -299,10 +401,11 @@ function firstRun() {
 const COMMANDS = {
   "": () => setUp(checkout()),
   "--first-run": firstRun,
+  "--hook-sync": hookSync,
   "--hooks": installHooks,
   "--off": () => {
     git("config", MODE_KEY, "off");
-    console.log("✅ Git hooks will no longer report claude-setup/ updates.");
+    console.log("✅ Git hooks will no longer install or sync .claude/.");
   },
   "--sync": () => setUp(trusted()),
 };
@@ -310,7 +413,7 @@ const COMMANDS = {
 const args = process.argv.slice(2);
 if (args.length > 1 || (args.length === 1 && !Object.hasOwn(COMMANDS, args[0]))) {
   console.error(`Unknown arguments: ${args.join(" ")}`);
-  console.error("Usage: setup-claude.mjs [--sync | --off | --first-run | --hooks]");
+  console.error("Usage: setup-claude.mjs [--sync | --off | --first-run | --hooks | --hook-sync]");
   process.exit(2);
 }
 COMMANDS[args[0] ?? ""]();

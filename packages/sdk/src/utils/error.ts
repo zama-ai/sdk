@@ -22,6 +22,7 @@ function nodeIsContractRevert(node: Record<string, unknown>): boolean {
   if (
     node.name === "ContractFunctionRevertedError" ||
     node.name === "ContractFunctionZeroDataError" ||
+    node.name === "AbiDecodingZeroDataError" ||
     node.code === "CALL_EXCEPTION"
   ) {
     return true;
@@ -172,44 +173,6 @@ export function hasStructuredRpcRateLimitSignal(error: unknown): boolean {
 }
 
 /**
- * Transport-error signatures of the consumer's own RPC client (viem / ethers).
- * The SDK's on-chain reads (the ACL `persistAllowed` pre-check) go through that
- * client, which already retries transport faults internally — so a failure
- * carrying one of these shapes must NOT be retried again by the SDK on top.
- */
-function nodeHasConsumerRpcSignature(node: Record<string, unknown>): boolean {
-  // ethers transient transport codes.
-  const code = node.code;
-  if (code === "NETWORK_ERROR" || code === "SERVER_ERROR" || code === "TIMEOUT") {
-    return true;
-  }
-  // viem transport error classes, matched by `name`.
-  const name = node.name;
-  return (
-    name === "HttpRequestError" ||
-    name === "RpcRequestError" ||
-    name === "TimeoutError" ||
-    name === "WebSocketRequestError"
-  );
-}
-
-/**
- * True when a failure originates from the **consumer's RPC provider** (viem /
- * ethers) rather than the relayer. Keeps the SDK's relayer retry from
- * double-retrying transport faults the integrator's client already retried.
- * A relayer error (`Relayer*`) is never consumer-RPC.
- */
-export function isConsumerRpcError(error: unknown): boolean {
-  if (isRelayerError(error)) {
-    return false;
-  }
-  if (hasStructuredRpcRateLimitSignal(error)) {
-    return true;
-  }
-  return findInErrorChain(error, nodeHasConsumerRpcSignature) !== undefined;
-}
-
-/**
  * `@fhevm/sdk`'s ACL gate (`checkPersistAllowed`) throws an `AclUserDecryptionError`
  * when the requesting actor isn't allowed: `User <a> is not authorized to decrypt
  * handle <h>!`. Matching that phrase is what lets {@link wrapDecryptError} surface
@@ -283,9 +246,13 @@ export function hasRevert(error: unknown, selector: string, name: string): boole
  *
  * The installed `@fhevm/sdk` performs that read without the error in its ABI,
  * so the revert arrives as raw data; the selector is matched anywhere in the
- * cause chain, with a message fallback for text-only providers.
+ * cause chain, with a message fallback for text-only providers. A relayer
+ * error (`Relayer*`) never matches: that read goes to the host chain.
  */
 export function isRevokedKmsContextError(error: unknown): boolean {
+  if (isRelayerError(error)) {
+    return false;
+  }
   return hasRevert(error, INVALID_KMS_CONTEXT_SELECTOR, "InvalidKmsContext");
 }
 

@@ -120,7 +120,12 @@ import { web } from "@zama-fhe/sdk/web";
 import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const publicClient = createPublicClient({ chain: sepolia, transport: http() });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -167,7 +172,7 @@ Go and Rust services use the SDK through native clients. Each client talks to a 
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
 
@@ -294,7 +299,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -616,7 +626,7 @@ See [Authentication](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/git
 Create a module and add the client:
 
 ```sh
-export ZAMA_SDK_VERSION=3.9.2
+export ZAMA_SDK_VERSION=3.10.0-beta.9
 mkdir encrypt-input
 cd encrypt-input
 go mod init example.com/encrypt-input
@@ -794,7 +804,7 @@ See [Authentication](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/git
 Create a binary project and add the client with the runtime this example uses:
 
 ```sh
-export ZAMA_SDK_VERSION=3.9.2
+export ZAMA_SDK_VERSION=3.10.0-beta.9
 cargo new encrypt-input
 cd encrypt-input
 cargo add zama_sdk@=$ZAMA_SDK_VERSION
@@ -1324,7 +1334,7 @@ To find the wrapper for an ERC-20, use the on-chain wrappers registry instead of
 
 
 > [!WARNING]
-> A wrapper can be revoked. Treat `isValid: false` as no wrapper for that token.
+> A wrapper can be revoked. Treat `isValid: false` or a `null` result as no wrapper for that token.
 
 
 A wrapper usually has fewer decimals than its underlying ERC-20, and its `rate()` converts between the two. See [Amounts and decimals](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/shield-tokens.md#amounts-and-decimals) for the rule, rounding, and how to read both values.
@@ -2241,7 +2251,7 @@ After applying the steps:
 
 Stuck on the migration, or spotted a step or rename this guide is missing? **Open an issue** in the [SDK repository](https://github.com/zama-ai/sdk/issues) — migration gaps are useful feedback. For general questions, ask the community:
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 
 <!-- Step anchors for the Symbol mapping tables -->
@@ -2257,9 +2267,9 @@ Stuck on the migration, or spotted a step or rename this guide is missing? **Ope
 ## Release channels
 
 - source_type: official-doc
-- source_path: docs/gitbook/src/changelog/README.md
-- source_url: https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/changelog/README.md
-- logical_path: changelog/README
+- source_path: docs/gitbook/src/changelog/release-channels.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/changelog/release-channels.md
+- logical_path: changelog/release-channels
 
 # Release channels
 
@@ -2302,7 +2312,53 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 > **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
 
-_Nothing is staged for the next release yet._
+## Wrappers registry
+
+**`listPairs` reads the chain's token list.** The confidential token registry is being upgraded so that it no longer lists its pairs on-chain. The Mainnet, Polygon, Sepolia, and BNB Smart Chain Testnet presets now set `tokenListUrl`, and `WrappersRegistry.listPairs` returns the list's entries that the registry confirms. On a chain without a list, or when the list cannot be read, it reads the on-chain enumeration as before. Pass `tokenListUrls` to `WrappersRegistry`, or set `tokenListUrl` on a custom chain, to point a chain at another list. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. See [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
+
+**The deprecated pair-listing methods and hooks read the list too.** On a chain with a list, `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, and their React hooks return list order, leave out revoked pairs, and leave out pairs not in the list.
+
+**Lookups work before and after the registry upgrade.** `getConfidentialToken` and `getUnderlyingToken` read both registry versions. An upgraded registry forgets revoked pairs, so they return `null` instead of `isValid: false`.
+
+**New error:** [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror) (`TOKEN_LIST_READ_FAILED`), when the list cannot be read and the registry cannot list its pairs on-chain.
+
+**Deprecated, removed in the next major version:**
+
+- `WrappersRegistry`: `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, `getConfidentialTokenAddress`, and `getTokenAddress`. Use `listPairs`, `getConfidentialToken`, and `getUnderlyingToken`.
+- Contract builders & viem/ethers read helpers: `getTokenPairs*`, `getTokenPair`, and `getTokenAddress` (and `read*` equivalents).
+- Query options (`@zama-fhe/sdk/query`): `tokenPairsQueryOptions`, `tokenPairQueryOptions`, `tokenPairsLengthQueryOptions`, and `tokenPairsSliceQueryOptions`. Use `listPairsQueryOptions`.
+- React hooks: `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, and `useTokenPairsSlice`. Use `useListPairs`.
+- `TokenWrapperPair.isValid`: pairs from a token list are always valid; check a wrapper with `WrappersRegistry.isConfidentialTokenValid` or `useIsConfidentialTokenValid`.
+
+**Note on `getConfidentialTokenAddressContract` / `readConfidentialTokenAddressContract`:** not deprecated, but they only decode pre-upgrade registries and fail on upgraded ones. Use `WrappersRegistry.getConfidentialToken` to support both.
+
+## Signers
+
+**`ViemSigner` signs and sends as the account it reports.** With the `ethereum` option, writes and signatures now go out as the account the wallet switched to, instead of the `WalletClient`'s original one. A `WalletClient` with a local or smart account signs only as itself, so it now throws [`ConfigurationError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#configurationerror) on signatures and writes once the wallet reports a different account. A `WalletClient` with an `account` but no `chain` no longer signs or writes directly: it throws `WalletNotConnectedError`. See [ViemSigner](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/ViemSigner.md#ethereum).
+
+## React hooks
+
+**`useDelegatedDecryptValues`, `useDecryptBalanceAs` and `useBatchDecryptBalancesAs` now reset when the wallet account changes.** Before, a mounted hook kept the previous account's decrypted `data` after a switch or disconnect.
+
+## Errors
+
+**`ViemProvider` and `WagmiProvider` now throw `TransactionReplacedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. The new error has code `TRANSACTION_REPLACED` and carries `txHash` and `reason` (`"cancelled"` or `"replaced"`). A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionReplacedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#transactionreplacederror).
+
+**A transaction the user rejects in the wallet now throws `SigningRejectedError`.** Before, a rejected write such as `shield`, `unshield` or `confidentialTransfer` threw `TransactionRevertedError`, as if it had failed on chain. Nothing was sent, so you can offer to try again. If you match `TRANSACTION_REVERTED` to detect a rejection, match `SIGNING_REJECTED` instead. See [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror).
+
+## Unshield
+
+**A cancelled unwrap no longer leaves a resume prompt that never goes away.** When the unwrap of `unshield` or `unshieldAll` reverts while the SDK waits for it (or, with `ViemProvider` or `WagmiProvider`, is cancelled or replaced), the SDK now clears its saved entry, so `getPendingUnshield()` stops returning a hash that is never mined. See [Handle interrupted unshields](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/unshield-tokens.md#4-handle-interrupted-unshields).
+
+## Decryption
+
+**`sdk.decryption.decryptPublicValues` takes `{ proof: false }` to return clear values only, cached per encrypted value.** Use it to display values: the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen. Without the option, the call still returns the proof and calls the relayer every time, since a proof only verifies for the exact list it was issued for. The default form now also writes its clear values to the cache, and throws [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) when the relayer's response does not match the requested encrypted values. See [Decrypt public values](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
+
+**A decrypt still running when the decrypt cache is cleared no longer caches its values.** Before, a `decryptValues`, `delegatedDecryptValues` or `delegatedBatchDecryptValues` call in flight during `permits.clear()`, `permits.revokePermits()` or a wallet account change wrote its values to storage after the clear, so the cleared account's values stayed cached. The call still returns its values. See [Persistent caching](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/encrypt-decrypt.md#persistent-caching).
+
+## Telemetry
+
+**Relayer requests report the adapter in use.** A new `x-zama-sdk-adapter` header (`zama_sdk_adapter` with `telemetry: "query"`) carries `viem`, `ethers`, `wagmi`, or `custom`. `telemetry: "off"` still sends nothing. See [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/telemetry.md#what-is-sent).
 
 ## 3.x
 
@@ -2525,7 +2581,7 @@ You now describe each vault once with `defineVault`, group vaults with `defineVa
 
 The root entry now exports `confidentialTransferAndCallContract`, `confidentialTransferFromAndCallContract` and `unwrapAmountContract`.
 
-See [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/README.md) and [`VaultClient`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md).
+See [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md) and [`VaultClient`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md).
 
 ### Typed errors for the protocol's FHE compute limits
 
@@ -3714,7 +3770,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 ```
 
 ### Tab: ethers
@@ -4721,17 +4782,20 @@ Telemetry is on by default. One config option switches it to query parameters, f
 
 ## What is sent
 
-| Header                 | Example value             | Meaning                                                                                                                                                    |
-| ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `x-zama-sdk-version`   | `3.7.0`                   | The `@zama-fhe/sdk` version (`@zama-fhe/react-sdk` ships the same version).                                                                                |
-| `x-zama-sdk-layer`     | `core` / `react`          | `react` when the SDK is driven by `ZamaProvider`, `core` otherwise.                                                                                        |
-| `x-zama-sdk-runtime`   | `web` / `node` / `daemon` | `web` for the `web()` transport, `node` for `node()`, `daemon` for requests made by the [SDK daemon](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/run-in-production.md#telemetry). |
-| `x-zama-sdk-client`    | `go` / `rust` / `unknown` | Native client language. Only sent when the runtime is `daemon`; `unknown` for a custom client that does not set it.                                        |
-| `x-zama-sdk-operation` | `confidential-transfer`   | The public SDK method the request belongs to (see below). Omitted on the FHE key fetch.                                                                    |
+| Header                 | Example value                          | Meaning                                                                                                                                                                                                    |
+| ---------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `x-zama-sdk-version`   | `3.7.0`                                | The `@zama-fhe/sdk` version (`@zama-fhe/react-sdk` ships the same version).                                                                                                                                |
+| `x-zama-sdk-layer`     | `core` / `react`                       | `react` when the SDK is driven by `ZamaProvider`, `core` otherwise.                                                                                                                                        |
+| `x-zama-sdk-runtime`   | `web` / `node` / `daemon`              | `web` for the `web()` transport, `node` for `node()`, `daemon` for requests made by the [SDK daemon](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/operations/run-in-production.md#telemetry).                                                 |
+| `x-zama-sdk-adapter`   | `viem` / `ethers` / `wagmi` / `custom` | The built-in adapter in use: `viem` (`@zama-fhe/sdk/viem`), `ethers` (`@zama-fhe/sdk/ethers`), `wagmi` (`@zama-fhe/react-sdk/wagmi`), or `custom` for a custom signer or provider. Not sent by the daemon. |
+| `x-zama-sdk-client`    | `go` / `rust` / `unknown`              | Native client language. Only sent when the runtime is `daemon`; `unknown` for a custom client that does not set it.                                                                                        |
+| `x-zama-sdk-operation` | `confidential-transfer`                | The public SDK method the request belongs to (see below). Omitted on the FHE key fetch.                                                                                                                    |
+
+Read-only and offline-signing configs that pass a built-in provider (`ViemProvider` or `EthersProvider`) to the core `createConfig` report that adapter. A custom signer or provider (including one that wraps viem or ethers, or a custom signer paired with a built-in provider) reports `custom`.
 
 The headers ride on the requests the SDK makes anyway: input-proof generation (`encrypt`), user and public decryption, and the FHE key fetch. They add no extra requests.
 
-With `telemetry: "query"` (see [below](#sending-query-parameters-instead-of-headers)) the same fields (up to five) travel as `zama_sdk_*` query parameters instead: `x-zama-sdk-version` becomes `zama_sdk_version`, and so on, with identical values. The relayer accepts either form.
+With `telemetry: "query"` (see [below](#sending-query-parameters-instead-of-headers)) the same fields (up to five per request) travel as `zama_sdk_*` query parameters instead: `x-zama-sdk-version` becomes `zama_sdk_version`, and so on, with identical values. The relayer accepts either form.
 
 **Never sent:** wallet addresses, encrypted values or handles, amounts, transaction hashes, or any user or session identifier. The relayer already sees the request itself; the headers only label it.
 
@@ -4767,7 +4831,7 @@ Each public method that reaches the relayer sends its own value. When a method m
 | `offline-unwrap`                      | `sdk.offline.prepare`, `Unwrap`                       |
 | `offline-finalize-unwrap`             | `sdk.offline.prepare`, `FinalizeUnwrap`               |
 
-Calls made directly on `sdk.relayer` carry the version, layer and runtime headers (plus the client on the daemon) but no operation.
+Calls made directly on `sdk.relayer` carry the version, layer, runtime and adapter headers (the daemon sends the client instead of the adapter) but no operation.
 
 Shielding (`WrappedToken.shield`) never calls the relayer, so it produces no telemetry at all.
 
@@ -4952,7 +5016,7 @@ This sends only the shield transaction. If the allowance is insufficient, the tr
 
 ### 5. Track the transaction
 
-Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. Use them to wait for confirmation or show progress in your UI:
+Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. With a smart-account (ERC-4337) wallet, the `receipt` in the result holds only the logs of your user operation, not the whole bundle. Use the result to wait for confirmation or show progress in your UI:
 
 
 ### Tab: Core SDK
@@ -5151,7 +5215,7 @@ The operator must have been approved beforehand. Check approval status with `tok
 
 ### 4. Handle the transaction result
 
-Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. Use them to confirm the transaction or update your UI:
+Both the core SDK and React hooks resolve to a `TransactionResult` with the transaction `txHash` and its mined `receipt`. With a smart-account (ERC-4337) wallet, the `receipt` in the result holds only the logs of your user operation, not the whole bundle. Use the result to confirm the transaction or update your UI:
 
 
 ### Tab: Core SDK
@@ -5460,7 +5524,7 @@ The flow is:
 > [!WARNING]
 > **The unwrap request can be finalized before the SDK finalizes it.** Any account can call `finalizeUnwrap`, so another tab or another account can finalize the same request first. A double click on a resume prompt has the same effect. `unshield`, `unshieldAll` and `resumeUnshield` then clear the persisted state and throw `UnshieldAlreadyFinalizedError`. Treat the error as completion: the funds already arrived, so show the unshield as complete, dismiss any resume prompt, and refresh balances. `useUnshield`, `useUnshieldAll` and `useResumeUnshield` refresh the affected queries automatically. See [UnshieldAlreadyFinalizedError](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror).
 >
-> **An unwrap may not be mined yet.** If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), `resumeUnshield` throws `UnwrapNotMinedError` at once and keeps the entry. Show the unshield as not confirmed and offer the resume again later. See [UnwrapNotMinedError](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#unwrapnotminederror).
+> **An unwrap may not be mined yet.** If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), `resumeUnshield` throws `UnwrapNotMinedError` at once and keeps the entry. Show the unshield as not confirmed and offer the resume again later. See [UnwrapNotMinedError](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#unwrapnotminederror). An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, so does an unwrap that is cancelled or replaced.
 
 
 
@@ -5706,8 +5770,8 @@ const { results, errors } = await Token.batchBalancesOf(tokens, userAddress);
 // `results` is Map<Address, bigint> for tokens that decrypted successfully,
 // `errors` is Map<Address, ZamaError> for tokens that failed. A failure that
 // affects the whole session (rejected signature, RPC rate limit, revoked KMS
-// context, stored permits that cannot be checked) rejects the call instead of
-// filling `errors`.
+// context, stored permits that cannot be checked, a wallet account switch)
+// rejects the call instead of filling `errors`.
 for (const [address, balance] of results) {
   console.log(address, balance);
 }
@@ -6312,12 +6376,13 @@ Here is a quick reference for the most common errors and how to respond:
 
 | Code                                | Error class                            | Recommended action                                                                                                                                                                                                                                                                                                            |
 | ----------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SIGNING_REJECTED`                  | `SigningRejectedError`                 | Show a retry prompt. The user needs to approve the wallet signature.                                                                                                                                                                                                                                                          |
+| `SIGNING_REJECTED`                  | `SigningRejectedError`                 | Show a retry prompt. The user needs to approve the wallet signature or transaction.                                                                                                                                                                                                                                           |
 | `SIGNING_FAILED`                    | `SigningFailedError`                   | Check wallet connectivity. Hardware wallets may need a firmware update.                                                                                                                                                                                                                                                       |
 | `ENCRYPTION_FAILED`                 | `EncryptionFailedError`                | Check your CSP headers -- WASM execution needs `wasm-unsafe-eval`.                                                                                                                                                                                                                                                            |
 | `DECRYPTION_FAILED`                 | `DecryptionFailedError`                | May indicate an interrupted unshield. Check for pending state with `getPendingUnshield()`.                                                                                                                                                                                                                                    |
 | `TRANSACTION_REVERTED`              | `TransactionRevertedError`             | Inspect the revert reason. Common causes: insufficient balance, expired approval.                                                                                                                                                                                                                                             |
 | `TRANSACTION_OUTCOME_UNKNOWN`       | `TransactionOutcomeUnknownError`       | The transaction was sent, but its receipt could not be read. Don't retry yet: look up `error.txHash` first, since the transaction may have been mined.                                                                                                                                                                        |
+| `TRANSACTION_REPLACED`              | `TransactionReplacedError`             | The user cancelled or replaced the transaction in the wallet, so it never ran. Treat it like a rejected signature.                                                                                                                                                                                                            |
 | `INVALID_KEYPAIR`                   | `InvalidTransportKeyPairError`         | The transport key pair is stale. The SDK already evicted it: prompt for a fresh signature.                                                                                                                                                                                                                                    |
 | `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
@@ -6333,6 +6398,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `INSUFFICIENT_ALLOWANCE`            | `InsufficientAllowanceError`           | Only from a manual `wrap()`. Call `approveUnderlying()` for the amount first, then retry. Prefer `shield()`, which approves automatically.                                                                                                                                                                                    |
 | `BALANCE_CHECK_UNAVAILABLE`         | `BalanceCheckUnavailableError`         | Call `sdk.permits.grantPermit([token.address])` to sign permits, or pass `skipBalanceCheck: true` to bypass (useful for smart wallets).                                                                                                                                                                                       |
 | `ERC20_READ_FAILED`                 | `ERC20ReadFailedError`                 | Check network connectivity and RPC endpoint. Retry the shield operation.                                                                                                                                                                                                                                                      |
+| `TOKEN_LIST_READ_FAILED`            | `TokenListReadFailedError`             | The chain's token list could not be read. Check connectivity and your CSP `connect-src`, or set `tokenListUrls`.                                                                                                                                                                                                              |
 | `DELEGATION_SELF_NOT_ALLOWED`       | `DelegationSelfNotAllowedError`        | Cannot delegate to yourself. Use a different delegate address.                                                                                                                                                                                                                                                                |
 | `DELEGATION_COOLDOWN`               | `DelegationCooldownError`              | Wait for the next block before retrying delegate/revoke on the same tuple.                                                                                                                                                                                                                                                    |
 | `DELEGATION_NOT_FOUND`              | `DelegationNotFoundError`              | No active delegation exists. Verify the delegator, delegate, and contract addresses.                                                                                                                                                                                                                                          |
@@ -6340,6 +6406,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `SIGNER_NOT_CONFIGURED`             | `SignerNotConfiguredError`             | The SDK was built without a signer. Pass one to `createConfig`, or connect a wallet.                                                                                                                                                                                                                                          |
 | `WALLET_NOT_CONNECTED`              | `WalletNotConnectedError`              | A signer exists but no wallet account is connected. Prompt the user to connect.                                                                                                                                                                                                                                               |
 | `WALLET_ACCOUNT_NOT_READY`          | `WalletAccountNotReadyError`           | The wallet adapter is still resolving its account. Wait for the connection to settle, then retry.                                                                                                                                                                                                                             |
+| `WALLET_ACCOUNT_CHANGED`            | `WalletAccountChangedError`            | The wallet switched accounts during a write, a decrypt or a permit grant, so the SDK stopped before sending, decrypting or signing for the new account. Ask the user to switch back, or start again from the new account.                                                                                                     |
 | `CHAIN_MISMATCH`                    | `ChainMismatchError`                   | The wallet is on a different chain than the operation targets. Prompt the user to switch networks.                                                                                                                                                                                                                            |
 
 ### 5. Distinguish "no balance" from "zero balance"
@@ -8320,7 +8387,10 @@ const tokens = addresses.map((a) => sdk.createToken(a));
 
 // Without `onError`, a single failing token rejects the whole call and discards the
 // map. Pass `onError` for a partial result: it's called once per failed token and its
-// return value becomes that token's entry. `maxConcurrency` caps parallel decryptions.
+// return value becomes that token's entry. A failure that affects the whole session
+// (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot
+// be checked, a wallet account switch) still rejects the call. `maxConcurrency` caps
+// parallel decryptions.
 const balances = await Token.batchDecryptBalancesAs(tokens, {
   delegatorAddress: "0xDelegator",
   maxConcurrency: 3,
@@ -9660,6 +9730,8 @@ Decrypted values are stored through the SDK's internal CachingService, scoped by
 
 The cache is cleared on `permits.revokePermits()`, `permits.clear()`, and, by default, on wallet account changes and disconnects. Set `clearCredentialsOnWalletChange: false` on `createConfig` to keep it across account changes: entries are keyed per signer, so switching back to an account serves its cached values again.
 
+Public decryptions are cached separately and never cleared: see [Decrypt public values](#4-decrypt-public-values-advanced).
+
 
 > [!INFO]
 > **Decryption fails with an invalid or expired transport key pair?** The transport key pair has a TTL (default: 30 days). If the key pair was generated more than `transportKeyPairTTL` seconds ago, the relayer rejects it. Grant a fresh permit again (`sdk.permits.grantPermit` / `useGrantPermit`) to generate a new transport key pair and permits.
@@ -9672,12 +9744,20 @@ For values marked as publicly decryptable on-chain, no transport key pair or sig
 
 ### Tab: Core SDK
 
+**Displaying values?** Pass `{ proof: false }`. You get the clear values only, and the SDK keeps each one in `storage`, so a later call asks the relayer only for the values it has not seen:
+
 ```ts
-const { clearValues } = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
-// clearValues: { "0xEncryptedValue...": 1000n }
+const values = await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."], { proof: false });
+// values: { "0xEncryptedValue...": 1000n }
 ```
 
-`decryptPublicValues` also returns `decryptionProof` and `abiEncodedClearValues` alongside `clearValues`, so you can submit on-chain finalization transactions that verify the decryption.
+**Sending the result to a contract?** Leave `proof` out. You also get `decryptionProof` and `abiEncodedClearValues`, which on-chain finalization calls such as `finalizeUnwrap` need to verify the decryption:
+
+```ts
+const { clearValues, decryptionProof, abiEncodedClearValues } =
+  await sdk.decryption.decryptPublicValues(["0xEncryptedValue..."]);
+// clearValues: { "0xEncryptedValue...": 1000n }
+```
 
 ### Tab: React SDK
 
@@ -9699,6 +9779,8 @@ function PublicDecryptExample() {
 ```
 
 {% endcode %}
+
+`useDecryptPublicValues` always returns the proof and always calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from `useZamaSDK()`.
 
 ### Tab: Go
 
@@ -9723,6 +9805,12 @@ let result = sdk
 ```
 
 
+A proof is a set of signatures from the KMS (the Zama network's key management service) over exactly the list you asked for, in that order. It can't prove a different list and stops verifying once its KMS context is revoked on-chain, so the proof form calls the relayer every time. Its clear values still go to the cache, where `{ proof: false }` reuses them for any later list.
+
+`{ proof: false }` is not available in the Go and Rust clients: they always return the proof.
+
+Cached public values are keyed by encrypted value alone, so every account shares them. They have no TTL and no SDK call removes them: `permits.clear()`, `permits.revokePermits()` and account changes leave them in place, and `storage` gains one entry per distinct value. Without `transportKeyPairDerivationSecret`, entries carry no integrity tag, so anything that can write to `storage` can change the values `{ proof: false }` returns.
+
 ## Next steps
 
 - [Node.js backend](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/node-js-backend.md) — run the core SDK server-side with per-request storage isolation
@@ -9734,9 +9822,9 @@ let result = sdk
 ## Vaults overview
 
 - source_type: official-doc
-- source_path: docs/gitbook/src/guides/vaults/README.md
-- source_url: https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/README.md
-- logical_path: guides/vaults/README
+- source_path: docs/gitbook/src/guides/vaults/overview.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md
+- logical_path: guides/vaults/overview
 
 # Vaults overview
 
@@ -9809,7 +9897,7 @@ For the API, see [**VaultClient**](https://raw.githubusercontent.com/zama-ai/sdk
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
 
@@ -9827,7 +9915,7 @@ Ask technical questions, discuss with the community, or report a bug.
 > Available in the Core SDK and React SDK.
 
 
-This guide takes a deposit from the form to the payout: define a group, deposit, store the batches, follow them, and get the money out. It assumes the ideas in the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md): batches, keepers and groups.
+This guide takes a deposit from the form to the payout: define a group, deposit, store the batches, follow them, and get the money out. It assumes the ideas in the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md): batches, keepers and groups.
 
 The examples send with the SDK's signer. To send through your own pipeline, see [Send through your own pipeline](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/advanced.md#send-through-your-own-pipeline).
 
@@ -9858,11 +9946,11 @@ export const STABLE = defineVaultGroup({ id: "stable", vaults: [ALPHA, BETA] });
 
 A vault names its batchers for each direction: the ones deposits join, and the ones redemptions join. Most vaults have one of each; see [Several batchers](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/advanced.md#several-batchers). The ids are yours to choose. See [`defineVaultGroup`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md#definevaultgroup) for how the types check `vaultId`.
 
-Every method that takes a group also takes a vault on its own, such as `ALPHA`, with no `vaultId`. Join through the group, as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-hides-which-vault-you-chose) say.
+Every method that takes a group also takes a vault on its own, such as `ALPHA`, with no `vaultId`. Join through the group, as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) say.
 
 
 > [!WARNING]
-> The order of `vaults` is the leg order of every join. A vault that takes no joins has no leg, so match legs and batches by `vaultId`, not by position. Only grow a group: add a new vault at the end, and never remove or move one. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-hides-which-vault-you-chose).
+> The order of `vaults` is the leg order of every join. A vault that takes no joins has no leg, so match legs and batches by `vaultId`, not by position. Only grow a group: add a new vault at the end, and never remove or move one. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose).
 
 
 ### 2. Create the client
@@ -9930,7 +10018,7 @@ Before sending, the SDK checks the confidential balance. A confidential transfer
 
 ### 4. Store the batches
 
-`batches` holds the batch every leg landed in, the zero legs included, as `{ vaultId, chainId, batcher, batchId }`. A vault left out of the join has no batch. **Without them, your app cannot read, claim or quit the deposit.** Store them where the user finds them again after a reload or on another device. Store the chosen vault as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-hides-which-vault-you-chose) say.
+`batches` holds the batch every leg landed in, the zero legs included, as `{ vaultId, chainId, batcher, batchId }`. A vault left out of the join has no batch. **Without them, your app cannot read, claim or quit the deposit.** Store them where the user finds them again after a reload or on another device. Store the chosen vault as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) say.
 
 `batchId` is a `bigint`, which `JSON.stringify` cannot serialize. Convert it to a string and back:
 
@@ -10102,7 +10190,7 @@ Each transaction is one wallet prompt. Most actions send one transaction. A grou
 | `claim`, `dispatch`, `finalize` | 1 per batch | 1 per batch       |
 | `quit` the whole join           | 1           | N                 |
 
-A group redemption first approves the router as operator on each share token the account has not approved yet, one prompt each, then sends the join. An approval lasts 365 days, so redemptions within that time ask for none. To skip the approvals, use a [bundling wallet](#bundling-wallets). For why the router needs them, see [A group join goes through the vault router](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-join-goes-through-the-vault-router).
+A group redemption first approves the router as operator on each share token the account has not approved yet, one prompt each, then sends the join. An approval lasts 365 days, so redemptions within that time ask for none. To skip the approvals, use a [bundling wallet](#bundling-wallets). For why the router needs them, see [A group join goes through the vault router](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-join-goes-through-the-vault-router).
 
 The router's address comes from `vaultRouterAddress` in the [chain preset](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/network-presets.md). For a chain whose preset names none, set it on the chain you pass to the SDK, or group joins through the router throw `ConfigurationError`.
 
@@ -10169,7 +10257,7 @@ await sendBundle(prepared.calls);
 
 
 > [!DANGER]
-> Send the direct calls of a group as one atomic bundle. Sent one by one, they can show which vault the user picked. See [A group join goes through the vault router](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-join-goes-through-the-vault-router).
+> Send the direct calls of a group as one atomic bundle. Sent one by one, they can show which vault the user picked. See [A group join goes through the vault router](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-join-goes-through-the-vault-router).
 
 
 ## Send through your own pipeline
@@ -10190,7 +10278,7 @@ for (const call of prepared.calls) {
 invalidateAfterVaultAction(queryClient);
 ```
 
-`sendTransaction` stands in for your pipeline. Send the calls in order, from `account`: the encryption proofs are bound to it. Then call `invalidateAfterVaultAction` so the React hooks read fresh data. Store a prepared join only in the user's own storage, as [the privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-hides-which-vault-you-chose) say. See [`PreparedJoin`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md#preparedjoin) for its fields.
+`sendTransaction` stands in for your pipeline. Send the calls in order, from `account`: the encryption proofs are bound to it. Then call `invalidateAfterVaultAction` so the React hooks read fresh data. Store a prepared join only in the user's own storage, as [the privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) say. See [`PreparedJoin`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md#preparedjoin) for its fields.
 
 ### Check the balance
 
@@ -10198,7 +10286,7 @@ invalidateAfterVaultAction(queryClient);
 
 
 > [!WARNING]
-> **If you skip the check, check the balance yourself.** A join above the balance does not revert: it joins every batch with nothing and still costs the transaction. Follow [Decrypt every leg together](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-hides-which-vault-you-chose).
+> **If you skip the check, check the balance yourself.** A join above the balance does not revert: it joins every batch with nothing and still costs the transaction. Follow [Decrypt every leg together](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose).
 
 
 ### Act on a batch
@@ -10207,12 +10295,13 @@ The batch actions take a `BatchRef`, except `prepareDispatch`, which acts on wha
 
 ```ts
 const claim = vaults.prepareClaim(batchRef, "0xUser");
+const recover = vaults.prepareRecover(batchRef, "0xUser");
 const quit = vaults.prepareQuit(batchRef);
 const dispatch = vaults.prepareDispatch({ chainId: 1, batcher });
 const { call: finalize } = await vaults.prepareFinalize(batchRef);
 ```
 
-`prepareClaim`, `prepareQuit` and `prepareDispatch` read nothing, so a batch may have changed state by the time you send. Read it with `readBatch` first and send only what its `actions` lists.
+`prepareClaim`, `prepareRecover`, `prepareQuit` and `prepareDispatch` read nothing, so a batch may have changed state by the time you send. Read it with `readBatch` first and send only what its `actions` lists. `actions` never lists a recover: send one only for a batch whose `state` is `canceled`.
 
 ### Find the batches of a join
 
@@ -10233,7 +10322,7 @@ A prepared join cannot know its batch ids: they exist once the join is mined. Re
 
 # Building a vault UI
 
-A vault deposit lives on after its transaction: it sits in a batch until a keeper settles and claims it (see the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md)). A UI that only covers the form leaves users with funds they cannot see or move. This guide lists what to show and offer at each step, so that no state is missing. The layout is yours.
+A vault deposit lives on after its transaction: it sits in a batch until a keeper settles and claims it (see the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md)). A UI that only covers the form leaves users with funds they cannot see or move. This guide lists what to show and offer at each step, so that no state is missing. The layout is yours.
 
 Redemptions go through the same steps: read "shares" for "assets" and the other way around. The examples use the `STABLE` group from [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/deposits.md#1-define-a-group).
 
@@ -10363,7 +10452,7 @@ Past `cancelsAt`, the same `finalize` call **cancels** the batch instead of sett
 A keeper normally pays the user, so the user often does nothing. `claim` or `quit` stays in `actions` after the payout (see [`Batch`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md#batch)), so decide from the deposit whether to keep the entry:
 
 1. Refetch the batch, for example when the list opens. `useBatch` stops polling once the batch is finalized or canceled, so it does not see a keeper's payout.
-2. Decrypt the deposit, together with every other leg's deposit, as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/main/README.md#a-group-hides-which-vault-you-chose) say.
+2. Decrypt the deposit, together with every other leg's deposit, as the [privacy rules](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) say.
 3. A zero on the chosen leg means paid out: remove the entry.
 
 ## Checklist
@@ -10952,6 +11041,7 @@ Record every transaction hash in your wallet's write path, together with the acc
 | `TRANSACTION_REVERTED`                                                                 | Inspect the revert and fix its cause before submitting another write         |
 | `HCU_BLOCK_LIMIT_EXCEEDED`                                                             | Nothing was sent; submit again in a later block                              |
 | `HCU_TRANSACTION_LIMIT_EXCEEDED`                                                       | Nothing was sent; split the work into smaller transactions                   |
+| `TRANSACTION_REPLACED`                                                                 | The wallet cancelled or replaced the write; it never ran                     |
 | `TRANSACTION_OUTCOME_UNKNOWN`                                                          | Reconcile the recorded hash and account transactions before submitting again |
 | Transport failure or cancellation after the wallet received the write                  | Treat the outcome as uncertain, whatever the error code                      |
 | Cancellation, deadline, account change, or context close before the wallet received it | The operation fails with `CANCELLED`; nothing was sent                       |
@@ -11026,7 +11116,7 @@ Each release signs the image in the release workflow and stores the signature, b
 Resolve the tag first, so the digest you verify is the digest you pin:
 
 ```bash
-export ZAMA_SDK_VERSION=3.9.2
+export ZAMA_SDK_VERSION=3.10.0-beta.9
 export ZAMA_SDK_DAEMON_DIGEST="$(docker buildx imagetools inspect "zamafhe/sdk-daemon:${ZAMA_SDK_VERSION}" --format '{{ .Manifest.Digest }}')"
 ```
 
@@ -11086,7 +11176,7 @@ services:
 Download the daemon file next to it, then start both:
 
 ```bash
-export ZAMA_SDK_VERSION=3.9.2
+export ZAMA_SDK_VERSION=3.10.0-beta.9
 curl -fsSL -o zama-sdk-daemon.yaml "https://raw.githubusercontent.com/zama-ai/sdk/v${ZAMA_SDK_VERSION}/packages/sdk-daemon/deploy/compose.yaml"
 docker compose up -d --wait
 ```
@@ -11100,7 +11190,7 @@ When your application runs directly on a Linux host rather than in a container, 
 From the directory that will hold the daemon's files, replace `myapp` with the user your application runs as:
 
 ```bash
-export ZAMA_SDK_VERSION=3.9.2
+export ZAMA_SDK_VERSION=3.10.0-beta.9
 curl -fsSL -o compose.yaml "https://raw.githubusercontent.com/zama-ai/sdk/v${ZAMA_SDK_VERSION}/packages/sdk-daemon/deploy/compose.host.yaml"
 sudo install -d -m 700 -o myapp -g myapp socket storage
 ZAMA_SDK_DAEMON_UID="$(id -u myapp)" ZAMA_SDK_DAEMON_GID="$(id -g myapp)" docker compose up -d --wait
@@ -11123,7 +11213,7 @@ For application-owned storage, use your backend's own backup and restore procedu
 
 ## Telemetry
 
-Relayer requests the daemon makes carry the SDK's [usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/telemetry.md) headers, with `x-zama-sdk-runtime: daemon` and `x-zama-sdk-client` set to the client language (`go`, `rust`, or `unknown` for a custom client). The values carry no identifiers. Because the client and daemon must run the same version ([compatibility](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/reference/client-and-daemon-compatibility.md)), `x-zama-sdk-version` also gives the client version.
+Relayer requests the daemon makes carry the SDK's [usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/telemetry.md) headers, with `x-zama-sdk-runtime: daemon` and `x-zama-sdk-client` set to the client language (`go`, `rust`, or `unknown` for a custom client). The daemon sends no `x-zama-sdk-adapter`. The values carry no identifiers. Because the client and daemon must run the same version ([compatibility](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/native/reference/client-and-daemon-compatibility.md)), `x-zama-sdk-version` also gives the client version.
 
 Set `ZAMA_SDK_TELEMETRY` on the daemon process, not the application. `query` sends every field as a `zama_sdk_*` query parameter (`zama_sdk_runtime`, `zama_sdk_client`, ...) instead of a header, and `off` disables telemetry entirely:
 
@@ -11312,7 +11402,7 @@ API reference for the core `@zama-fhe/sdk` package. Each page documents a single
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
 
@@ -11508,7 +11598,7 @@ Every event extends a common shape (an optional `tokenAddress`, a `timestamp`, a
 | `EncryptStart` / `EncryptEnd` / `EncryptError`                                                                                                                                       | An FHE encryption begins, succeeds, or fails.                                                                                                                                                                                                                                                                                                                                                  |
 | `DecryptStart` / `DecryptEnd` / `DecryptError`                                                                                                                                       | A decryption begins, succeeds, or fails: `DecryptEnd`/`DecryptError` carry decrypted cleartext values; see [`decryption.decryptValues`](#decryption-decryptvalues) for the full walkthrough and code samples.                                                                                                                                                                                  |
 | `PermitError`                                                                                                                                                                        | `grantPermit`, `grantDelegationPermit`, or `registerPermit` fails, but not every failure of these methods: transport-key-pair issues (`TransportKeyPairChangedError`, `KeyWrappingError`) are deliberately excluded from this event.                                                                                                                                                           |
-| `TransactionError`                                                                                                                                                                   | `submitTransaction` itself rejects: before broadcast (estimation/validation), while waiting for the receipt, or when the mined receipt reports a revert (`receipt.status === "reverted"`).                                                                                                                                                                                                     |
+| `TransactionError`                                                                                                                                                                   | `submitTransaction` itself rejects: before broadcast (estimation, validation, or a wallet that switched account or chain since the checks), while waiting for the receipt, or when the mined receipt reports a revert (`receipt.status === "reverted"`). `error` is a `SigningRejectedError` when the user rejects the transaction in the wallet.                                              |
 | `ShieldSubmitted`, `TransferSubmitted`, `TransferFromSubmitted`, `SetOperatorSubmitted`, `ApproveUnderlyingSubmitted`, `WrapSubmitted`, `UnwrapSubmitted`, `FinalizeUnwrapSubmitted` | The corresponding write transaction is submitted: each carries the transaction's `txHash`.                                                                                                                                                                                                                                                                                                     |
 | `VaultSubmitted`                                                                                                                                                                     | A vault write is submitted: carries the `txHash`, the address of the contract the transaction calls as `tokenAddress` (the batcher, the router, or the token for a join sent as a token transfer), and `vaultOperation` (`join`, `quit`, `claim`, `dispatchBatch`, `finalize`, or `routerJoin` for a multi-vault join). See [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/deposits.md). |
 | `DelegationSubmitted` / `RevokeDelegationSubmitted`                                                                                                                                  | A delegation grant or revoke transaction is submitted: see [Delegation events](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/delegation.md#events).                                                                                                                                                                                                                                                                                        |
@@ -11543,7 +11633,7 @@ const config = createConfig({
 
 `"header" | "query" | "off" | boolean | undefined`
 
-How the SDK usage labels (SDK version, package layer, runtime, and high-level operation) travel on relayer requests. `"header"` (default) sends them as `x-zama-sdk-*` headers. `"query"` sends them as `zama_sdk_*` query parameters instead, for proxies that rebuild the request headers. `"off"` sends nothing. `true` and `false` are still accepted and mean `"header"` and `"off"`. The labels carry no end-user data; a self-hosted relayer simply ignores them. See [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/telemetry.md) for exactly what is sent.
+How the SDK usage labels (SDK version, package layer, runtime, adapter, and high-level operation) travel on relayer requests. `"header"` (default) sends them as `x-zama-sdk-*` headers. `"query"` sends them as `zama_sdk_*` query parameters instead, for proxies that rebuild the request headers. `"off"` sends nothing. `true` and `false` are still accepted and mean `"header"` and `"off"`. The labels carry no end-user data; a self-hosted relayer simply ignores them. See [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/telemetry.md) for exactly what is sent.
 
 ```ts
 const config = createConfig({
@@ -11608,7 +11698,7 @@ See [Configuration: wrap the transport key pair at rest](https://raw.githubuserc
 
 `WrappersRegistry` (readonly)
 
-Auto-configured wrappers registry instance. Shares the SDK's provider, chain registry addresses, and `registryTTL`. Prefer this over `createWrappersRegistry()` to benefit from a single shared cache.
+Auto-configured wrappers registry instance. Shares the SDK's provider, the chains' registry addresses and token lists, and `registryTTL`. Prefer this over `createWrappersRegistry()` to benefit from a single shared cache.
 
 ```ts
 const pairs = await sdk.registry.listPairs({ page: 1 });
@@ -11641,7 +11731,7 @@ const wrappedToken = sdk.createWrappedToken("0xWrapper");
 
 `(registryAddresses?: Record<number, Address>) => WrappersRegistry`
 
-Creates a wrappers registry instance for querying on-chain token wrapper pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method.
+Creates a wrappers registry instance for querying on-chain token wrapper pairs. Registry addresses come from built-in defaults, configured chain definitions, and optional overrides passed to this method. Token list URLs come from the configured chains.
 
 ```ts
 // Mainnet / Sepolia: resolved automatically
@@ -11650,14 +11740,14 @@ const registry = sdk.createWrappersRegistry();
 // Hardhat or custom chain: override per chain for this registry instance
 const registry = sdk.createWrappersRegistry({ [31337]: "0xYourRegistry" });
 
-const pairs = await registry.getTokenPairs();
+const pairs = await registry.listPairs();
 ```
 
 ### permits.grantPermit
 
 `(contractAddresses: Address[]) => Promise<void>`
 
-Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror); the next call generates a new key pair.
+Pre-authorize contract addresses for decryption. Signs permits only for contracts not already covered by existing permits. Subsequent [`decryption.decryptValues`](#decryption-decryptvalues) calls whose encrypted values span the covered set proceed without a wallet prompt. Stored permits are checked first, the same way as in [`hasPermit`](#permits-haspermit). When that check cannot run, the call throws a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) and signs nothing. When the transport key pair is invalid, the SDK evicts it and throws an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror); the next call generates a new key pair. When the wallet switches to another account before a signature prompt, the call throws a [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror); permits already signed stay stored.
 
 ```ts
 // Sign once for three tokens, then decrypt individually
@@ -11685,7 +11775,7 @@ Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and ski
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<void>`
 
-Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), and an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted).
+Signs and stores a delegated-decryption permit for contracts that the connected signer will decrypt on behalf of `delegator`. The on-chain delegation must already exist and have propagated before delegated decryption succeeds. Stored permits are checked first and failures are thrown the same way as in [`grantPermit`](#permits-grantpermit): a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run (nothing is signed), an [`InvalidTransportKeyPairError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#invalidtransportkeypairerror) when the transport key pair is invalid (it is evicted), and a [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror) when the wallet switches to another account before a signature prompt.
 
 ```ts
 await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
@@ -12128,7 +12218,7 @@ const isWrapper = await token.isWrapper();
 
 `(tokens: Token[], owner: Address) => Promise<BatchBalancesResult>`
 
-Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked) rejects the call instead.
+Decrypts multiple balances in one batch. Balances that decrypt successfully land in `results`, per-token failures in `errors`. A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) rejects the call instead.
 
 ### Token.batchDecryptBalancesAs _(static)_
 
@@ -12301,6 +12391,8 @@ const { txHash, receipt } = await wrappedToken.unshield(500n);
 
 If the unwrap request was already finalized, for example by another tab or account, `unshield` clears the persisted pending state and throws [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror). The funds already arrived, so treat the error as completion.
 
+An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, so does an unwrap that is cancelled or replaced.
+
 Options:
 
 | Option                | Type                    | Default | Description                                    |
@@ -12416,7 +12508,9 @@ Anyone can finalize an unwrap request, and the funds always go to the requester.
 
 # WrappersRegistry
 
-High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract. Resolves the correct registry address for the current chain automatically.
+High-level read interface for the on-chain `ConfidentialTokenWrappersRegistry` contract and the token list published for each chain. Resolves the correct registry address and token list for the current chain automatically.
+
+Lookups read the registry contract. Listing reads the token list, because upgraded registries can no longer list their pairs on-chain. Every listed pair is checked against the registry, so the list cannot add a pair the registry does not have. `WrappersRegistry` reads registries both before and after their upgrade, so code written against this page keeps working through the upgrade.
 
 ## Import
 
@@ -12428,7 +12522,7 @@ import { WrappersRegistry } from "@zama-fhe/sdk";
 
 ### From ZamaSDK
 
-The SDK exposes a shared registry instance via `sdk.registry`. This is the recommended way to access the registry — it shares the SDK's provider, chain registry addresses, and `registryTTL`, and maintains a single in-memory cache.
+The SDK exposes a shared registry instance via `sdk.registry`. This is the recommended way to access the registry. It shares the SDK's provider, the chains' registry addresses and token lists, and `registryTTL`, and keeps a single in-memory cache.
 
 ```ts
 const pairs = await sdk.registry.listPairs({ page: 1 });
@@ -12439,7 +12533,7 @@ You can also create a separate instance via `sdk.createWrappersRegistry()` (inhe
 
 ```ts
 const registry = sdk.createWrappersRegistry();
-const pairs = await registry.getTokenPairs();
+const pairs = await registry.listPairs();
 ```
 
 ### Standalone
@@ -12448,7 +12542,7 @@ const pairs = await registry.getTokenPairs();
 import { WrappersRegistry } from "@zama-fhe/sdk";
 
 const registry = new WrappersRegistry({ provider });
-const [isValid, cToken] = await registry.getConfidentialTokenAddress(tokenAddress);
+const result = await registry.getConfidentialToken(tokenAddress);
 ```
 
 ### Custom chains
@@ -12478,7 +12572,21 @@ Provider for read-only contract calls. Any `GenericProvider` implementation work
 
 `Record<number, Address> | undefined`
 
-Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet and Sepolia are configured by default — pass this only for custom or local chains.
+Per-chain registry address overrides, merged on top of `DefaultRegistryAddresses`. Mainnet, Polygon, Sepolia, Hoodi, and BNB Smart Chain Testnet are configured by default; pass this only for custom or local chains.
+
+### tokenListUrls
+
+`Record<number, string> | undefined`
+
+Per-chain token list URL overrides, merged on top of the `tokenListUrl` of the [network presets](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/network-presets.md). The list must use the [Token Lists](https://tokenlists.org) format; the registry reads each entry's `chainId`, `address` and `extensions.underlying`. Pass this to point a chain at your own list, for example on a local chain:
+
+```ts
+const registry = new WrappersRegistry({
+  provider,
+  registryAddresses: { [31337]: "0xYourHardhatRegistry" },
+  tokenListUrls: { [31337]: "https://example.com/local.tokenlist.json" },
+});
+```
 
 ### registryTTL
 
@@ -12511,6 +12619,18 @@ const registryAddr = await registry.getRegistryAddress();
 
 List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
 
+How pairs are sourced:
+
+- **Chain with a token list:** returns the list's entries that the registry confirms, in list order, and `total` counts them.
+- **Custom registry on a preset chain:** a preset's list is used only with the preset's registry, so a custom `registryAddresses` entry falls back to on-chain enumeration unless you also set `tokenListUrls` to that registry's own list.
+- **Fallback and timeout:** on a chain without a list, or when the list cannot be read (a read times out after 10 seconds), `listPairs` reads the registry's on-chain enumeration.
+- **Errors:** if the list could not be read and the enumeration fails too (which happens on an upgraded registry), `listPairs` throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error.
+
+
+> [!INFO]
+> The default token lists are served from `https://raw.githubusercontent.com`. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`.
+
+
 ```ts
 // Basic pagination
 const page1 = await registry.listPairs({ page: 1, pageSize: 20 });
@@ -12537,10 +12657,12 @@ for (const pair of enriched.items) {
 
 Look up the confidential token for a given plain ERC-20. Returns `null` if no pair is registered. Negative lookups are cached for 5 minutes.
 
+A registry that is not upgraded yet keeps revoked pairs, and returns them with `isValid: false`. An upgraded registry forgets them, so they return `null`. Check `result?.isValid` to handle both.
+
 ```ts
 const result = await registry.getConfidentialToken(usdcAddress);
-if (result) {
-  console.log(result.confidentialTokenAddress, result.isValid);
+if (result?.isValid) {
+  console.log(result.confidentialTokenAddress);
 }
 ```
 
@@ -12548,12 +12670,14 @@ if (result) {
 
 `(confidentialTokenAddress: Address) => Promise<{ tokenAddress: Address; isValid: boolean } | null>`
 
-Reverse lookup — find the plain ERC-20 for a confidential token. Returns `null` if no pair is registered.
+Reverse lookup: find the plain ERC-20 for a confidential token. Reads the token's `underlying()` and checks the pair against the registry. Returns `null` if no pair is registered or the contract is not a wrapper.
+
+As with `getConfidentialToken`, a pre-upgrade registry returns revoked pairs with `isValid: false`, while an upgraded registry returns `null`. Check `result?.isValid` to handle both.
 
 ```ts
 const result = await registry.getUnderlyingToken(cUsdcAddress);
-if (result) {
-  console.log(result.tokenAddress, result.isValid);
+if (result?.isValid) {
+  console.log(result.tokenAddress);
 }
 ```
 
@@ -12561,7 +12685,7 @@ if (result) {
 
 `() => void`
 
-Force-invalidate the in-memory cache. The next call to any read method will fetch fresh data from the chain.
+Force-invalidate the in-memory cache. The next call to any read method will fetch fresh data from the chain and the token list.
 
 ```ts
 registry.refresh();
@@ -12569,22 +12693,32 @@ registry.refresh();
 
 ### getTokenPairs
 
+
+> [!WARNING]
+> **Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
+
+
 `() => Promise<readonly TokenWrapperPair[]>`
 
-Fetch all token wrapper pairs from the registry.
+Fetch all token wrapper pairs. Reads the same source as `listPairs`.
 
 ```ts
 const pairs = await registry.getTokenPairs();
 for (const pair of pairs) {
-  console.log(pair.tokenAddress, "→", pair.confidentialTokenAddress, pair.isValid);
+  console.log(pair.tokenAddress, "→", pair.confidentialTokenAddress);
 }
 ```
 
 ### getTokenPairsLength
 
+
+> [!WARNING]
+> **Deprecated.** Use `total` from `listPairs` instead. It will be removed in the next major version.
+
+
 `() => Promise<bigint>`
 
-Get the total number of registered token wrapper pairs.
+Get the number of token wrapper pairs. Reads the same source as `listPairs`.
 
 ```ts
 const count = await registry.getTokenPairsLength();
@@ -12592,9 +12726,14 @@ const count = await registry.getTokenPairsLength();
 
 ### getTokenPairsSlice
 
+
+> [!WARNING]
+> **Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
+
+
 `(fromIndex: bigint, toIndex: bigint) => Promise<readonly TokenWrapperPair[]>`
 
-Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive.
+Fetch a range of pairs for pagination. `fromIndex` is inclusive, `toIndex` is exclusive. Reads the same source as `listPairs`.
 
 ```ts
 const page = await registry.getTokenPairsSlice(0n, 10n);
@@ -12602,15 +12741,25 @@ const page = await registry.getTokenPairsSlice(0n, 10n);
 
 ### getTokenPair
 
+
+> [!WARNING]
+> **Deprecated.** Use `listPairs` instead. It will be removed in the next major version.
+
+
 `(index: bigint) => Promise<TokenWrapperPair>`
 
-Fetch a single pair by index.
+Fetch a single pair by index. Reads the same source as `listPairs`.
 
 ```ts
 const pair = await registry.getTokenPair(0n);
 ```
 
 ### getConfidentialTokenAddress
+
+
+> [!WARNING]
+> **Deprecated.** Use `getConfidentialToken` instead. It will be removed in the next major version.
+
 
 `(tokenAddress: Address) => Promise<readonly [boolean, Address]>`
 
@@ -12619,7 +12768,7 @@ Look up the confidential token for a given plain ERC-20. Returns `[isValid, conf
 The three possible states:
 
 - `[true, nonZeroAddress]` -- registered and valid
-- `[false, nonZeroAddress]` -- registered but revoked (address is the former confidential token)
+- `[false, nonZeroAddress]` -- registered but revoked (address is the former confidential token). Only registries that are not upgraded yet return this.
 - `[false, zeroAddress]` -- not registered
 
 ```ts
@@ -12631,15 +12780,20 @@ if (isValid) {
 
 ### getTokenAddress
 
+
+> [!WARNING]
+> **Deprecated.** Use `getUnderlyingToken` instead. It will be removed in the next major version.
+
+
 `(confidentialTokenAddress: Address) => Promise<readonly [boolean, Address]>`
 
-Reverse lookup — find the plain ERC-20 for a confidential token. Returns `[isValid, tokenAddress]`.
+Reverse lookup: find the plain ERC-20 for a confidential token. Returns `[isValid, tokenAddress]`.
 
 The three possible states mirror `getConfidentialTokenAddress`:
 
 - `[true, nonZeroAddress]` -- registered and valid
-- `[false, nonZeroAddress]` -- registered but revoked
-- `[false, zeroAddress]` -- not registered
+- `[false, nonZeroAddress]` -- registered but revoked. Only registries that are not upgraded yet return this.
+- `[false, zeroAddress]` -- not registered, or not a wrapper
 
 ```ts
 const [isValid, plainToken] = await registry.getTokenAddress("0xcUSDC");
@@ -12693,7 +12847,7 @@ console.log(sepolia.registryAddress); // "0x2f0750Bb..."
 
 # VaultClient
 
-The client for confidential ERC-4626 vaults. For how batches, keepers and groups work, see the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/README.md).
+The client for confidential ERC-4626 vaults. For how batches, keepers and groups work, see the [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md).
 
 ## Import
 
@@ -12808,6 +12962,7 @@ const prepared = await vaults.prepareDeposit(STABLE, {
 - [`VaultBatcherReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#vaultbatcherreadfailederror) when a batcher of any vault of the target cannot be read. Retryable when the cause is.
 - [`InsufficientConfidentialBalanceError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#insufficientconfidentialbalanceerror) when the balance is below `amount`.
 - [`BalanceCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#balancecheckunavailableerror) when the balance cannot be decrypted: no signer is connected, or `account` is not the signer. Pass `skipBalanceCheck: true`.
+- [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror) when the wallet switches to another account during the balance check.
 
 ### prepareRedeem
 
@@ -12844,6 +12999,16 @@ Builds the claim of a finalized batch. Anyone may send it. It pays `account`, wh
 
 ```ts
 const call = vaults.prepareClaim(batchRef, "0xUser");
+```
+
+### prepareRecover
+
+`prepareRecover(batch: BatchRef, account: Address) => Call`
+
+Builds the refund of `account`'s deposit from a canceled batch. Anyone may send it. It pays `account`, whoever sends it. A second recover pays an encrypted zero without reverting. Reads nothing.
+
+```ts
+const call = vaults.prepareRecover(batchRef, "0xUser");
 ```
 
 ### prepareQuit
@@ -12889,8 +13054,11 @@ Each send method prepares the same calls as its `prepare*` counterpart, signs th
 
 - [`SignerNotConfiguredError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signernotconfigurederror) when the SDK has no signer.
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror) when the wallet is not on the target's or batch's chain.
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror) when the user rejects a transaction in the wallet.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror) when a transaction reverts or fails to send.
 - [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror) when a transaction was sent but its receipt could not be read.
+
+`deposit`, `redeem`, `quit`, and `claim` (when `account` is not passed) also throw [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror) when the wallet switches to another account after the checks ran.
 
 ### deposit
 
@@ -13111,7 +13279,7 @@ The mutation options invalidate nothing. Call `invalidateAfterVaultAction(queryC
 
 ## Related
 
-- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/README.md)
+- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md)
 - [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/deposits.md)
 - [Errors](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#vaultbatcherpausederror): the vault errors
 
@@ -13813,7 +13981,12 @@ import { createWalletClient, custom } from "viem";
 import { sepolia } from "viem/chains";
 import { ViemSigner } from "@zama-fhe/sdk/viem";
 
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 ```
@@ -13829,7 +14002,7 @@ const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 
 `WalletClient`
 
-Viem wallet client for signing transactions and typed data.
+Viem wallet client for signing transactions and typed data. Create it with an `account` and a `chain`: the signer reports that account as connected.
 
 ```ts
 const signer = new ViemSigner({ walletClient });
@@ -13843,6 +14016,8 @@ const signer = new ViemSigner({ walletClient });
 
 Raw EIP-1193 provider for wallet lifecycle event subscriptions. When provided, the signer emits wallet account transitions on disconnect, account change, and chain change, which the SDK uses to switch the relayer chain, clear the previous account's credentials (unless `clearCredentialsOnWalletChange` is `false`), and refresh React queries. Omit if you handle lifecycle events manually.
 
+After an account change, the signer signs and sends as the new account. A local account (for example from `privateKeyToAccount`) or a smart account signs only as itself, so `signTypedData` and `writeContract` throw `ConfigurationError` once the wallet reports a different account.
+
 ```ts
 const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 ```
@@ -13851,12 +14026,12 @@ const signer = new ViemSigner({ walletClient, ethereum: window.ethereum });
 
 All methods are inherited from [GenericSigner](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/GenericSigner.md).
 
-| Method                   | Behavior              |
-| ------------------------ | --------------------- |
-| `walletAccount` store    | Sync observable store |
-| `requireWalletAccount()` | From wallet client    |
-| `signTypedData()`        | Via wallet client     |
-| `writeContract()`        | Via wallet client     |
+| Method                   | Behavior                               |
+| ------------------------ | -------------------------------------- |
+| `walletAccount` store    | Sync observable store                  |
+| `requireWalletAccount()` | From wallet client, then wallet events |
+| `signTypedData()`        | Via wallet client                      |
+| `writeContract()`        | Via wallet client                      |
 
 
 > [!INFO]
@@ -14232,6 +14407,7 @@ import {
   DecryptionFailedError,
   TransactionRevertedError,
   TransactionOutcomeUnknownError,
+  TransactionReplacedError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -14258,6 +14434,7 @@ import {
   InsufficientAllowanceError,
   BalanceCheckUnavailableError,
   ERC20ReadFailedError,
+  TokenListReadFailedError,
   DelegationSelfNotAllowedError,
   DelegationDelegateEqualsContractError,
   DelegationDelegateCannotBeWildcardError,
@@ -14272,6 +14449,7 @@ import {
   SignerNotConfiguredError,
   WalletNotConnectedError,
   WalletAccountNotReadyError,
+  WalletAccountChangedError,
   ChainMismatchError,
   AclPausedError,
 } from "@zama-fhe/sdk";
@@ -14333,13 +14511,14 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 
 | Error class                               | Code                                     | Description                                                                                                                               |
 | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `SigningRejectedError`                    | `SIGNING_REJECTED`                       | User rejected the wallet signature                                                                                                        |
+| `SigningRejectedError`                    | `SIGNING_REJECTED`                       | User rejected a wallet signature or transaction                                                                                           |
 | `SigningFailedError`                      | `SIGNING_FAILED`                         | Wallet signature failed (connectivity, firmware)                                                                                          |
 | `EncryptionFailedError`                   | `ENCRYPTION_FAILED`                      | FHE encryption failed in the WASM runtime                                                                                                 |
 | `EncryptOffloadUnavailableError`          | `ENCRYPT_OFFLOAD_UNAVAILABLE`            | `offloadEncrypt: true` required the encrypt worker, which is unavailable                                                                  |
 | `DecryptionFailedError`                   | `DECRYPTION_FAILED`                      | FHE decryption failed                                                                                                                     |
 | `TransactionRevertedError`                | `TRANSACTION_REVERTED`                   | On-chain transaction reverted (includes failed ERC-20 approvals during shield)                                                            |
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
+| `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                  |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
@@ -14366,6 +14545,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `InsufficientAllowanceError`              | `INSUFFICIENT_ALLOWANCE`                 | ERC-20 allowance too low for a manual `wrap` (approve first)                                                                              |
 | `BalanceCheckUnavailableError`            | `BALANCE_CHECK_UNAVAILABLE`              | Balance validation impossible (no stored permits)                                                                                         |
 | `ERC20ReadFailedError`                    | `ERC20_READ_FAILED`                      | Public ERC-20 read failed (network or contract error)                                                                                     |
+| `TokenListReadFailedError`                | `TOKEN_LIST_READ_FAILED`                 | The chain's token list could not be read and the registry cannot list its pairs on-chain                                                  |
 | `DelegationSelfNotAllowedError`           | `DELEGATION_SELF_NOT_ALLOWED`            | Delegate equals connected wallet                                                                                                          |
 | `DelegationDelegateEqualsContractError`   | `DELEGATION_DELEGATE_EQUALS_CONTRACT`    | Delegate equals contract address                                                                                                          |
 | `DelegationDelegateCannotBeWildcardError` | `DELEGATION_DELEGATE_CANNOT_BE_WILDCARD` | Delegate address is the wildcard address                                                                                                  |
@@ -14379,6 +14559,7 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `SignerNotConfiguredError`                | `SIGNER_NOT_CONFIGURED`                  | SDK operation needs a signer but none is configured                                                                                       |
 | `WalletNotConnectedError`                 | `WALLET_NOT_CONNECTED`                   | Signer exists but has no connected wallet account                                                                                         |
 | `WalletAccountNotReadyError`              | `WALLET_ACCOUNT_NOT_READY`               | Async signer adapter has not resolved its account yet                                                                                     |
+| `WalletAccountChangedError`               | `WALLET_ACCOUNT_CHANGED`                 | The wallet switched accounts during a write, a decrypt or a permit grant; the SDK stopped before acting for the new account               |
 | `ChainMismatchError`                      | `CHAIN_MISMATCH`                         | Signer and provider are on different chains, or the signer is not on the vault group's or batch's `chainId`                               |
 | `AclPausedError`                          | `ACL_PAUSED`                             | ACL contract is paused                                                                                                                    |
 
@@ -14420,11 +14601,31 @@ Thrown when an async signer adapter has not resolved its wallet account yet. The
 
 **How to handle:** Retry once the account resolves. The error is retryable, so `isRetryable(error)` is `true`.
 
+### WalletAccountChangedError
+
+**Code:** `WALLET_ACCOUNT_CHANGED`
+
+Thrown when the wallet switches to another account while an operation runs for the previous one:
+
+- **Write:** the SDK does not send the next transaction. Transactions it already sent in the same call, such as an approval, stay on chain. A switch during the balance check before a write reports `operation` as `decryptValues` or `grantPermit`, or as `batchBalancesOf` for a vault join. A chain switch throws [`ChainMismatchError`](#chainmismatcherror) instead.
+- **Decrypt, direct or delegated:** the SDK stops before it signs or loads a permit, and returns no value. `Token.balanceOf`, `Token.batchBalancesOf`, and query refetches for the previous account (`useDecryptValues`, `useConfidentialBalance`, `useConfidentialBalances`) stop before they decrypt or read a cached value.
+- **Permit grant:** the SDK stops before the next signature prompt. Permits it already signed stay stored.
+
+The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`.
+
+```ts
+matchZamaError(error, {
+  WALLET_ACCOUNT_CHANGED: (e) => showError(`Switch back to ${e.expectedAddress} and retry.`),
+});
+```
+
+**How to handle:** Ask the user to switch back to `expectedAddress`, or start the operation again from the new account.
+
 ### ChainMismatchError
 
 **Code:** `CHAIN_MISMATCH`
 
-Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
+Thrown when the signer and provider resolve to different chains during an operation, or when a vault action is sent while the signer is not on the chain of the vault group or batch it acts on. It is also thrown when the wallet switches chains during a write, after the SDK's checks ran; `providerChainId` and `targetChainId` are then both the chain the checks ran on. The error carries `operation`, `signerChainId`, `providerChainId`, and `targetChainId` (the group's or batch's chain, or `undefined`).
 
 ```ts
 matchZamaError(error, {
@@ -14438,7 +14639,7 @@ matchZamaError(error, {
 
 **Code:** `SIGNING_REJECTED`
 
-Thrown when the user clicks "Reject" in their wallet popup during an EIP-712 signature request (transport key pair generation or session signing). The error carries `operation` (the SDK method that was signing, e.g. `"grantPermit"`), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
+Thrown when the user clicks "Reject" in their wallet popup, either on an EIP-712 signature request (transport key pair generation or session signing) or on a transaction such as `shield` or `confidentialTransfer`. The error carries `operation` (the SDK operation that was signing, e.g. `"grantPermit"` for a signature or `"transfer"` for a transaction), and, when the wallet/provider's raw error exposes them, `rpcCode` and `walletErrorName`.
 
 ```ts
 try {
@@ -14510,6 +14711,8 @@ matchZamaError(error, { DECRYPTION_FAILED: () => showError("Decryption failed. T
 
 An on-chain transaction reverted, either before submission or in the block it was mined in. The error `.message` includes the revert reason when available; a receipt reports no reason, only the transaction hash.
 
+With a smart-account (ERC-4337) wallet, it is also thrown when the account's user operation failed, even though the bundle transaction that carried it succeeded.
+
 ```ts
 matchZamaError(error, {
   TRANSACTION_REVERTED: (e) => showError(`Transaction reverted: ${e.message}`),
@@ -14517,6 +14720,10 @@ matchZamaError(error, {
 ```
 
 A failure after the transaction was sent, such as an RPC error or a timeout while waiting for the receipt, throws `TransactionOutcomeUnknownError` instead.
+
+A transaction that the sender cancelled or replaced throws `TransactionReplacedError` instead.
+
+A transaction the user rejects in the wallet throws [`SigningRejectedError`](#signingrejectederror) instead.
 
 **How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. A revert from the protocol's FHE compute limits throws `HcuBlockLimitExceededError` or `HcuTransactionLimitExceededError`.
 
@@ -14531,6 +14738,18 @@ matchZamaError(error, { TRANSACTION_OUTCOME_UNKNOWN: (e) => markPending(e.txHash
 ```
 
 **How to handle:** Do not send the operation again until you know the outcome: a retry can move funds twice. Look up `txHash` on the chain or a block explorer. If it was mined, read its `status`. If it was never mined, check the account's pending nonce before you send again. In a flow with two transactions, such as `shield()` through `approve` and `wrap`, `txHash` is the transaction that failed.
+
+### TransactionReplacedError
+
+**Code:** `TRANSACTION_REPLACED`
+
+Thrown by `ViemProvider` and `WagmiProvider` when the sender cancelled the transaction, or replaced it with a different one at the same nonce, usually from the wallet. The original call never ran. `reason` is `"cancelled"` when the replacement is an empty transfer to the sender's own address, the usual way wallets cancel, and `"replaced"` otherwise. The error carries `txHash`, the hash that never ran. A speed-up that keeps the recipient, value and calldata is not a replacement: it succeeds with the new receipt.
+
+```ts
+matchZamaError(error, { TRANSACTION_REPLACED: () => showNotice("Transaction cancelled.") });
+```
+
+**How to handle:** Treat it like a rejected signature: the user chose to stop the operation. Nothing was sent to the contract, so send the operation again only if the user asks. An unwrap that `unshield` or `unshieldAll` was waiting for leaves no pending entry.
 
 ### HcuBlockLimitExceededError
 
@@ -14847,6 +15066,8 @@ matchZamaError(error, { CONFIGURATION: (e) => console.error("Configuration error
 
 **How to handle:** Check your transport config, CSP headers, and that the relayer has not been terminated. If the error mentions runtime initialization, verify WASM support and `wasm-unsafe-eval` in your CSP.
 
+`ViemSigner` also throws it when its `WalletClient` holds a local or smart account and the wallet reports a different account. Rebuild the `WalletClient` for the new account.
+
 ### InsufficientConfidentialBalanceError
 
 **Code:** `INSUFFICIENT_CONFIDENTIAL_BALANCE`
@@ -14955,6 +15176,20 @@ matchZamaError(error, {
 ```
 
 **How to handle:** Check network connectivity and RPC endpoint health. The underlying ERC-20 contract may also be paused or unreachable. Retry the shield operation.
+
+### TokenListReadFailedError
+
+**Code:** `TOKEN_LIST_READ_FAILED`
+
+The chain's token list could not be fetched or is not a token list, and the registry cannot list its pairs on-chain either (upgraded registries no longer can). Thrown by `WrappersRegistry.listPairs` and the deprecated pair getters. Lookups of a single token do not use the list, so they keep working.
+
+```ts
+matchZamaError(error, {
+  TOKEN_LIST_READ_FAILED: () => showError("Could not load the token list -- check your connection"),
+});
+```
+
+**How to handle:** Check network connectivity. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. To serve the list yourself, pass `tokenListUrls` to the registry or set `tokenListUrl` on the chain.
 
 ### DelegationSelfNotAllowedError
 
@@ -15117,21 +15352,22 @@ matchZamaError(error, { ACL_PAUSED: () => showError("Delegation is temporarily d
 
 ## Common problems
 
-| Symptom                                     | Cause                                                                                 | Fix                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `SigningRejectedError` on every decrypt     | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates. |
-| Balance always `undefined`                  | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.         |
-| `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                |
-| `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                |
-| `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                 |
-| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                 |
-| `RelayerRequestFailedError`                 | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.    |
-| `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.        |
-| `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.         |
-| `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more. |
-| `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                |
-| `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.   |
-| `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                             |
+| Symptom                                     | Cause                                                                                 | Fix                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `SigningRejectedError` on every decrypt     | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.       |
+| Balance always `undefined`                  | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.               |
+| `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                      |
+| `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                      |
+| `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                       |
+| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                       |
+| `RelayerRequestFailedError`                 | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.          |
+| `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.              |
+| `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.               |
+| `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.       |
+| `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                      |
+| `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.         |
+| `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                                   |
+| `TokenListReadFailedError`                  | Token list unreachable on an upgraded registry                                        | Check connectivity and that your CSP allows `raw.githubusercontent.com`, or set `tokenListUrls`. |
 
 ## Related
 
@@ -15256,15 +15492,20 @@ Use `totalSupplyQueryOptions` / React `useTotalSupply` for cached reads — they
 
 ## Registry
 
-| Builder                                                         | What it does                                           |
-| --------------------------------------------------------------- | ------------------------------------------------------ |
-| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs                          |
-| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs                                |
-| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination)                    |
-| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index                           |
-| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20          |
-| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token          |
-| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry |
+| Builder                                                         | What it does                                                                                                                           |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `getTokenPairsContract(registry)`                               | Fetch all token wrapper pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                       |
+| `getTokenPairsLengthContract(registry)`                         | Get the number of pairs. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                             |
+| `getTokenPairsSliceContract(registry, fromIndex, toIndex)`      | Fetch a range of pairs (pagination). **Deprecated.** Use `WrappersRegistry.listPairs`.                                                 |
+| `getTokenPairContract(registry, index)`                         | Fetch a single pair by index. **Deprecated.** Use `WrappersRegistry.listPairs`.                                                        |
+| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up confidential token for a plain ERC-20. Fails on upgraded registries; use `WrappersRegistry.getConfidentialToken` to read both. |
+| `getTokenAddressContract(registry, confidentialTokenAddress)`   | Look up plain ERC-20 for a confidential token. **Deprecated.** Use `WrappersRegistry.getUnderlyingToken`.                              |
+| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry.                                                                                |
+
+
+> [!WARNING]
+> The deprecated builders call functions that upgraded registries no longer have, and `getConfidentialTokenAddressContract` fails to decode upgraded registries' responses.
+
 
 
 > [!INFO]
@@ -15652,6 +15893,7 @@ When no `expirationDate` is provided, the SDK uses `MAX_UINT64` (`2^64 - 1`, eff
 
 - [`SignerNotConfiguredError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signernotconfigurederror): no signer configured
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror): signer and provider are on different chains
+- [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror): the wallet switched accounts after the checks ran
 - [`WalletNotConnectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletnotconnectederror): wallet is not connected
 - [`WalletAccountNotReadyError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountnotreadyerror): wallet account is not ready
 - [`DelegationExpirationTooSoonError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#delegationexpirationtoosoonerror): expiration date less than 1 hour in the future
@@ -15661,6 +15903,7 @@ When no `expirationDate` is provided, the SDK uses `MAX_UINT64` (`2^64 - 1`, eff
 - [`DelegationExpiryUnchangedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#delegationexpiryunchangederror): new expiry matches the current on-chain expiry
 - [`DelegationCooldownError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#delegationcooldownerror): only one delegate/revoke per `(delegator, delegate, contract)` per block
 - [`AclPausedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#aclpausederror): the ACL contract is paused
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): on-chain revert for an unmapped reason
 
 ### revokeDelegation
@@ -15682,11 +15925,13 @@ Returns `{ txHash: Hex; receipt: TransactionReceipt }`.
 
 - [`SignerNotConfiguredError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signernotconfigurederror): no signer configured
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror): signer and provider are on different chains
+- [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror): the wallet switched accounts after the checks ran
 - [`WalletNotConnectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletnotconnectederror): wallet is not connected
 - [`WalletAccountNotReadyError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountnotreadyerror): wallet account is not ready
 - [`DelegationNotFoundError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#delegationnotfounderror): no delegation exists for this `(delegator, delegate, contract)` tuple
 - [`DelegationCooldownError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#delegationcooldownerror): only one delegate/revoke per tuple per block
 - [`AclPausedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#aclpausederror): the ACL contract is paused
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): on-chain revert for an unmapped reason
 
 ### isActive
@@ -16091,6 +16336,7 @@ Each chain object implements the `FheChain` interface:
 | `verifyingContractAddressInputVerification` | `Address`                         | EIP-712 verifying contract for encrypt operations                                                                                                                                                                                                                            |
 | `keyVerification`                           | `FheKeyVerification \| undefined` | Where the relayer's FHE public key and CRS are checked: `{ contract }`, the `KMSGeneration` address on an Ethereum host chain, or `{ chain }`, the Ethereum chain holding it for other host chains (`polygon` uses `mainnet`, `polygonAmoy` and `bscTestnet` use `sepolia`). |
 | `registryAddress`                           | `Address \| undefined`            | Token wrapper registry contract address (undefined for chains without a deployed registry, e.g. Hardhat and Polygon Amoy)                                                                                                                                                    |
+| `tokenListUrl`                              | `string \| undefined`             | URL of the chain's [Token Lists](https://tokenlists.org) file of confidential tokens. Set on Mainnet, Polygon, Sepolia and BNB Smart Chain Testnet. The registry lists pairs from it.                                                                                        |
 | `vaultRouterAddress`                        | `Address \| undefined`            | Optional. The multi-vault router, one per chain. A multi-vault join of a [`defineVaultGroup`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md#definevaultgroup) group goes through it. Set it on a custom chain to join multi-vault groups there.                                                             |
 | `executorAddress`                           | `Address \| undefined`            | TFHEExecutor contract address (cleartext mode only, undefined for real FHE chains)                                                                                                                                                                                           |
 | `auth`                                      | `Auth \| undefined`               | Relayer authentication. Required for the Zama-hosted **mainnet** relayer (Ethereum, Polygon); leave unset on the shared Zama testnet relayer (Sepolia, Polygon Amoy, BNB Smart Chain Testnet), which needs no key.                                                           |
@@ -16265,7 +16511,7 @@ API reference for the `@zama-fhe/react-sdk` package. Each page documents a singl
 
 Ask technical questions, discuss with the community, or report a bug.
 
-- [Community forum](https://community.zama.org/c/zama-protocol/15)
+- [Community forum](https://community.zama.org/)
 - [Discord channel](https://discord.com/invite/zama)
 - [Open an issue](https://github.com/zama-ai/sdk/issues) on the SDK repository
 
@@ -16346,7 +16592,12 @@ const publicClient = createPublicClient({
   chain: sepolia,
   transport: http("https://sepolia.infura.io/v3/YOUR_KEY"),
 });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const mySepolia = {
   ...sepoliaFhe,
@@ -16767,7 +17018,7 @@ Re-fetch when the browser tab regains focus. Defaults to `true`.
 
 ## Return Type
 
-The `data` property is `BatchBalancesResult | undefined` -- an object with `results: Map<Address, bigint>` (successfully decrypted balances) and `errors: Map<Address, ZamaError>` (per-token errors).
+The `data` property is `BatchBalancesResult | undefined`: an object with `results: Map<Address, bigint>` (successfully decrypted balances) and `errors: Map<Address, ZamaError>` (per-token errors). A failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch) errors the query instead of filling `errors`.
 
 ### `data`
 
@@ -16826,9 +17077,9 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 ## Related
 
-- [useConfidentialBalance](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useConfidentialBalance.md) -- single-token variant
+- [useConfidentialBalance](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useConfidentialBalance.md): single-token variant
 - [Check Balances guide](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/check-balances.md)
-- [Query Keys](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/query-keys.md) -- `zamaQueryKeys.confidentialBalances`
+- [Query Keys](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/query-keys.md): `zamaQueryKeys.confidentialBalances`
 
 ## useConfidentialTransfer
 
@@ -21144,9 +21395,7 @@ The registry is resolved for the provider's chain, the same chain every registry
 
 # useListPairs
 
-Fetches paginated token wrapper pairs from the on-chain `ConfidentialTokenWrappersRegistry`. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
-
-This is the recommended hook for building token-pair listings. For raw index-based access, see the lower-level hooks.
+Fetches paginated token wrapper pairs from the chain's token list, or the registry's on-chain enumeration when the chain has no list. Supports optional metadata enrichment (name, symbol, decimals, totalSupply) for both the underlying ERC-20 and the confidential token.
 
 ## Import
 
@@ -21240,9 +21489,12 @@ When `metadata: false` (default), items are `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 When `metadata: true`, items are `TokenWrapperPairWithMetadata`:
 
@@ -21317,6 +21569,10 @@ Manually trigger a re-fetch. Returns a promise that resolves with the query resu
 The current status of the query. Prefer the boolean flags above for conditional rendering.
 
 
+## Data source
+
+On a chain with a token list, pairs come from that list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. When the list cannot be read and the registry cannot enumerate on-chain, the query fails with [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror). See [WrappersRegistry.listPairs](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
+
 ## Caching
 
 Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hours). The registry uses an in-memory cache shared across all registry queries.
@@ -21324,7 +21580,6 @@ Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hour
 ## Related
 
 - [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level registry class with `listPairs()` method
-- [useTokenPairsRegistry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useTokenPairsRegistry.md) -- fetch all pairs at once (no pagination)
 - [useConfidentialTokenAddress](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useConfidentialTokenAddress.md) -- look up a single token's wrapper
 - [Query Keys](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/query-keys.md) -- manual cache control via `zamaQueryKeys.wrappersRegistry`
 
@@ -21337,9 +21592,12 @@ Results are cached with a TTL matching the SDK's `registryTTL` (default: 24 hour
 
 # useTokenPairsRegistry
 
-Fetches all token wrapper pairs from the `ConfidentialTokenWrappersRegistry` contract on the current chain in a single call.
 
-For large registries, prefer [`useListPairs`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useListPairs.md) with pagination.
+> [!WARNING]
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
+
+
+Fetches all token wrapper pairs on the current chain in a single call, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21366,7 +21624,6 @@ function AllPairs() {
       {pairs?.map((pair) => (
         <li key={pair.tokenAddress}>
           {pair.tokenAddress} &rarr; {pair.confidentialTokenAddress}
-          {pair.isValid ? " (valid)" : " (invalid)"}
         </li>
       ))}
     </ul>
@@ -21387,9 +21644,12 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 
@@ -21461,9 +21721,12 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 # useTokenPairsLength
 
-Returns the total number of token wrapper pairs registered in the `ConfidentialTokenWrappersRegistry` contract on the current chain.
 
-Useful for building pagination controls or displaying registry statistics.
+> [!WARNING]
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
+
+
+Returns the number of token wrapper pairs on the current chain, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21495,7 +21758,7 @@ This hook takes no parameters. The registry address is resolved automatically fr
 
 ## Return Type
 
-The `data` field resolves to `bigint` -- the total number of registered pairs.
+The `data` field resolves to `bigint` -- the number of pairs.
 
 ### `data`
 
@@ -21567,7 +21830,12 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 # useTokenPairsSlice
 
-Fetches a range of token wrapper pairs from the registry using start and end indices. This is the low-level pagination primitive — for page-based pagination, use [`useListPairs`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useListPairs.md) instead.
+
+> [!WARNING]
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
+
+
+Fetches a range of token wrapper pairs using start and end indices, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21632,9 +21900,12 @@ The `data` field resolves to `readonly TokenWrapperPair[]`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 
@@ -21707,7 +21978,12 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 # useTokenPair
 
-Fetches a single token wrapper pair by its zero-based index from the `ConfidentialTokenWrappersRegistry` contract.
+
+> [!WARNING]
+> **Deprecated.** Use [useListPairs](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useListPairs.md) instead. It will be removed in the next major version.
+
+
+Fetches a single token wrapper pair by its zero-based index, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -21734,7 +22010,6 @@ function SinglePair({ index }: { index: bigint }) {
     <div>
       <p>ERC-20: {pair.tokenAddress}</p>
       <p>Confidential: {pair.confidentialTokenAddress}</p>
-      <p>Valid: {pair.isValid ? "Yes" : "No"}</p>
     </div>
   );
 }
@@ -21761,9 +22036,12 @@ The `data` field resolves to `TokenWrapperPair`:
 interface TokenWrapperPair {
   readonly tokenAddress: Address;
   readonly confidentialTokenAddress: Address;
+  /** @deprecated Always `true` for pairs from a token list. */
   readonly isValid: boolean;
 }
 ```
+
+`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md).
 
 ### `data`
 
@@ -21884,7 +22162,7 @@ useConfidentialTokenAddress({ tokenAddress: "0xUSDC" });
 The `data` field resolves to `readonly [boolean, Address]`:
 
 - `[true, address]` -- registered and valid; `address` is the confidential token
-- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former confidential token
+- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former confidential token. Only registries that are not upgraded yet return this; upgraded registries return `[false, zeroAddress]` for a revoked pair.
 - `[false, zeroAddress]` -- no registered pair
 
 ### `data`
@@ -21947,7 +22225,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 - [useTokenAddress](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useTokenAddress.md) -- reverse lookup (confidential &rarr; plain)
 - [useIsConfidentialTokenValid](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md) -- check if a confidential token is valid
 - [useWrapperDiscovery](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useWrapperDiscovery.md) -- alternative lookup via the deployment coordinator
-- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level `getConfidentialTokenAddress()` method
+- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level `getConfidentialToken()` method
 
 ## useTokenAddress
 
@@ -21958,7 +22236,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 # useTokenAddress
 
-Reverse lookup -- finds the plain ERC-20 token address for a given confidential token address via the on-chain wrappers registry.
+Reverse lookup -- finds the plain ERC-20 token address for a given confidential token address by reading the token's `underlying()` and checking the pair against the on-chain wrappers registry.
 
 ## Import
 
@@ -22007,8 +22285,8 @@ useTokenAddress({ confidentialTokenAddress: "0xcUSDC" });
 The `data` field resolves to `readonly [boolean, Address]`:
 
 - `[true, address]` -- registered and valid; `address` is the underlying ERC-20
-- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former underlying token
-- `[false, zeroAddress]` -- no registered pair
+- `[false, nonZeroAddress]` -- registered but revoked; `address` is the former underlying token. Only registries that are not upgraded yet return this.
+- `[false, zeroAddress]` -- no registered pair, or the contract is not a wrapper
 
 ### `data`
 
@@ -22069,7 +22347,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 - [useConfidentialTokenAddress](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useConfidentialTokenAddress.md) -- forward lookup (plain &rarr; confidential)
 - [useIsConfidentialTokenValid](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useIsConfidentialTokenValid.md) -- check if a confidential token is valid
-- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level `getTokenAddress()` method
+- [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/WrappersRegistry.md) -- SDK-level `getUnderlyingToken()` method
 
 ## useIsConfidentialTokenValid
 
@@ -22819,7 +23097,7 @@ Types use the encrypted (`e`-prefixed) FHE type names — a value tagged `euint6
 
 # useDecryptValues
 
-Query hook for user decryption. **Disabled by default** — pass `enabled` to run it, and gate on a cached permit (via [`useHasPermit`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useHasPermit.md)) to avoid an unexpected wallet prompt. Checks the persistent decrypt cache first and only hits the relayer for uncached entries.
+Query hook for user decryption. **Disabled by default**: pass `enabled` to run it, and gate on a cached permit (via [`useHasPermit`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useHasPermit.md)) to avoid an unexpected wallet prompt. Checks the persistent decrypt cache first and only hits the relayer for uncached entries.
 
 
 > [!INFO]
@@ -22875,7 +23153,7 @@ function DecryptValue({ encryptedValue }: { encryptedValue: string }) {
 
 `DecryptInput[]`
 
-Array of encrypted values to decrypt. Each entry pairs an encrypted value with the address of the contract that owns it. Only entries not yet in the SDK's persistent decrypt cache are sent for decryption — cached ones are returned immediately, even after a page reload.
+Array of encrypted values to decrypt. Each entry pairs an encrypted value with the address of the contract that owns it. Only entries not yet in the SDK's persistent decrypt cache are sent for decryption. Cached ones are returned immediately, even after a page reload.
 
 ```ts
 import { type DecryptInput } from "@zama-fhe/sdk";
@@ -22886,7 +23164,7 @@ import { type DecryptInput } from "@zama-fhe/sdk";
 | `encryptedValue`  | `EncryptedValue` | The encrypted value (hex string) to decrypt.           |
 | `contractAddress` | `Address`        | Address of the contract that owns the encrypted value. |
 
-Inputs from different contracts can be mixed in a single call — `useDecryptValues` automatically groups them by contract address, splitting each group into one or more decryption requests to stay under the relayer's per-request cleartext-bit budget:
+Inputs from different contracts can be mixed in a single call: `useDecryptValues` automatically groups them by contract address, splitting each group into one or more decryption requests to stay under the relayer's per-request cleartext-bit budget:
 
 ```tsx
 const { data } = useDecryptValues(
@@ -22914,9 +23192,9 @@ Pass `{ enabled: false }` as the second argument to disable the query.
 
 ## Return Type
 
-Returns a standard `useQuery` result. `data` resolves to `Record<EncryptedValue, ClearValue>` — a map from each encrypted value to its decrypted plaintext value (`bigint`, `boolean`, or `string`).
+Returns a standard `useQuery` result. `data` resolves to `Record<EncryptedValue, ClearValue>`, a map from each encrypted value to its decrypted plaintext value (`bigint`, `boolean`, or `string`).
 
-When all requested inputs are already cached, `data` contains the cached values immediately (no relayer call). Freshly decrypted results are written through the SDK's internal CachingService — scoped by `(signer, contract, encryptedValue)` — so that subsequent renders return instantly, even after a page reload. The cache is cleared on `permits.revokePermits()`, `permits.clear()`, and, by default, on wallet account changes and disconnects. Set `clearCredentialsOnWalletChange: false` on `createConfig` to keep it across account changes: entries are keyed per signer, so switching back to an account serves its cached values again.
+When all requested inputs are already cached, `data` contains the cached values immediately (no relayer call). Freshly decrypted results are written through the SDK's internal CachingService, scoped by `(signer, contract, encryptedValue)`, so that subsequent renders return instantly, even after a page reload. The cache is cleared on `permits.revokePermits()`, `permits.clear()`, and, by default, on wallet account changes and disconnects. Set `clearCredentialsOnWalletChange: false` on `createConfig` to keep it across account changes: entries are keyed per signer, so switching back to an account serves its cached values again.
 
 ### `data`
 
@@ -22977,8 +23255,8 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 `useDecryptValues` chains two internal queries:
 
-1. **Signer address** — resolves the connected wallet address.
-2. **Decrypt** — calls `sdk.decryption.decryptValues(inputs)` which checks the persistent cache, then hits the relayer for any uncached entries.
+1. **Signer address**: resolves the connected wallet address.
+2. **Decrypt**: decrypts for the wallet address in the query key, checking the persistent cache first and calling the relayer for any uncached entries. If the wallet is on another account, the query errors with [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror) instead of decrypting for the new account.
 
 
 > [!WARNING]
@@ -22998,19 +23276,19 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 `useDecryptValues` relies on permits acquired via [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useGrantPermit.md):
 
-- **First `grantPermit()` call** — generates a new transport key pair, creates EIP-712 typed data, and requests a wallet signature. The permits are then cached.
-- **Subsequent queries** — reuse the cached permits if they are still valid (not expired).
-- **Expiry** — the transport key pair expires after `transportKeyPairTTL` seconds (default: 2592000 = 30 days, configurable via SDK config). Permits expire after `permitTTL` days (default: 30). Once expired, call `grantPermit()` again to generate fresh permits.
+- **First `grantPermit()` call**: generates a new transport key pair, creates EIP-712 typed data, and requests a wallet signature. The permits are then cached.
+- **Subsequent queries**: reuse the cached permits if they are still valid (not expired).
+- **Expiry**: the transport key pair expires after `transportKeyPairTTL` seconds (default: 2592000 = 30 days, configurable via SDK config). Permits expire after `permitTTL` days (default: 30). Once expired, call `grantPermit()` again to generate fresh permits.
 
 This means users only see a wallet signature prompt once per TTL window, even if they decrypt multiple times.
 
 ## Related
 
-- [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useGrantPermit.md) — pre-authorize contracts with one wallet signature (required before `useDecryptValues` fires)
-- [`useHasPermit`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useHasPermit.md) — check whether permits are cached and cover specific contracts
-- [`useConfidentialBalance`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useConfidentialBalance.md) — high-level hook that decrypts token balances with automatic caching
-- [`useEncrypt`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useEncrypt.md) — reverse operation, encrypt a plaintext value for on-chain submission
-- [Encrypt & Decrypt guide](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/encrypt-decrypt.md) — full walkthrough with end-to-end examples
+- [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useGrantPermit.md): pre-authorize contracts with one wallet signature (required before `useDecryptValues` fires)
+- [`useHasPermit`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useHasPermit.md): check whether permits are cached and cover specific contracts
+- [`useConfidentialBalance`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useConfidentialBalance.md): high-level hook that decrypts token balances with automatic caching
+- [`useEncrypt`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useEncrypt.md): the reverse operation, encrypting a plaintext value for on-chain submission
+- [Encrypt & Decrypt guide](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/encrypt-decrypt.md): full walkthrough with end-to-end examples
 
 ## useDecryptPublicValues
 
@@ -23021,7 +23299,9 @@ This means users only see a wallet signature prompt once per TTL window, even if
 
 # useDecryptPublicValues
 
-Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useDecryptValues.md), this requires no permit or wallet signature — it only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues` and written to the persistent decrypt cache.
+Mutation hook that decrypts FHE encrypted values using the network public key. Unlike [`useDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useDecryptValues.md), this requires no permit or wallet signature. It only works for values the contract has marked publicly decryptable. On success the results are available via `data.clearValues`, and the SDK caches each clear value in `storage` for later `{ proof: false }` calls.
+
+The hook always returns the proof and calls the relayer. To display values from the cache, call `sdk.decryption.decryptPublicValues(values, { proof: false })` on the SDK from [`useZamaSDK()`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useZamaSDK.md).
 
 ## Import
 
@@ -24076,7 +24356,7 @@ function PortfolioBalance({
   tokenAddresses: `0x${string}`[];
   delegatorAddress: `0x${string}`;
 }) {
-  // Build Token instances using the SDK factory (not hooks — hooks cannot be called in a loop)
+  // Build Token instances using the SDK factory (not hooks: hooks cannot be called in a loop)
   const sdk = useZamaSDK();
   const tokens = useMemo(
     () => tokenAddresses.map((addr) => sdk.createToken(addr)),
@@ -24185,7 +24465,7 @@ Maximum number of concurrent decrypt calls. Default: `Infinity`.
 
 `(error: Error, address: Address) => bigint`
 
-Called when decryption fails for a single token. Return a fallback value.
+Called when decryption fails for a single token. Return a fallback value. A failure that affects the whole session, such as a rejected signature or a wallet account switch, still rejects the mutation.
 
 ```ts
 await batchDecryptAs({
@@ -24200,7 +24480,7 @@ await batchDecryptAs({
 
 ## Return Type
 
-`data` resolves to `Map<Address, bigint>` — a map from each token address to its decrypted balance.
+`data` resolves to `Map<Address, bigint>`, a map from each token address to its decrypted balance.
 
 ### `mutate`
 
@@ -24340,7 +24620,7 @@ None.
 
 - [VaultClient](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/VaultClient.md): every method of the client
 - [useDeposit](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useDeposit.md), [useBatch](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/react/useBatch.md): hooks built on it
-- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/README.md)
+- [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md)
 
 ## useDeposit
 
@@ -25211,6 +25491,7 @@ The account to claim for. Defaults to the signer.
 **Throws:**
 
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror): the wallet is not on the batch's chain.
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): the claim reverted, for example because the batch is not finalized yet.
 
 ## Return Type
@@ -25286,7 +25567,7 @@ Mutation hook that takes the signer's deposit back from a pending or canceled ba
 
 
 > [!WARNING]
-> **Quit every leg of a group join, not only the chosen one.** Quitting one leg shows which vault the user picked. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/README.md#a-group-hides-which-vault-you-chose).
+> **Quit every leg of a group join, not only the chosen one.** Quitting one leg shows which vault the user picked. See [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose).
 
 
 ## Import
@@ -25380,6 +25661,7 @@ The batch to quit.
 **Throws:**
 
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror): the wallet is not on the batch's chain.
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): the quit reverted, for example because the batch was dispatched in the meantime.
 
 ## Return Type
@@ -25542,6 +25824,7 @@ dispatch.mutate({ chainId: batchRef.chainId, batcher: batchRef.batcher });
 **Throws:**
 
 - [`ChainMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#chainmismatcherror): the wallet is not on the batcher's chain.
+- [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet.
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/main/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror): the dispatch reverted, for example because the batch is too young, the batcher is paused, or a keeper dispatched it first.
 
 ## Return Type
@@ -25993,7 +26276,7 @@ Each daemon operation runs the matching TypeScript SDK method. Every Go method t
 
 `RevokePermits(ctx, nil)` revokes every permit for the current signer; an empty slice revokes nothing. `Client.Info` returns the daemon's bundled SDK version.
 
-`batchPreparePermits`, `batchRegisterPermits`, and the `Token` and `WrappedToken` APIs have no Go equivalent yet.
+`batchPreparePermits`, `batchRegisterPermits`, the `proof: false` option of `decryption.decryptPublicValues`, and the `Token` and `WrappedToken` APIs have no Go equivalent yet.
 
 ## Callback channels
 
@@ -26053,7 +26336,7 @@ Each daemon operation runs the matching TypeScript SDK method. The `Sdk` exposes
 
 `revoke_permits(None)` revokes every permit for the current signer; an empty slice revokes nothing. `Client::sdk_version` returns the daemon's bundled SDK version.
 
-`batchPreparePermits`, `batchRegisterPermits`, and the `Token` and `WrappedToken` APIs have no Rust equivalent yet.
+`batchPreparePermits`, `batchRegisterPermits`, the `proof: false` option of `decryption.decryptPublicValues`, and the `Token` and `WrappedToken` APIs have no Rust equivalent yet.
 
 ## Callback channels
 
@@ -26601,16 +26884,16 @@ Without them, `SharedArrayBuffer` is unavailable and the SDK falls back to singl
 
 The SDK compiles and executes the bundled WASM in the page and, in multi-threaded mode, spawns its worker pool from embedded source. Your CSP must allow:
 
-| Directive     | Value                | Reason                                                     |
-| ------------- | -------------------- | ---------------------------------------------------------- |
-| `script-src`  | `'wasm-unsafe-eval'` | Required for WASM compilation and execution                |
-| `worker-src`  | `blob:`              | Multi-threaded mode creates its worker pool from blob URLs |
-| `connect-src` | your relayer URL     | Encrypt/decrypt requests go to the relayer (or your proxy) |
+| Directive     | Value                                                 | Reason                                                                                                         |
+| ------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `script-src`  | `'wasm-unsafe-eval'`                                  | Required for WASM compilation and execution                                                                    |
+| `worker-src`  | `blob:`                                               | Multi-threaded mode creates its worker pool from blob URLs                                                     |
+| `connect-src` | your relayer URL, `https://raw.githubusercontent.com` | Encrypt/decrypt requests go to the relayer (or your proxy); `WrappersRegistry.listPairs` reads the token lists |
 
 Example CSP header:
 
 ```
-Content-Security-Policy: worker-src blob:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://relayer.testnet.zama.org https://your-relayer-proxy.com;
+Content-Security-Policy: worker-src blob:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://relayer.testnet.zama.org https://your-relayer-proxy.com https://raw.githubusercontent.com;
 ```
 
 <details>
@@ -28227,7 +28510,7 @@ The proxy defaults to the public Sepolia testnet relayer. No `RELAYER_URL` or `R
 
 ### Wallet reactivity
 
-Unlike `EthersSigner`, `ViemSigner` does **not** infer the account from the EIP-1193 provider at call time — it reads `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
+Unlike `EthersSigner`, `ViemSigner` does **not** read the initial account from the EIP-1193 provider: it takes `walletClient.account`, which must be set at construction. This requires two viem-specific additions vs. a plain ethers integration:
 
 **1. `walletKey` bump on page load**
 
@@ -28236,14 +28519,13 @@ Unlike `EthersSigner`, `ViemSigner` does **not** infer the account from the EIP-
 (ethereum.request({ method: "eth_accounts" }) as Promise<string[]>).then((accounts) => {
   liveAccountsRef.current = accounts;
   refSeededRef.current = true;
-  // Bump walletKey so signer is recreated with the correct account address.
-  // Without this, a wallet already connected on page load would get a signer with no
-  // account, and all write operations would throw "WalletClient has no account".
+  // ViemSigner reads its initial account only from walletClient.account, so rebuild
+  // it with the seeded account or signing and writes throw WalletNotConnectedError.
   if (accounts.length > 0) setWalletKey((k) => k + 1);
 });
 ```
 
-The `walletKey` is also bumped on `accountsChanged` (wallet switch) for the same reason. `refSeededRef` guards against spurious events fired by some wallets before `eth_accounts` resolves.
+The `walletKey` is also bumped on `accountsChanged`. On first connection this is required: a signer built without an account does not pick one up from the event alone. On a switch between accounts, `ViemSigner` already signs as the new account, so the bump is not needed for signing: it rebuilds the signer and remounts `ZamaProvider`. `refSeededRef` guards against spurious events fired by some wallets before `eth_accounts` resolves.
 
 **2. `getAddress()` checksum normalization**
 
@@ -28688,7 +28970,7 @@ Rate limiting belongs at the hosting layer; a public deployment that adds its ow
 
 The app is built to be hosted as-is, with the user's browser wallet doing all signing and the proxy the only server-side code. What a deployment gets:
 
-- **Security headers.** `src/proxy.ts` sets a per-request Content Security Policy on every page: scripts need the request's nonce, `connect-src` is limited to this origin, the RPCs of the networks in the table and the relayers' key storage, `worker-src 'self' blob:` and `'wasm-unsafe-eval'` are what the FHE runtime needs, and `frame-ancestors 'none'` blocks framing. The policy governs the page and the workers it spawns; the SDK downloads the FHE key on the page thread, so the server adds the key storage each relayer's `keyurl` names to `connect-src` (see [Mainnet access](#mainnet-access)). `next.config.ts` adds `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS. There are no third-party scripts, fonts or analytics. With `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` set, the policy additionally allows Dynamic's API and wallet catalogue, WalletConnect's relay and verification iframes, and wallet icons from Dynamic's icon host. Dynamic's headless SDK renders no UI, so styles stay nonce-only in production either way. HSTS covers the app's own host only, so a copy on an apex domain does not pin its subdomains, and the policy does not upgrade `http://` requests, so an RPC override on a private `http://` node keeps working.
+- **Security headers.** `src/proxy.ts` sets a per-request Content Security Policy on every page: scripts need the request's nonce, `connect-src` is limited to this origin, the RPCs of the networks in the table, the host of each network's token list and the relayers' key storage, `worker-src 'self' blob:` and `'wasm-unsafe-eval'` are what the FHE runtime needs, and `frame-ancestors 'none'` blocks framing. The policy governs the page and the workers it spawns; the SDK downloads the FHE key on the page thread, so the server adds the key storage each relayer's `keyurl` names to `connect-src` (see [Mainnet access](#mainnet-access)). `next.config.ts` adds `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS. There are no third-party scripts, fonts or analytics. With `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` set, the policy additionally allows Dynamic's API and wallet catalogue, WalletConnect's relay and verification iframes, and wallet icons from Dynamic's icon host. Dynamic's headless SDK renders no UI, so styles stay nonce-only in production either way. HSTS covers the app's own host only, so a copy on an apex domain does not pin its subdomains, and the policy does not upgrade `http://` requests, so an RPC override on a private `http://` node keeps working.
 - **Mainnet banner.** A wallet on Ethereum or Polygon mainnet sees a banner saying transactions move real funds.
 - **Deployed commit in the footer.** The footer links the source repository (`NEXT_PUBLIC_SOURCE_REPO_URL`) and the commit the build was made from (`NEXT_PUBLIC_COMMIT_SHA`, filled from `VERCEL_GIT_COMMIT_SHA` on Vercel), so anyone can check what they are running.
 - **Pinned dependencies.** `package.json` pins exact versions and the lockfile is committed; `npm ci` installs exactly what was reviewed.
@@ -29287,7 +29569,8 @@ The directives that are specific to this app:
 
 - `connect-src`: this origin (the proxy, `/api/networks`, WASM and worker files), the
   RPC origin of every network in the table (the SDK probes the wallet's chain on connect,
-  served or not), the storage each relayer's `keyurl` points the browser at for the FHE
+  served or not), the host of each network's token list (`raw.githubusercontent.com` for
+  the presets), the storage each relayer's `keyurl` points the browser at for the FHE
   public key and CRS (the server asks each enabled relayer's `keyurl` and caches the answer
   for an hour), and `data:` URLs (the FHE runtime
   compiles its WASM from one).
@@ -29442,15 +29725,21 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for the full contributor guide (branchi
 
 ### Claude Code Setup
 
-This repository includes an opt-in [Claude Code](https://docs.anthropic.com/en/docs/claude-code) configuration in `claude-setup/settings.json`. It provides:
+This repository includes a [Claude Code](https://docs.anthropic.com/en/docs/claude-code) configuration in `claude-setup/settings.json`. It provides:
 
 - **Auto-allowed commands** — `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format`, and git diff variants run without prompting.
 - **Denied reads** — `.env` files and `.next/` are blocked to prevent accidental secret exposure.
 - **Ask-before-running** — destructive commands (`rm`), remote pushes (`git push`), and release commands require explicit approval.
-- **Hooks**: after each write or edit, the edited file goes through the same checks as the pre-commit hook (`lint-staged.config.mjs`): `oxlint --fix` and `ast-grep` for JS/TS, then `oxfmt`, then the em dash check. Before Claude ends a turn with TypeScript changes, `pnpm typecheck` runs. Errors go back to Claude to fix.
+- **Hooks**: after each write or edit, the edited file goes through the same checks as the pre-commit hook (`lint-staged.config.mjs`): `oxlint --fix` and `ast-grep` for JS/TS, then `oxfmt`, then the em dash check. Before Claude ends a turn with TypeScript changes, `pnpm typecheck` runs, and with uncommitted changes to e2e tests or the story files, `pnpm test:stories` runs. Errors go back to Claude to fix.
 - **Custom skills** — custom skills required for good development practices to contribute to this repo.
 
-To use it, install [Claude Code](https://docs.anthropic.com/en/docs/claude-code). The first `pnpm install` on a terminal offers to install the config from `origin/beta` (CI skips it), and `pnpm setup:claude` installs it at any time. After a checkout or merge, git hooks tell you when `claude-setup/` changed on `origin/beta`, and `pnpm setup:claude --sync` installs that version. The hooks live in the git directory, so checking out a branch runs none of its code (`pnpm install` and commits still do). To try a `claude-setup/` change, run plain `pnpm setup:claude`, which installs from the checked-out branch. `pnpm setup:claude --off` stops the update reports until the next setup. Setup replaces the `hooks` block, so put personal hooks in `.claude/settings.local.json`.
+To use it, install [Claude Code](https://docs.anthropic.com/en/docs/claude-code). The first `pnpm install` on a terminal offers to install the config from `origin/beta` and keep it in sync (CI skips it). After a branch checkout, including `git worktree add`, or a merge, git hooks install `.claude/` where it does not exist and sync an `origin/beta` install that is out of date. They leave an install from the checkout or a hand-made `.claude/` alone. The hooks live in the git directory and run only `origin/beta`'s copy of the setup script, so checking out a branch runs none of its code (`pnpm install` and commits still do).
+
+- `pnpm setup:claude` installs from the checked-out branch, to try a `claude-setup/` change. The hooks then leave that worktree alone.
+- `pnpm setup:claude --sync` switches to `origin/beta` and turns the hooks' sync back on.
+- `pnpm setup:claude --off` stops the hooks in every worktree until the next `--sync`.
+
+Setup replaces the `hooks` block, so put personal hooks in `.claude/settings.local.json`.
 
 For agentic SDK integrations, start with [`llms.txt`](./llms.txt) as the compact documentation map. Use [`llms-full.txt`](./llms-full.txt) only with agents that support large context windows, and see [Build with an LLM](./docs/gitbook/src/tutorials/build-with-an-llm.md) for the recommended workflow.
 
@@ -29527,7 +29816,12 @@ import { sepolia as sepoliaFhe, type FheChain } from "@zama-fhe/sdk/chains";
 
 const rpcUrl = "https://sepolia.infura.io/v3/YOUR_KEY";
 const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const chain = {
   ...sepoliaFhe,
@@ -29624,7 +29918,12 @@ const tokenAddress = "0xYourConfidentialToken" as Address;
 const rpcUrl = "https://sepolia.infura.io/v3/YOUR_KEY";
 const publicClient = createPublicClient({ chain: sepolia, transport: http(rpcUrl) });
 
-const walletClient = createWalletClient({ chain: sepolia, transport: custom(window.ethereum!) });
+const [account] = await window.ethereum!.request({ method: "eth_requestAccounts" });
+const walletClient = createWalletClient({
+  account,
+  chain: sepolia,
+  transport: custom(window.ethereum!),
+});
 
 const chain = {
   ...sepoliaFhe,
@@ -29724,7 +30023,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 ## Installation
 
 ```sh
-go get github.com/zama-ai/sdk/clients/go/v3@v3.9.2
+go get github.com/zama-ai/sdk/clients/go/v3@v3.10.0-beta.9
 ```
 
 Run the `zamafhe/sdk-daemon` image at exactly the same version as the client.
@@ -29753,7 +30052,7 @@ The daemon and its Go and Rust clients are experimental. The wire protocol can c
 ## Installation
 
 ```sh
-cargo add zama_sdk@=3.9.2
+cargo add zama_sdk@=3.10.0-beta.9
 ```
 
 Run the `zamafhe/sdk-daemon` image at exactly the same version as the client. Enable the `alloy` feature for the Alloy signing and transaction adapters.

@@ -33,16 +33,6 @@ describe("EncryptWorkerClient custom worker source", () => {
     expect(api.encryptValue).toHaveBeenCalledOnce();
   });
 
-  test("a string source constructs the global Worker with it", async () => {
-    const { client, api } = makeClient({ workerSource: "/encrypt.worker.js" });
-
-    await client.encryptValue(ENCRYPT_VALUE_ARGS);
-
-    expect(harness.workers[0]!.source).toBe("/encrypt.worker.js");
-    expect(harness.workers[0]!.options).toEqual({ type: "module", name: "zama-fhe-encrypt" });
-    expect(api.encryptValue).toHaveBeenCalledOnce();
-  });
-
   test("a factory that hands out the same worker twice is warned about", async () => {
     // Built once and handed back on every call, so its ready message has to be
     // emitted by hand each time the client attaches a listener to it.

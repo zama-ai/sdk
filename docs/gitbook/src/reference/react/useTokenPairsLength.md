@@ -1,13 +1,15 @@
 ---
 title: useTokenPairsLength
-description: Get the total number of token wrapper pairs in the registry.
+description: Deprecated. Get the number of token wrapper pairs in the chain's token list.
 ---
 
 # useTokenPairsLength
 
-Returns the total number of token wrapper pairs registered in the `ConfidentialTokenWrappersRegistry` contract on the current chain.
+{% hint style="warning" %}
+**Deprecated.** Use [useListPairs](./useListPairs.md) instead. It will be removed in the next major version.
+{% endhint %}
 
-Useful for building pagination controls or displaying registry statistics.
+Returns the number of token wrapper pairs on the current chain, from the chain's token list, or the registry's on-chain enumeration when the chain has no list.
 
 ## Import
 
@@ -41,7 +43,7 @@ This hook takes no parameters. The registry address is resolved automatically fr
 
 ## Return Type
 
-The `data` field resolves to `bigint` -- the total number of registered pairs.
+The `data` field resolves to `bigint` -- the number of pairs.
 
 {% include "../../.gitbook/includes/query-result.md" %}
 

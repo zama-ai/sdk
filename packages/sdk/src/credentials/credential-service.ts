@@ -18,6 +18,7 @@ import { ZamaSDKEvents } from "../events/sdk-events";
 import type { ChecksummedAddress } from "../schemas/primitives";
 import { checksum } from "../schemas/primitives";
 import type { GenericLogger, GenericSigner, GenericStorage } from "../types";
+import { requireSignerAccount } from "../utils/alignment";
 import { assertNonNullable } from "../utils/assertions";
 import { swallow } from "../utils/swallow";
 import { parseSchema } from "../validation";
@@ -40,9 +41,11 @@ import {
 import { Eip712Schema, PermitTTLSchema, SerializedPermitSchema } from "./schemas";
 import { permissionScopeKey, type PermissionScope } from "./storage-keys";
 import type {
+  GrantPermitOptions,
   Permission,
   PreparedPermit,
   PreparePermitRequest,
+  RecoverPermitsOptions,
   SerializedTransportKeyPairWithPermissions,
   SignedPreparedPermit,
   StoredTransportKeyPair,
@@ -188,6 +191,31 @@ export class CredentialService {
     return this.#signer;
   }
 
+  #walletAddress(operation: string): ChecksummedAddress {
+    return checksum(requireSignerAccount(operation, this.#signer).address);
+  }
+
+  /**
+   * Every failure emits PermitError.
+   *
+   * @throws if no signer is configured. {@link SignerNotConfiguredError}
+   * @throws if no wallet is connected. {@link WalletNotConnectedError}
+   * @throws if the wallet's account is not `signer`. {@link WalletAccountChangedError}
+   */
+  #startGrant(
+    contracts: readonly Address[],
+    { signer, delegator }: GrantPermitOptions,
+  ): { operation: PermitOperation; scope: PermissionScope; requested: ChecksummedAddress[] } {
+    const operation = delegator === undefined ? "grantPermit" : "grantDelegationPermit";
+    try {
+      const scope = this.#permissionScope(checksum(signer), delegator);
+      requireSignerAccount(operation, this.#signer, scope.signerAddress);
+      return { operation, scope, requested: normalizeAddresses(contracts) };
+    } catch (error) {
+      throw this.#failPermit(operation, error);
+    }
+  }
+
   /**
    * Emit the corresponding {@link ZamaSDKEvents.PermitError} event for a raw
    * permit-flow error and return it for the caller to throw. Single choke
@@ -228,31 +256,18 @@ export class CredentialService {
    *   call generates a new one. {@link InvalidTransportKeyPairError}
    * @throws if `derivationSecret` is configured and the keypair fails to wrap or
    *   unwrap: see {@link TransportKeyPairVault.getOrCreate}. {@link KeyWrappingError}
+   * @throws if the wallet's account is not `signer`, or switches before a permit is signed.
+   *   {@link WalletAccountChangedError}
    */
   async grantPermit(
     contracts: readonly Address[],
-    delegator?: Address,
+    grant: GrantPermitOptions,
   ): Promise<SerializedTransportKeyPairWithPermissions> {
-    const operation: PermitOperation =
-      delegator !== undefined ? "grantDelegationPermit" : "grantPermit";
-    let signerAddress: ChecksummedAddress;
-    let requested: ChecksummedAddress[];
-    let scope: PermissionScope;
-    try {
-      const signer = this.#requireSigner("grantPermit");
-      const account = signer.requireWalletAccount("grantPermit");
-      signerAddress = checksum(account.address);
-      // normalizeAddresses/#permissionScope both call checksum(), which can
-      // throw: kept in this try so a malformed address still emits PermitError.
-      requested = normalizeAddresses(contracts);
-      scope = this.#permissionScope(signerAddress, delegator);
-    } catch (error) {
-      throw this.#failPermit(operation, error);
-    }
+    const { operation, scope, requested } = this.#startGrant(contracts, grant);
 
     // Credential/vault resolution: deliberately not wrapped; those failures
     // must never reach onEvent.
-    const keypair = await this.#vault.getOrCreate(signerAddress);
+    const keypair = await this.#vault.getOrCreate(scope.signerAddress);
     if (requested.length === 0) {
       return { keypair, permissions: [] };
     }
@@ -648,9 +663,7 @@ export class CredentialService {
    * @throws if reading the signer address fails. {@link SigningFailedError}
    */
   async revokePermits(contracts?: readonly Address[]): Promise<void> {
-    const signer = this.#requireSigner("revokePermits");
-    const account = signer.requireWalletAccount("revokePermits");
-    const signerAddress = checksum(account.address);
+    const signerAddress = this.#walletAddress("revokePermits");
     if (contracts === undefined) {
       await this.#store.clearAllForSigner(signerAddress);
       return;
@@ -683,9 +696,7 @@ export class CredentialService {
    * @throws if reading the signer address fails. {@link SigningFailedError}
    */
   async clearCredentials(): Promise<void> {
-    const signer = this.#requireSigner("clearCredentials");
-    const account = signer.requireWalletAccount("clearCredentials");
-    const signerAddress = checksum(account.address);
+    const signerAddress = this.#walletAddress("clearCredentials");
     await this.#vault.clear(signerAddress);
     await this.#store.clearAllForSigner(signerAddress);
   }
@@ -798,23 +809,23 @@ export class CredentialService {
     const { chunk, keypair, scope } = input;
     const startTimestamp = nowSeconds();
     const isDelegated = scope.delegatorAddress !== scope.signerAddress;
+    const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
     const relayer = this.#router.relayer;
     try {
       const transportKeyPair = await parseStoredTransportKeyPair(relayer, keypair);
+      // Adapters sign with the wallet's current account, which can change after the grant started.
+      requireSignerAccount(operation, this.#signer, scope.signerAddress);
       const permitInput = {
         transportKeyPair,
         contractAddresses: chunk,
         startTimestamp,
         durationSeconds: this.#permitTTL * SECONDS_PER_DAY,
         signerAddress: scope.signerAddress,
-        signer: this.#requireSigner("signPermit"),
+        signer: this.#requireSigner(operation),
       };
-      const signedPermit = isDelegated
-        ? await relayer.signDecryptionPermit({
-            ...permitInput,
-            delegatorAddress: scope.delegatorAddress,
-          })
-        : await relayer.signDecryptionPermit(permitInput);
+      const signedPermit = await relayer.signDecryptionPermit(
+        isDelegated ? { ...permitInput, delegatorAddress: scope.delegatorAddress } : permitInput,
+      );
 
       const serializedPermit = parseSchema(
         SerializedPermitSchema,
@@ -829,7 +840,6 @@ export class CredentialService {
         durationDays: this.#permitTTL,
       };
     } catch (error) {
-      const operation: PermitOperation = isDelegated ? "grantDelegationPermit" : "grantPermit";
       await this.#evictIfInvalidKeyPair(error, scope.signerAddress);
       throw this.#failPermit(operation, error);
     }
@@ -843,18 +853,13 @@ export class CredentialService {
   }
 
   /**
-   * Evict the current signer's transport key pair so the next credential
-   * resolution regenerates it: the self-heal hook the decrypt path calls when
-   * the relayer rejects the stored key pair as invalid (see
-   * {@link InvalidTransportKeyPairError}). No-op when no wallet is connected;
-   * best-effort, never throws.
+   * Evict `signer`'s transport key pair so the next credential resolution
+   * regenerates it: the self-heal hook the decrypt path calls when the relayer
+   * rejects the stored key pair as invalid (see {@link InvalidTransportKeyPairError}).
+   * Best-effort, never throws.
    */
-  async evictTransportKeyPair(): Promise<void> {
-    const account = this.#signer?.walletAccount.getSnapshot();
-    if (!account) {
-      return;
-    }
-    await this.#vault.evict(checksum(account.address));
+  async evictTransportKeyPair(signer: Address): Promise<void> {
+    await this.#vault.evict(checksum(signer));
   }
 
   /**
@@ -875,23 +880,20 @@ export class CredentialService {
    * too. If the re-grant fails, the stored permits minus `staleSignatures` are
    * put back before the error propagates.
    *
-   * @param staleSignatures Signatures of the permits the failed decrypt used.
-   *   Omitted or empty makes recovery unconditional.
    * @throws if the user rejects the re-grant prompt. {@link SigningRejectedError}
    * @throws if re-signing fails for any other reason. {@link SigningFailedError}
    * @throws if the FHE backend cannot check the stored permits. Nothing is signed.
    *   {@link PermitCheckUnavailableError}
    * @throws if the FHE backend rejects the transport key pair, which is evicted so the next
    *   call generates a new one. {@link InvalidTransportKeyPairError}
+   * @throws if the wallet's account is not `signer`, or switches before a re-grant signs.
+   *   {@link WalletAccountChangedError}
    */
   async recoverPermits(
     contracts: readonly Address[],
-    delegator?: Address,
-    staleSignatures?: readonly Hex[],
+    { staleSignatures, ...grant }: RecoverPermitsOptions,
   ): Promise<SerializedTransportKeyPairWithPermissions> {
-    const signer = this.#requireSigner("recoverPermits");
-    const account = signer.requireWalletAccount("recoverPermits");
-    const scope = this.#permissionScope(checksum(account.address), delegator);
+    const { scope } = this.#startGrant(contracts, grant);
     const key = permissionScopeKey(scope);
 
     // A recovery for this scope is already running: wait for it instead of
@@ -899,7 +901,7 @@ export class CredentialService {
     const inFlight = this.#permitRecoveries.get(key);
     if (inFlight) {
       await inFlight;
-      return this.grantPermit(contracts, delegator);
+      return this.grantPermit(contracts, grant);
     }
 
     const keypair = await this.#vault.getOrCreate(scope.signerAddress);
@@ -911,13 +913,13 @@ export class CredentialService {
     const registered = this.#permitRecoveries.get(key);
     if (registered) {
       await registered;
-      return this.grantPermit(contracts, delegator);
+      return this.grantPermit(contracts, grant);
     }
 
     // Never clear a scope we could not read or check, or coverage we cannot
     // re-sign would be lost.
     if (stored === null) {
-      return this.grantPermit(contracts, delegator);
+      return this.grantPermit(contracts, grant);
     }
 
     const stale = new Set(staleSignatures ?? []);
@@ -925,26 +927,22 @@ export class CredentialService {
     // None of the failing permits is stored anymore: another recovery already
     // replaced them. Retry with the fresh permit instead of re-signing.
     if (stale.size > 0 && !stored.some((p) => stale.has(p.serializedPermit.signature))) {
-      return this.grantPermit(contracts, delegator);
+      return this.grantPermit(contracts, grant);
     }
 
     const survivors = stored.filter((p) => !stale.has(p.serializedPermit.signature));
     const prior = stored.flatMap((p) => p.contractAddresses);
-    const recovery = this.#clearAndRegrantScope(
-      scope,
-      prior,
-      contracts,
-      survivors,
-      delegator,
-    ).finally(() => {
-      this.#permitRecoveries.delete(key);
-    });
+    const recovery = this.#clearAndRegrantScope(scope, prior, contracts, survivors, grant).finally(
+      () => {
+        this.#permitRecoveries.delete(key);
+      },
+    );
     // No `await` between the map re-check above and this `set`, so two callers
     // cannot both start a recovery for the same scope.
     this.#permitRecoveries.set(key, recovery);
     await recovery;
     // The union re-grant already covered `contracts`, so no extra prompt here.
-    return this.grantPermit(contracts, delegator);
+    return this.grantPermit(contracts, grant);
   }
 
   /** Stored permits that pass {@link checkStoredPermits}; `null` when they cannot be read or checked. */
@@ -965,14 +963,14 @@ export class CredentialService {
     prior: readonly ChecksummedAddress[],
     contracts: readonly Address[],
     survivors: readonly Permission[],
-    delegator?: Address,
+    grant: GrantPermitOptions,
   ): Promise<void> {
     await swallow("evict revoked permits", () => this.#store.clearScope(scope), this.#logger);
     try {
       // Re-sign the union of what the scope covered, not just this call's
       // contracts: one signature restores every widened permit, so sibling
       // decrypt calls joining the recovery find their contracts already covered.
-      await this.grantPermit(sortedUnion(prior, normalizeAddresses(contracts)), delegator);
+      await this.grantPermit(sortedUnion(prior, normalizeAddresses(contracts)), grant);
     } catch (error) {
       // Coverage the session cannot re-sign must survive a failed re-grant.
       if (survivors.length > 0) {
