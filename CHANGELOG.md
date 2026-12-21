@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.10.0-beta.9](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.8...v3.10.0-beta.9) (2026-12-21)
+
+### Features
+
+- **sdk:** report the adapter in telemetry ([#1116](https://github.com/zama-ai/sdk/issues/1116)) ([35cf35f]())
+
 ## [3.10.0-beta.8](https://github.com/zama-ai/sdk/compare/v3.10.0-beta.7...v3.10.0-beta.8) (2026-12-21)
 
 ### Features
