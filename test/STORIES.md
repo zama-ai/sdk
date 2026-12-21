@@ -139,7 +139,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-DELEGATE-10 [gap]: Given ACL propagation to the gateway is not done yet, when D decrypts, then `DelegationNotPropagatedError` or a wait.
 - S-DELEGATE-11 [covered]: Given a wildcard delegation, when D decrypts any contract, then it works.
 - S-DELEGATE-12 [gap]: Given a delegate or revoke for a (delegator, delegate, contract) already changed in the current block, when the app calls the SDK, then `DelegationCooldownError` and no tx.
-- S-DELEGATE-13 [gap]: Given delegations on some of several tokens, when D batch-decrypts, then the delegated values show and each undelegated token shows its typed error.
+- S-DELEGATE-13 [gap]: Given delegations on some or none of several tokens, when D batch-decrypts, then the call resolves, the delegated values show and each undelegated token shows its typed error.
 
 ## S-REGISTRY: wrapper discovery
 
