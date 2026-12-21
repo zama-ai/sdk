@@ -315,3 +315,7 @@ function ignoreUnsupported(method: string, logger: GenericLogger | undefined) {
     return undefined;
   };
 }
+
+Object.defineProperty(WagmiProvider.prototype, Symbol.for("@zama-fhe/sdk/telemetry-adapter"), {
+  value: "wagmi",
+});

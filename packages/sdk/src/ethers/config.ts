@@ -15,7 +15,7 @@ export function createConfig<const TChains extends readonly [FheChain, ...FheCha
       throw new Error("createConfig requires a Signer with an attached provider for chain reads");
     }
     const provider = new EthersProvider({ provider: params.signer.provider });
-    return buildZamaConfig(signer, provider, params, "ethers");
+    return buildZamaConfig(signer, provider, params);
   }
 
   const signer = new EthersSigner({ ethereum: params.ethereum });
@@ -23,5 +23,5 @@ export function createConfig<const TChains extends readonly [FheChain, ...FheCha
     "provider" in params && params.provider
       ? new EthersProvider({ provider: params.provider })
       : new EthersProvider({ ethereum: params.ethereum });
-  return buildZamaConfig(signer, provider, params, "ethers");
+  return buildZamaConfig(signer, provider, params);
 }

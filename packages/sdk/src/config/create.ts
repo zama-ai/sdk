@@ -28,5 +28,5 @@ import type { ZamaConfig, ZamaConfigGeneric } from "./types";
 export function createConfig<const TChains extends readonly [FheChain, ...FheChain[]]>(
   params: ZamaConfigGeneric<TChains>,
 ): ZamaConfig {
-  return buildZamaConfig(params.signer, params.provider, params, "custom");
+  return buildZamaConfig(params.signer, params.provider, params);
 }

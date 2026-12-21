@@ -67,3 +67,7 @@ export class WagmiSigner extends BaseSigner {
     this.#unsubscribeConnection();
   }
 }
+
+Object.defineProperty(WagmiSigner.prototype, Symbol.for("@zama-fhe/sdk/telemetry-adapter"), {
+  value: "wagmi",
+});

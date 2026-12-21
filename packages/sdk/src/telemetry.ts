@@ -10,6 +10,46 @@ export type TelemetryRuntime = "web" | "node" | "daemon";
 /** Values are frozen once shipped, so that dashboards keyed on them survive renames. */
 export type TelemetryAdapter = "viem" | "ethers" | "wagmi" | "custom";
 
+type BuiltInTelemetryAdapter = Exclude<TelemetryAdapter, "custom">;
+
+/**
+ * Shared symbol stamped on built-in signer and provider prototypes so core
+ * `createConfig` attributes read-only, offline-signing, and manually wired
+ * built-in adapters without changing the public API.
+ */
+const TELEMETRY_ADAPTER_SYMBOL = Symbol.for("@zama-fhe/sdk/telemetry-adapter");
+
+/** @internal */
+export function tagTelemetryAdapter(
+  ctor: abstract new (...args: never[]) => object,
+  adapter: BuiltInTelemetryAdapter,
+): void {
+  Object.defineProperty(ctor.prototype, TELEMETRY_ADAPTER_SYMBOL, { value: adapter });
+}
+
+function readTelemetryAdapter(target: object | undefined): BuiltInTelemetryAdapter | undefined {
+  if (!target) {
+    return undefined;
+  }
+  const value = (target as Record<symbol, unknown>)[TELEMETRY_ADAPTER_SYMBOL];
+  return value === "viem" || value === "ethers" || value === "wagmi" ? value : undefined;
+}
+
+/** @internal */
+export function resolveTelemetryAdapter(
+  signer: object | undefined,
+  provider: object,
+): TelemetryAdapter {
+  const providerAdapter = readTelemetryAdapter(provider);
+  if (!signer) {
+    return providerAdapter ?? "custom";
+  }
+  const signerAdapter = readTelemetryAdapter(signer);
+  return signerAdapter !== undefined && signerAdapter === providerAdapter
+    ? signerAdapter
+    : "custom";
+}
+
 /** Values are frozen once shipped, so that dashboards keyed on them survive renames. */
 export type TelemetryClient = "go" | "rust" | "unknown";
 
@@ -46,14 +86,14 @@ export type TelemetryOperation =
   | "offline-finalize-unwrap";
 
 /**
- * Shared by every relayer of a config; `layer`, `adapter` and `daemonClient` can be
- * overwritten after the relayers exist.
+ * Shared by every relayer of a config; `layer` and `daemonClient` are set on it
+ * after the relayers exist.
  *
  * @internal
  */
 export interface TelemetryState {
   layer: TelemetryLayer;
-  adapter: TelemetryAdapter;
+  readonly adapter: TelemetryAdapter;
   /** Set only by the daemon; overrides the reported runtime with `daemon`. */
   daemonClient?: TelemetryClient;
   readonly mode: Exclude<TelemetryMode, "off">;

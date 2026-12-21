@@ -17,6 +17,9 @@ vi.mock("@fhevm/sdk/viem", () => ({
 
 import { buildZamaConfig } from "../build";
 import { createConfig } from "../create";
+import { EthersProvider } from "../../ethers/ethers-provider";
+import { ViemProvider } from "../../viem/viem-provider";
+import { ViemSigner } from "../../viem/viem-signer";
 
 const relayerConfig = {
   type: "test",
@@ -45,10 +48,10 @@ describe("buildZamaConfig FHEVM runtime configuration", () => {
   ])("$label on a later config, without throwing", ({ secondRuntime, level }) => {
     const provider = {} as never;
     const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
-    buildZamaConfig(undefined, provider, params({ singleThread: true }), "custom");
+    buildZamaConfig(undefined, provider, params({ singleThread: true }));
 
     expect(() =>
-      buildZamaConfig(undefined, provider, { ...params(secondRuntime), logger }, "custom"),
+      buildZamaConfig(undefined, provider, { ...params(secondRuntime), logger }),
     ).not.toThrow();
     // LoggerService forwards `(prefixedMessage, data?)`, so assert the message
     // arg rather than an exact call shape.
@@ -62,7 +65,7 @@ describe("buildZamaConfig FHEVM runtime configuration", () => {
 
 describe("buildZamaConfig telemetry", () => {
   test("is on by default and hands the context to every relayer", () => {
-    const config = buildZamaConfig(undefined, {} as never, params(), "custom");
+    const config = buildZamaConfig(undefined, {} as never, params());
 
     expect(config.telemetry).toEqual({ layer: "core", adapter: "custom", mode: "header" });
     expect(relayerConfig.createRelayer).toHaveBeenLastCalledWith(
@@ -72,14 +75,55 @@ describe("buildZamaConfig telemetry", () => {
     );
   });
 
-  test("core createConfig reports the custom adapter", () => {
-    const config = createConfig({ ...params(), signer: {} as never, provider: {} as never });
+  test.each([
+    {
+      name: "read-only ViemProvider",
+      signer: undefined,
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "viem",
+    },
+    {
+      name: "read-only EthersProvider",
+      signer: undefined,
+      provider: () => new EthersProvider({ provider: {} as never }),
+      expected: "ethers",
+    },
+    {
+      name: "matching ViemSigner and ViemProvider",
+      signer: () => new ViemSigner({ walletClient: {} as never }),
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "viem",
+    },
+    {
+      name: "custom signer with ViemProvider",
+      signer: () => ({}) as never,
+      provider: () => new ViemProvider({ publicClient: {} as never }),
+      expected: "custom",
+    },
+    {
+      name: "mixed ViemSigner and EthersProvider",
+      signer: () => new ViemSigner({ walletClient: {} as never }),
+      provider: () => new EthersProvider({ provider: {} as never }),
+      expected: "custom",
+    },
+    {
+      name: "custom signer and provider",
+      signer: () => ({}) as never,
+      provider: () => ({}) as never,
+      expected: "custom",
+    },
+  ] as const)("core createConfig resolves $name to $expected", ({ signer, provider, expected }) => {
+    const config = createConfig({
+      ...params(),
+      ...(signer && { signer: signer() }),
+      provider: provider(),
+    });
 
-    expect(config.telemetry?.adapter).toBe("custom");
+    expect(config.telemetry?.adapter).toBe(expected);
   });
 
   test.each(["off", false] as const)("telemetry: %j turns it off", (telemetry) => {
-    const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry }, "custom");
+    const config = buildZamaConfig(undefined, {} as never, { ...params(), telemetry });
 
     expect(config.telemetry).toBeUndefined();
   });
