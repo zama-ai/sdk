@@ -106,7 +106,7 @@ interface TokenWrapperPair {
 }
 ```
 
-`isValid` is deprecated and will be removed in the next major version. To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](./useIsConfidentialTokenValid.md).
+To check a single wrapper's validity, use [`useIsConfidentialTokenValid`](./useIsConfidentialTokenValid.md).
 
 When `metadata: true`, items are `TokenWrapperPairWithMetadata`:
 
@@ -123,6 +123,8 @@ interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
     readonly symbol: string;
     readonly decimals: number;
   };
+  /** Set when the pair's metadata could not be read; `underlying` and `confidential` then hold placeholders. */
+  readonly metadataFailed?: true;
 }
 ```
 
@@ -130,7 +132,7 @@ interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
 
 ## Data source
 
-Pairs come from the chain's token list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. On a chain without a token list, the query fails with `ConfigurationError`: set `tokenListUrl` on the chain. When the list cannot be read, it fails with [`TokenListReadFailedError`](../sdk/errors.md#tokenlistreadfailederror). See [WrappersRegistry.listPairs](../sdk/WrappersRegistry.md#listpairs).
+Pairs come from the chain's token list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. On a chain without a token list, the query fails with `ConfigurationError`: set `tokenListUrl` on the chain. When the list cannot be read, it fails with [`TokenListReadFailedError`](../sdk/errors.md#tokenlistreadfailederror). A missing token list (`ConfigurationError`) is not retried; other errors, including `TokenListReadFailedError`, are retried up to 3 times. See [WrappersRegistry.listPairs](../sdk/WrappersRegistry.md#listpairs).
 
 ## Caching
 

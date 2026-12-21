@@ -58,5 +58,5 @@ The `data` field resolves to `Address | null`: the confidential token, or `null`
 
 - [useTokenAddress](./useTokenAddress.md) -- reverse lookup (confidential &rarr; plain)
 - [useIsConfidentialTokenValid](./useIsConfidentialTokenValid.md) -- check if a confidential token is valid
-- [useWrapperDiscovery](./useWrapperDiscovery.md) -- alternative lookup via the deployment coordinator
+- [useWrapperDiscovery](./useWrapperDiscovery.md) -- same query under another name; shares this hook's cache
 - [WrappersRegistry](../sdk/WrappersRegistry.md) -- SDK-level `getConfidentialToken()` method

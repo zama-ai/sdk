@@ -109,13 +109,15 @@ Use `totalSupplyQueryOptions` / React `useTotalSupply` for cached reads — they
 
 ## Registry
 
-| Builder                                                         | What it does                                                                                                                |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up the confidential token for a plain ERC-20; decodes the wrapper `address` (the zero address when none is registered) |
-| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry                                                                      |
+| Builder                                                         | What it does                                                                                  |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Returns the wrapper `address` for a plain ERC-20, or the zero address when none is registered |
+| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry                                        |
 
 {% hint style="info" %}
 The [WrappersRegistry class](./WrappersRegistry.md) wraps these builders with automatic address resolution. Use builders only when you need raw contract-level control.
+
+`getConfidentialTokenAddressContract` needs an upgraded registry: one not upgraded yet decodes to its valid flag, `0x…01`. `WrappersRegistry.getConfidentialToken` reads both versions, and the viem and ethers `readConfidentialTokenAddressContract` refuse the flag.
 {% endhint %}
 
 ## Delegation

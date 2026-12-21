@@ -114,7 +114,7 @@ const registryAddr = await registry.getRegistryAddress();
 
 `(options?: ListPairsOptions) => Promise<PaginatedResult<TokenWrapperPair | TokenWrapperPairWithMetadata>>`
 
-List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
+List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply. A pair whose metadata cannot be read gets placeholder values and `metadataFailed: true` instead of failing the page.
 
 On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain needs its own list in `tokenListUrls`. On a chain without a list, `listPairs` throws `ConfigurationError`. When the list cannot be read (a read times out after 10 seconds), it throws `TokenListReadFailedError`.
 
@@ -160,8 +160,6 @@ if (confidentialToken) {
 `(confidentialTokenAddress: Address) => Promise<Address | null>`
 
 Reverse lookup: find the plain ERC-20 for a confidential token. Reads the token's `underlying()` and checks the pair against the registry. Returns `null` if no pair is registered or the contract is not a wrapper.
-
-As with `getConfidentialToken`, a pre-upgrade registry returns revoked pairs with `isValid: false`, while an upgraded registry returns `null`. Check `result?.isValid` to handle both.
 
 ```ts
 const tokenAddress = await registry.getUnderlyingToken(cUsdcAddress);

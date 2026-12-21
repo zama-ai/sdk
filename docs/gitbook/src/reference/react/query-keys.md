@@ -89,7 +89,7 @@ ERC-20 allowance of the underlying token for the wrapper.
 
 ### `zamaQueryKeys.wrappersRegistry`
 
-Wrappers registry and token list queries.
+Wrappers registry and token list queries. `useWrapperDiscovery` and `useConfidentialTokenAddress` share the `.confidentialTokenAddress` key.
 
 | Key                                                         | Scope                                      |
 | ----------------------------------------------------------- | ------------------------------------------ |

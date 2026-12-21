@@ -331,7 +331,7 @@ const registry = sdk.createWrappersRegistry();
 // Hardhat or custom chain: override per chain for this registry instance
 const registry = sdk.createWrappersRegistry({ [31337]: "0xYourRegistry" });
 
-const pairs = await registry.listPairs();
+const confidentialToken = await registry.getConfidentialToken(usdcAddress);
 ```
 
 ### permits.grantPermit

@@ -2318,7 +2318,7 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **`FheChain.tokenListUrl` is required.** Every chain object states its token list, as it does `registryAddress`: a URL, or `undefined` if no list is published. A chain you define without spreading a preset must now set `tokenListUrl`. See [Chain presets](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/network-presets.md).
 
-**Lookups work before and after the registry upgrade.** `getConfidentialToken` and `getUnderlyingToken` read both registry versions and return the token's address, or `null` when no pair is registered or it was revoked. `useConfidentialTokenAddress` and `useTokenAddress` resolve to `Address | null` instead of `[isValid, address]`.
+**Breaking: registry lookups return `Address | null`.** `getConfidentialToken` and `getUnderlyingToken` read both registry versions and return the token's address instead of `{ …, isValid } | null`. `null` also covers a revoked pair, so drop your `isValid` check. `useConfidentialTokenAddress`, `useTokenAddress` and their query options (`confidentialTokenAddressQueryOptions`, `tokenAddressQueryOptions`) resolve to `Address | null` instead of `[isValid, address]`.
 
 **New error:** [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror) (`TOKEN_LIST_READ_FAILED`), when the chain's token list cannot be fetched or parsed.
 
@@ -2332,9 +2332,11 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 - `zamaQueryKeys.wrapperDiscovery`, and the `tokenAddress` option of `useWrapperDiscovery` and `wrapperDiscoveryQueryOptions`. Call `useWrapperDiscovery({ erc20Address })`, and invalidate with `zamaQueryKeys.wrappersRegistry.all` or `.confidentialTokenAddress(registry, erc20)`.
 - `TokenWrapperPair.isValid`: pairs from a token list are always valid. Check a wrapper with `WrappersRegistry.isConfidentialTokenValid` or `useIsConfidentialTokenValid`.
 
-**`wrapperDiscoveryQueryOptions` takes the `ZamaSDK`.** It used to take a `WrappersRegistry`. It now returns the same query as `confidentialTokenAddressQueryOptions`, so `useWrapperDiscovery` and `useConfidentialTokenAddress` share one cache entry. `TokenWrapperPairWithMetadata` gains `metadataFailed?: true`, set when a pair's metadata cannot be read.
+**Breaking: `wrapperDiscoveryQueryOptions` takes the `ZamaSDK`.** It used to take a `WrappersRegistry`. It now returns the same query as `confidentialTokenAddressQueryOptions`, under the `confidentialTokenAddress` key, so `useWrapperDiscovery` and `useConfidentialTokenAddress` share one cache entry.
 
-**Breaking: `getConfidentialTokenAddressContract` decodes the upgraded registry.** It now decodes the upgraded registry's single `address` answer. The viem and ethers `readConfidentialTokenAddressContract` return an `Address` (the zero address when none is registered), and throw `ConfigurationError` when a registry that is not upgraded yet lists the token. Use `WrappersRegistry.getConfidentialToken` to read both versions.
+**`listPairs` keeps a page when one pair's metadata fails.** With `metadata: true`, a pair whose metadata cannot be read gets placeholder values and `metadataFailed: true`, a new optional field on `TokenWrapperPairWithMetadata`.
+
+**Breaking: `getConfidentialTokenAddressContract` decodes the upgraded registry.** The viem and ethers `readConfidentialTokenAddressContract` return an `Address`, the zero address when none is registered or it was revoked, and throw `ConfigurationError` when a registry that is not upgraded yet lists the token. Use `WrappersRegistry.getConfidentialToken` to read both versions.
 
 ## Signers
 
@@ -12725,7 +12727,7 @@ const registryAddr = await registry.getRegistryAddress();
 
 `(options?: ListPairsOptions) => Promise<PaginatedResult<TokenWrapperPair | TokenWrapperPairWithMetadata>>`
 
-List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply.
+List token wrapper pairs with page-based pagination. Pass `metadata: true` to enrich each pair with on-chain name, symbol, decimals, and totalSupply. A pair whose metadata cannot be read gets placeholder values and `metadataFailed: true` instead of failing the page.
 
 On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain needs its own list in `tokenListUrls`. On a chain without a list, `listPairs` throws `ConfigurationError`. When the list cannot be read (a read times out after 10 seconds), it throws `TokenListReadFailedError`.
 
@@ -15509,14 +15511,16 @@ Use `totalSupplyQueryOptions` / React `useTotalSupply` for cached reads — they
 
 ## Registry
 
-| Builder                                                         | What it does                                                                                                                                                                                      |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Look up the confidential token for a plain ERC-20; needs an upgraded registry (one not upgraded yet decodes to its valid flag, `0x…01`); use `WrappersRegistry.getConfidentialToken` to read both |
-| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry                                                                                                                                            |
+| Builder                                                         | What it does                                                                                  |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `getConfidentialTokenAddressContract(registry, tokenAddress)`   | Returns the wrapper `address` for a plain ERC-20, or the zero address when none is registered |
+| `isConfidentialTokenValidContract(registry, confidentialToken)` | Check if a confidential token is valid in the registry                                        |
 
 
 > [!INFO]
 > The [WrappersRegistry class](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md) wraps these builders with automatic address resolution. Use builders only when you need raw contract-level control.
+>
+> `getConfidentialTokenAddressContract` needs an upgraded registry: one not upgraded yet decodes to its valid flag, `0x…01`. `WrappersRegistry.getConfidentialToken` reads both versions, and the viem and ethers `readConfidentialTokenAddressContract` refuse the flag.
 
 
 ## Delegation
@@ -16338,26 +16342,26 @@ import {
 
 Each chain object implements the `FheChain` interface:
 
-| Field                                       | Type                              | Description                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                                        | `number`                          | Chain identifier                                                                                                                                                                                                                                                                                                                                             |
-| `gatewayChainId`                            | `number`                          | Chain ID of the gateway                                                                                                                                                                                                                                                                                                                                      |
-| `relayerUrl`                                | `string`                          | Default relayer endpoint for this network                                                                                                                                                                                                                                                                                                                    |
-| `network`                                   | `EIP1193Provider \| string`       | RPC URL or EIP-1193 provider for the SDK's FHE reads of the host chain. Hosted presets use a free public RPC. See [Override the RPC](#override-the-rpc)                                                                                                                                                                                                      |
-| `aclContractAddress`                        | `Address`                         | ACL contract address                                                                                                                                                                                                                                                                                                                                         |
-| `kmsContractAddress`                        | `Address`                         | KMS contract address                                                                                                                                                                                                                                                                                                                                         |
-| `inputVerifierContractAddress`              | `Address`                         | Input verifier contract address                                                                                                                                                                                                                                                                                                                              |
-| `protocolConfigContractAddress`             | `Address \| undefined`            | `ProtocolConfig` contract address. When set, the SDK signs V2 (unified) permits, and the chain must be on protocol v0.14+ or permit requests fail with [`UnifiedPermitNotSupportedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#unifiedpermitnotsupportederror). Leave it unset to sign V1 permits ([`WILDCARD_PERMIT`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) then fails). |
-| `verifyingContractAddressDecryption`        | `Address`                         | EIP-712 verifying contract for decrypt operations                                                                                                                                                                                                                                                                                                            |
-| `verifyingContractAddressInputVerification` | `Address`                         | EIP-712 verifying contract for encrypt operations                                                                                                                                                                                                                                                                                                            |
-| `keyVerification`                           | `FheKeyVerification \| undefined` | Where the relayer's FHE public key and CRS are checked: `{ contract }`, the `KMSGeneration` address on an Ethereum host chain, or `{ chain }`, the Ethereum chain holding it for other host chains (`polygon` uses `mainnet`, `polygonAmoy` and `bscTestnet` use `sepolia`).                                                                                 |
-| `registryAddress`                           | `Address \| undefined`            | Token wrapper registry contract address (undefined for chains without a deployed registry, e.g. Hardhat and Polygon Amoy)                                                                                                                                                                                                                                    |
-| `tokenListUrl`                              | `string \| undefined`             | URL of the chain's [Token Lists](https://tokenlists.org) file of confidential tokens. Set on Mainnet, Polygon, Sepolia and BNB Smart Chain Testnet. `listPairs` reads it. `undefined` on Hoodi, Hardhat and Polygon Amoy, which publish no list: `listPairs` throws `ConfigurationError` there, while registry lookups still work.                           |
-| `vaultRouterAddress`                        | `Address \| undefined`            | Optional. The multi-vault router, one per chain. A multi-vault join of a [`defineVaultGroup`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/VaultClient.md#definevaultgroup) group goes through it. Set it on a custom chain to join multi-vault groups there.                                                                                                                                             |
-| `executorAddress`                           | `Address \| undefined`            | TFHEExecutor contract address (cleartext mode only, undefined for real FHE chains)                                                                                                                                                                                                                                                                           |
-| `auth`                                      | `Auth \| undefined`               | Relayer authentication. Required for the Zama-hosted **mainnet** relayer (Ethereum, Polygon); leave unset on the shared Zama testnet relayer (Sepolia, Polygon Amoy, BNB Smart Chain Testnet), which needs no key.                                                                                                                                           |
-| `kmsSignerPrivateKey`                       | `Hex \| undefined`                | KMS signer private key for EIP-712 verification (cleartext mode)                                                                                                                                                                                                                                                                                             |
-| `inputSignerPrivateKey`                     | `Hex \| undefined`                | Input signer private key for EIP-712 verification (cleartext mode)                                                                                                                                                                                                                                                                                           |
+| Field                                       | Type                              | Description                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                        | `number`                          | Chain identifier                                                                                                                                                                                                                                                                                                                                                                 |
+| `gatewayChainId`                            | `number`                          | Chain ID of the gateway                                                                                                                                                                                                                                                                                                                                                          |
+| `relayerUrl`                                | `string`                          | Default relayer endpoint for this network                                                                                                                                                                                                                                                                                                                                        |
+| `network`                                   | `EIP1193Provider \| string`       | RPC URL or EIP-1193 provider for the SDK's FHE reads of the host chain. Hosted presets use a free public RPC. See [Override the RPC](#override-the-rpc)                                                                                                                                                                                                                          |
+| `aclContractAddress`                        | `Address`                         | ACL contract address                                                                                                                                                                                                                                                                                                                                                             |
+| `kmsContractAddress`                        | `Address`                         | KMS contract address                                                                                                                                                                                                                                                                                                                                                             |
+| `inputVerifierContractAddress`              | `Address`                         | Input verifier contract address                                                                                                                                                                                                                                                                                                                                                  |
+| `protocolConfigContractAddress`             | `Address \| undefined`            | `ProtocolConfig` contract address. When set, the SDK signs V2 (unified) permits, and the chain must be on protocol v0.14+ or permit requests fail with [`UnifiedPermitNotSupportedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#unifiedpermitnotsupportederror). Leave it unset to sign V1 permits ([`WILDCARD_PERMIT`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) then fails).                     |
+| `verifyingContractAddressDecryption`        | `Address`                         | EIP-712 verifying contract for decrypt operations                                                                                                                                                                                                                                                                                                                                |
+| `verifyingContractAddressInputVerification` | `Address`                         | EIP-712 verifying contract for encrypt operations                                                                                                                                                                                                                                                                                                                                |
+| `keyVerification`                           | `FheKeyVerification \| undefined` | Where the relayer's FHE public key and CRS are checked: `{ contract }`, the `KMSGeneration` address on an Ethereum host chain, or `{ chain }`, the Ethereum chain holding it for other host chains (`polygon` uses `mainnet`, `polygonAmoy` and `bscTestnet` use `sepolia`).                                                                                                     |
+| `registryAddress`                           | `Address \| undefined`            | Token wrapper registry contract address (undefined for chains without a deployed registry, e.g. Hardhat and Polygon Amoy)                                                                                                                                                                                                                                                        |
+| `tokenListUrl`                              | `string \| undefined`             | URL of the chain's [Token Lists](https://tokenlists.org) file of confidential tokens. Set on Mainnet, Polygon, Sepolia and BNB Smart Chain Testnet. `listPairs` reads it. `undefined` on Hoodi, Hardhat and Polygon Amoy, which publish no list: `listPairs` throws `ConfigurationError` there. Registry lookups still work on Hoodi; Hardhat and Polygon Amoy have no registry. |
+| `vaultRouterAddress`                        | `Address \| undefined`            | Optional. The multi-vault router, one per chain. A multi-vault join of a [`defineVaultGroup`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/VaultClient.md#definevaultgroup) group goes through it. Set it on a custom chain to join multi-vault groups there.                                                                                                                                                                 |
+| `executorAddress`                           | `Address \| undefined`            | TFHEExecutor contract address (cleartext mode only, undefined for real FHE chains)                                                                                                                                                                                                                                                                                               |
+| `auth`                                      | `Auth \| undefined`               | Relayer authentication. Required for the Zama-hosted **mainnet** relayer (Ethereum, Polygon); leave unset on the shared Zama testnet relayer (Sepolia, Polygon Amoy, BNB Smart Chain Testnet), which needs no key.                                                                                                                                                               |
+| `kmsSignerPrivateKey`                       | `Hex \| undefined`                | KMS signer private key for EIP-712 verification (cleartext mode)                                                                                                                                                                                                                                                                                                                 |
+| `inputSignerPrivateKey`                     | `Hex \| undefined`                | Input signer private key for EIP-712 verification (cleartext mode)                                                                                                                                                                                                                                                                                                               |
 
 A custom real-FHE chain needs `keyVerification`, with a `KMSGeneration` contract on it (directly, or on the `{ chain }` it points to). Otherwise `createConfig` throws a `ConfigurationError`. A chain with a preset's id and ACL takes the preset's value. A chain spread from a preset keeps the preset's value, so set your own deployment's when you change its contracts.
 
@@ -21458,6 +21462,8 @@ function WrapperInfo() {
 }
 ```
 
+On a chain with no registry address, it throws `ConfigurationError` to the nearest error boundary.
+
 ## Related
 
 - [useMetadata](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useMetadata.md) -- read token name, symbol, and decimals
@@ -21645,7 +21651,7 @@ interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
     readonly symbol: string;
     readonly decimals: number;
   };
-  /** Set when the pair's metadata could not be read; the fields above are placeholders. */
+  /** Set when the pair's metadata could not be read; `underlying` and `confidential` then hold placeholders. */
   readonly metadataFailed?: true;
 }
 ```
@@ -21707,7 +21713,7 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 ## Data source
 
-Pairs come from the chain's token list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. On a chain without a token list, the query fails with `ConfigurationError`: set `tokenListUrl` on the chain. When the list cannot be read, it fails with [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror). Neither error is retried, since retrying cannot succeed. See [WrappersRegistry.listPairs](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
+Pairs come from the chain's token list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. On a chain without a token list, the query fails with `ConfigurationError`: set `tokenListUrl` on the chain. When the list cannot be read, it fails with [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror). A missing token list (`ConfigurationError`) is not retried; other errors, including `TokenListReadFailedError`, are retried up to 3 times. See [WrappersRegistry.listPairs](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
 
 ## Caching
 
@@ -28606,8 +28612,8 @@ Tests use Playwright with a mock EIP-1193 provider injected via `page.addInitScr
   and `window.__emitAccountsChanged(accounts)` to simulate wallet events
 - `mockRpc`: serves the Sepolia token list and intercepts Sepolia RPC HTTP calls; routes
   `eth_call` by contract address and function selector to return the registry's ABI-encoded
-  lookups (`useListPairs`) and token metadata; accepts `{ emptyRegistry: true }` to serve an
-  empty token list
+  lookups (`useListPairs`) and token metadata; accepts `{ emptyRegistry: true }` to serve the
+  full token list from a registry that registers none of its pairs
 - `page` override — aborts all `/api/relayer/**` requests for every test; no real network
   calls to the Zama relayer in CI
 
@@ -29074,9 +29080,12 @@ store tracks the connection state reactively.
 const {
   data: pairsData,
   isPending: isRegistryPending,
-  isError: isRegistryError,
+  error: registryError,
 } = useListPairs({ metadata: true });
 ```
+
+A `ConfigurationError` means the network publishes no token list: the selector says so as a
+status, not as an error.
 
 `metadata: true` fetches name, symbol, and decimals for both the underlying ERC-20 and the
 confidential wrapper in a single call — no separate `useMetadata` calls needed.
