@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.0.0-alpha.20](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.19...v4.0.0-alpha.20) (2026-12-21)
+
+### ⚠ BREAKING CHANGES
+
+- **sdk:** list confidential tokens only from the token list and return addresses from registry lookups (#1111)
+
+### Features
+
+- **sdk:** list confidential tokens only from the token list and return addresses from registry lookups ([#1111](https://github.com/zama-ai/sdk/issues/1111)) ([8dcbe7a]()), closes [zama-ai/confidential-defi#690]() [zama-ai/protocol-registry-internal#241]()
+
 ## [4.0.0-alpha.19](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.18...v4.0.0-alpha.19) (2026-12-21)
 
 ### Features
