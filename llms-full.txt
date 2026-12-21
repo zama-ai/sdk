@@ -4791,7 +4791,7 @@ Telemetry is on by default. One config option switches it to query parameters, f
 | `x-zama-sdk-client`    | `go` / `rust` / `unknown`              | Native client language. Only sent when the runtime is `daemon`; `unknown` for a custom client that does not set it.                                                                                        |
 | `x-zama-sdk-operation` | `confidential-transfer`                | The public SDK method the request belongs to (see below). Omitted on the FHE key fetch.                                                                                                                    |
 
-Read-only and offline-signing configs that pass a built-in provider (`ViemProvider`, `EthersProvider`, or `WagmiProvider`) to the core `createConfig` report that adapter. A custom signer or provider (including one that wraps viem or ethers, or a custom signer paired with a built-in provider) reports `custom`.
+Read-only and offline-signing configs that pass a built-in provider (`ViemProvider` or `EthersProvider`) to the core `createConfig` report that adapter. A custom signer or provider (including one that wraps viem or ethers, or a custom signer paired with a built-in provider) reports `custom`.
 
 The headers ride on the requests the SDK makes anyway: input-proof generation (`encrypt`), user and public decryption, and the FHE key fetch. They add no extra requests.
 

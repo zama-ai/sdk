@@ -12,14 +12,9 @@ export type TelemetryAdapter = "viem" | "ethers" | "wagmi" | "custom";
 
 type BuiltInTelemetryAdapter = Exclude<TelemetryAdapter, "custom">;
 
-/**
- * Shared symbol stamped on built-in signer and provider prototypes so core
- * `createConfig` attributes read-only, offline-signing, and manually wired
- * built-in adapters without changing the public API.
- */
+// `Symbol.for` so a tag set by one copy of the SDK is still read by another copy in the same bundle.
 const TELEMETRY_ADAPTER_SYMBOL = Symbol.for("@zama-fhe/sdk/telemetry-adapter");
 
-/** @internal */
 export function tagTelemetryAdapter(
   ctor: abstract new (...args: never[]) => object,
   adapter: BuiltInTelemetryAdapter,

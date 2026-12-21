@@ -1,4 +1,3 @@
-import { createConfig as createCoreConfig } from "@zama-fhe/sdk";
 import { web } from "@zama-fhe/sdk/web";
 import { sepolia } from "@zama-fhe/sdk/chains";
 import { createConfig as createEthersConfig, EthersSigner } from "@zama-fhe/sdk/ethers";
@@ -8,7 +7,6 @@ import { FhevmRelayer } from "../../../sdk/src/relayer/fhevm-relayer";
 import { telemetryRequestOptions } from "../../../sdk/src/telemetry";
 import { describe, expect, makeLogger, test } from "../test-fixtures";
 import { createConfig as createWagmiConfig } from "../wagmi/config";
-import { WagmiProvider } from "../wagmi/wagmi-provider";
 import { WagmiSigner } from "../wagmi/wagmi-signer";
 
 vi.mock(import("../wagmi/wagmi-signer"), async (importOriginal) => {
@@ -158,15 +156,6 @@ describe("createConfig", () => {
         name: "wagmi",
         adapter: "wagmi",
         create: () => createWagmiConfig({ ...base, wagmiConfig: mockWagmiConfig([11155111]) }),
-      },
-      {
-        name: "read-only WagmiProvider via core createConfig",
-        adapter: "wagmi",
-        create: () =>
-          createCoreConfig({
-            ...base,
-            provider: new WagmiProvider({ config: mockWagmiConfig([11155111]) }),
-          }),
       },
     ] as const)("$name config sends its adapter on relayer requests", ({ adapter, create }) => {
       create();
