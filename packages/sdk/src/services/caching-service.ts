@@ -4,6 +4,7 @@ import { deriveCacheTagKey, type DerivationSecretHolder } from "../credentials/k
 import type { ClearValue, EncryptedValue } from "../relayer/types";
 import { checksummedAddress, hex } from "../schemas/primitives";
 import type { GenericLogger, GenericStorage } from "../types";
+import { isClearValueForHandle } from "../utils/handles";
 
 // @fhevm/sdk decrypts uint8/16/32 to a number, not a bigint.
 const smallUint = z.custom<Extract<ClearValue, number>>(
@@ -105,7 +106,10 @@ export class CachingService {
     encryptedValue: EncryptedValue,
     delegator?: Address,
   ): Promise<ClearValue | null> {
-    return this.#get(this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator));
+    return this.#get(
+      this.#buildStorageKey(requester, contractAddress, encryptedValue, delegator),
+      encryptedValue,
+    );
   }
 
   /** Writes are dropped once any clear, of any requester, starts after this call. */
@@ -143,7 +147,7 @@ export class CachingService {
   }
 
   async getPublic(encryptedValue: EncryptedValue): Promise<ClearValue | null> {
-    return this.#get(this.#buildPublicStorageKey(encryptedValue));
+    return this.#get(this.#buildPublicStorageKey(encryptedValue), encryptedValue);
   }
 
   /** Unindexed, so index-driven clears never remove it and the index does not grow with every public value. */
@@ -156,15 +160,17 @@ export class CachingService {
     }
   }
 
-  async #get(key: string): Promise<ClearValue | null> {
+  async #get(key: string, encryptedValue: EncryptedValue): Promise<ClearValue | null> {
     try {
       const stored = await this.#storage.get(key);
       if (stored === null) {
         return null;
       }
       const value = await this.#codec.decode(key, stored);
-      if (value === null) {
+      // SDK 3.0 to 3.3 cached euint8/16/32 values as a bigint; they now decrypt to a number.
+      if (value === null || !isClearValueForHandle(encryptedValue, value)) {
         await this.#delete(key);
+        return null;
       }
       return value;
     } catch (error) {

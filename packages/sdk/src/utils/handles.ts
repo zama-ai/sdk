@@ -1,6 +1,6 @@
 import { zeroAddress } from "viem";
 import { EncryptedValueTypeMismatchError } from "../errors/encryption";
-import type { ClearValueOf, EncryptedValue, FheTypeName } from "../relayer/types";
+import type { ClearValue, ClearValueOf, EncryptedValue, FheTypeName } from "../relayer/types";
 
 /** All-zero encrypted-value sentinel — a 32-byte zero handle representing the cleartext value `0`. */
 export const ZERO_ENCRYPTED_VALUE =
@@ -74,6 +74,12 @@ export function encryptedValueTypeMismatch(
     return undefined;
   }
   return new EncryptedValueTypeMismatchError({ encryptedValue, expected, actual });
+}
+
+/** Whether `value` has the JavaScript type the handle decrypts to; `true` when the handle's FHE type is unknown. */
+export function isClearValueForHandle(encryptedValue: EncryptedValue, value: ClearValue): boolean {
+  const type = fheTypeOfHandle(encryptedValue);
+  return type === undefined || typeof value === typeof zeroClearValueOf<FheTypeName>(type);
 }
 
 /** Throw the first {@link encryptedValueTypeMismatch} among `encryptedValues`. */

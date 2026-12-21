@@ -1,3 +1,4 @@
+import type { TypedValue } from "@fhevm/sdk/types";
 import type { Address } from "viem";
 import { MAX_UINT64 } from "../../contracts";
 import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
@@ -137,6 +138,35 @@ describe("Decryption", () => {
         sdk.decryption.decryptPublicValues([encryptedValue], { type: "euint64" }),
       ).rejects.toBeInstanceOf(EncryptedValueTypeMismatchError);
       expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
+    });
+
+    test("decrypts again when the cached value has another JavaScript type", async ({
+      sdk,
+      relayer,
+      storage,
+      userAddress,
+    }) => {
+      const encryptedValue = encryptedValueOfType("euint32");
+      const publicKey = `zama:decrypt:public:${encryptedValue}`;
+      const userKey = `zama:decrypt:${userAddress}:${TOKEN}:${encryptedValue}`;
+      await storage.set(publicKey, 7n);
+      await storage.set(userKey, 7n);
+      const fresh = [{ type: "uint32", value: 7 }] as TypedValue[];
+      vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce(fresh);
+      vi.mocked(relayer.decryptValues).mockResolvedValueOnce(fresh);
+
+      const publicValues = await sdk.decryption.decryptPublicValues([encryptedValue], {
+        type: "euint32",
+      });
+      const userValues = await sdk.decryption.decryptValues(
+        [{ encryptedValue, contractAddress: TOKEN }],
+        { type: "euint32" },
+      );
+
+      expect(publicValues[encryptedValue]).toBe(7);
+      expect(userValues[encryptedValue]).toBe(7);
+      await expect(storage.get(publicKey)).resolves.toBe(7);
+      await expect(storage.get(userKey)).resolves.toBe(7);
     });
 
     test("rejects a delegated value of another FHE type before any relayer call", async ({
