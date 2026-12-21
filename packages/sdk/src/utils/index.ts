@@ -18,4 +18,5 @@ export {
   assertNonNullable,
 } from "./assertions";
 export { ZERO_ENCRYPTED_VALUE, isEncryptedValueZero } from "./handles";
+export { helloWorld } from "./hello-world";
 export { swallow } from "./swallow";
