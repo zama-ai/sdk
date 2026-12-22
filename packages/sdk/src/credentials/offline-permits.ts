@@ -156,10 +156,6 @@ export class OfflinePermits {
         "request.delegator must differ from request.signer: self-delegation is not allowed.",
       );
     }
-    // PermitTTLSchema caps at MAX_V1_PERMIT_DURATION_DAYS, so an explicit
-    // request.durationDays is bounded here, and the this.#deps.permitTTL fallback
-    // is bounded the same way at config-build time: no separate check needed.
-    // V2 permits reuse this day-based cap: there's no separate V2 TTL config yet.
     const durationDays =
       request.durationDays !== undefined
         ? parseSchema(PermitTTLSchema, request.durationDays)

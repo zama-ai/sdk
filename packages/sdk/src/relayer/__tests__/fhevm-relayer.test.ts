@@ -281,12 +281,9 @@ describe("FhevmRelayer encrypt offload wiring", () => {
   test("serves key bytes from the calling thread instead of cloning them out of the worker", async () => {
     const { relayer } = offloaded();
 
-    await relayer.fetchFheEncryptionKeyBytes({ ignoreCache: true });
+    await relayer.fetchFheEncryptionKeyBytes();
 
-    expect(clients.baseClient.fetchFheEncryptionKeyBytes).toHaveBeenCalledWith({
-      ignoreCache: true,
-      options: {},
-    });
+    expect(clients.baseClient.fetchFheEncryptionKeyBytes).toHaveBeenCalledWith({ options: {} });
     // Never worth a worker spawn and its init wait for a key this thread fetches.
     expect(worker.instance.init).not.toHaveBeenCalled();
   });
