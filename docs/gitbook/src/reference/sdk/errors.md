@@ -621,7 +621,7 @@ matchZamaError(error, {
 
 **Code:** `UNIFIED_PERMIT_NOT_SUPPORTED`
 
-Thrown by `grantPermit`, `grantDelegationPermit`, `preparePermit` and `batchPreparePermits` when a V2 (unified) permit can't be signed because the chain isn't on protocol v0.14+. It fails before any wallet prompt.
+Thrown by `grantPermit`, `grantDelegationPermit`, `preparePermit` and `batchPreparePermits`, and by decrypts that need a new permit, such as `decryptValues` and `Token.balanceOf`, when a V2 (unified) permit can't be signed because the chain isn't on protocol v0.14+. It fails before any wallet prompt.
 
 ```ts
 matchZamaError(error, {

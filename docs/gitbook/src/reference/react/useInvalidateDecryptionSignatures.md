@@ -5,7 +5,7 @@ description: Mutation hook that invalidates every decryption signature the conne
 
 # useInvalidateDecryptionSignatures
 
-Mutation hook that invalidates every decryption signature the connected signer has signed before a given timestamp, via the on-chain ACL contract. Any decryption request whose permit predates the new cutoff is rejected by the KMS Connector afterward — the recourse when a permissive/wildcard permit or its signing key is compromised, or on a multisig (ERC-1271/Safe) owner rotation. Call this on every multisig signer rotation and on suspected signing-key compromise.
+Mutation hook that invalidates every decryption signature the connected signer has signed for the current chain before a given timestamp, via the on-chain ACL contract. Call it on each chain you use. Any decryption request whose permit predates the new cutoff is rejected by the KMS Connector afterward: the recourse when a permissive/wildcard permit or its signing key is compromised, or on a multisig (ERC-1271/Safe) owner rotation. Call this on every multisig signer rotation and on suspected signing-key compromise.
 
 On success, the connected signer's locally-stored permits for the current chain are cleared automatically — they would now only fail against the KMS Connector.
 
