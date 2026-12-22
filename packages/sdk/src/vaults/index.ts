@@ -17,6 +17,7 @@ export {
   type VaultIdOf,
 } from "./config";
 export type {
+  AsyncRequest,
   Batch,
   BatchAction,
   BatchRef,

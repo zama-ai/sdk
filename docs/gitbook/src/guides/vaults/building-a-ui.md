@@ -128,7 +128,9 @@ function DepositRow({ chosen, legs, account }: DepositRowProps) {
 
 A keeper normally settles the batch. If it stays dispatched longer than your app expects, offer `useFinalize`. The delay is yours to pick: the SDK does not decide when a keeper is late.
 
-Past `cancelsAt`, the same `finalize` call **cancels** the batch instead of settling it, so label the button "Cancel and get it back" rather than "Settle". The exception is a redeem batcher whose vault settles redemptions asynchronously: once it has placed its request, `finalize` keeps settling.
+Past `cancelsAt`, the same `finalize` call **cancels** the batch instead of settling it, so label the button "Cancel and get it back" rather than "Settle". This does not apply while `asyncRequest` is set.
+
+Some vaults settle asynchronously, for example an unstake with a cooldown of several days. The batch then stays dispatched with `asyncRequest` set. Until `asyncRequest.releasesAt`, show that time and offer nothing: `finalize` is not in `actions`. After it, a keeper normally settles the batch.
 
 ### Finalized and canceled
 

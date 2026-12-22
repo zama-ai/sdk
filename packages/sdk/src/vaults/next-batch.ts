@@ -4,6 +4,7 @@ import type { GenericProvider } from "../types";
 import { isContractCallError } from "../utils/error";
 import { batchersOf, type BatcherEntry, type Vault } from "./config";
 import {
+  asyncRequestContract,
   batchCreatedAtContract,
   batchMinBatchAgeContract,
   batchStateContract,
@@ -12,7 +13,7 @@ import {
   pausedContract,
   unwrapRequestIdContract,
 } from "./contracts";
-import type { BatchState, JoinDirection } from "./types";
+import type { AsyncRequest, BatchState, JoinDirection } from "./types";
 
 /** A join sent this close to its batch's due time can land after the dispatch and wait a whole cycle. */
 export const JOIN_MARGIN_SECONDS = 60n;
@@ -154,6 +155,35 @@ export async function waitsOnPrevious(
     unwrapRequestId !== zeroHash &&
     (await readBatchState(provider, chainId, batcher, previous)) === "dispatched"
   );
+}
+
+/**
+ * The vault's live request for a dispatched batch, or `null` without one.
+ *
+ * @internal
+ */
+export async function readAsyncRequest(
+  provider: GenericProvider,
+  chainId: number,
+  batcher: Address,
+  batchId: bigint,
+): Promise<AsyncRequest | null> {
+  try {
+    const { requestId, pendingAmount, cooldownEnd } = await provider.readContract({
+      ...asyncRequestContract(batcher, batchId),
+      chainId,
+    });
+    // Some vaults give every request the id 0, so the id alone does not tell.
+    return requestId === 0n && pendingAmount === 0n
+      ? null
+      : { releasesAt: cooldownEnd === 0n ? null : cooldownEnd };
+  } catch (error) {
+    // A batcher whose vault settles at once has no `asyncRequest`.
+    if (isContractCallError(error)) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 async function offerOf(

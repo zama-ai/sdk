@@ -100,6 +100,8 @@ interface BatchFacts {
   previousState?: number;
   /** The batcher's first batch id; a batch before it does not exist. Defaults to 1. */
   firstBatchId?: bigint;
+  /** The vault's request for the batch; without it, `asyncRequest` reverts as on a synchronous batcher. */
+  asyncRequest?: { requestId: bigint; pendingAmount: bigint; cooldownEnd: bigint };
   /** What `closed()` returns; `"reverts"` for a batcher deployed before it. Defaults to false. */
   closed?: boolean | "reverts";
 }
@@ -158,6 +160,11 @@ function mockChain(
         return batch?.dispatchedAt ?? 0n;
       case "batchCallbackDeadline":
         return batch?.deadline ?? 3600n;
+      case "asyncRequest":
+        if (batch?.asyncRequest === undefined) {
+          throw new Error("execution reverted");
+        }
+        return batch.asyncRequest;
       case "exchangeRate":
         return 2n;
       case "exchangeRateDecimals":
@@ -1135,9 +1142,64 @@ describe("readBatch", () => {
     const batch = await createVaultClient(sdk).readBatch(ref);
     expect(batch).toMatchObject({
       actions: ["finalize"],
+      asyncRequest: null,
       cancelsAt: NOW + 50n,
       nextChangeAt: NOW + 50n,
     });
+  });
+
+  test.for([
+    ["before its release, past the callback deadline", NOW + 500n, [], NOW + 500n],
+    ["once it is released", NOW, ["finalize"], null],
+  ] as const)(
+    "a batch whose vault holds a request: %s",
+    async ([, cooldownEnd, actions, nextChangeAt], { sdk, provider }) => {
+      mockChain(provider, {
+        batches: {
+          [ALPHA.depositBatcher]: {
+            state: 1,
+            dispatchedAt: NOW - 100n,
+            deadline: 60n,
+            // A staking request has the id 0.
+            asyncRequest: { requestId: 0n, pendingAmount: 5n, cooldownEnd },
+          },
+        },
+      });
+      expect(await createVaultClient(sdk).readBatch(ref)).toMatchObject({
+        state: "dispatched",
+        asyncRequest: { releasesAt: cooldownEnd },
+        actions,
+        nextChangeAt,
+      });
+    },
+  );
+
+  test("finalize stays listed when the vault gives no release time", async ({ sdk, provider }) => {
+    mockChain(provider, {
+      batches: {
+        [ALPHA.depositBatcher]: {
+          state: 1,
+          asyncRequest: { requestId: 4n, pendingAmount: 5n, cooldownEnd: 0n },
+        },
+      },
+    });
+    expect(await createVaultClient(sdk).readBatch(ref)).toMatchObject({
+      asyncRequest: { releasesAt: null },
+      actions: ["finalize"],
+      nextChangeAt: null,
+    });
+  });
+
+  test("a failed read of the request fails the batch read", async ({ sdk, provider }) => {
+    mockChain(provider, { batches: { [ALPHA.depositBatcher]: { state: 1 } } });
+    const answer = vi.mocked(provider.readContract).getMockImplementation();
+    vi.mocked(provider.readContract).mockImplementation(async (call) => {
+      if (call.functionName === "asyncRequest") {
+        throw new Error("fetch failed");
+      }
+      return answer?.(call) as never;
+    });
+    await expect(createVaultClient(sdk).readBatch(ref)).rejects.toThrow("fetch failed");
   });
 });
 

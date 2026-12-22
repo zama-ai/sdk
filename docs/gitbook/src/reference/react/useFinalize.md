@@ -7,7 +7,7 @@ description: Mutation hook that settles a dispatched vault batch.
 
 Mutation hook that settles a dispatched batch with the SDK's signer. Wraps [`VaultClient.finalize`](../sdk/VaultClient.md#finalize).
 
-Any account may send it. Past the batch's `cancelsAt`, the same call cancels the batch instead of settling it.
+Any account may send it. Past the batch's `cancelsAt`, the same call cancels the batch instead of settling it, unless the batch has an `asyncRequest`.
 
 ## Import
 
@@ -28,9 +28,9 @@ function SettleButton({ batchRef }: { batchRef: BatchRef }) {
   const { data: batch } = useBatch(batchRef);
   const finalize = useFinalize();
 
-  if (batch?.state !== "dispatched") return null;
+  if (batch?.state !== "dispatched" || !batch.actions.includes("finalize")) return null;
 
-  const pastDeadline = batch.cancelsAt <= batch.observedAt;
+  const pastDeadline = batch.asyncRequest === null && batch.cancelsAt <= batch.observedAt;
 
   return (
     <button disabled={finalize.isPending} onClick={() => finalize.mutate(batchRef)}>

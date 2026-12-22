@@ -91,6 +91,19 @@ export function batchCallbackDeadlineContract(batcher: Address, batchId: bigint)
   } as const;
 }
 
+/**
+ * Returns the contract config to read a dispatched batch's request to a vault that settles
+ * asynchronously. All zero without one; reverts on a batcher whose vault settles at once.
+ */
+export function asyncRequestContract(batcher: Address, batchId: bigint) {
+  return {
+    address: batcher,
+    abi: vaultBatcherAbi,
+    functionName: "asyncRequest",
+    args: [batchId],
+  } as const;
+}
+
 /** Returns the contract config to read the Unix timestamp a batch was opened at. */
 export function batchCreatedAtContract(batcher: Address, batchId: bigint) {
   return {

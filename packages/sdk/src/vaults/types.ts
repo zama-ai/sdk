@@ -165,14 +165,29 @@ interface BatchBase extends BatchRef {
 interface DispatchedTimes {
   /** When it was dispatched, in chain seconds. */
   readonly dispatchedAt: bigint;
-  /** The time after which the batch can no longer settle, in chain seconds. */
+  /**
+   * The time after which finalizing cancels the batch instead of settling it, in chain seconds.
+   * It does not apply while the batch has an `asyncRequest`.
+   */
   readonly cancelsAt: bigint;
+}
+
+/** A batch's request to a vault that settles asynchronously, such as an unstake in its cooldown. */
+export interface AsyncRequest {
+  /** The earliest time the vault may settle it, in chain seconds, or `null` when the vault gives none. */
+  readonly releasesAt: bigint | null;
 }
 
 /** One batch as read from chain. */
 export type Batch =
   | (BatchBase & { readonly state: "pending" })
-  | (BatchBase & DispatchedTimes & { readonly state: "dispatched" | "canceled" })
+  | (BatchBase &
+      DispatchedTimes & {
+        readonly state: "dispatched";
+        /** The request the vault holds for the batch, or `null` when it holds none. */
+        readonly asyncRequest: AsyncRequest | null;
+      })
+  | (BatchBase & DispatchedTimes & { readonly state: "canceled" })
   | (BatchBase &
       DispatchedTimes & {
         readonly state: "finalized";

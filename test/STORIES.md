@@ -190,6 +190,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-VAULT-2 [gap]: Given a batch, when the keeper dispatches and finalizes, then the user can redeem; a paused batcher gives `VaultBatcherPausedError`.
 - S-VAULT-3 [covered]: Given no vault configured, then the example shows a setup hint.
 - S-VAULT-4 [gap]: Given a canceled batch, when anyone sends a recover for an account, then that account's deposit is paid back to it, and a second recover pays zero.
+- S-VAULT-5 [gap]: Given a dispatched batch whose vault holds a request with a cooldown, when it is read before the release time, then it shows that time and does not list `finalize`; after it, `finalize` settles the batch.
 
 ## S-NODE: non-browser runtimes
 

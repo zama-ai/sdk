@@ -22,6 +22,11 @@ import { setFhevmRuntimeConfig } from '@fhevm/sdk/viem';
 import { skipToken } from '@tanstack/query-core';
 import { TypedValue } from '@fhevm/sdk/types';
 
+// @public
+export interface AsyncRequest {
+    readonly releasesAt: bigint | null;
+}
+
 // Warning: (ae-forgotten-export) The symbol "BatchBase" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "DispatchedTimes" needs to be exported by the entry point index.d.ts
 //
@@ -29,7 +34,10 @@ import { TypedValue } from '@fhevm/sdk/types';
 export type Batch = (BatchBase & {
     readonly state: "pending";
 }) | (BatchBase & DispatchedTimes & {
-    readonly state: "dispatched" | "canceled";
+    readonly state: "dispatched";
+    readonly asyncRequest: AsyncRequest | null;
+}) | (BatchBase & DispatchedTimes & {
+    readonly state: "canceled";
 }) | (BatchBase & DispatchedTimes & {
     readonly state: "finalized";
     readonly exchangeRate: {

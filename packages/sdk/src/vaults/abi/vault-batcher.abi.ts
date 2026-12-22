@@ -4,6 +4,25 @@
  * to a name.
  */
 export const vaultBatcherAbi = [
+  // Only on batchers whose vault settles asynchronously; the others revert.
+  {
+    type: "function",
+    name: "asyncRequest",
+    inputs: [{ name: "batchId", type: "uint256", internalType: "uint256" }],
+    outputs: [
+      {
+        name: "request",
+        type: "tuple",
+        internalType: "struct IAsyncBatcher.AsyncRequest",
+        components: [
+          { name: "requestId", type: "uint256", internalType: "uint256" },
+          { name: "pendingAmount", type: "uint256", internalType: "uint256" },
+          { name: "cooldownEnd", type: "uint256", internalType: "uint256" },
+        ],
+      },
+    ],
+    stateMutability: "view",
+  },
   {
     type: "function",
     name: "batchCallbackDeadline",

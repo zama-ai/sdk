@@ -193,7 +193,9 @@ const call = vaults.prepareDispatch({ chainId: 1, batcher: "0xBetaDeposit" });
 
 `prepareFinalize(batch: BatchRef) => Promise<PreparedFinalize>`
 
-Builds the settlement of a dispatched batch, with its publicly decrypted amount. Anyone may send it. Past `cancelsAt`, it cancels the batch instead.
+Builds the settlement of a dispatched batch, with its publicly decrypted amount. Anyone may send it. Past `cancelsAt`, it cancels the batch instead, unless the batch has an `asyncRequest`.
+
+When the vault settles asynchronously, the first settlement places the vault's request and leaves the batch dispatched. Send another one once `asyncRequest.releasesAt` has passed.
 
 ```ts
 const { call } = await vaults.prepareFinalize(batchRef);
@@ -281,7 +283,7 @@ await vaults.dispatch({ chainId: 1, batcher: "0xBetaDeposit" });
 
 `finalize(batch: BatchRef) => Promise<TransactionResult>`
 
-Settles a dispatched batch, or cancels it past `cancelsAt`.
+Settles a dispatched batch, or cancels it past `cancelsAt`. A vault that settles asynchronously needs more than one call: see [`prepareFinalize`](#preparefinalize).
 
 ```ts
 await vaults.finalize(batchRef);
@@ -385,19 +387,20 @@ A `BatchRef` plus `unwrapAmountCleartext` (the publicly decrypted amount), `decr
 
 A `BatchRef` plus the fields below. Times are in chain seconds. `Batch` is a union keyed on `state`: narrow on `state` before reading the fields only some states have.
 
-| Field            | Type                                                     | Description                                                                                                                |
-| ---------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `state`          | `"pending" \| "dispatched" \| "finalized" \| "canceled"` |                                                                                                                            |
-| `createdAt`      | `bigint`                                                 | When the batch opened.                                                                                                     |
-| `dispatchableAt` | `bigint`                                                 | When anyone may dispatch it.                                                                                               |
-| `dispatchedAt`   | `bigint`                                                 | Not `pending`. When it was dispatched.                                                                                     |
-| `cancelsAt`      | `bigint`                                                 | Not `pending`. The time after which finalizing cancels the batch instead of settling it.                                   |
-| `exchangeRate`   | `{ rate: bigint; decimals: number }`                     | `finalized` only. A claim pays `deposit * rate / 10 ** decimals`, rounded down.                                            |
-| `paused`         | `boolean`                                                | Whether the batcher is paused. A paused batcher takes no join and no dispatch.                                             |
-| `deposit`        | `EncryptedValue \| null`                                 | The account's encrypted deposit, or `null` when no account was given.                                                      |
-| `actions`        | `("claim" \| "quit" \| "dispatch" \| "finalize")[]`      | What can be sent at `observedAt`.                                                                                          |
-| `observedAt`     | `bigint`                                                 | The block timestamp of the read.                                                                                           |
-| `nextChangeAt`   | `bigint \| null`                                         | When `actions` can next change on its own: `dispatchableAt` while pending, `cancelsAt` while dispatched, otherwise `null`. |
+| Field            | Type                                                     | Description                                                                                                                                                                                                                      |
+| ---------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state`          | `"pending" \| "dispatched" \| "finalized" \| "canceled"` |                                                                                                                                                                                                                                  |
+| `createdAt`      | `bigint`                                                 | When the batch opened.                                                                                                                                                                                                           |
+| `dispatchableAt` | `bigint`                                                 | When anyone may dispatch it.                                                                                                                                                                                                     |
+| `dispatchedAt`   | `bigint`                                                 | Not `pending`. When it was dispatched.                                                                                                                                                                                           |
+| `cancelsAt`      | `bigint`                                                 | Not `pending`. The time after which finalizing cancels the batch instead of settling it. It does not apply while `asyncRequest` is set.                                                                                          |
+| `asyncRequest`   | `{ releasesAt: bigint \| null } \| null`                 | `dispatched` only. The request the vault holds for the batch when it settles asynchronously, such as an unstake in its cooldown. `releasesAt` is the earliest time the vault may settle it, or `null` when the vault gives none. |
+| `exchangeRate`   | `{ rate: bigint; decimals: number }`                     | `finalized` only. A claim pays `deposit * rate / 10 ** decimals`, rounded down.                                                                                                                                                  |
+| `paused`         | `boolean`                                                | Whether the batcher is paused. A paused batcher takes no join and no dispatch.                                                                                                                                                   |
+| `deposit`        | `EncryptedValue \| null`                                 | The account's encrypted deposit, or `null` when no account was given.                                                                                                                                                            |
+| `actions`        | `("claim" \| "quit" \| "dispatch" \| "finalize")[]`      | What can be sent at `observedAt`.                                                                                                                                                                                                |
+| `observedAt`     | `bigint`                                                 | The block timestamp of the read.                                                                                                                                                                                                 |
+| `nextChangeAt`   | `bigint \| null`                                         | When `actions` can next change on its own: `dispatchableAt` while pending; `asyncRequest.releasesAt`, or `cancelsAt` without a request, while dispatched; otherwise `null`.                                                      |
 
 When each action is listed:
 
@@ -406,7 +409,7 @@ When each action is listed:
 | `claim`    | The account joined the batch, and the batch is finalized.                                                              |
 | `quit`     | The account joined the batch, and the batch is pending or canceled.                                                    |
 | `dispatch` | The batch is pending, the batcher is not paused, the previous batch is not in flight, and `dispatchableAt` has passed. |
-| `finalize` | The batch is dispatched.                                                                                               |
+| `finalize` | The batch is dispatched, and `asyncRequest.releasesAt` has passed if it is set.                                        |
 
 `claim` and `quit` are listed without decrypting the deposit. A deposit that was paid out reads as an encrypted zero, so they stay listed after the payout. Sending them again moves nothing.
 
@@ -425,13 +428,13 @@ A `BatchRef` for the batch the next join lands in, plus:
 
 The `vaults` subpath exports framework-agnostic query and mutation options over the client. The [React hooks](../react/README.md) are built on them.
 
-| Export                                                                                           | Wraps                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `batchQueryOptions(client, { batch?, account?, query? })`                                        | `readBatch`. Refetches when `nextChangeAt` passes, and polls while the batch waits for a keeper. Stops polling once the batch is finalized or canceled. Disabled until `batch` is set. |
-| `openBatchesQueryOptions(client, { group \| vault, direction })`                                 | `readOpenBatches`. Refetches when a batch comes within a minute of its due time, and polls until a keeper dispatches it. Stops polling while every vault is paused.                    |
-| `depositMutationOptions(client)`, `redeemMutationOptions(client)`                                | `deposit`, `redeem`. Variables are `{ group, vaultId }` or `{ vault }`, plus `amount` and the send options.                                                                            |
-| `claimMutationOptions(client)`, `quitMutationOptions(client)`, `finalizeMutationOptions(client)` | `claim`, `quit`, `finalize`. Variables are a `BatchRef`, plus an optional `account` for a claim.                                                                                       |
-| `dispatchMutationOptions(client)`                                                                | `dispatch`. Variables are a `BatcherRef`.                                                                                                                                              |
+| Export                                                                                           | Wraps                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `batchQueryOptions(client, { batch?, account?, query? })`                                        | `readBatch`. Refetches when `nextChangeAt` passes, at least every hour, and polls while the batch waits for a keeper. Stops polling once the batch is finalized or canceled. Disabled until `batch` is set. |
+| `openBatchesQueryOptions(client, { group \| vault, direction })`                                 | `readOpenBatches`. Refetches when a batch comes within a minute of its due time, and polls until a keeper dispatches it. Stops polling while every vault is paused.                                         |
+| `depositMutationOptions(client)`, `redeemMutationOptions(client)`                                | `deposit`, `redeem`. Variables are `{ group, vaultId }` or `{ vault }`, plus `amount` and the send options.                                                                                                 |
+| `claimMutationOptions(client)`, `quitMutationOptions(client)`, `finalizeMutationOptions(client)` | `claim`, `quit`, `finalize`. Variables are a `BatchRef`, plus an optional `account` for a claim.                                                                                                            |
+| `dispatchMutationOptions(client)`                                                                | `dispatch`. Variables are a `BatcherRef`.                                                                                                                                                                   |
 
 The mutation options invalidate nothing. Call `invalidateAfterVaultAction(queryClient)` when a mutation settles, as the React hooks do, or after you send prepared calls yourself. It invalidates every vault read and every confidential balance. For the keys, see [`vaultQueryKeys`](../react/query-keys.md#vaultquerykeys).
 
