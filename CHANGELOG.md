@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.0.0-alpha.22](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.21...v4.0.0-alpha.22) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* **sdk:** remove NoCiphertextError in favor of RelayerRequestFailedError ([#1130](https://github.com/zama-ai/sdk/issues/1130))
+
+### Features
+
+* **sdk:** remove NoCiphertextError in favor of RelayerRequestFailedError ([#1130](https://github.com/zama-ai/sdk/issues/1130)) ([8a2e18c](https://github.com/zama-ai/sdk/commit/8a2e18cc9cc18f2e245ac9fabdc7458cf0ef8433))
+
 ## [4.0.0-alpha.21](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.20...v4.0.0-alpha.21) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES
