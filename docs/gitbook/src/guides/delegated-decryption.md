@@ -391,7 +391,8 @@ for _, item := range items {
 	}
 	balance, err := item.Value.Uint64()
 	if err != nil {
-		return err
+		fmt.Println(item.ContractAddress, err)
+		continue
 	}
 	fmt.Printf("%s: %d\n", item.ContractAddress, balance)
 }
@@ -418,8 +419,9 @@ let items = sdk
     .await?;
 
 for item in items {
-    match item.result {
-        Ok(value) => println!("{}: {}", item.contract_address, u64::try_from(value)?),
+    match item.result.map(u64::try_from) {
+        Ok(Ok(balance)) => println!("{}: {balance}", item.contract_address),
+        Ok(Err(error)) => eprintln!("{}: {error}", item.contract_address),
         Err(error) => eprintln!("{}: {}", item.contract_address, error.code),
     }
 }
