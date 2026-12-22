@@ -10,13 +10,14 @@ nodes:
         ast-grep:
           config_file: "rules/rename-decrypt-public-values-result.yml"
           include: ["**/*.{ts,tsx}"]
-      - name: "NoCiphertextError / NO_CIPHERTEXT -> RelayerRequestFailedError / RELAYER_REQUEST_FAILED"
+      - name: "zamaQueryKeys.wrapperDiscovery.all -> zamaQueryKeys.wrappersRegistry.all"
         ast-grep:
-          config_file: "rules/rename-no-ciphertext-error.yml"
+          config_file: "rules/wrapper-discovery-query-keys.yml"
           include: ["**/*.{ts,tsx}"]
-      - name: "useWrapperDiscovery / wrapperDiscoveryQueryOptions tokenAddress -> erc20Address"
-        ast-grep:
-          config_file: "rules/wrapper-discovery-erc20-address.yml"
+      - name: "Remove tokenAddress from useWrapperDiscovery / update wrapperDiscoveryQueryOptions"
+        js-ast-grep:
+          js_file: "scripts/wrapper-discovery-remove-token-address.ts"
+          language: "tsx"
           include: ["**/*.{ts,tsx}"]
       - name: "Drop { proof: false } from decryptPublicValues"
         ast-grep:
@@ -31,44 +32,3 @@ nodes:
           js_file: "scripts/mark-v4-manual-sites.ts"
           language: "tsx"
           include: ["**/*.{ts,tsx}"]
-
-  # Optional AI-assisted pass to resolve the TODO(zama-v4) markers and non-mechanical changes.
-  # Kept `type: manual` so the default workflow stays 100% deterministic.
-  - id: ai-upgrade
-    name: "AI-assisted: resolve TODO(zama-v4) markers and remaining v4 changes"
-    type: manual
-    depends_on: [upgrade]
-    steps:
-      - name: "Resolve semantic v4 breaking changes"
-        ai:
-          max_steps: 50
-          prompt: |
-            You are finishing an @zama-fhe/sdk + @zama-fhe/react-sdk upgrade from v3.x to v4.x.
-            The mechanical rewrites and `// TODO(zama-v4): ...` markers were ALREADY applied by
-            the preceding deterministic codemod steps.
-
-            Follow the canonical migration guide as the source of truth:
-            https://docs.zama.org/protocol/sdk/beta/migration/migrate-v3-to-v4.md
-
-            1. Resolve every `TODO(zama-v4)` comment in place, then remove each resolved comment:
-               - `decryptPublicValues` / `useDecryptPublicValues`: if the caller reads
-                 `decryptionProof` or `abiEncodedClearValues`, switch to
-                 `decryptPublicValuesWithProof` / `useDecryptPublicValuesWithProof`;
-                 otherwise read `result[handle]` directly instead of `result.clearValues[handle]`.
-               - `batchDecryptBalancesAs` / `useBatchDecryptBalancesAs`: destructure
-                 `{ results, errors }`, remove `onError`, and handle all-token failure via `errors`.
-               - `batchBalancesOf` / `useConfidentialBalances`: ensure all-token failure is
-                 handled via `errors` instead of relying solely on `catch` / `isError`.
-               - `useConfidentialTokenAddress` / `useTokenAddress` / `getConfidentialToken` /
-                 `getUnderlyingToken`: update callers from `[isValid, Address]` or
-                 `{ ..., isValid } | null` to `Address | null`.
-               - `wrapperDiscoveryQueryOptions`: pass `ZamaSDK` instead of `WrappersRegistry`.
-               - Removed registry APIs: migrate to `listPairs` / `useListPairs` /
-                 `listPairsQueryOptions` (or chain preset `registryAddress`).
-            2. Check custom `FheChain` definitions for required `protocolConfigContractAddress`
-               and `tokenListUrl` fields.
-            3. Check `NoCiphertextError` replacements: add `statusCode === 400` checks on
-               `RelayerRequestFailedError` where HTTP 400 specificity matters.
-            4. Check Node.js version configs (.nvmrc, engines.node, Dockerfiles, CI) for Node 26+.
-            5. Keep diffs minimal and never invent APIs. Summarize changes and flag any
-               infra/runtime items (Node 26, v0.14 Hoodi contracts, offline EIP-712 signers).

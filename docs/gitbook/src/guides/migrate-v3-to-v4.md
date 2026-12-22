@@ -130,7 +130,7 @@ pnpm add @zama-fhe/sdk@^4 @zama-fhe/react-sdk@^4
 | `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, `useTokenPairsSlice`               | **Removed**: use `useListPairs`                                                                       | [3 · Registry][s3]       |
 | `tokenPairs*QueryOptions`, `tokenPairQueryOptions` (+ their `zamaQueryKeys.wrappersRegistry` keys) | **Removed**: use `listPairsQueryOptions`                                                              | [3 · Registry][s3]       |
 | `useConfidentialTokenAddress` / `useTokenAddress` (and query options) -> `[isValid, Address]`      | Resolves to `Address \| null`                                                                         | [3 · Registry][s3]       |
-| `useWrapperDiscovery({ tokenAddress })`                                                            | `useWrapperDiscovery({ erc20Address })`                                                               | [3 · Registry][s3]       |
+| `useWrapperDiscovery({ tokenAddress, erc20Address })`                                              | `useWrapperDiscovery({ erc20Address })` (`tokenAddress` removed)                                      | [3 · Registry][s3]       |
 | `wrapperDiscoveryQueryOptions(registry, { tokenAddress })`                                         | `wrapperDiscoveryQueryOptions(sdk, { erc20Address })` (takes `ZamaSDK`)                               | [3 · Registry][s3]       |
 | `zamaQueryKeys.wrapperDiscovery`                                                                   | **Removed**: use `zamaQueryKeys.wrappersRegistry.all` or `.confidentialTokenAddress(registry, erc20)` | [3 · Registry][s3]       |
 | `useDecryptPublicValues` -> `{ clearValues, decryptionProof, abiEncodedClearValues }`              | Returns `Record<EncryptedValue, ClearValue>`; use `useDecryptPublicValuesWithProof` for proofs        | [4 · Public decrypt][s4] |
@@ -247,13 +247,13 @@ if (!wrapper) return null;
 
 ### `useWrapperDiscovery` and `wrapperDiscoveryQueryOptions`
 
-- Rename the option `tokenAddress` to `erc20Address`.
+- Remove the `tokenAddress` option from `useWrapperDiscovery` / `useWrapperDiscoverySuspense` (pass `{ erc20Address }` only). In `wrapperDiscoveryQueryOptions`, pass `{ erc20Address }` instead of `{ tokenAddress }`.
 - `wrapperDiscoveryQueryOptions` now takes a `ZamaSDK` instance instead of a `WrappersRegistry` instance.
 - `zamaQueryKeys.wrapperDiscovery` is removed because `useWrapperDiscovery` now shares the `confidentialTokenAddress` cache entry.
 
 ```ts
 // Before (3.x)
-const { data } = useWrapperDiscovery({ tokenAddress: erc20 });
+const { data } = useWrapperDiscovery({ tokenAddress: confidentialToken, erc20Address: erc20 });
 const opts = wrapperDiscoveryQueryOptions(registry, { tokenAddress: erc20 });
 queryClient.invalidateQueries({ queryKey: zamaQueryKeys.wrapperDiscovery.all });
 
@@ -290,8 +290,11 @@ Decide per call site:
 
 ```ts
 // Before (3.x) - display only
-const { clearValues } = await sdk.decryption.decryptPublicValues([handle], { proof: false });
+const { clearValues } = await sdk.decryption.decryptPublicValues([handle]);
 const amount = clearValues[handle];
+
+// Or if you already opted into 3.10.0's { proof: false }:
+// const clearValues = await sdk.decryption.decryptPublicValues([handle], { proof: false });
 
 // After (4.x) - display only (cached)
 const clearValues = await sdk.decryption.decryptPublicValues([handle]);
@@ -323,14 +326,17 @@ Both now return `{ results, errors }` instead of `Map<Address, bigint>`, and the
 
 ```ts
 // Before (3.x)
-const balances = await Token.batchDecryptBalancesAs(sdk, tokens, {
+const balances = await Token.batchDecryptBalancesAs(tokens, {
   delegatorAddress,
-  onError: (token, err) => console.error(token, err),
+  onError: (err, addr) => {
+    console.error(addr, err);
+    return 0n;
+  },
 });
 const usdcBalance = balances.get(usdcAddress);
 
 // After (4.x)
-const { results, errors } = await Token.batchDecryptBalancesAs(sdk, tokens, { delegatorAddress });
+const { results, errors } = await Token.batchDecryptBalancesAs(tokens, { delegatorAddress });
 const usdcBalance = results.get(usdcAddress);
 for (const [token, err] of errors) {
   console.error(token, err);

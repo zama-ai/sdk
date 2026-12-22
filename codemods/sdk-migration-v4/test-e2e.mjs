@@ -34,8 +34,8 @@ const e2e = join(pkgDir, "tests", "_e2e");
 // Workflow order (must match workflow.yaml).
 const CHAIN = [
   ["rule", "rename-decrypt-public-values-result.yml"],
-  ["rule", "rename-no-ciphertext-error.yml"],
-  ["rule", "wrapper-discovery-erc20-address.yml"],
+  ["rule", "wrapper-discovery-query-keys.yml"],
+  ["jssg", "wrapper-discovery-remove-token-address.ts"],
   ["rule", "drop-decrypt-public-values-proof-false.yml"],
   ["rule", "rename-registry-lookup-methods.yml"],
   ["jssg", "mark-v4-manual-sites.ts"],

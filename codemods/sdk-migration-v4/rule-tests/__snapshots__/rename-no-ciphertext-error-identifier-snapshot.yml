@@ -1,9 +1,0 @@
-id: rename-no-ciphertext-error-identifier
-snapshots:
-  "if (err instanceof NoCiphertextError) {}":
-    fixed: if (err instanceof RelayerRequestFailedError) {}
-    labels:
-    - source: NoCiphertextError
-      style: primary
-      start: 19
-      end: 36

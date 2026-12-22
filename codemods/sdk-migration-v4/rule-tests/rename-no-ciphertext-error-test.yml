@@ -1,5 +1,0 @@
-id: rename-no-ciphertext-error-identifier
-valid:
-  - 'if (err instanceof RelayerRequestFailedError) {}'
-invalid:
-  - 'if (err instanceof NoCiphertextError) {}'

@@ -1,5 +1,5 @@
 import {
-  RelayerRequestFailedError,
+  NoCiphertextError,
   ZamaErrorCode,
   type DecryptPublicValuesWithProofResult,
 } from "@zama-fhe/sdk";
@@ -11,17 +11,15 @@ export async function check(sdk: any, handle: any, erc20: any, err: any) {
   const cleared = await sdk.decryption.decryptPublicValues([handle]);
   // TODO(zama-v4): returns Address | null directly instead of { ..., isValid } | null. Remove isValid checks and property access.
   const wrapper = await sdk.registry.getConfidentialToken(erc20);
-  if (
-    err instanceof RelayerRequestFailedError ||
-    err?.code === ZamaErrorCode.RelayerRequestFailed
-  ) {
+  // TODO(zama-v4): NoCiphertextError was removed in v4. Replace with RelayerRequestFailedError / ZamaErrorCode.RelayerRequestFailed and check statusCode === 400 so you do not match every relayer failure.
+  if (err instanceof NoCiphertextError || err?.code === ZamaErrorCode.NoCiphertext) {
     return null;
   }
   return { result, cleared, wrapper };
 }
 
-export function View({ tokenAddress, addresses, account }: any) {
-  const discovery = useWrapperDiscovery({ erc20Address: tokenAddress });
+export function View({ tokenAddress, erc20Address, addresses, account }: any) {
+  const discovery = useWrapperDiscovery({ erc20Address });
   // TODO(zama-v4): batch balance decryption no longer rejects when every token fails. Check errors in addition to catch/isError.
   const balances = useConfidentialBalances({ addresses, account });
   const key = zamaQueryKeys.wrappersRegistry.all;

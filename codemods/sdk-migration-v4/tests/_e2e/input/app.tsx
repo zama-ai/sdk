@@ -19,8 +19,8 @@ export async function check(sdk: any, handle: any, erc20: any, err: any) {
   return { result, cleared, wrapper };
 }
 
-export function View({ tokenAddress, addresses, account }: any) {
-  const discovery = useWrapperDiscovery({ tokenAddress });
+export function View({ tokenAddress, erc20Address, addresses, account }: any) {
+  const discovery = useWrapperDiscovery({ tokenAddress, erc20Address });
   const balances = useConfidentialBalances({ addresses, account });
   const key = zamaQueryKeys.wrapperDiscovery.all;
   return { discovery, balances, key };

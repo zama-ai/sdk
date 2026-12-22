@@ -46,6 +46,11 @@ const SITE_RULES: readonly SiteRule[] = [
       "returns Address | null directly instead of { ..., isValid } | null. Remove isValid checks and property access.",
   },
   {
+    symbols: ["NoCiphertextError", "NoCiphertext"],
+    message:
+      "NoCiphertextError was removed in v4. Replace with RelayerRequestFailedError / ZamaErrorCode.RelayerRequestFailed and check statusCode === 400 so you do not match every relayer failure.",
+  },
+  {
     symbols: ["wrapperDiscoveryQueryOptions"],
     message:
       "wrapperDiscoveryQueryOptions now takes a ZamaSDK instance instead of WrappersRegistry.",

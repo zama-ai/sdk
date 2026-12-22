@@ -5,7 +5,7 @@ export async function run(sdk: any, tokens: any[], delegatorAddress: any, handle
   // TODO(zama-v4): decryptPublicValues now returns Record<EncryptedValue, ClearValue> directly. If you need decryptionProof or abiEncodedClearValues, switch to decryptPublicValuesWithProof / useDecryptPublicValuesWithProof.
   const pub = await sdk.decryption.decryptPublicValues([handle]);
   // TODO(zama-v4): batchDecryptBalancesAs now returns { results, errors } instead of a Map (onError removed) and resolves even when every token fails. Check errors instead of catch/isError.
-  const delegated = await Token.batchDecryptBalancesAs(sdk, tokens, { delegatorAddress });
+  const delegated = await Token.batchDecryptBalancesAs(tokens, { delegatorAddress });
   return { pub, delegated };
 }
 

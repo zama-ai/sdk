@@ -3,7 +3,7 @@ import { useConfidentialBalances, useDecryptPublicValues } from "@zama-fhe/react
 
 export async function run(sdk: any, tokens: any[], delegatorAddress: any, handle: any) {
   const pub = await sdk.decryption.decryptPublicValues([handle]);
-  const delegated = await Token.batchDecryptBalancesAs(sdk, tokens, { delegatorAddress });
+  const delegated = await Token.batchDecryptBalancesAs(tokens, { delegatorAddress });
   return { pub, delegated };
 }
 

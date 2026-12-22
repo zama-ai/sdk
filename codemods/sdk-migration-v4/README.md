@@ -8,13 +8,12 @@ See the canonical migration guide: [Migrate from v3 to v4](../../docs/gitbook/sr
 
 1. **Deterministic mechanical rewrites:**
    - `DecryptPublicValuesResult` -> `DecryptPublicValuesWithProofResult`
-   - `NoCiphertextError` / `ZamaErrorCode.NoCiphertext` / `"NO_CIPHERTEXT"` -> `RelayerRequestFailedError` / `ZamaErrorCode.RelayerRequestFailed` / `"RELAYER_REQUEST_FAILED"`
-   - `useWrapperDiscovery` / `useWrapperDiscoverySuspense` / `wrapperDiscoveryQueryOptions`: `tokenAddress` -> `erc20Address`
+   - `useWrapperDiscovery` / `useWrapperDiscoverySuspense`: removes the dropped `tokenAddress` option when `erc20Address` is present (and renames `tokenAddress` -> `erc20Address` on `wrapperDiscoveryQueryOptions` when `erc20Address` is absent)
    - `zamaQueryKeys.wrapperDiscovery.all` -> `zamaQueryKeys.wrappersRegistry.all`
    - Drops `{ proof: false }` from `decryptPublicValues`
    - `getConfidentialTokenAddress` -> `getConfidentialToken`, `getTokenAddress` -> `getUnderlyingToken`
 2. **Semantic `TODO(zama-v4)` markers (idempotent):**
-   - Flags `decryptPublicValues` / `useDecryptPublicValues`, batch balance calls (`batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, `useBatchDecryptBalancesAs`), registry lookup callers (`useConfidentialTokenAddress`, `useTokenAddress`, `getConfidentialToken`, `getUnderlyingToken`), `wrapperDiscoveryQueryOptions`, and removed registry APIs so humans or AI agents can resolve them cleanly.
+   - Flags `NoCiphertextError` / `ZamaErrorCode.NoCiphertext` (so callers add `statusCode === 400` on `RelayerRequestFailedError` instead of blindly matching all relayer failures), `decryptPublicValues` / `useDecryptPublicValues`, batch balance calls (`batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, `useBatchDecryptBalancesAs`), registry lookup callers (`useConfidentialTokenAddress`, `useTokenAddress`, `getConfidentialToken`, `getUnderlyingToken`), `wrapperDiscoveryQueryOptions`, and removed registry APIs.
 
 ## Run
 
