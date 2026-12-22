@@ -3,7 +3,7 @@ snapshots:
   const k = zamaQueryKeys.wrapperDiscovery.all;:
     fixed: const k = zamaQueryKeys.wrappersRegistry.all;
     labels:
-      - source: zamaQueryKeys.wrapperDiscovery.all
-        style: primary
-        start: 10
-        end: 44
+    - source: zamaQueryKeys.wrapperDiscovery.all
+      style: primary
+      start: 10
+      end: 44

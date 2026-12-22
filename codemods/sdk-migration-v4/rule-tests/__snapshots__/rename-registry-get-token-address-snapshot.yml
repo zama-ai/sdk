@@ -1,0 +1,40 @@
+id: rename-registry-get-token-address
+snapshots:
+  import "@zama-fhe/sdk"; await sdk.registry.getTokenAddress(token);:
+    fixed: import "@zama-fhe/sdk"; await sdk.registry.getUnderlyingToken(token);
+    labels:
+    - source: sdk.registry.getTokenAddress(token)
+      style: primary
+      start: 30
+      end: 65
+    - source: "\"@zama-fhe/sdk\""
+      style: secondary
+      start: 7
+      end: 22
+    - source: import "@zama-fhe/sdk";
+      style: secondary
+      start: 0
+      end: 23
+    - source: import "@zama-fhe/sdk"; await sdk.registry.getTokenAddress(token);
+      style: secondary
+      start: 0
+      end: 66
+  import "@zama-fhe/sdk"; await wrappersRegistry.getTokenAddress(token);:
+    fixed: import "@zama-fhe/sdk"; await wrappersRegistry.getUnderlyingToken(token);
+    labels:
+    - source: wrappersRegistry.getTokenAddress(token)
+      style: primary
+      start: 30
+      end: 69
+    - source: "\"@zama-fhe/sdk\""
+      style: secondary
+      start: 7
+      end: 22
+    - source: import "@zama-fhe/sdk";
+      style: secondary
+      start: 0
+      end: 23
+    - source: import "@zama-fhe/sdk"; await wrappersRegistry.getTokenAddress(token);
+      style: secondary
+      start: 0
+      end: 70

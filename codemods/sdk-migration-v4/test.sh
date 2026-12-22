@@ -2,8 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-MAIN_REPO_ROOT=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | sed 's|/\.git$||' || true)
-PATH="$PWD/node_modules/.bin:$PWD/../../node_modules/.bin:${MAIN_REPO_ROOT:+$MAIN_REPO_ROOT/node_modules/.bin:}$PATH"
+PATH="$PWD/node_modules/.bin:$PWD/../../node_modules/.bin:$PATH"
 
 rc=0
 for f in scripts/*.ts; do

@@ -7,9 +7,9 @@ import { useConfidentialBalances, useWrapperDiscovery, zamaQueryKeys } from "@za
 
 export async function check(sdk: any, handle: any, erc20: any, err: any) {
   let result: DecryptPublicValuesWithProofResult | undefined;
-  // TODO(zama-v4): decryptPublicValues now returns Record<EncryptedValue, ClearValue> directly. If you need decryptionProof or abiEncodedClearValues, switch to decryptPublicValuesWithProof / useDecryptPublicValuesWithProof.
+  // TODO(zama-v4): decryptPublicValues now returns Record<EncryptedValue, ClearValue> directly. If you need decryptionProof or abiEncodedClearValues, switch to decryptPublicValuesWithProof / useDecryptPublicValuesWithProof. The proof option was removed.
   const cleared = await sdk.decryption.decryptPublicValues([handle]);
-  // TODO(zama-v4): returns Address | null directly instead of { ..., isValid } | null. Remove isValid checks and property access.
+  // TODO(zama-v4): getConfidentialToken / getUnderlyingToken return Address | null directly, and replace getConfidentialTokenAddress / getTokenAddress, which returned [isValid, Address]. Remove tuple destructuring, isValid checks and property access.
   const wrapper = await sdk.registry.getConfidentialToken(erc20);
   // TODO(zama-v4): NoCiphertextError was removed in v4. Replace with RelayerRequestFailedError / ZamaErrorCode.RelayerRequestFailed and check statusCode === 400 so you do not match every relayer failure.
   if (err instanceof NoCiphertextError || err?.code === ZamaErrorCode.NoCiphertext) {

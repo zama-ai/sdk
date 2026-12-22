@@ -1,9 +1,42 @@
 id: rename-registry-get-confidential-token-address
 snapshots:
-  await sdk.registry.getConfidentialTokenAddress(erc20);:
-    fixed: await sdk.registry.getConfidentialToken(erc20);
+  import "@zama-fhe/sdk"; await sdk.registry.getConfidentialTokenAddress(token);:
+    fixed: import "@zama-fhe/sdk"; await sdk.registry.getConfidentialToken(token);
     labels:
-      - source: sdk.registry.getConfidentialTokenAddress(erc20)
-        style: primary
-        start: 6
-        end: 53
+    - source: sdk.registry.getConfidentialTokenAddress(token)
+      style: primary
+      start: 30
+      end: 77
+    - source: "\"@zama-fhe/sdk\""
+      style: secondary
+      start: 7
+      end: 22
+    - source: import "@zama-fhe/sdk";
+      style: secondary
+      start: 0
+      end: 23
+    - source: import "@zama-fhe/sdk"; await sdk.registry.getConfidentialTokenAddress(token);
+      style: secondary
+      start: 0
+      end: 78
+  import "@zama-fhe/sdk"; await wrappersRegistry.getConfidentialTokenAddress(token);:
+    fixed: import "@zama-fhe/sdk"; await wrappersRegistry.getConfidentialToken(token);
+    labels:
+    - source: wrappersRegistry.getConfidentialTokenAddress(token)
+      style: primary
+      start: 30
+      end: 81
+    - source: "\"@zama-fhe/sdk\""
+      style: secondary
+      start: 7
+      end: 22
+    - source: import "@zama-fhe/sdk";
+      style: secondary
+      start: 0
+      end: 23
+    - source: >-
+        import "@zama-fhe/sdk"; await
+        wrappersRegistry.getConfidentialTokenAddress(token);
+      style: secondary
+      start: 0
+      end: 82

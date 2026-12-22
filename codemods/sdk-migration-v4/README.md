@@ -8,10 +8,10 @@ See the canonical migration guide: [Migrate from v3 to v4](../../docs/gitbook/sr
 
 1. **Deterministic mechanical rewrites:**
    - `DecryptPublicValuesResult` -> `DecryptPublicValuesWithProofResult`
-   - `useWrapperDiscovery` / `useWrapperDiscoverySuspense`: removes the dropped `tokenAddress` option when `erc20Address` is present (and renames `tokenAddress` -> `erc20Address` on `wrapperDiscoveryQueryOptions` when `erc20Address` is absent)
+   - `useWrapperDiscovery` / `useWrapperDiscoverySuspense` / `wrapperDiscoveryQueryOptions`: removes the dropped `tokenAddress` option
    - `zamaQueryKeys.wrapperDiscovery.all` -> `zamaQueryKeys.wrappersRegistry.all`
    - Drops `{ proof: false }` from `decryptPublicValues`
-   - `getConfidentialTokenAddress` -> `getConfidentialToken`, `getTokenAddress` -> `getUnderlyingToken`
+   - `getConfidentialTokenAddress` -> `getConfidentialToken`, `getTokenAddress` -> `getUnderlyingToken`, on receivers named `registry` or ending in `Registry`
 2. **Semantic `TODO(zama-v4)` markers (idempotent):**
    - Flags `NoCiphertextError` / `ZamaErrorCode.NoCiphertext` (so callers add `statusCode === 400` on `RelayerRequestFailedError` instead of blindly matching all relayer failures), `decryptPublicValues` / `useDecryptPublicValues`, batch balance calls (`batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, `useBatchDecryptBalancesAs`), registry lookup callers (`useConfidentialTokenAddress`, `useTokenAddress`, `getConfidentialToken`, `getUnderlyingToken`), `wrapperDiscoveryQueryOptions`, and removed registry APIs.
 
@@ -22,8 +22,13 @@ See the canonical migration guide: [Migrate from v3 to v4](../../docs/gitbook/sr
 npx codemod @zama-fhe/sdk-migration-v4
 
 # From this repository
-pnpm codemod:sdk-migration-v4
+pnpm codemod:sdk-migration-v4 -t /path/to/app/src
 ```
+
+## Known limitations
+
+- Only files that import from `@zama-fhe/` get markers and registry method renames.
+- In a `.ts` file, code after a `<T>value` cast can be skipped, because the steps parse every file as TSX. Use `value as T` before you run the codemod.
 
 ## Test
 

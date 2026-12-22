@@ -2,10 +2,32 @@ id: rename-registry-get-confidential-token-address
 language: tsx
 rule:
   pattern: $REG.getConfidentialTokenAddress($ARG)
+  inside:
+    kind: program
+    stopBy: end
+    has:
+      kind: import_statement
+      has:
+        field: source
+        regex: "@zama-fhe/"
+constraints:
+  REG:
+    regex: "(?i)registry$"
 fix: $REG.getConfidentialToken($ARG)
 ---
 id: rename-registry-get-token-address
 language: tsx
 rule:
   pattern: $REG.getTokenAddress($ARG)
+  inside:
+    kind: program
+    stopBy: end
+    has:
+      kind: import_statement
+      has:
+        field: source
+        regex: "@zama-fhe/"
+constraints:
+  REG:
+    regex: "(?i)registry$"
 fix: $REG.getUnderlyingToken($ARG)

@@ -1,5 +1,8 @@
 id: rename-registry-get-confidential-token-address
 valid:
-  - "await sdk.registry.getConfidentialToken(erc20);"
+  - 'import "@zama-fhe/sdk"; await sdk.registry.getConfidentialToken(token);'
+  - 'import "@zama-fhe/sdk"; await factory.getConfidentialTokenAddress(token);'
+  - 'import "./amm"; await registry.getConfidentialTokenAddress(token);'
 invalid:
-  - "await sdk.registry.getConfidentialTokenAddress(erc20);"
+  - 'import "@zama-fhe/sdk"; await sdk.registry.getConfidentialTokenAddress(token);'
+  - 'import "@zama-fhe/sdk"; await wrappersRegistry.getConfidentialTokenAddress(token);'

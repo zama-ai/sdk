@@ -1,30 +1,21 @@
 import type { Codemod, Edit, GetSelector, SgNode } from "codemod:ast-grep";
 import type Tsx from "codemod:ast-grep/langs/tsx";
 
-// Handles the v4 `tokenAddress` removal on:
-// - `useWrapperDiscovery({ tokenAddress, erc20Address })` -> `useWrapperDiscovery({ erc20Address })`
-// - `useWrapperDiscoverySuspense({ tokenAddress, erc20Address })` -> `useWrapperDiscoverySuspense({ erc20Address })`
-// - `wrapperDiscoveryQueryOptions(reg, { tokenAddress })` -> `wrapperDiscoveryQueryOptions(reg, { erc20Address: tokenAddress })`
-//
-// When `erc20Address` is ALREADY present in the object literal, `tokenAddress` is removed
-// (it was a v3 cache-scoping confidential token address, NOT the ERC-20).
-// Only when `erc20Address` is absent is `tokenAddress` renamed to `erc20Address`.
-
 const TARGET_CALLEES = new Set([
   "useWrapperDiscovery",
   "useWrapperDiscoverySuspense",
   "wrapperDiscoveryQueryOptions",
 ]);
 
-function getPropKeyName(prop: SgNode<Tsx>): string | null {
-  const kind = String(prop.kind());
-  if (kind === "shorthand_property_identifier") {
-    return prop.text();
+function isTokenAddressProp(node: SgNode<Tsx>): boolean {
+  switch (String(node.kind())) {
+    case "shorthand_property_identifier":
+      return node.text() === "tokenAddress";
+    case "pair":
+      return /^["']?tokenAddress["']?$/.test(node.field("key")?.text() ?? "");
+    default:
+      return false;
   }
-  if (kind === "pair") {
-    return prop.field("key")?.text() ?? null;
-  }
-  return null;
 }
 
 export const getSelector: GetSelector<Tsx> = () => ({ rule: { kind: "call_expression" } });
@@ -34,44 +25,26 @@ const codemod: Codemod<Tsx> = async (root) => {
   const edits: Edit[] = [];
 
   for (const call of rootNode.findAll({ rule: { kind: "call_expression" } })) {
-    const fn = call.field("function");
-    if (!fn || !TARGET_CALLEES.has(fn.text())) {
+    if (!TARGET_CALLEES.has(call.field("function")?.text() ?? "")) {
       continue;
     }
-
-    const args = call.field("arguments");
-    if (!args) {
-      continue;
-    }
-
-    for (const arg of args.children()) {
+    for (const arg of call.field("arguments")?.children() ?? []) {
       if (String(arg.kind()) !== "object") {
         continue;
       }
-
-      const props = arg.children().filter((c) => {
-        const k = String(c.kind());
-        return k === "pair" || k === "shorthand_property_identifier" || k === "spread_element";
-      });
-
-      const tokenAddrProp = props.find((p) => getPropKeyName(p) === "tokenAddress");
-      if (!tokenAddrProp) {
+      const children = arg.children();
+      const index = children.findIndex(isTokenAddressProp);
+      if (index === -1) {
         continue;
       }
-
-      const hasErc20 = props.some((p) => getPropKeyName(p) === "erc20Address");
-
-      if (hasErc20) {
-        // Remove the `tokenAddress` property cleanly by rebuilding the object literal.
-        const kept = props.filter((p) => p !== tokenAddrProp).map((p) => p.text());
-        edits.push(arg.replace(`{ ${kept.join(", ")} }`));
-      } else if (String(tokenAddrProp.kind()) === "shorthand_property_identifier") {
-        edits.push(tokenAddrProp.replace("erc20Address: tokenAddress"));
-      } else {
-        const val = tokenAddrProp.field("value")?.text();
-        if (val) {
-          edits.push(tokenAddrProp.replace(`erc20Address: ${val}`));
-        }
+      // In v3 this was the confidential token and only scoped the cache key, so renaming it to
+      // `erc20Address` would look up the wrong token.
+      edits.push(children[index].replace(""));
+      const isComma = (node: SgNode<Tsx>) => node.text() === ",";
+      const comma =
+        children.slice(index + 1).find(isComma) ?? children.slice(0, index).findLast(isComma);
+      if (comma) {
+        edits.push(comma.replace(""));
       }
     }
   }
