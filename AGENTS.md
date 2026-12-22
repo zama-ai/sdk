@@ -4,7 +4,7 @@
 
 ## Commands
 
-Use pnpm, at the version pinned by `packageManager` in `package.json`, on Node 22 or later. Don't use npm or yarn.
+Use pnpm, at the version pinned by `packageManager` in `package.json`, on Node 22 or later. Don't use npm or yarn, except npm 11 inside `examples/` (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ```bash
 pnpm install          # also initializes git submodules, runs forge soldeer install, and sets up git hooks
