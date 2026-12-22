@@ -8,9 +8,7 @@ on:
       - "contracts/test/**"
       - "contracts/foundry.toml"
       - "contracts/soldeer.lock"
-      - "contracts/lib/forge-fhevm/src/**"
-      - "contracts/lib/forge-fhevm/foundry.toml"
-      - "contracts/lib/forge-fhevm/soldeer.lock"
+      - "contracts/remappings.txt"
       - ".github/workflows/contracts-test.yml"
   workflow_call:
 

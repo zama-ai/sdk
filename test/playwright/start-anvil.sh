@@ -117,9 +117,9 @@ deploy_contracts() {
   rm -rf "$FHEVM_CONTRACTS_DIR/broadcast"
 
   # @fhevm/sdk cleartext host stack (CleartextInputVerifier.inputProof + matching
-  # coprocessor/KMS signer keys). Replaces forge-fhevm's incompatible cleartext
-  # model. Serialized under the lock with the project deploy because both anvils
-  # broadcast into the shared chain-id-31337 cache dir.
+  # coprocessor/KMS signer keys). Serialized under the lock with the project
+  # deploy because both anvils broadcast into the shared chain-id-31337 cache
+  # dir.
   if ! "$SCRIPT_DIR/deploy-cleartext-host.sh" "http://127.0.0.1:$PORT"; then
     echo "cleartext fhevm host stack deploy failed on port $PORT" >&2
     release_lock
