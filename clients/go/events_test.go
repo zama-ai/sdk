@@ -333,8 +333,11 @@ func TestEventPayload(t *testing.T) {
 	path := pb.ShieldPath_SHIELD_PATH_TRANSFER_AND_CALL
 	step := pb.ApprovalStep_APPROVAL_STEP_RESET
 	vaultOperation := pb.VaultOperation_VAULT_OPERATION_DISPATCH_BATCH
-	decoded, err := sdkEvent(&pb.SdkEvent{Type: pb.SdkEventKind_SDK_EVENT_KIND_DECRYPT_END, Timestamp: 123.5, SdkOperationId: &sdkID, DurationMs: &duration, Operation: &operation, ShieldPath: &path, Step: &step, VaultOperation: &vaultOperation, EncryptedValues: [][]byte{hash.Bytes()}, Result: []*pb.ClearEntry{{EncryptedValue: hash.Bytes(), Value: &pb.ClearValue{Value: &pb.ClearValue_BigintValue{BigintValue: large.String()}}}}})
-	if err != nil || decoded.Result[hash].Integer.Cmp(large) != 0 || decoded.SDKOperationID == nil || decoded.Timestamp != 123.5 || decoded.DurationMS == nil || *decoded.DurationMS != duration {
+	decoded, err := sdkEvent(&pb.SdkEvent{Type: pb.SdkEventKind_SDK_EVENT_KIND_DECRYPT_END, Timestamp: 123.5, SdkOperationId: &sdkID, DurationMs: &duration, Operation: &operation, ShieldPath: &path, Step: &step, VaultOperation: &vaultOperation, EncryptedValues: [][]byte{hash.Bytes()}, Result: []*pb.ClearEntry{{EncryptedValue: hash.Bytes(), Value: &pb.ClearValue{Value: &pb.ClearValue_Uint256Value{Uint256Value: large.FillBytes(make([]byte, 32))}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result, err := decoded.Result[hash].Uint256(); err != nil || result.Cmp(large) != 0 || decoded.SDKOperationID == nil || decoded.Timestamp != 123.5 || decoded.DurationMS == nil || *decoded.DurationMS != duration {
 		t.Fatalf("lost event payload: %+v %v", decoded, err)
 	}
 	if decoded.Operation == nil || *decoded.Operation != EventOperationGrantPermit || decoded.ShieldPath == nil || *decoded.ShieldPath != ShieldPathTransferAndCall || decoded.Step == nil || *decoded.Step != ApprovalStepReset || decoded.VaultOperation == nil || *decoded.VaultOperation != VaultOperationDispatchBatch {
@@ -704,7 +707,7 @@ func TestMalformedEventPayloadClosesChannel(t *testing.T) {
 	tests := map[string]*pb.EventDelivery{
 		"malformed progress hash":     {Payload: &pb.EventDelivery_Progress{Progress: &pb.OperationProgress{Kind: pb.ProgressKind_PROGRESS_KIND_SHIELD_SUBMITTED, TxHash: []byte{1}}}},
 		"malformed SDK event address": {Payload: &pb.EventDelivery_Event{Event: &pb.SdkEvent{Type: pb.SdkEventKind_SDK_EVENT_KIND_DECRYPT_START, TokenAddress: []byte{1}}}},
-		"malformed clear value":       {Payload: &pb.EventDelivery_Event{Event: &pb.SdkEvent{Type: pb.SdkEventKind_SDK_EVENT_KIND_DECRYPT_END, Result: []*pb.ClearEntry{{EncryptedValue: make([]byte, 32), Value: &pb.ClearValue{Value: &pb.ClearValue_BigintValue{BigintValue: "01"}}}}}}},
+		"malformed clear value":       {Payload: &pb.EventDelivery_Event{Event: &pb.SdkEvent{Type: pb.SdkEventKind_SDK_EVENT_KIND_DECRYPT_END, Result: []*pb.ClearEntry{{EncryptedValue: make([]byte, 32), Value: &pb.ClearValue{Value: &pb.ClearValue_Uint256Value{Uint256Value: []byte{1}}}}}}}},
 		"missing payload":             {},
 	}
 	for name, delivery := range tests {

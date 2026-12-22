@@ -7,9 +7,9 @@ import {
   address,
   bytes,
   delegateDecryptionParams,
-  integer,
   revokeDelegationParams,
   safeInteger,
+  uintFromBytes,
 } from "./encoding.js";
 import { invalidArgument } from "./errors.js";
 
@@ -38,7 +38,7 @@ function transactionRequest(request: rpc.PrepareTransactionRequest): PrepareTran
         from,
         token: address(value.token),
         to: address(value.to),
-        amount: integer(value.amount, "Amount"),
+        amount: uintFromBytes(value.amount, 32, "Amount"),
       };
     }
     case "confidentialTransferFrom": {
@@ -49,7 +49,7 @@ function transactionRequest(request: rpc.PrepareTransactionRequest): PrepareTran
         token: address(value.token),
         owner: address(value.owner),
         to: address(value.to),
-        amount: integer(value.amount, "Amount"),
+        amount: uintFromBytes(value.amount, 32, "Amount"),
       };
     }
     case "setOperator": {
@@ -72,7 +72,7 @@ function transactionRequest(request: rpc.PrepareTransactionRequest): PrepareTran
         from,
         token: address(value.token),
         to: address(value.to),
-        amount: integer(value.amount, "Amount"),
+        amount: uintFromBytes(value.amount, 32, "Amount"),
       };
     }
     case "unwrapAll": {
@@ -95,7 +95,7 @@ function transactionRequest(request: rpc.PrepareTransactionRequest): PrepareTran
         from,
         underlying: address(value.underlying),
         spender: address(value.spender),
-        amount: integer(value.amount, "Amount"),
+        amount: uintFromBytes(value.amount, 32, "Amount"),
       };
     }
     case "wrap": {
@@ -105,7 +105,7 @@ function transactionRequest(request: rpc.PrepareTransactionRequest): PrepareTran
         from,
         wrapper: address(value.wrapper),
         to: address(value.to),
-        amount: integer(value.amount, "Amount"),
+        amount: uintFromBytes(value.amount, 32, "Amount"),
       };
     }
     case "transferAndCall": {
@@ -115,7 +115,7 @@ function transactionRequest(request: rpc.PrepareTransactionRequest): PrepareTran
         from,
         underlying: address(value.underlying),
         wrapper: address(value.wrapper),
-        amount: integer(value.amount, "Amount"),
+        amount: uintFromBytes(value.amount, 32, "Amount"),
         ...(value.recipientData === undefined
           ? {}
           : { recipientData: bytesToHex(value.recipientData) }),
@@ -145,14 +145,15 @@ function prepareOptions(value: rpc.PrepareOptions | undefined): PrepareOptions |
   }
   return {
     ...(value.nonce === undefined ? {} : { nonce: safeInteger(value.nonce, "Nonce") }),
-    ...(value.gasLimit === undefined ? {} : { gasLimit: integer(value.gasLimit, "Gas limit") }),
+    ...(value.gasLimit === undefined ? {} : { gasLimit: value.gasLimit }),
     ...(value.fees === undefined
       ? {}
       : {
           fees: {
-            maxFeePerGas: integer(value.fees.maxFeePerGas, "Max fee per gas"),
-            maxPriorityFeePerGas: integer(
+            maxFeePerGas: uintFromBytes(value.fees.maxFeePerGas, 32, "Max fee per gas"),
+            maxPriorityFeePerGas: uintFromBytes(
               value.fees.maxPriorityFeePerGas,
+              32,
               "Max priority fee per gas",
             ),
           },

@@ -80,33 +80,6 @@ func TestRejectRelativeSocket(t *testing.T) {
 	}
 }
 
-func TestClearValueTypesAndPrecision(t *testing.T) {
-	large := "1606938044258990275541962092341162602522202993782792835301376"
-	for _, test := range []struct {
-		value *pb.ClearValue
-		kind  ClearValueKind
-		valid bool
-	}{
-		{&pb.ClearValue{Value: &pb.ClearValue_BigintValue{BigintValue: large}}, ClearBigInt, true},
-		{&pb.ClearValue{Value: &pb.ClearValue_BoolValue{BoolValue: false}}, ClearBool, true},
-		{&pb.ClearValue{Value: &pb.ClearValue_StringValue{StringValue: "0x1234"}}, ClearString, true},
-		{&pb.ClearValue{Value: &pb.ClearValue_UndefinedValue{UndefinedValue: &pb.Empty{}}}, ClearUndefined, true},
-		{&pb.ClearValue{Value: &pb.ClearValue_BigintValue{BigintValue: "01"}}, 0, false},
-		{&pb.ClearValue{}, 0, false}, {nil, 0, false},
-	} {
-		value, err := clearValue(test.value)
-		if test.valid {
-			if err != nil || value.Kind != test.kind {
-				t.Fatalf("wrong value: %#v %v", value, err)
-			}
-			if test.kind == ClearBigInt && value.Integer.String() != large {
-				t.Fatal("bigint truncated")
-			}
-		} else if err == nil {
-			t.Fatal("malformed value accepted")
-		}
-	}
-}
 func TestSDKContextParametersAndOptionalDefaults(t *testing.T) {
 	envelope := []byte{0, 255, 128, 1}
 	typedData := `{ "primaryType": "Permit", "message": {"value":"12"} }`
@@ -261,30 +234,6 @@ func TestRPCErrorTrailers(t *testing.T) {
 	var rpc *RPCError
 	if !errors.As(err, &rpc) || rpc.Code != "RPC_RATE_LIMITED" || !rpc.Retryable || rpc.RetryAfterSeconds == nil || *rpc.RetryAfterSeconds != 2 || status.Code(err) != codes.ResourceExhausted || status.Code(errors.Unwrap(err)) != codes.ResourceExhausted {
 		t.Fatalf("lost SDK error: %#v %v", rpc, err)
-	}
-}
-
-func TestSDKNumberRemainsDistinctFromBigIntAcrossWire(t *testing.T) {
-	client := testClient(t, &pb.UnimplementedDaemonServiceServer{}, func(_ context.Context, request any, _ *grpc.UnaryServerInfo, _ grpc.UnaryHandler) (any, error) {
-		if _, ok := request.(*pb.CreateContextRequest); ok {
-			return &pb.CreateContextResponse{ContextId: "number-context"}, nil
-		}
-		return &pb.DecryptValuesResponse{Values: []*pb.ClearEntry{
-			{EncryptedValue: common.Hash{1}.Bytes(), Value: &pb.ClearValue{Value: &pb.ClearValue_NumberValue{NumberValue: 4294967295}}},
-			{EncryptedValue: common.Hash{2}.Bytes(), Value: &pb.ClearValue{Value: &pb.ClearValue_BigintValue{BigintValue: "4294967295"}}},
-		}}, nil
-	})
-	sdk := unsignedSDK(t, client)
-	values, err := sdk.DecryptValues(testContext(t), []EncryptedInput{{EncryptedValue: common.Hash{1}}, {EncryptedValue: common.Hash{2}}}, DecryptOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	number, integer := values[common.Hash{1}], values[common.Hash{2}]
-	if number.Kind != ClearNumber || number.Number != 4294967295 || number.Integer != nil {
-		t.Fatalf("SDK number type or value changed: %#v", number)
-	}
-	if integer.Kind != ClearBigInt || integer.Integer.String() != "4294967295" {
-		t.Fatalf("SDK bigint type or value changed: %#v", integer)
 	}
 }
 

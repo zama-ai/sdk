@@ -1,7 +1,7 @@
 use anyhow::Result;
 use std::time::Duration;
 use zama_sdk::{
-    Address, BigInt, Client, EncryptInput, EncryptOptions, EncryptParams, ErrorKind, Sdk, SdkConfig,
+    Address, Client, EncryptInput, EncryptOptions, EncryptParams, ErrorKind, Sdk, SdkConfig, U256,
 };
 
 async fn context(client: &Client, scenario: &str) -> Result<Sdk> {
@@ -18,16 +18,15 @@ async fn encryption_preserves_sdk_semantics() -> Result<()> {
     let contract_address: Address = "0x1111111111111111111111111111111111111111".parse()?;
     let user_address: Address = "0x2222222222222222222222222222222222222222".parse()?;
     let values = [
-        EncryptInput::Uint256((BigInt::from(1) << 256usize) - 1),
+        EncryptInput::Uint256(U256::MAX),
         EncryptInput::Bool(false),
-        EncryptInput::BoolBigInt(1.into()),
+        EncryptInput::Bool(true),
         EncryptInput::Address(user_address),
-        EncryptInput::Uint8((-1).into()),
-        EncryptInput::Uint8(42.into()),
-        EncryptInput::Uint16(42.into()),
-        EncryptInput::Uint32(42.into()),
-        EncryptInput::Uint64(42.into()),
-        EncryptInput::Uint128(42.into()),
+        EncryptInput::Uint8(42),
+        EncryptInput::Uint16(42),
+        EncryptInput::Uint32(42),
+        EncryptInput::Uint64(42),
+        EncryptInput::Uint128(42),
     ];
     let params = EncryptParams {
         values: &values,
@@ -69,22 +68,6 @@ async fn encryption_preserves_sdk_semantics() -> Result<()> {
     assert!(sdk_error.retryable);
     assert_eq!(sdk_error.retry_after_seconds, Some(7));
 
-    let invalid_input = context(&client, "invalid-input").await?;
-    let error = invalid_input
-        .encrypt(
-            EncryptParams {
-                values: &[EncryptInput::Uint8((-1).into())],
-                ..params
-            },
-            EncryptOptions::default(),
-        )
-        .await
-        .unwrap_err();
-    assert_eq!(error.kind(), ErrorKind::Sdk);
-    let sdk_error = error.sdk_error().unwrap();
-    assert_eq!(sdk_error.code, "ENCRYPTION_FAILED");
-    assert!(!sdk_error.retryable);
-
     let cancelled = context(&client, "cancelled").await?;
     assert!(
         tokio::time::timeout(
@@ -97,7 +80,6 @@ async fn encryption_preserves_sdk_semantics() -> Result<()> {
 
     success.close().await?;
     rate_limited.close().await?;
-    invalid_input.close().await?;
     // Never closed, not even on drop, so the driver observes the RPC abort alone.
     std::mem::forget(cancelled);
     Ok(())

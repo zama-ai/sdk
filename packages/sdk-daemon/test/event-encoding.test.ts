@@ -17,9 +17,10 @@ import {
   VaultOperation,
   eventOperationToJSON,
 } from "../src/generated/zama/sdk/v1beta1/daemon.js";
+import { encryptedValueOfType } from "../../sdk/src/test-fixtures/constants.js";
 import { decode } from "./support/harness.js";
 
-const hash = `0x${"ab".repeat(32)}` as const;
+const hash = encryptedValueOfType("euint256");
 const token = `0x${"11".repeat(20)}` as const;
 const error = new SigningRejectedError("rejected");
 const base = { timestamp: 1234, tokenAddress: token, operationId: "sdk-operation" };

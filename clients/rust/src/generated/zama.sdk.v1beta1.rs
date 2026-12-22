@@ -104,10 +104,11 @@ pub struct EncryptedInput {
     #[prost(bytes = "vec", tag = "2")]
     pub contract_address: ::prost::alloc::vec::Vec<u8>,
 }
+/// One arm per FHE type, chosen from the encrypted value's type byte, plus untyped_zero. Wide integers are fixed-length big-endian.
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ClearValue {
-    #[prost(oneof = "clear_value::Value", tags = "1, 2, 3, 4, 5")]
+    #[prost(oneof = "clear_value::Value", tags = "2, 6, 7, 8, 9, 10, 11, 12, 13")]
     pub value: ::core::option::Option<clear_value::Value>,
 }
 /// Nested message and enum types in `ClearValue`.
@@ -115,19 +116,30 @@ pub mod clear_value {
     #[allow(clippy::all)]
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Value {
-        /// Base-10 integer string for values wider than the SDK number representation.
-        #[prost(string, tag = "1")]
-        BigintValue(::prost::alloc::string::String),
         #[prost(bool, tag = "2")]
         BoolValue(bool),
-        #[prost(string, tag = "3")]
-        StringValue(::prost::alloc::string::String),
-        /// Explicit SDK undefined differs from an absent or malformed result.
-        #[prost(message, tag = "4")]
-        UndefinedValue(super::Empty),
-        /// SDK euint8, euint16 and euint32 clear values.
-        #[prost(uint32, tag = "5")]
-        NumberValue(u32),
+        /// At most 255.
+        #[prost(uint32, tag = "6")]
+        Uint8Value(u32),
+        /// At most 65535.
+        #[prost(uint32, tag = "7")]
+        Uint16Value(u32),
+        #[prost(uint32, tag = "8")]
+        Uint32Value(u32),
+        #[prost(uint64, tag = "9")]
+        Uint64Value(u64),
+        /// 16 bytes.
+        #[prost(bytes, tag = "10")]
+        Uint128Value(::prost::alloc::vec::Vec<u8>),
+        /// 32 bytes.
+        #[prost(bytes, tag = "11")]
+        Uint256Value(::prost::alloc::vec::Vec<u8>),
+        /// 20 bytes.
+        #[prost(bytes, tag = "12")]
+        AddressValue(::prost::alloc::vec::Vec<u8>),
+        /// The all-zero encrypted value has no FHE type; clients read it as the zero of any type.
+        #[prost(message, tag = "13")]
+        UntypedZero(super::Empty),
     }
 }
 #[allow(clippy::all)]
@@ -432,12 +444,13 @@ pub struct ContractWriteRequest {
     /// Bigint arguments are base-10 strings interpreted through the ABI.
     #[prost(string, tag = "5")]
     pub args_json: ::prost::alloc::string::String,
-    /// Base-10 wei; omission keeps the SDK/wallet default, "0" is explicit.
-    #[prost(string, optional, tag = "6")]
-    pub value: ::core::option::Option<::prost::alloc::string::String>,
-    /// Base-10 gas limit; omission lets the wallet estimate.
-    #[prost(string, optional, tag = "7")]
-    pub gas: ::core::option::Option<::prost::alloc::string::String>,
+    /// 32-byte big-endian wei; omission keeps the SDK/wallet default, zero is explicit.
+    /// Keep this field number: a client that skips an unknown field would sign without the value.
+    #[prost(bytes = "vec", optional, tag = "6")]
+    pub value: ::core::option::Option<::prost::alloc::vec::Vec<u8>>,
+    /// Omission lets the wallet estimate.
+    #[prost(uint64, optional, tag = "7")]
+    pub gas: ::core::option::Option<u64>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -933,7 +946,7 @@ pub struct ProviderBatchOptions {
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EncryptInput {
-    #[prost(oneof = "encrypt_input::Value", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9")]
+    #[prost(oneof = "encrypt_input::Value", tags = "1, 3, 4, 5, 6, 10, 11, 9")]
     pub value: ::core::option::Option<encrypt_input::Value>,
 }
 /// Nested message and enum types in `EncryptInput`.
@@ -943,21 +956,21 @@ pub mod encrypt_input {
     pub enum Value {
         #[prost(bool, tag = "1")]
         Ebool(bool),
-        /// Canonical signed decimal strings; the SDK validates each type's range.
-        #[prost(string, tag = "2")]
-        EboolBigint(::prost::alloc::string::String),
-        #[prost(string, tag = "3")]
-        Euint8(::prost::alloc::string::String),
-        #[prost(string, tag = "4")]
-        Euint16(::prost::alloc::string::String),
-        #[prost(string, tag = "5")]
-        Euint32(::prost::alloc::string::String),
-        #[prost(string, tag = "6")]
-        Euint64(::prost::alloc::string::String),
-        #[prost(string, tag = "7")]
-        Euint128(::prost::alloc::string::String),
-        #[prost(string, tag = "8")]
-        Euint256(::prost::alloc::string::String),
+        /// The SDK validates the euint8 and euint16 ranges.
+        #[prost(uint32, tag = "3")]
+        Euint8(u32),
+        #[prost(uint32, tag = "4")]
+        Euint16(u32),
+        #[prost(uint32, tag = "5")]
+        Euint32(u32),
+        #[prost(uint64, tag = "6")]
+        Euint64(u64),
+        /// 16 bytes, big-endian.
+        #[prost(bytes, tag = "10")]
+        Euint128(::prost::alloc::vec::Vec<u8>),
+        /// 32 bytes, big-endian.
+        #[prost(bytes, tag = "11")]
+        Euint256(::prost::alloc::vec::Vec<u8>),
         /// 20 bytes.
         #[prost(bytes, tag = "9")]
         Eaddress(::prost::alloc::vec::Vec<u8>),
@@ -1032,25 +1045,26 @@ pub mod prepare_transaction_request {
         RevokeDelegation(super::RevokeDelegation),
     }
 }
-/// Each override has independent presence; amounts are canonical base-10 strings.
+/// Each override has independent presence.
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PrepareOptions {
     #[prost(uint64, optional, tag = "1")]
     pub nonce: ::core::option::Option<u64>,
-    #[prost(string, optional, tag = "2")]
-    pub gas_limit: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(uint64, optional, tag = "2")]
+    pub gas_limit: ::core::option::Option<u64>,
     /// The fee pair is supplied together or not at all.
     #[prost(message, optional, tag = "3")]
     pub fees: ::core::option::Option<PrepareFees>,
 }
+/// 32-byte big-endian wei.
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PrepareFees {
-    #[prost(string, tag = "1")]
-    pub max_fee_per_gas: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub max_priority_fee_per_gas: ::prost::alloc::string::String,
+    #[prost(bytes = "vec", tag = "3")]
+    pub max_fee_per_gas: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub max_priority_fee_per_gas: ::prost::alloc::vec::Vec<u8>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1059,8 +1073,9 @@ pub struct ConfidentialTransfer {
     pub token: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "2")]
     pub to: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "3")]
-    pub amount: ::prost::alloc::string::String,
+    /// 32 bytes, big-endian.
+    #[prost(bytes = "vec", tag = "4")]
+    pub amount: ::prost::alloc::vec::Vec<u8>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1071,8 +1086,9 @@ pub struct ConfidentialTransferFrom {
     pub owner: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "3")]
     pub to: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "4")]
-    pub amount: ::prost::alloc::string::String,
+    /// 32 bytes, big-endian.
+    #[prost(bytes = "vec", tag = "5")]
+    pub amount: ::prost::alloc::vec::Vec<u8>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1092,8 +1108,9 @@ pub struct Unwrap {
     pub token: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "2")]
     pub to: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "3")]
-    pub amount: ::prost::alloc::string::String,
+    /// 32 bytes, big-endian.
+    #[prost(bytes = "vec", tag = "4")]
+    pub amount: ::prost::alloc::vec::Vec<u8>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1119,8 +1136,9 @@ pub struct ApproveUnderlying {
     pub underlying: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "2")]
     pub spender: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "3")]
-    pub amount: ::prost::alloc::string::String,
+    /// 32 bytes, big-endian.
+    #[prost(bytes = "vec", tag = "4")]
+    pub amount: ::prost::alloc::vec::Vec<u8>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1129,8 +1147,9 @@ pub struct Wrap {
     pub wrapper: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "2")]
     pub to: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "3")]
-    pub amount: ::prost::alloc::string::String,
+    /// 32 bytes, big-endian.
+    #[prost(bytes = "vec", tag = "4")]
+    pub amount: ::prost::alloc::vec::Vec<u8>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1139,8 +1158,9 @@ pub struct TransferAndCall {
     pub underlying: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "2")]
     pub wrapper: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "3")]
-    pub amount: ::prost::alloc::string::String,
+    /// 32 bytes, big-endian.
+    #[prost(bytes = "vec", tag = "5")]
+    pub amount: ::prost::alloc::vec::Vec<u8>,
     /// Omission self-shields to the sender; present empty bytes reach the SDK unchanged.
     #[prost(bytes = "vec", optional, tag = "4")]
     pub recipient_data: ::core::option::Option<::prost::alloc::vec::Vec<u8>>,

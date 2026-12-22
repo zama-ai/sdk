@@ -27,6 +27,16 @@ func addressFromWire(bytes []byte, message string) (common.Address, error) {
 	return common.BytesToAddress(bytes), nil
 }
 
+func bigEndian(name string, value *big.Int, size int) ([]byte, error) {
+	if value == nil {
+		return nil, errors.New(name + " is required")
+	}
+	if value.Sign() < 0 || value.BitLen() > size*8 {
+		return nil, fmt.Errorf("%s must fit uint%d", name, size*8)
+	}
+	return value.FillBytes(make([]byte, size)), nil
+}
+
 type TransactionLog struct {
 	Address *common.Address
 	Topics  []common.Hash
@@ -124,42 +134,22 @@ func contractWriteRequest(operationID, actionID string, account WalletAccount, w
 	case !isJSONArray(wire.ArgsJson):
 		return ContractWriteRequest{}, errors.New("invalid contract write args")
 	}
-	value, err := optionalTransactionInteger("value", wire.Value, 256)
-	if err != nil {
-		return ContractWriteRequest{}, err
-	}
-	gasLimit, err := optionalTransactionInteger("gas", wire.Gas, 64)
-	if err != nil {
-		return ContractWriteRequest{}, err
-	}
-	var gas *uint64
-	if gasLimit != nil {
-		limit := gasLimit.Uint64()
-		gas = &limit
+	var value *big.Int
+	if wire.Value != nil {
+		if len(wire.Value) != 32 {
+			return ContractWriteRequest{}, errors.New("invalid transaction value length")
+		}
+		value = new(big.Int).SetBytes(wire.Value)
 	}
 	return ContractWriteRequest{
 		OperationID: operationID, ActionID: actionID, Account: account,
 		Address: address, Data: append([]byte(nil), wire.Data...),
 		ABI: json.RawMessage(wire.AbiJson), FunctionName: wire.FunctionName, Args: json.RawMessage(wire.ArgsJson),
-		Value: value, Gas: gas,
+		Value: value, Gas: wire.Gas,
 	}, nil
 }
 
 func isJSONArray(encoded string) bool {
 	var values []json.RawMessage
 	return json.Unmarshal([]byte(encoded), &values) == nil && values != nil
-}
-
-func optionalTransactionInteger(name string, encoded *string, bits int) (*big.Int, error) {
-	if encoded == nil {
-		return nil, nil
-	}
-	value, ok := new(big.Int).SetString(*encoded, 10)
-	if !ok || value.Sign() < 0 || value.String() != *encoded {
-		return nil, errors.New("invalid canonical transaction " + name)
-	}
-	if value.BitLen() > bits {
-		return nil, fmt.Errorf("transaction %s must fit uint%d", name, bits)
-	}
-	return value, nil
 }

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"math/big"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/zama-ai/sdk/clients/go/v4"
@@ -12,7 +11,7 @@ import (
 func encryptInputs(ctx context.Context, sdk *zama.SDKContext, contract, user common.Address) error {
 	result, err := sdk.Encrypt(ctx, zama.EncryptParams{
 		Values: []zama.EncryptInput{
-			zama.Euint64(big.NewInt(1000)),
+			zama.Euint64(1000),
 			zama.Ebool(true),
 			zama.Eaddress(user),
 		},

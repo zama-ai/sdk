@@ -91,18 +91,13 @@ impl ContractWriteRequest {
             abi,
             function_name: write.function_name,
             args,
-            value: decimal(
-                write.value,
-                "invalid canonical transaction value",
-                "transaction value must fit uint256",
-            )
-            .map_err(invalid)?,
-            gas: decimal(
-                write.gas,
-                "invalid canonical transaction gas",
-                "transaction gas must fit uint64",
-            )
-            .map_err(invalid)?,
+            value: write
+                .value
+                .map(|value| word(&value, "transaction value"))
+                .transpose()
+                .map_err(|_| invalid("invalid transaction value length"))?
+                .map(Into::into),
+            gas: write.gas,
         })
     }
 }
@@ -110,21 +105,6 @@ fn json_array(json: &str) -> Option<serde_json::Value> {
     serde_json::from_str::<serde_json::Value>(json)
         .ok()
         .filter(serde_json::Value::is_array)
-}
-fn decimal<T: std::str::FromStr>(
-    value: Option<String>,
-    noncanonical: &'static str,
-    overflow: &'static str,
-) -> Result<Option<T>, &'static str> {
-    value
-        .map(|value| {
-            let digits = !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit());
-            if !digits || (value.len() > 1 && value.starts_with('0')) {
-                return Err(noncanonical);
-            }
-            value.parse().map_err(|_| overflow)
-        })
-        .transpose()
 }
 
 #[cfg(test)]

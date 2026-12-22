@@ -22,14 +22,14 @@ func transactionWire() *pb.ContractWriteRequest {
 }
 
 func TestContractWritePreservesPresenceAndRejectsMalformedPayload(t *testing.T) {
-	zero, large := "0", "9007199254740993"
+	zero, large := uint64(0), big.NewInt(9007199254740993)
 	wire := transactionWire()
-	wire.Value, wire.Gas = &large, &zero
+	wire.Value, wire.Gas = large.FillBytes(make([]byte, 32)), &zero
 	action := &pb.SignerAction{OperationId: "operation", ActionId: "action", Account: &pb.WalletAccount{Address: common.Address{1}.Bytes(), ChainId: 1}, Request: &pb.SignerAction_ContractWrite{ContractWrite: wire}}
 	calls := 0
 	config := SignerConfig{WriteContract: func(_ context.Context, r ContractWriteRequest) (common.Hash, error) {
 		calls++
-		if r.OperationID != "operation" || r.ActionID != "action" || r.Account.ChainID != 1 || r.Value.String() != large || r.Gas == nil || *r.Gas != 0 || string(r.Args) != `["9007199254740993"]` {
+		if r.OperationID != "operation" || r.ActionID != "action" || r.Account.ChainID != 1 || r.Value.Cmp(large) != 0 || r.Gas == nil || *r.Gas != 0 || string(r.Args) != `["9007199254740993"]` {
 			t.Fatal("transaction payload changed")
 		}
 		return common.Hash{9}, nil
@@ -43,12 +43,16 @@ func TestContractWritePreservesPresenceAndRejectsMalformedPayload(t *testing.T) 
 	if err != nil || request.Value != nil || request.Gas != nil {
 		t.Fatal("omission lost")
 	}
-	bad := "01"
-	wire.Gas = &bad
+	wire.Value = make([]byte, 32)
+	request, err = contractWriteRequest("operation", "action", WalletAccount{}, wire)
+	if err != nil || request.Value == nil || request.Value.Sign() != 0 || request.Gas != nil {
+		t.Fatalf("explicit zero value lost: %v", err)
+	}
+	wire.Value = []byte{1}
 	if invokeSigner(t.Context(), action, config, new(pb.SignerReply), nil) == nil || calls != 1 {
 		t.Fatal("malformed amount reached wallet")
 	}
-	wire.Gas = nil
+	wire.Value = nil
 	if invokeSigner(t.Context(), action, SignerConfig{SignTypedData: config.SignTypedData}, new(pb.SignerReply), nil) == nil || calls != 1 {
 		t.Fatal("write reached a typed-data-only signer")
 	}
@@ -82,7 +86,7 @@ func TestTransactionChannelCorrelationRejectionAndDuplicates(t *testing.T) {
 		t.Fatalf("rejection lost: %v", err)
 	}
 	result, err := decrypt(sdk, testContext(t))
-	if err != nil || result[common.Hash{}].Integer.Int64() != 42 || calls.Load() != 2 {
+	if err != nil || decrypted(t, result) != 42 || calls.Load() != 2 {
 		t.Fatalf("misrouted/replayed write: %v calls=%d", err, calls.Load())
 	}
 }
@@ -264,8 +268,11 @@ func TestConcurrentTransactionCallbacksRemainCorrelated(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		result, err := decrypt(sdk, testContext(t))
-		if err == nil && result[common.Hash{}].Integer.Int64() != 11 {
-			err = errors.New("first transaction hash misrouted")
+		if err == nil {
+			var value uint8
+			if value, err = result[common.Hash{}].Uint8(); err == nil && value != 11 {
+				err = errors.New("first transaction hash misrouted")
+			}
 		}
 		done <- err
 	}()
@@ -275,7 +282,7 @@ func TestConcurrentTransactionCallbacksRemainCorrelated(t *testing.T) {
 		t.Fatal("first transaction not started")
 	}
 	result, err := decrypt(sdk, testContext(t))
-	if err != nil || result[common.Hash{}].Integer.Int64() != 22 {
+	if err != nil || decrypted(t, result) != 22 {
 		t.Fatalf("second transaction blocked/misrouted: %v", err)
 	}
 	close(release)
@@ -322,8 +329,7 @@ func TestConnectionLossAfterRevertReportsNoOutcome(t *testing.T) {
 func TestConnectionLossAfterMalformedWriteReportsNoOutcome(t *testing.T) {
 	server := newSigningServer()
 	server.contractWrite = transactionWire()
-	malformed := "01"
-	server.contractWrite.Gas = &malformed
+	server.contractWrite.Value = []byte{1}
 	server.holdAfterError = make(chan struct{})
 	client, daemon := testClientServer(t, server, nil)
 	var calls atomic.Int32
@@ -406,41 +412,20 @@ func TestTransactionChannelStillReportsSigningFailedForPlainErrors(t *testing.T)
 	}
 }
 
-func TestContractWriteRejectsNonCanonicalAmounts(t *testing.T) {
-	for _, encoded := range []string{"-1", "-0", "01", "00", "", " 1", "1 ", "+1", "1.0", "0x1"} {
-		t.Run(encoded, func(t *testing.T) {
-			for field, wire := range map[string]*pb.ContractWriteRequest{"value": transactionWire(), "gas": transactionWire()} {
-				if field == "value" {
-					wire.Value = &encoded
-				} else {
-					wire.Gas = &encoded
-				}
-				if _, err := contractWriteRequest("operation", "action", WalletAccount{}, wire); err == nil || err.Error() != "invalid canonical transaction "+field {
-					t.Fatalf("malformed %s decoded or misreported: %v", field, err)
-				}
-			}
-		})
-	}
-}
-
 func TestContractWriteQuantityBounds(t *testing.T) {
-	maxValue := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1)).String()
-	maxGas := "18446744073709551615"
+	maxValue := maxUint(256)
+	maxGas := uint64(math.MaxUint64)
 	wire := transactionWire()
-	wire.Value, wire.Gas = &maxValue, &maxGas
+	wire.Value, wire.Gas = maxValue.FillBytes(make([]byte, 32)), &maxGas
 	request, err := contractWriteRequest("operation", "action", WalletAccount{}, wire)
-	if err != nil || request.Value.String() != maxValue || request.Gas == nil || *request.Gas != math.MaxUint64 {
+	if err != nil || request.Value.Cmp(maxValue) != 0 || request.Gas == nil || *request.Gas != maxGas {
 		t.Fatalf("max quantities changed: %v", err)
 	}
-	overValue := new(big.Int).Lsh(big.NewInt(1), 256).String()
-	wire.Value, wire.Gas = &overValue, nil
-	if _, err := contractWriteRequest("operation", "action", WalletAccount{}, wire); err == nil || err.Error() != "transaction value must fit uint256" {
-		t.Fatalf("value overflow accepted or misreported: %v", err)
-	}
-	overGas := "18446744073709551616"
-	wire.Value, wire.Gas = nil, &overGas
-	if _, err := contractWriteRequest("operation", "action", WalletAccount{}, wire); err == nil || err.Error() != "transaction gas must fit uint64" {
-		t.Fatalf("gas overflow accepted or misreported: %v", err)
+	for _, length := range []int{0, 31, 33} {
+		wire.Value = make([]byte, length)
+		if _, err := contractWriteRequest("operation", "action", WalletAccount{}, wire); err == nil || err.Error() != "invalid transaction value length" {
+			t.Fatalf("%d byte value accepted or misreported: %v", length, err)
+		}
 	}
 }
 
@@ -499,7 +484,7 @@ func TestPanickingContractWriteReportsUnknownOutcome(t *testing.T) {
 		t.Fatalf("write panic misreported: %v", err)
 	}
 	result, err := decrypt(sdk, testContext(t))
-	if err != nil || result[common.Hash{}].Integer.Int64() != 42 {
+	if err != nil || decrypted(t, result) != 42 {
 		t.Fatalf("signer channel did not survive the panic: %v", err)
 	}
 }

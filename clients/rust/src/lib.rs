@@ -73,7 +73,6 @@ pub use events::{
     ApprovalStep, EventContext, EventEnum, EventHandler, EventKind, EventOperation, Notification,
     OperationProgress, ProgressKind, SdkEvent, SdkEventKind, ShieldPath, VaultOperation,
 };
-pub use num_bigint::BigInt;
 pub use offline::{
     Offline, PrepareFees, PrepareOptions, PreparePermit, PrepareTransaction, PreparedPermit,
     PreparedTransaction, Transaction, TransactionKind,

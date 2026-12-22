@@ -185,7 +185,7 @@ func (s *signingServer) DecryptValues(ctx context.Context, r *pb.DecryptValuesRe
 	if len(signature) == 0 {
 		return nil, errors.New("missing test signature")
 	}
-	return &pb.DecryptValuesResponse{Values: []*pb.ClearEntry{{EncryptedValue: common.Hash{}.Bytes(), Value: &pb.ClearValue{Value: &pb.ClearValue_BigintValue{BigintValue: fmt.Sprint(signature[0])}}}}}, nil
+	return &pb.DecryptValuesResponse{Values: []*pb.ClearEntry{{EncryptedValue: common.Hash{}.Bytes(), Value: &pb.ClearValue{Value: &pb.ClearValue_Uint8Value{Uint8Value: uint32(signature[0])}}}}}, nil
 }
 func signedSDK(t *testing.T, client *Client, account common.Address, sign SignTypedDataFunc) *SDKContext {
 	t.Helper()
@@ -203,6 +203,14 @@ func signedSDK(t *testing.T, client *Client, account common.Address, sign SignTy
 func decrypt(sdk *SDKContext, ctx context.Context) (map[common.Hash]ClearValue, error) {
 	return sdk.DecryptValues(ctx, []EncryptedInput{{}}, DecryptOptions{})
 }
+func decrypted(t *testing.T, values map[common.Hash]ClearValue) uint8 {
+	t.Helper()
+	value, err := values[common.Hash{}].Uint8()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return value
+}
 func TestSignerSequentialAndMultipleContexts(t *testing.T) {
 	server := newSigningServer()
 	server.steps = 2
@@ -218,9 +226,9 @@ func TestSignerSequentialAndMultipleContexts(t *testing.T) {
 	}
 	first := signedSDK(t, client, common.Address{11}, sign)
 	second := signedSDK(t, client, common.Address{22}, sign)
-	for sdk, want := range map[*SDKContext]int64{first: 11, second: 22} {
+	for sdk, want := range map[*SDKContext]uint8{first: 11, second: 22} {
 		values, err := decrypt(sdk, testContext(t))
-		if err != nil || values[common.Hash{}].Integer.Int64() != want {
+		if err != nil || decrypted(t, values) != want {
 			t.Fatalf("context signing misrouted: %v %v", values, err)
 		}
 	}
@@ -231,7 +239,7 @@ func TestSignerSequentialAndMultipleContexts(t *testing.T) {
 		t.Fatal(err)
 	}
 	values, err := decrypt(first, testContext(t))
-	if err != nil || values[common.Hash{}].Integer.Int64() != 33 {
+	if err != nil || decrypted(t, values) != 33 {
 		t.Fatal("new account not used")
 	}
 }
@@ -258,7 +266,7 @@ func TestSignerConcurrentRoutingAndCancellation(t *testing.T) {
 		t.Fatal("signer not invoked")
 	}
 	values, err := decrypt(sdk, testContext(t))
-	if err != nil || values[common.Hash{}].Integer.Int64() != 42 {
+	if err != nil || decrypted(t, values) != 42 {
 		t.Fatal("delayed signer blocked independent operation")
 	}
 	cancel()
@@ -336,7 +344,7 @@ func TestSignerRejectionAndDisconnect(t *testing.T) {
 				t.Fatal(err)
 			}
 			values, err := decrypt(sdk, testContext(t))
-			if err != nil || values[common.Hash{}].Integer.Int64() != 77 {
+			if err != nil || decrypted(t, values) != 77 {
 				t.Fatalf("reattached signer failed: %v", err)
 			}
 		})
@@ -415,7 +423,7 @@ func TestPanickingSignerFailsOnlyItsAction(t *testing.T) {
 		t.Fatalf("signer panic misreported: %v", err)
 	}
 	values, err := decrypt(sdk, testContext(t))
-	if err != nil || values[common.Hash{}].Integer.Int64() != 7 {
+	if err != nil || decrypted(t, values) != 7 {
 		t.Fatalf("signer channel did not survive the panic: %v", err)
 	}
 }

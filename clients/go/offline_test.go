@@ -28,15 +28,15 @@ func TestOfflineEveryKindWire(t *testing.T) {
 		kind    TransactionKind
 		want    string
 	}{
-		{ConfidentialTransferRequest{from, token, to, large}, TransactionConfidentialTransfer, `{"confidentialTransfer":{"token":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"1606938044258990275541962092341162602522202993782792835301376"}}`},
-		{ConfidentialTransferFromRequest{from, token, from, to, large}, TransactionConfidentialTransferFrom, `{"confidentialTransferFrom":{"token":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","owner":"AQAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"1606938044258990275541962092341162602522202993782792835301376"}}`},
+		{ConfidentialTransferRequest{from, token, to, large}, TransactionConfidentialTransfer, `{"confidentialTransfer":{"token":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"AAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}}`},
+		{ConfidentialTransferFromRequest{from, token, from, to, large}, TransactionConfidentialTransferFrom, `{"confidentialTransferFrom":{"token":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","owner":"AQAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"AAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}}`},
 		{SetOperatorRequest{from, token, to, nonce(1)}, TransactionSetOperator, `{"setOperator":{"token":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","operator":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","until":1}}`},
-		{UnwrapRequest{from, token, to, large}, TransactionUnwrap, `{"unwrap":{"token":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"1606938044258990275541962092341162602522202993782792835301376"}}`},
+		{UnwrapRequest{from, token, to, large}, TransactionUnwrap, `{"unwrap":{"token":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"AAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}}`},
 		{UnwrapAllRequest{from, token, to}, TransactionUnwrapAll, `{"unwrapAll":{"token":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA="}}`},
 		{FinalizeUnwrapRequest{from, token, []byte{0, 1, 255}}, TransactionFinalizeUnwrap, `{"finalizeUnwrap":{"wrapper":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","unwrapRequestIdOrAmount":"AAH/"}}`},
-		{ApproveUnderlyingRequest{from, token, to, large}, TransactionApproveUnderlying, `{"approveUnderlying":{"underlying":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","spender":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"1606938044258990275541962092341162602522202993782792835301376"}}`},
-		{WrapRequest{from, token, to, large}, TransactionWrap, `{"wrap":{"wrapper":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"1606938044258990275541962092341162602522202993782792835301376"}}`},
-		{TransferAndCallRequest{from, token, to, large, []byte{}}, TransactionTransferAndCall, `{"transferAndCall":{"underlying":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","wrapper":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"1606938044258990275541962092341162602522202993782792835301376","recipientData":""}}`},
+		{ApproveUnderlyingRequest{from, token, to, large}, TransactionApproveUnderlying, `{"approveUnderlying":{"underlying":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","spender":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"AAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}}`},
+		{WrapRequest{from, token, to, large}, TransactionWrap, `{"wrap":{"wrapper":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","to":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"AAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}}`},
+		{TransferAndCallRequest{from, token, to, large, []byte{}}, TransactionTransferAndCall, `{"transferAndCall":{"underlying":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","wrapper":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","amount":"AAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","recipientData":""}}`},
 		{DelegateDecryptionRequest{from, token, to, &expiry}, TransactionDelegateDecryption, `{"delegateDecryption":{"contractAddress":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","delegateAddress":"AwAAAAAAAAAAAAAAAAAAAAAAAAA=","expirationDateMs":"1900000000123"}}`},
 		{RevokeDelegationRequest{from, token, to}, TransactionRevokeDelegation, `{"revokeDelegation":{"contractAddress":"AgAAAAAAAAAAAAAAAAAAAAAAAAA=","delegateAddress":"AwAAAAAAAAAAAAAAAAAAAAAAAAA="}}`},
 	}
@@ -68,8 +68,7 @@ func TestOfflineEveryKindWire(t *testing.T) {
 			}
 			want.From = from.Bytes()
 			want.Operation = wire.Operation
-			zero := "0"
-			want.Options = &pb.PrepareOptions{Nonce: nonce(0), GasLimit: &zero, Fees: &pb.PrepareFees{MaxFeePerGas: large.String(), MaxPriorityFeePerGas: "0"}}
+			want.Options = &pb.PrepareOptions{Nonce: nonce(0), GasLimit: nonce(0), Fees: &pb.PrepareFees{MaxFeePerGas: large.FillBytes(make([]byte, 32)), MaxPriorityFeePerGas: make([]byte, 32)}}
 			if !proto.Equal(wire, want) {
 				t.Fatalf("wire mismatch\ngot %v\nwant %v", wire, want)
 			}
@@ -179,14 +178,22 @@ func TestOfflineExpiryMillisecondsAndRange(t *testing.T) {
 func nonce(value uint64) *uint64 { return &value }
 
 func TestOfflineQuantityBounds(t *testing.T) {
-	maxU256 := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	maxU256 := maxUint(256)
 	wire, err := prepareOptionsWire(&PrepareOptions{GasLimit: nonce(math.MaxUint64), Fees: &PrepareFees{MaxFeePerGas: maxU256, MaxPriorityFeePerGas: maxU256}})
-	if err != nil || wire.GetGasLimit() != "18446744073709551615" || wire.Fees.MaxFeePerGas != maxU256.String() || wire.Fees.MaxPriorityFeePerGas != maxU256.String() {
+	encodedMax := bytes.Repeat([]byte{0xff}, 32)
+	if err != nil || wire.GetGasLimit() != math.MaxUint64 || !bytes.Equal(wire.Fees.MaxFeePerGas, encodedMax) || !bytes.Equal(wire.Fees.MaxPriorityFeePerGas, encodedMax) {
 		t.Fatalf("max quantities changed: %v %v", wire, err)
 	}
 	amount, err := (WrapRequest{Amount: maxU256}).prepareWire()
-	if err != nil || amount.GetWrap().Amount != maxU256.String() {
+	if err != nil || !bytes.Equal(amount.GetWrap().Amount, encodedMax) {
 		t.Fatalf("max amount changed: %v", err)
+	}
+	zero, err := (WrapRequest{Amount: new(big.Int)}).prepareWire()
+	if err != nil || !bytes.Equal(zero.GetWrap().Amount, make([]byte, 32)) {
+		t.Fatalf("zero amount changed: %v", err)
+	}
+	if _, err := (WrapRequest{}).prepareWire(); err == nil || err.Error() != "amount is required" {
+		t.Fatalf("nil amount accepted or misreported: %v", err)
 	}
 	for name, value := range map[string]*big.Int{"negative": big.NewInt(-1), "overflow": new(big.Int).Lsh(big.NewInt(1), 256)} {
 		t.Run(name, func(t *testing.T) {

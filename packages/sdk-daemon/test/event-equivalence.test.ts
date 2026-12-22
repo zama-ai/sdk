@@ -107,7 +107,7 @@ test("real SDK decryption events preserve payloads, order and RPC correlation ac
       ),
     ).toEqual(expected.map((event) => normalize(sdkEvent(event))));
     expect(events.at(-1)?.payload).toMatchObject({
-      event: { result: [{ value: { value: { $case: "bigintValue" } } }] },
+      event: { result: [{ value: { value: { $case: "uint64Value", uint64Value: 1000n } } }] },
     });
   } finally {
     stream.cancel();

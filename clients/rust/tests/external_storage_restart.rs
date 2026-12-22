@@ -37,7 +37,9 @@ async fn create(
         .await?)
 }
 async fn decrypt(sdk: &Sdk, marker: u8) -> Result<()> {
-    let handle = B256::repeat_byte(marker);
+    let mut handle = B256::repeat_byte(marker);
+    // The daemon reads the FHE type from byte 30; 5 is euint64.
+    handle[30] = 5;
     let values = sdk
         .decryption()
         .decrypt_values(
@@ -48,7 +50,7 @@ async fn decrypt(sdk: &Sdk, marker: u8) -> Result<()> {
             None,
         )
         .await?;
-    assert_eq!(values[&handle], ClearValue::BigInt(1000.into()));
+    assert_eq!(values[&handle], ClearValue::Uint64(1000));
     Ok(())
 }
 

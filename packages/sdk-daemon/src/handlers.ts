@@ -1,5 +1,5 @@
 import { bytesToHex } from "viem";
-import { parsePreparedPermit } from "@zama-fhe/sdk";
+import { parsePreparedPermit, type BatchDecryptItem } from "@zama-fhe/sdk";
 import type { handleUnaryCall } from "@grpc/grpc-js";
 import type * as rpc from "./generated/zama/sdk/v1beta1/daemon.js";
 import type { ContextSdk, DaemonRuntime } from "./runtime.js";
@@ -15,7 +15,13 @@ import {
   json,
   unsignedInteger,
 } from "./encoding.js";
-import { cancelled, errorDetails, invalidArgument, serviceError } from "./errors.js";
+import {
+  cancelled,
+  errorDetails,
+  invalidArgument,
+  reportInternal,
+  serviceError,
+} from "./errors.js";
 import { encrypt } from "./encryption.js";
 import {
   delegateDecryption,
@@ -61,6 +67,18 @@ function publicDecryptOptions(request: rpc.DecryptPublicValuesRequest, signal: A
       ? {}
       : { timeout: unsignedInteger(request.timeoutMs, "Timeout") }),
   };
+}
+function batchResult(item: BatchDecryptItem): rpc.BatchItem["result"] {
+  if (item.error) {
+    return { $case: "error", error: errorDetails(item.error) };
+  }
+  try {
+    return { $case: "value", value: clearValue(item.encryptedValue, item.value) };
+  } catch (error) {
+    // One unencodable value must not discard the other items.
+    reportInternal(error);
+    return { $case: "error", error: errorDetails(error) };
+  }
 }
 export function createHandlers(
   runtime: DaemonRuntime,
@@ -167,9 +185,7 @@ export function createHandlers(
           items: result.items.map((item) => ({
             encryptedValue: bytes(item.encryptedValue),
             contractAddress: bytes(item.contractAddress),
-            result: item.error
-              ? { $case: "error" as const, error: errorDetails(item.error) }
-              : { $case: "value" as const, value: clearValue(item.value) },
+            result: batchResult(item),
           })),
         };
       },

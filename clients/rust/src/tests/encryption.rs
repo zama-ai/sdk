@@ -13,13 +13,7 @@ async fn encrypt_preserves_wire_values_options_and_output_order() {
             .unwrap()
             .push(EncryptRequest::decode(bytes).unwrap());
         response(EncryptResponse {
-            encrypted_values: vec![
-                vec![2; 32],
-                vec![1; 32],
-                vec![3; 32],
-                vec![4; 32],
-                vec![5; 32],
-            ],
+            encrypted_values: [2, 1, 3, 4, 5, 6, 7, 8].map(|byte| vec![byte; 32]).to_vec(),
             input_proof: vec![0, 255, 128],
         })
     }))
@@ -34,11 +28,14 @@ async fn encrypt_preserves_wire_values_options_and_output_order() {
         .await
         .unwrap();
     let values = [
-        crate::EncryptInput::Uint256((BigInt::from(1) << 300) + 5),
-        crate::EncryptInput::Uint8((-1).into()),
+        crate::EncryptInput::Uint256(U256::from(1)),
         crate::EncryptInput::Bool(false),
-        crate::EncryptInput::BoolBigInt(0.into()),
         crate::EncryptInput::Address(Address::repeat_byte(3)),
+        crate::EncryptInput::Uint8(u8::MAX),
+        crate::EncryptInput::Uint16(u16::MAX),
+        crate::EncryptInput::Uint32(u32::MAX),
+        crate::EncryptInput::Uint64(u64::MAX),
+        crate::EncryptInput::Uint128(1),
     ];
     let params = EncryptParams {
         values: &values,
@@ -52,13 +49,7 @@ async fn encrypt_preserves_wire_values_options_and_output_order() {
             .unwrap();
         assert_eq!(
             result.encrypted_values,
-            vec![
-                B256::repeat_byte(2),
-                B256::repeat_byte(1),
-                B256::repeat_byte(3),
-                B256::repeat_byte(4),
-                B256::repeat_byte(5)
-            ]
+            [2, 1, 3, 4, 5, 6, 7, 8].map(B256::repeat_byte)
         );
         assert_eq!(result.input_proof, vec![0, 255, 128]);
     }
@@ -73,16 +64,25 @@ async fn encrypt_preserves_wire_values_options_and_output_order() {
         vec![None, Some(0), Some(500)]
     );
     use encrypt_input::Value;
+    let mut one = vec![0; 16];
+    one[15] = 1;
     assert_eq!(
-        first.values[0].value,
-        Some(Value::Euint256(
-            ((BigInt::from(1) << 300usize) + BigInt::from(5)).to_string()
-        ))
+        first
+            .values
+            .iter()
+            .map(|input| input.value.clone().unwrap())
+            .collect::<Vec<_>>(),
+        vec![
+            Value::Euint256(B256::with_last_byte(1).to_vec()),
+            Value::Ebool(false),
+            Value::Eaddress(vec![3; 20]),
+            Value::Euint8(255),
+            Value::Euint16(65535),
+            Value::Euint32(u32::MAX),
+            Value::Euint64(u64::MAX),
+            Value::Euint128(one),
+        ]
     );
-    assert_eq!(first.values[1].value, Some(Value::Euint8("-1".into())));
-    assert_eq!(first.values[2].value, Some(Value::Ebool(false)));
-    assert_eq!(first.values[3].value, Some(Value::EboolBigint("0".into())));
-    assert_eq!(first.values[4].value, Some(Value::Eaddress(vec![3; 20])));
 }
 
 #[tokio::test]

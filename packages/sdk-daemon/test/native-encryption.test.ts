@@ -12,9 +12,8 @@ const userAddress = getAddress("0x2222222222222222222222222222222222222222");
 const expectedValues: EncryptInput[] = [
   { type: "euint256", value: (1n << 256n) - 1n },
   { type: "ebool", value: false },
-  { type: "ebool", value: 1n },
+  { type: "ebool", value: true },
   { type: "eaddress", value: userAddress },
-  { type: "euint8", value: -1n },
   { type: "euint8", value: 42n },
   { type: "euint16", value: 42n },
   { type: "euint32", value: 42n },
@@ -76,7 +75,6 @@ test.skipIf(process.env.ZAMA_SDK_DAEMON_NATIVE_TESTS !== "1").each([
         success.map((p) => (Object.hasOwn(p.options!, "timeout") ? p.options!.timeout : "default")),
       ).toEqual(["default", "default", 0, 500]);
       expect(calls(server.fixtures, "rate-limited")).toHaveLength(1);
-      expect(calls(server.fixtures, "invalid-input")).toHaveLength(1);
       const cancelled = calls(server.fixtures, "cancelled");
       expect(cancelled).toHaveLength(1);
       expect(cancelled[0]!.options!.signal!.aborted).toBe(true);

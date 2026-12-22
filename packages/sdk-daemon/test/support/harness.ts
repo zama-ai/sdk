@@ -12,7 +12,7 @@ import {
   type Hex,
   type ZamaSDKEventListener,
 } from "@zama-fhe/sdk";
-import { bytesToHex } from "viem";
+import { bytesToBigInt, bytesToHex, getAddress } from "viem";
 import { createMockProvider } from "../../../sdk/src/test-fixtures/provider.js";
 import { createMockRelayer } from "../../../sdk/src/test-fixtures/relayer.js";
 import { createCoordinator } from "../../src/coordination.js";
@@ -57,14 +57,24 @@ export function fixture(
 export function decodeValue(encoded: ClearValue | undefined) {
   const value = encoded?.value;
   switch (value?.$case) {
-    case "bigintValue":
-      return BigInt(value.bigintValue);
-    case "numberValue":
-      return value.numberValue;
-    case "stringValue":
-      return value.stringValue;
     case "boolValue":
       return value.boolValue;
+    case "uint8Value":
+      return value.uint8Value;
+    case "uint16Value":
+      return value.uint16Value;
+    case "uint32Value":
+      return value.uint32Value;
+    case "uint64Value":
+      return value.uint64Value;
+    case "uint128Value":
+      return bytesToBigInt(value.uint128Value);
+    case "uint256Value":
+      return bytesToBigInt(value.uint256Value);
+    case "addressValue":
+      return getAddress(bytesToHex(value.addressValue));
+    case "untypedZero":
+      return 0n;
     default:
       return undefined;
   }

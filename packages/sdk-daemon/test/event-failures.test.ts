@@ -5,7 +5,16 @@ import { EventReply, type EventServerMessage } from "../src/generated/zama/sdk/v
 import { FakeStream } from "./support/fake-stream.js";
 import { operationContext } from "../src/remote-signer.js";
 
-test("event encoding failure terminates the subscription with a safe typed error", () => {
+const unknownType = `0x${"ab".repeat(32)}` as const;
+
+test.each([
+  { name: "a malformed handle", encryptedValues: ["0xzz" as const], result: {} },
+  {
+    name: "a clear value of unknown FHE type",
+    encryptedValues: [unknownType],
+    result: { [unknownType]: 1n },
+  },
+])("$name terminates the subscription with a safe typed error", ({ encryptedValues, result }) => {
   const events = new RemoteEvents("context");
   const stream = new FakeStream<EventServerMessage>();
   const errors: ServiceError[] = [];
@@ -13,13 +22,7 @@ test("event encoding failure terminates the subscription with a safe typed error
   events.attach(stream as unknown as EventStream);
   const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
   try {
-    events.onEvent({
-      type: "decrypt:end",
-      timestamp: 1,
-      durationMs: 1,
-      encryptedValues: ["0xzz"],
-      result: {},
-    });
+    events.onEvent({ type: "decrypt:end", timestamp: 1, durationMs: 1, encryptedValues, result });
     expect(errors).toHaveLength(1);
     expect(errors[0]?.metadata.get("zama-error-code")).toEqual(["EVENT_ENCODING_FAILED"]);
     expect(errors[0]?.message).toBe("SDK notification could not be encoded.");

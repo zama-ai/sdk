@@ -6,7 +6,14 @@ import {
   WrappedToken,
   type WriteContractConfig,
 } from "@zama-fhe/sdk";
-import { encodeErrorResult, encodeFunctionData, getAddress, parseAbi, zeroAddress } from "viem";
+import {
+  encodeErrorResult,
+  encodeFunctionData,
+  getAddress,
+  numberToHex,
+  parseAbi,
+  zeroAddress,
+} from "viem";
 import { expect, test, vi } from "vitest";
 import { bytes, json } from "../src/encoding.js";
 import { errorDetails, TransactionCallbackError } from "../src/errors.js";
@@ -86,12 +93,25 @@ function setup() {
   return { signer, stream, controller, write, actions, contractWrite, reply };
 }
 
+test.each([{ gas: 2n ** 64n }, { gas: -1n }, { value: 2n ** 256n }, { value: -1n }])(
+  "a write with the out-of-range quantity %o never reaches the wallet",
+  async (override) => {
+    const h = setup();
+    try {
+      await expect(h.write("overflow", { ...config, ...override })).rejects.toThrow("does not fit");
+      expect(h.actions()).toHaveLength(0);
+    } finally {
+      h.signer.dispose();
+    }
+  },
+);
+
 test("contract writes preserve calldata, full ABI arguments, account, and optional bigint overrides", async () => {
   const h = setup();
   try {
     const first = h.write("omitted");
     const second = h.write("zero", { ...config, value: 0n, gas: 0n });
-    const third = h.write("large", { ...config, value: 2n ** 200n, gas: 2n ** 80n });
+    const third = h.write("large", { ...config, value: 2n ** 200n, gas: 2n ** 64n - 1n });
     const actions = h
       .actions()
       .map((action) => SignerAction.decode(SignerAction.encode(action).finish()));
@@ -110,10 +130,10 @@ test("contract writes preserve calldata, full ABI arguments, account, and option
         },
       },
     });
-    expect(h.contractWrite(1)).toMatchObject({ value: "0", gas: "0" });
+    expect(h.contractWrite(1)).toMatchObject({ value: Buffer.alloc(32), gas: 0n });
     expect(h.contractWrite(2)).toMatchObject({
-      value: (2n ** 200n).toString(),
-      gas: (2n ** 80n).toString(),
+      value: bytes(numberToHex(2n ** 200n, { size: 32 })),
+      gas: 2n ** 64n - 1n,
     });
     h.reply(2, transactionHash());
     h.reply(0, transactionHash());

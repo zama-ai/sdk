@@ -7,7 +7,7 @@ pub async fn encrypt_inputs(
     user_address: Address,
 ) -> Result<()> {
     let inputs = [
-        EncryptInput::Uint64(1000.into()),
+        EncryptInput::Uint64(1000),
         EncryptInput::Bool(true),
         EncryptInput::Address(user_address),
     ];
