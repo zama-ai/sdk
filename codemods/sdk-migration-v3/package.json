@@ -7,7 +7,7 @@
     "test": "./test.sh"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "codemod": "^2.2.1",
     "typescript": "6.0.3"
   }

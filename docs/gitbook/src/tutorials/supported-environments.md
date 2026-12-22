@@ -15,7 +15,7 @@ description: Minimum browser, Node.js, Go, and Rust versions for the SDK.
 | Safari             | 15.6            |
 | Firefox            | 115             |
 | Samsung Internet   | 20              |
-| Node.js            | 22              |
+| Node.js            | 26              |
 
 ## Go and Rust
 

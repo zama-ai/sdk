@@ -41,12 +41,6 @@ overrides:
   "zod@^4.0.0": ">=4.6.6 <5"
   # Floor for the daemon image scan; ws comes in via viem.
   "ws@^8.0.0": ">=8.23.0 <9"
-  # undici-types@6.19.3+ dropped provenance attestation (likely a switch away
-  # from CI publish), triggering trustPolicy:no-downgrade on every install.
-  # 6.19.2 is the last version with a sigstore attestation. Pin here until
-  # undici-types restores provenance on a newer release, then remove this override
-  # and bump @types/node freely.
-  undici-types: "6.19.2"
 
 # Only install packages published at least 3 days ago (4320 minutes),
 # reducing exposure to supply-chain attacks via newly published versions.
