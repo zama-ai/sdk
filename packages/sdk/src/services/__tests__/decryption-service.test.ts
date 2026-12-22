@@ -508,6 +508,29 @@ describe("DecryptionService", () => {
       expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
     });
 
+    test("recovers when the relayer rejects a permit that the cached KMS context still accepted", async ({
+      decryptionService,
+      relayer,
+      userAddress,
+    }) => {
+      const rejected = Object.assign(new Error("bad request"), {
+        name: "RelayerResponseApiError",
+        status: 400,
+      });
+      const stalePermit = Object.assign(new Error("sign a new permit", { cause: rejected }), {
+        name: "InvalidSignedPermitError",
+      });
+      vi.mocked(relayer.decryptValues)
+        .mockRejectedValueOnce(stalePermit)
+        .mockResolvedValueOnce([{ type: "uint64", value: 10n } as TypedValue]);
+
+      await expect(
+        decryptionService.decryptValues(handles([[HANDLE_A, CONTRACT_A]]), userAddress),
+      ).resolves.toEqual({ [HANDLE_A]: 10n });
+
+      expect(relayer.signUnifiedDecryptionPermit).toHaveBeenCalledTimes(2);
+    });
+
     test("retries only the still-unresolved chunks after a partial first pass", async ({
       decryptionService,
       relayer,
@@ -648,8 +671,8 @@ describe("DecryptionService", () => {
         vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
         // Attempt 1: revoked context, recovery fires, the retry then hits a
         // propagation-lag denial, so the outer loop schedules attempt 2, which
-        // hits the revoked context again (the upstream validity cache). The
-        // spent budget must surface the typed error instead of prompting again.
+        // hits the revoked context again. The spent budget must surface the
+        // typed error instead of prompting again.
         vi.mocked(relayer.decryptValues)
           .mockRejectedValueOnce(revokedContextRevert())
           .mockRejectedValueOnce(

@@ -124,6 +124,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-PERMIT-8 [covered]: Given a stored permit, when the page reloads, then decrypt works without a new signature.
 - S-PERMIT-9 [gap]: Given the transport key pair expired or changed, then `TransportKeyPairExpiredError`/`TransportKeyPairChangedError` and recovery.
 - S-PERMIT-10 [covered]: Given saved data the SDK cannot read (written by another app or SDK version), when the user reads a balance, then the SDK asks for a new signature instead of failing.
+- S-PERMIT-11 [covered]: Given a permit whose KMS context is no longer current, when the user decrypts, then the SDK asks for one new signature and the value shows.
 
 ## S-DELEGATE: delegated decryption
 
@@ -179,7 +180,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-ERR-9 [covered]: Given the wallet is on a different chain than the token, when a write runs, then `ChainMismatchError`.
 - S-ERR-10 [gap]: Given the KMS has not produced the decryption yet, when the SDK polls, then it waits and resolves, or fails with `DecryptionFailedError` after the deadline.
 - S-ERR-11 [gap]: Given an FHE op over the HCU limit, then `HcuTransactionLimitExceededError`/`HcuBlockLimitExceededError`.
-- S-ERR-13 [gap]: Given a revoked KMS context, then `RevokedKmsContextError`.
+- S-ERR-13 [gap]: Given a permit whose KMS context is no longer current, when the automatic new signature and retry also fail, then `RevokedKmsContextError`.
 
 ## S-OFFLINE: offline signing
 

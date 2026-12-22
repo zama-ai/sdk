@@ -66,3 +66,25 @@ test(
     expect(await reloaded.token("USDT").getPendingUnshield()).toBeNull();
   },
 );
+
+test(
+  "a permit the relayer rejects for an outdated KMS context costs one new signature, not a failure",
+  { tag: "@story:S-PERMIT-11" },
+  async ({ world }) => {
+    const alice = await world.user("alice", { USDT: units(10) });
+    await alice.token("USDT").shield(units(10));
+    const rejected = Object.assign(new Error("relayer answered HTTP 400"), {
+      name: "RelayerResponseApiError",
+      status: 400,
+    });
+    world.faults.refuseNextRelayer(
+      "decryptValues",
+      Object.assign(new Error("sign a new permit", { cause: rejected }), {
+        name: "InvalidSignedPermitError",
+      }),
+    );
+
+    expect(await alice.confidentialBalance("USDT")).toBe(units(10));
+    expect(alice.wallet.prompts.typedData).toBe(2);
+  },
+);
