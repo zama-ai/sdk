@@ -1,0 +1,5 @@
+id: drop-decrypt-public-values-proof-false
+language: tsx
+rule:
+  pattern: '$TARGET.decryptPublicValues($VALUES, { proof: false })'
+fix: '$TARGET.decryptPublicValues($VALUES)'

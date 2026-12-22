@@ -1,0 +1,9 @@
+id: drop-decrypt-public-values-proof-false
+snapshots:
+  "await sdk.decryption.decryptPublicValues([handle], { proof: false });":
+    fixed: await sdk.decryption.decryptPublicValues([handle]);
+    labels:
+    - source: "sdk.decryption.decryptPublicValues([handle], { proof: false })"
+      style: primary
+      start: 6
+      end: 68

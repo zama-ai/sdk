@@ -1,0 +1,5 @@
+id: use-wrapper-discovery-tokenaddress-to-erc20address
+valid:
+  - 'useWrapperDiscovery({ erc20Address: "0xUSDC" });'
+invalid:
+  - 'useWrapperDiscovery({ tokenAddress: "0xUSDC" });'

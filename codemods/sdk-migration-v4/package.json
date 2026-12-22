@@ -1,0 +1,14 @@
+{
+  "name": "@zama-fhe/sdk-migration-v4",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Codemods and TODO(zama-v4) semantic markers for upgrading @zama-fhe/sdk and @zama-fhe/react-sdk from v3.x to v4.x",
+  "scripts": {
+    "test": "./test.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "codemod": "^2.2.1",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,5 @@
+id: rename-decrypt-public-values-result-import
+valid:
+  - 'import type { DecryptPublicValuesWithProofResult } from "@zama-fhe/sdk";'
+invalid:
+  - 'import type { DecryptPublicValuesResult } from "@zama-fhe/sdk";'

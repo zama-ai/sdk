@@ -1,0 +1,11 @@
+id: rename-registry-get-confidential-token-address
+language: tsx
+rule:
+  pattern: $REG.getConfidentialTokenAddress($ARG)
+fix: $REG.getConfidentialToken($ARG)
+---
+id: rename-registry-get-token-address
+language: tsx
+rule:
+  pattern: $REG.getTokenAddress($ARG)
+fix: $REG.getUnderlyingToken($ARG)

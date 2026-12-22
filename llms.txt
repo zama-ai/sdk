@@ -28,6 +28,7 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 
 ### Guides
 
+- [Migrate from v3 to v4](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/migrate-v3-to-v4.md): Step-by-step guide to upgrade an app from @zama-fhe/sdk 3.x to 4.x, covering Node.js 26, protocol v0.14 chains, V2 permits, wrappers registry, public and batch decryption, errors, and Go/Rust clients.
 - [Migrate from v2 to v3](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/migrate-v2-to-v3.md): Step-by-step guide to upgrade an app from @zama-fhe/sdk 2.x to 3.x — config factory, relayer factories, permits, operators, encrypt/decrypt glossary.
 - [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/configuration.md): How to configure the SDK in TypeScript, Go, and Rust with chains, relayers, provider, signer, and storage.
 - [Authentication](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/authentication.md): How to authenticate with the relayer using a backend proxy or a direct API key, from TypeScript, Go, or Rust.

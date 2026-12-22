@@ -1,0 +1,33 @@
+id: use-wrapper-discovery-tokenaddress-to-erc20address
+language: tsx
+rule:
+  pattern:
+    context: "{ tokenAddress: $V }"
+    selector: pair
+  inside:
+    any:
+      - pattern: useWrapperDiscovery($$$ARGS)
+      - pattern: useWrapperDiscoverySuspense($$$ARGS)
+      - pattern: wrapperDiscoveryQueryOptions($$$ARGS)
+    stopBy: end
+fix: "erc20Address: $V"
+---
+id: use-wrapper-discovery-tokenaddress-shorthand
+language: tsx
+rule:
+  pattern:
+    context: "const o = { tokenAddress }"
+    selector: shorthand_property_identifier
+  inside:
+    any:
+      - pattern: useWrapperDiscovery($$$ARGS)
+      - pattern: useWrapperDiscoverySuspense($$$ARGS)
+      - pattern: wrapperDiscoveryQueryOptions($$$ARGS)
+    stopBy: end
+fix: "erc20Address: tokenAddress"
+---
+id: zama-query-keys-wrapper-discovery-all
+language: tsx
+rule:
+  pattern: zamaQueryKeys.wrapperDiscovery.all
+fix: zamaQueryKeys.wrappersRegistry.all

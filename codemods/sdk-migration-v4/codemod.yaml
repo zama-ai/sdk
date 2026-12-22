@@ -1,0 +1,41 @@
+schema_version: "1.0"
+
+name: "@zama-fhe/sdk-migration-v4"
+version: "0.1.0"
+description: "Mechanical codemods and semantic TODO(zama-v4) markers for upgrading @zama-fhe/sdk and @zama-fhe/react-sdk from v3.x to v4.x. Idempotent, so re-running is safe."
+author: "Zama"
+license: "BSD-3-Clause-Clear"
+repository: "https://github.com/zama-ai/sdk"
+
+targets:
+  languages: ["typescript", "tsx"]
+
+keywords:
+  [
+    "fhe",
+    "zama",
+    "fhevm",
+    "confidential",
+    "erc20",
+    "privacy",
+    "homomorphic-encryption",
+    "token",
+    "ethereum",
+    "blockchain",
+    "react",
+    "hooks",
+    "migration",
+    "upgrade",
+    "codemod",
+  ]
+
+registry:
+  access: "public"
+  visibility: "public"
+
+capabilities: []
+
+workflows:
+  - name: main
+    default: true
+    path: workflow.yaml

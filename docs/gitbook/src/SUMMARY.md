@@ -14,6 +14,7 @@
 
 ## Migration
 
+- [Migrate from v3 to v4](guides/migrate-v3-to-v4.md)
 - [Migrate from v2 to v3](guides/migrate-v2-to-v3.md)
 
 ## Changelog
