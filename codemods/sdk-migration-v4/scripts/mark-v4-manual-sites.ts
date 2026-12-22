@@ -47,7 +47,8 @@ const SITE_RULES: readonly SiteRule[] = [
   },
   {
     symbols: ["wrapperDiscoveryQueryOptions"],
-    message: "wrapperDiscoveryQueryOptions now takes a ZamaSDK instance instead of WrappersRegistry.",
+    message:
+      "wrapperDiscoveryQueryOptions now takes a ZamaSDK instance instead of WrappersRegistry.",
   },
   {
     symbols: [
@@ -130,9 +131,7 @@ function hasMarkerAbove(source: string, stmtStartIndex: number): boolean {
   return false;
 }
 
-export const getSelector: GetSelector<Tsx> = () => ({
-  rule: { kind: "import_statement" },
-});
+export const getSelector: GetSelector<Tsx> = () => ({ rule: { kind: "import_statement" } });
 
 const codemod: Codemod<Tsx> = async (root) => {
   const rootNode = root.root();
@@ -188,9 +187,7 @@ const codemod: Codemod<Tsx> = async (root) => {
   const edits: Edit[] = [];
   for (const [stmtStart, { stmt, messages }] of stmtMessages) {
     const indent = getLineIndent(source, stmtStart);
-    const commentBlock = [...messages]
-      .map((msg) => `// ${MARKER}: ${msg}`)
-      .join(`\n${indent}`);
+    const commentBlock = [...messages].map((msg) => `// ${MARKER}: ${msg}`).join(`\n${indent}`);
     edits.push(stmt.replace(`${commentBlock}\n${indent}${stmt.text()}`));
   }
 

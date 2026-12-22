@@ -15,7 +15,7 @@ Compared to v2 to v3, v4 has fewer renames and more targeted behavioral changes:
 
 ## Choose your migration path
 
-- **Using an AI coding agent with Zama skills (fastest):** Install the dedicated migration skill (`npx skills add zama-ai/skills --skill migrate-sdk-v3-to-v4`) or update the full Zama plugin (`/plugin marketplace update zama-skills`), then ask your agent: *"Migrate this repository from @zama-fhe/sdk v3 to v4."*
+- **Using an AI coding agent with Zama skills (fastest):** Install the dedicated migration skill (`npx skills add zama-ai/skills --skill migrate-sdk-v3-to-v4`) or update the full Zama plugin (`/plugin marketplace update zama-skills`), then ask your agent: _"Migrate this repository from @zama-fhe/sdk v3 to v4."_
 - **Automated codemod (with or without an agent):** Run the deterministic v4 codemod on a clean git tree:
 
   ```bash
@@ -23,6 +23,7 @@ Compared to v2 to v3, v4 has fewer renames and more targeted behavioral changes:
   ```
 
   It rewrites the mechanical 1-to-1 changes and inserts `// TODO(zama-v4): ...` comments at call sites that need a semantic decision (such as `decryptPublicValues` proof usage or batch balance error handling).
+
 - **Manual migration (or offline agent reference):** Once `@zama-fhe/sdk@^4` is installed, this guide is also bundled locally at `node_modules/@zama-fhe/sdk/MIGRATION.md`. Use the [triage table](#what-affects-you) below to jump straight to the steps that apply to your app, or follow Steps 0 through 7 in order.
 
 <details>
@@ -68,24 +69,24 @@ Rules:
 
 Skim this table to skip sections your app does not use:
 
-| Area | Applies if you... | Step |
-| --- | --- | --- |
-| Node.js 26 | Run the SDK in Node.js (backends, SSR, scripts, CI, build containers) | [Step 0][s0] |
-| Chains & v0.14 presets | Define custom `FheChain` objects without spreading a preset, or use `hoodi` / `hardhat` | [Step 1][s1] |
-| V2 unified permits | Target chains not yet on protocol v0.14, or run an offline EIP-712 signing service | [Step 2][s2] |
-| Wrappers registry | Use `WrappersRegistry`, `useWrapperDiscovery`, `useConfidentialTokenAddress`, `useTokenAddress`, or registry contract builders | [Step 3][s3] |
-| Public decryption | Call `decryptPublicValues` or `useDecryptPublicValues` | [Step 4][s4] |
-| Batch balance decryption | Call `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, or `useBatchDecryptBalancesAs` | [Step 5][s5] |
-| Errors | Catch or match `NoCiphertextError` / `NO_CIPHERTEXT` | [Step 6][s6] |
-| Go / Rust / Daemon | Use the Go or Rust SDK clients or run `sdk-daemon` | [Step 7][s7] |
+| Area                     | Applies if you...                                                                                                              | Step         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| Node.js 26               | Run the SDK in Node.js (backends, SSR, scripts, CI, build containers)                                                          | [Step 0][s0] |
+| Chains & v0.14 presets   | Define custom `FheChain` objects without spreading a preset, or use `hoodi` / `hardhat`                                        | [Step 1][s1] |
+| V2 unified permits       | Run a custom or local chain not yet on protocol v0.14, or run an offline EIP-712 signing service                               | [Step 2][s2] |
+| Wrappers registry        | Use `WrappersRegistry`, `useWrapperDiscovery`, `useConfidentialTokenAddress`, `useTokenAddress`, or registry contract builders | [Step 3][s3] |
+| Public decryption        | Call `decryptPublicValues` or `useDecryptPublicValues`                                                                         | [Step 4][s4] |
+| Batch balance decryption | Call `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, or `useBatchDecryptBalancesAs`                    | [Step 5][s5] |
+| Errors                   | Catch or match `NoCiphertextError` / `NO_CIPHERTEXT`                                                                           | [Step 6][s6] |
+| Go / Rust / Daemon       | Use the Go or Rust SDK clients or run `sdk-daemon`                                                                             | [Step 7][s7] |
 
 {% hint style="warning" %}
 **Silent runtime changes (TypeScript will not catch these).** Review these four items even if `tsc --noEmit` passes cleanly:
 
 1. **Batch decryption no longer rejects when every token fails.** `Token.batchBalancesOf`, `Token.batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` now resolve with empty `results` and one error per token in `errors`. Any `try/catch` or React Query `isError` check that expected all-token failure to reject must now check `errors`.
-2. **`WrappersRegistry.listPairs` reads only the chain's token list.** It no longer falls back to on-chain enumeration. On a chain without a token list it throws `ConfigurationError`, and on fetch failure it throws `TokenListReadFailedError`.
+2. **`WrappersRegistry.listPairs` reads only the chain's token list.** It no longer falls back to on-chain enumeration. Built-in presets for `mainnet`, `sepolia`, and `bscTestnet` are already wired to `registry.zama.org` and work out of the box. On chains without a published list (`polygon`, `hoodi`, `hardhat`, `polygonAmoy`, or custom chains with `tokenListUrl: undefined`), `listPairs` throws `ConfigurationError`, and on fetch failure it throws `TokenListReadFailedError`.
 3. **`hoodi` and `hardhat` presets target protocol v0.14 contracts.** `hoodi` points to new host contracts and a new wrappers registry, so tokens from the old registry will not work. `hardhat` requires a local stack matching the v0.14 Hardhat plugin.
-4. **Every new permit is a V2 (unified) permit.** On chains not yet on protocol v0.14, permit creation and decryption calls needing a new permit throw `UnifiedPermitNotSupportedError` (`UNIFIED_PERMIT_NOT_SUPPORTED`) before any wallet prompt.
+4. **Every new permit is a V2 (unified) permit.** All built-in hosted presets are already on protocol v0.14. If you target a custom or outdated local chain not yet on v0.14, permit creation and decryption calls needing a new permit throw `UnifiedPermitNotSupportedError` (`UNIFIED_PERMIT_NOT_SUPPORTED`) before any wallet prompt.
 {% endhint %}
 
 ## Step 0: Upgrade runtime and packages
@@ -104,46 +105,46 @@ pnpm add @zama-fhe/sdk@^4 @zama-fhe/react-sdk@^4
 
 ### `@zama-fhe/sdk` (core)
 
-| 3.x | 4.x | Step |
-| --- | --- | --- |
-| `FheChain` (without `protocolConfigContractAddress` / `tokenListUrl`) | Both `protocolConfigContractAddress` and `tokenListUrl` are required | [1 · Chains][s1] |
-| `PreparedPermit` / `Permission` (V1-only shape) | Discriminated union of V1 and V2 (`version` field) | [2 · Permits][s2] |
-| `registry.getTokenPairs*` / `getTokenPair` / `getTokenPairsLength` / `getTokenPairsSlice` | **Removed**: use `registry.listPairs` | [3 · Registry][s3] |
-| `registry.getConfidentialTokenAddress` / `getTokenAddress` | **Removed**: use `registry.getConfidentialToken` / `getUnderlyingToken` | [3 · Registry][s3] |
-| `registry.getConfidentialToken` / `getUnderlyingToken` -> `{ ..., isValid } \| null` | Returns `Address \| null` directly (revoked pairs return `null`) | [3 · Registry][s3] |
-| `DefaultRegistryAddresses` | **Removed**: read `registryAddress` from chain presets | [3 · Registry][s3] |
-| `TokenWrapperPair.isValid` | **Removed**: use `registry.isConfidentialTokenValid` or `useIsConfidentialTokenValid` | [3 · Registry][s3] |
-| `getTokenPairs*Contract`, `getTokenPairContract`, `getTokenAddressContract` (+ viem/ethers `read*`) | **Removed**: use `WrappersRegistry.listPairs` and `getUnderlyingToken` | [3 · Registry][s3] |
-| `readConfidentialTokenAddressContract` (viem/ethers) | Returns `Address` (or zero address) for upgraded registry; throws `ConfigurationError` on pre-upgrade match | [3 · Registry][s3] |
-| `sdk.decryption.decryptPublicValues(values)` -> `{ clearValues, decryptionProof, abiEncodedClearValues }` | Returns `Record<EncryptedValue, ClearValue>` (cached); use `decryptPublicValuesWithProof` when you need a proof | [4 · Public decrypt][s4] |
-| `decryptPublicValues(values, { proof: false })` | Drop `{ proof: false }` (now the only behavior) | [4 · Public decrypt][s4] |
-| `DecryptPublicValuesResult` | Renamed to `DecryptPublicValuesWithProofResult` | [4 · Public decrypt][s4] |
-| `Token.batchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`) | Returns `{ results, errors }` (`onError` removed; all-fail resolves) | [5 · Batch decrypt][s5] |
-| `Token.batchBalancesOf` (rejected if all failed) | Resolves with empty `results` and per-token `errors` | [5 · Batch decrypt][s5] |
-| `NoCiphertextError` / `ZamaErrorCode.NoCiphertext` / `"NO_CIPHERTEXT"` | **Removed**: use `RelayerRequestFailedError` (`statusCode: 400`) / `ZamaErrorCode.RelayerRequestFailed` / `"RELAYER_REQUEST_FAILED"` | [6 · Errors][s6] |
+| 3.x                                                                                                       | 4.x                                                                                                                                  | Step                     |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| `FheChain` (without `protocolConfigContractAddress` / `tokenListUrl`)                                     | Both `protocolConfigContractAddress` and `tokenListUrl` are required                                                                 | [1 · Chains][s1]         |
+| `PreparedPermit` / `Permission` (V1-only shape)                                                           | Discriminated union of V1 and V2 (`version` field)                                                                                   | [2 · Permits][s2]        |
+| `registry.getTokenPairs*` / `getTokenPair` / `getTokenPairsLength` / `getTokenPairsSlice`                 | **Removed**: use `registry.listPairs`                                                                                                | [3 · Registry][s3]       |
+| `registry.getConfidentialTokenAddress` / `getTokenAddress`                                                | **Removed**: use `registry.getConfidentialToken` / `getUnderlyingToken`                                                              | [3 · Registry][s3]       |
+| `registry.getConfidentialToken` / `getUnderlyingToken` -> `{ ..., isValid } \| null`                      | Returns `Address \| null` directly (revoked pairs return `null`)                                                                     | [3 · Registry][s3]       |
+| `DefaultRegistryAddresses`                                                                                | **Removed**: read `registryAddress` from chain presets                                                                               | [3 · Registry][s3]       |
+| `TokenWrapperPair.isValid`                                                                                | **Removed**: use `registry.isConfidentialTokenValid` or `useIsConfidentialTokenValid`                                                | [3 · Registry][s3]       |
+| `getTokenPairs*Contract`, `getTokenPairContract`, `getTokenAddressContract` (+ viem/ethers `read*`)       | **Removed**: use `WrappersRegistry.listPairs` and `getUnderlyingToken`                                                               | [3 · Registry][s3]       |
+| `readConfidentialTokenAddressContract` (viem/ethers)                                                      | Returns `Address` (or zero address) for upgraded registry; throws `ConfigurationError` on pre-upgrade match                          | [3 · Registry][s3]       |
+| `sdk.decryption.decryptPublicValues(values)` -> `{ clearValues, decryptionProof, abiEncodedClearValues }` | Returns `Record<EncryptedValue, ClearValue>` (cached); use `decryptPublicValuesWithProof` when you need a proof                      | [4 · Public decrypt][s4] |
+| `decryptPublicValues(values, { proof: false })`                                                           | Drop `{ proof: false }` (now the only behavior)                                                                                      | [4 · Public decrypt][s4] |
+| `DecryptPublicValuesResult`                                                                               | Renamed to `DecryptPublicValuesWithProofResult`                                                                                      | [4 · Public decrypt][s4] |
+| `Token.batchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`)                                 | Returns `{ results, errors }` (`onError` removed; all-fail resolves)                                                                 | [5 · Batch decrypt][s5]  |
+| `Token.batchBalancesOf` (rejected if all failed)                                                          | Resolves with empty `results` and per-token `errors`                                                                                 | [5 · Batch decrypt][s5]  |
+| `NoCiphertextError` / `ZamaErrorCode.NoCiphertext` / `"NO_CIPHERTEXT"`                                    | **Removed**: use `RelayerRequestFailedError` (`statusCode: 400`) / `ZamaErrorCode.RelayerRequestFailed` / `"RELAYER_REQUEST_FAILED"` | [6 · Errors][s6]         |
 
 ### `@zama-fhe/sdk/query` and `@zama-fhe/react-sdk`
 
-| 3.x | 4.x | Step |
-| --- | --- | --- |
-| `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, `useTokenPairsSlice` | **Removed**: use `useListPairs` | [3 · Registry][s3] |
-| `tokenPairs*QueryOptions`, `tokenPairQueryOptions` (+ their `zamaQueryKeys.wrappersRegistry` keys) | **Removed**: use `listPairsQueryOptions` | [3 · Registry][s3] |
-| `useConfidentialTokenAddress` / `useTokenAddress` (and query options) -> `[isValid, Address]` | Resolves to `Address \| null` | [3 · Registry][s3] |
-| `useWrapperDiscovery({ tokenAddress })` | `useWrapperDiscovery({ erc20Address })` | [3 · Registry][s3] |
-| `wrapperDiscoveryQueryOptions(registry, { tokenAddress })` | `wrapperDiscoveryQueryOptions(sdk, { erc20Address })` (takes `ZamaSDK`) | [3 · Registry][s3] |
-| `zamaQueryKeys.wrapperDiscovery` | **Removed**: use `zamaQueryKeys.wrappersRegistry.all` or `.confidentialTokenAddress(registry, erc20)` | [3 · Registry][s3] |
-| `useDecryptPublicValues` -> `{ clearValues, decryptionProof, abiEncodedClearValues }` | Returns `Record<EncryptedValue, ClearValue>`; use `useDecryptPublicValuesWithProof` for proofs | [4 · Public decrypt][s4] |
-| `useBatchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`) | Returns `{ results, errors }` (`onError` removed; all-fail resolves) | [5 · Batch decrypt][s5] |
-| `useConfidentialBalances` (rejected if all failed) | Resolves with empty `results` and per-token `errors` | [5 · Batch decrypt][s5] |
+| 3.x                                                                                                | 4.x                                                                                                   | Step                     |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------ |
+| `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, `useTokenPairsSlice`               | **Removed**: use `useListPairs`                                                                       | [3 · Registry][s3]       |
+| `tokenPairs*QueryOptions`, `tokenPairQueryOptions` (+ their `zamaQueryKeys.wrappersRegistry` keys) | **Removed**: use `listPairsQueryOptions`                                                              | [3 · Registry][s3]       |
+| `useConfidentialTokenAddress` / `useTokenAddress` (and query options) -> `[isValid, Address]`      | Resolves to `Address \| null`                                                                         | [3 · Registry][s3]       |
+| `useWrapperDiscovery({ tokenAddress })`                                                            | `useWrapperDiscovery({ erc20Address })`                                                               | [3 · Registry][s3]       |
+| `wrapperDiscoveryQueryOptions(registry, { tokenAddress })`                                         | `wrapperDiscoveryQueryOptions(sdk, { erc20Address })` (takes `ZamaSDK`)                               | [3 · Registry][s3]       |
+| `zamaQueryKeys.wrapperDiscovery`                                                                   | **Removed**: use `zamaQueryKeys.wrappersRegistry.all` or `.confidentialTokenAddress(registry, erc20)` | [3 · Registry][s3]       |
+| `useDecryptPublicValues` -> `{ clearValues, decryptionProof, abiEncodedClearValues }`              | Returns `Record<EncryptedValue, ClearValue>`; use `useDecryptPublicValuesWithProof` for proofs        | [4 · Public decrypt][s4] |
+| `useBatchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`)                             | Returns `{ results, errors }` (`onError` removed; all-fail resolves)                                  | [5 · Batch decrypt][s5]  |
+| `useConfidentialBalances` (rejected if all failed)                                                 | Resolves with empty `results` and per-token `errors`                                                  | [5 · Batch decrypt][s5]  |
 
 ### Go and Rust daemon clients
 
-| 3.x | 4.x | Step |
-| --- | --- | --- |
-| `github.com/zama-ai/sdk/clients/go/v3` | `github.com/zama-ai/sdk/clients/go/v4` | [7 · Native][s7] |
-| Custom chain without `ProtocolConfigContractAddress` / `protocol_config_contract_address` | Required (daemon rejects custom chains that omit it) | [1 · Chains][s1] |
-| `DecryptPublicValues` returning clear values + proof | Returns cached clear values only; use `DecryptPublicValuesWithProof` / `decrypt_public_values_with_proof` for proofs | [7 · Native][s7] |
-| Error code `NO_CIPHERTEXT` | `RELAYER_REQUEST_FAILED` (with `retryable: false`) | [6 · Errors][s6] |
+| 3.x                                                                                       | 4.x                                                                                                                  | Step             |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `github.com/zama-ai/sdk/clients/go/v3`                                                    | `github.com/zama-ai/sdk/clients/go/v4`                                                                               | [7 · Native][s7] |
+| Custom chain without `ProtocolConfigContractAddress` / `protocol_config_contract_address` | Required (daemon rejects custom chains that omit it)                                                                 | [1 · Chains][s1] |
+| `DecryptPublicValues` returning clear values + proof                                      | Returns cached clear values only; use `DecryptPublicValuesWithProof` / `decrypt_public_values_with_proof` for proofs | [7 · Native][s7] |
+| Error code `NO_CIPHERTEXT`                                                                | `RELAYER_REQUEST_FAILED` (with `retryable: false`)                                                                   | [6 · Errors][s6] |
 
 ## Step 1: Chains and protocol presets
 
@@ -180,9 +181,9 @@ In Go, set `ProtocolConfigContractAddress`; in Rust, set `protocol_config_contra
 
 ## Step 2: Permits (V2 unified permits)
 
-### Chains not yet on protocol v0.14
+### Custom or local chains not yet on protocol v0.14
 
-Every new permit created by `grantPermit`, `grantDelegationPermit`, `preparePermit`, and `batchPreparePermits` is now a V2 (unified) permit. On chains not yet upgraded to protocol v0.14, those calls (and any decryption call that needs a new permit, such as `decryptValues` or `Token.balanceOf`) throw [`UnifiedPermitNotSupportedError`](../reference/sdk/errors.md#unifiedpermitnotsupportederror) (`UNIFIED_PERMIT_NOT_SUPPORTED`) before any wallet prompt.
+Every new permit created by `grantPermit`, `grantDelegationPermit`, `preparePermit`, and `batchPreparePermits` is now a V2 (unified) permit. All built-in hosted presets are already on protocol v0.14. On a custom or outdated local chain not yet upgraded to v0.14, those calls (and any decryption call that needs a new permit, such as `decryptValues` or `Token.balanceOf`) throw [`UnifiedPermitNotSupportedError`](../reference/sdk/errors.md#unifiedpermitnotsupportederror) (`UNIFIED_PERMIT_NOT_SUPPORTED`) before any wallet prompt.
 
 Stored V1 permits still decrypt until they expire, and `registerPermit` still accepts V1 permits prepared by an earlier SDK version.
 
@@ -192,21 +193,23 @@ Stored V1 permits still decrypt until they expire, and `registerPermit` still ac
 
 If you run an offline signing service that inspects or validates the EIP-712 typed data before signing, update it for V2:
 
-| EIP-712 field | V1 (3.x) | V2 (4.x) |
-| --- | --- | --- |
-| Duration | `message.durationDays` | `message.durationSeconds` |
-| Contracts | `message.contractAddresses` | `message.allowedContracts` |
-| Signer | (implicit) | `message.userAddress` |
-| Delegated primary type | `DelegatedUserDecryptRequestVerification` | `UserDecryptRequestVerification` (same as non-delegated) |
-| Delegator address | inside signed `message` | `prepared.delegatorAddress` alongside `prepared.eip712` (not in signed message) |
+| EIP-712 field          | V1 (3.x)                                  | V2 (4.x)                                                                        |
+| ---------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| Duration               | `message.durationDays`                    | `message.durationSeconds`                                                       |
+| Contracts              | `message.contractAddresses`               | `message.allowedContracts`                                                      |
+| Signer                 | (implicit)                                | `message.userAddress`                                                           |
+| Delegated primary type | `DelegatedUserDecryptRequestVerification` | `UserDecryptRequestVerification` (same as non-delegated)                        |
+| Delegator address      | inside signed `message`                   | `prepared.delegatorAddress` alongside `prepared.eip712` (not in signed message) |
 
 See [Offline permits](./offline.md#offline-wildcard-v2-permits).
 
 ## Step 3: Wrappers registry
 
-### `listPairs` requires a token list
+### `listPairs` reads `registry.zama.org` token lists
 
-`WrappersRegistry.listPairs` no longer falls back to on-chain enumeration. On chains without a configured token list it throws `ConfigurationError`, and when the list cannot be fetched it throws [`TokenListReadFailedError`](../reference/sdk/errors.md#tokenlistreadfailederror).
+`WrappersRegistry.listPairs` no longer falls back to on-chain enumeration. The built-in presets for `mainnet`, `sepolia`, and `bscTestnet` already point `tokenListUrl` at `https://registry.zama.org/tokenlist/...`, so `listPairs` works out of the box on those chains with no configuration changes.
+
+On chains without a published list (`polygon`, `hoodi`, `hardhat`, `polygonAmoy`, or custom chains with `tokenListUrl: undefined`), `listPairs` throws `ConfigurationError` (single-token lookups via `getConfidentialToken` / `getUnderlyingToken` still work on `polygon` and `hoodi`). When a list cannot be fetched, `listPairs` throws [`TokenListReadFailedError`](../reference/sdk/errors.md#tokenlistreadfailederror).
 
 If you use a custom chain or override `registryAddresses` on a preset chain, pass `tokenListUrls` to `WrappersRegistry` (or set `tokenListUrl` on your custom chain). See [WrappersRegistry](../reference/sdk/WrappersRegistry.md#listpairs).
 
@@ -306,6 +309,7 @@ const { clearValues, decryptionProof, abiEncodedClearValues } =
 ```
 
 Also update:
+
 - Type rename: `DecryptPublicValuesResult` -> `DecryptPublicValuesWithProofResult`.
 - Telemetry listeners: `decryptPublicValuesWithProof` reports as `"decrypt-public-values-with-proof"`.
 
@@ -326,9 +330,7 @@ const balances = await Token.batchDecryptBalancesAs(sdk, tokens, {
 const usdcBalance = balances.get(usdcAddress);
 
 // After (4.x)
-const { results, errors } = await Token.batchDecryptBalancesAs(sdk, tokens, {
-  delegatorAddress,
-});
+const { results, errors } = await Token.batchDecryptBalancesAs(sdk, tokens, { delegatorAddress });
 const usdcBalance = results.get(usdcAddress);
 for (const [token, err] of errors) {
   console.error(token, err);
@@ -390,6 +392,7 @@ After applying the steps:
    ```
 
    Inspect any hit on `getConfidentialTokenAddressContract` (it still exists, but only decodes upgraded registries) and `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`).
+
 3. Audit every `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` caller to ensure all-token failure is handled via `errors` rather than `catch` / `isError`.
 4. Audit every Node.js runtime config (`.nvmrc`, `engines.node`, Dockerfiles, CI workflows) for Node.js 26+.
 5. Run a smoke test (permit creation, balance read, public decryption, and wrapper lookup) against a v0.14 local or testnet stack.
@@ -403,13 +406,6 @@ Once your migration is green, v4 adds several opt-in capabilities:
 - **Smart-contract wallet signers:** V2 permits accept ERC-1271 signatures of any length (such as from a Safe). See [Smart-contract-wallet signers](../concepts/permit-model.md#smart-contract-wallet-erc-1271-signers).
 - **Typed decryption:** pass `type` (for example `"euint64"` or `"ebool"`) to decryption calls and hooks for narrowed return types and early `EncryptedValueTypeMismatchError` validation. See [Expected FHE type](../reference/sdk/ZamaSDK.md#expected-fhe-type).
 - **Relayer protocol cache TTLs:** configure `cache` on `node()` (or `CacheOptions` in Go/Rust) to tune how long FHE keys, KMS context, and coprocessor signers stay cached.
-
-## Help center
-
-Spotted a missing rename or edge case? **Open an issue** in the [SDK repository](https://github.com/zama-ai/sdk/issues). For general questions:
-
-- [Community forum](https://community.zama.org/)
-- [Discord channel](https://discord.com/invite/zama)
 
 <!-- Step anchors -->
 
