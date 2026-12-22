@@ -86,7 +86,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"math/big"
 	"os"
 	"time"
 
@@ -125,7 +124,7 @@ func run() error {
 	}()
 
 	result, err := sdk.Encrypt(ctx, zama.EncryptParams{
-		Values:          []zama.EncryptInput{zama.Euint64(big.NewInt(1000))},
+		Values:          []zama.EncryptInput{zama.Euint64(1000)},
 		ContractAddress: common.HexToAddress(contract),
 		UserAddress:     common.HexToAddress(user),
 	}, zama.EncryptOptions{})

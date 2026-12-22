@@ -122,7 +122,7 @@ Addresses are 20 raw bytes; encrypted values are 32 raw bytes.
 
 `ClearValue` has one variant per FHE type. The daemon picks it from the type byte of the encrypted value, not from the JavaScript type of the clear value. `ebool` is a protobuf boolean, `euint8` to `euint32` use `uint32`, and `euint64` uses `uint64`. `euint128`, `euint256` and `eaddress` are exactly 16, 32 and 20 bytes, integers big-endian. Clients reject an out-of-range `uint8_value` or `uint16_value` and a byte field of the wrong length.
 
-The all-zero encrypted value has no FHE type, so the daemon sends `untyped_zero`, which clients read as the zero of any type. A value that does not match its type byte, or a type byte the daemon does not know, fails the call. In a delegated batch it becomes that item's error.
+The all-zero encrypted value has no FHE type, so the daemon sends `untyped_zero`, which clients read as the zero of any type. A non-zero clear value for it, a value that does not match its type byte, or a type byte the daemon does not know fails the call. In a delegated batch the failure becomes that item's error. In a decryption event it terminates the event channel with `EVENT_ENCODING_FAILED`.
 
 Optional scalar presence is significant. Configuration durations, timeouts, concurrency and retry delays use unsigned integers. Timeouts are milliseconds; permit durations are days; retry delays are seconds. Omitted values retain SDK defaults, and an explicit zero timeout is a zero-millisecond budget, not "no timeout". Maximum concurrency uses positive values for a limit and zero for unlimited concurrency. Explicit false propagation settings reach the SDK unchanged. Missing delegated account uses the SDK's delegator default.
 

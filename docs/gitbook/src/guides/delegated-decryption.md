@@ -215,7 +215,10 @@ balances, err := sdk.DelegatedDecryptValues(ctx, inputs, delegator, zama.Delegat
 if err != nil {
 	return err
 }
-balance := balances[encryptedBalance].Integer
+balance, err := balances[encryptedBalance].Uint64()
+if err != nil {
+	return err
+}
 ```
 
 {% endtab %}
@@ -224,7 +227,7 @@ balance := balances[encryptedBalance].Integer
 Pass the encrypted balance your application read from the token contract.
 
 ```rust
-use zama_sdk::{ClearValue, DelegatedOptions, EncryptedInput};
+use zama_sdk::{DelegatedOptions, EncryptedInput};
 
 let inputs = [EncryptedInput {
     encrypted_value: encrypted_balance,
@@ -234,11 +237,13 @@ let balances = sdk
     .decryption()
     .delegated_decrypt_values(&inputs, delegator, DelegatedOptions::default())
     .await?;
-let balance = balances.get(&encrypted_balance);
+let balance = u64::try_from(balances[&encrypted_balance])?;
 ```
 
 {% endtab %}
 {% endtabs %}
+
+Go and Rust return typed values: see [Read decrypted values in Go and Rust](encrypt-decrypt.md#read-decrypted-values-in-go-and-rust).
 
 Clear values are cached in storage, keyed by `(signer, delegator, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
 
@@ -384,7 +389,11 @@ for _, item := range items {
 		fmt.Println(item.ContractAddress, item.Error)
 		continue
 	}
-	fmt.Printf("%s: %s\n", item.ContractAddress, item.Value.Integer)
+	balance, err := item.Value.Uint64()
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s: %d\n", item.ContractAddress, balance)
 }
 ```
 
@@ -394,7 +403,7 @@ for _, item := range items {
 Pass one encrypted balance per token. Each item carries its own value or error, so one failing token does not reject the batch.
 
 ```rust
-use zama_sdk::{ClearValue, DelegatedBatchOptions};
+use zama_sdk::DelegatedBatchOptions;
 
 let items = sdk
     .decryption()
@@ -410,8 +419,7 @@ let items = sdk
 
 for item in items {
     match item.result {
-        Ok(ClearValue::BigInt(balance)) => println!("{}: {balance}", item.contract_address),
-        Ok(other) => println!("{}: {other:?}", item.contract_address),
+        Ok(value) => println!("{}: {}", item.contract_address, u64::try_from(value)?),
         Err(error) => eprintln!("{}: {}", item.contract_address, error.code),
     }
 }

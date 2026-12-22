@@ -682,7 +682,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"math/big"
 	"os"
 	"time"
 
@@ -721,7 +720,7 @@ func run() error {
 	}()
 
 	result, err := sdk.Encrypt(ctx, zama.EncryptParams{
-		Values:          []zama.EncryptInput{zama.Euint64(big.NewInt(1000))},
+		Values:          []zama.EncryptInput{zama.Euint64(1000)},
 		ContractAddress: common.HexToAddress(contract),
 		UserAddress:     common.HexToAddress(user),
 	}, zama.EncryptOptions{})
@@ -874,7 +873,7 @@ async fn main() -> Result<()> {
         .with_timeout(Duration::from_secs(120));
     let sdk = client.sdk(SdkConfig::new(11155111, rpc_url)).build().await?;
 
-    let inputs = [EncryptInput::Uint64(1000.into())];
+    let inputs = [EncryptInput::Uint64(1000)];
     let result = sdk
         .encrypt(
             EncryptParams {
@@ -6557,7 +6556,11 @@ func indexTransfers(ctx context.Context, sdk *zama.SDKContext, eth *ethclient.Cl
 	for _, log := range logs {
 		from := common.BytesToAddress(log.Topics[1].Bytes())
 		to := common.BytesToAddress(log.Topics[2].Bytes())
-		fmt.Printf("%s → %s: %s\n", from, to, cleartext[log.Topics[3]].Integer)
+		amount, err := cleartext[log.Topics[3]].Uint64()
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%s → %s: %d\n", from, to, amount)
 	}
 	return nil
 }
@@ -6571,7 +6574,7 @@ Add `alloy-rpc-types-eth` and `alloy-sol-types` alongside `alloy-provider`, usin
 use alloy_provider::Provider;
 use alloy_rpc_types_eth::Filter;
 use alloy_sol_types::{SolEvent, sol};
-use zama_sdk::{Address, ClearValue, EncryptedInput, Sdk};
+use zama_sdk::{Address, EncryptedInput, Sdk};
 
 sol! {
     event ConfidentialTransfer(address indexed from, address indexed to, bytes32 indexed amount);
@@ -6610,9 +6613,8 @@ pub async fn index_transfers(sdk: &Sdk, provider: &impl Provider) -> anyhow::Res
     let cleartext = sdk.decryption().decrypt_values(&inputs, None).await?;
 
     for transfer in &transfers {
-        if let Some(ClearValue::BigInt(amount)) = cleartext.get(&transfer.amount) {
-            println!("{} → {}: {amount}", transfer.from, transfer.to);
-        }
+        let amount = u64::try_from(cleartext[&transfer.amount])?;
+        println!("{} → {}: {amount}", transfer.from, transfer.to);
     }
     Ok(())
 }
@@ -6735,7 +6737,10 @@ if err != nil {
 }
 
 // cleartext maps each encrypted value back to its clear-text amount.
-amount := cleartext[logs[0].Topics[3]].Integer // 500
+amount, err := cleartext[logs[0].Topics[3]].Uint64() // 500
+if err != nil {
+	return err
+}
 ```
 
 ### Tab: Rust
@@ -6752,9 +6757,11 @@ let inputs: Vec<_> = transfers
 let cleartext = sdk.decryption().decrypt_values(&inputs, None).await?;
 
 // cleartext maps each encrypted value back to its clear-text amount.
-let amount = cleartext.get(&transfers[0].amount); // Some(ClearValue::BigInt(500))
+let amount = u64::try_from(cleartext[&transfers[0].amount])?; // 500
 ```
 
+
+Go and Rust return typed values: see [Read decrypted values in Go and Rust](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#read-decrypted-values-in-go-and-rust).
 
 `decryptValues` accepts many inputs at once and groups them by contract address — so decrypting a page of transfers costs one round-trip per token, not one per transfer. A group only splits into more than one relayer request if its values would otherwise exceed the relayer's per-request size budget (see [Automatic chunking for large decrypt batches](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/changelog/v3-4.md#automatic-chunking-for-large-decrypt-batches)). Results are cached per signer and contract, so re-decrypting an encrypted value you have already seen returns instantly without hitting the relayer.
 
@@ -7079,13 +7086,12 @@ const { data } = useConfidentialBalance(
 import (
 	"context"
 	"errors"
-	"math/big"
 	"time"
 
 	zama "github.com/zama-ai/sdk/clients/go/v4"
 )
 
-func decryptWithRetry(ctx context.Context, fn func(context.Context) (*big.Int, error), maxAttempts int) (*big.Int, error) {
+func decryptWithRetry(ctx context.Context, fn func(context.Context) (uint64, error), maxAttempts int) (uint64, error) {
 	for attempt := 1; ; attempt++ {
 		value, err := fn(ctx)
 		if err == nil {
@@ -7093,7 +7099,7 @@ func decryptWithRetry(ctx context.Context, fn func(context.Context) (*big.Int, e
 		}
 		var sdkErr *zama.SDKError
 		if !errors.As(err, &sdkErr) || !sdkErr.Retryable || attempt >= maxAttempts {
-			return nil, err // terminal, or out of attempts -- surface it
+			return 0, err // terminal, or out of attempts -- surface it
 		}
 		delay := time.Duration(attempt*2) * time.Second // backoff when the server gives no hint
 		if sdkErr.RetryAfterSeconds != nil {
@@ -7101,7 +7107,7 @@ func decryptWithRetry(ctx context.Context, fn func(context.Context) (*big.Int, e
 		}
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return 0, ctx.Err()
 		case <-time.After(delay):
 		}
 	}
@@ -7114,12 +7120,12 @@ Never repeat a write on `Retryable` alone: when `zama.IsOutcomeUnknown(err)` is 
 
 ```rust
 use std::{future::Future, time::Duration};
-use zama_sdk::{BigInt, Result};
+use zama_sdk::Result;
 
-async fn decrypt_with_retry<F, Fut>(mut fetch: F, max_attempts: u32) -> Result<BigInt>
+async fn decrypt_with_retry<F, Fut>(mut fetch: F, max_attempts: u32) -> Result<u64>
 where
     F: FnMut() -> Fut,
-    Fut: Future<Output = Result<BigInt>>,
+    Fut: Future<Output = Result<u64>>,
 {
     let mut attempt = 1;
     loop {
@@ -8874,7 +8880,10 @@ balances, err := sdk.DelegatedDecryptValues(ctx, inputs, delegator, zama.Delegat
 if err != nil {
 	return err
 }
-balance := balances[encryptedBalance].Integer
+balance, err := balances[encryptedBalance].Uint64()
+if err != nil {
+	return err
+}
 ```
 
 ### Tab: Rust
@@ -8882,7 +8891,7 @@ balance := balances[encryptedBalance].Integer
 Pass the encrypted balance your application read from the token contract.
 
 ```rust
-use zama_sdk::{ClearValue, DelegatedOptions, EncryptedInput};
+use zama_sdk::{DelegatedOptions, EncryptedInput};
 
 let inputs = [EncryptedInput {
     encrypted_value: encrypted_balance,
@@ -8892,9 +8901,11 @@ let balances = sdk
     .decryption()
     .delegated_decrypt_values(&inputs, delegator, DelegatedOptions::default())
     .await?;
-let balance = balances.get(&encrypted_balance);
+let balance = u64::try_from(balances[&encrypted_balance])?;
 ```
 
+
+Go and Rust return typed values: see [Read decrypted values in Go and Rust](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#read-decrypted-values-in-go-and-rust).
 
 Clear values are cached in storage, keyed by `(signer, delegator, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
 
@@ -9033,7 +9044,11 @@ for _, item := range items {
 		fmt.Println(item.ContractAddress, item.Error)
 		continue
 	}
-	fmt.Printf("%s: %s\n", item.ContractAddress, item.Value.Integer)
+	balance, err := item.Value.Uint64()
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s: %d\n", item.ContractAddress, balance)
 }
 ```
 
@@ -9042,7 +9057,7 @@ for _, item := range items {
 Pass one encrypted balance per token. Each item carries its own value or error, so one failing token does not reject the batch.
 
 ```rust
-use zama_sdk::{ClearValue, DelegatedBatchOptions};
+use zama_sdk::DelegatedBatchOptions;
 
 let items = sdk
     .decryption()
@@ -9058,8 +9073,7 @@ let items = sdk
 
 for item in items {
     match item.result {
-        Ok(ClearValue::BigInt(balance)) => println!("{}: {balance}", item.contract_address),
-        Ok(other) => println!("{}: {other:?}", item.contract_address),
+        Ok(value) => println!("{}: {}", item.contract_address, u64::try_from(value)?),
         Err(error) => eprintln!("{}: {}", item.contract_address, error.code),
     }
 }
@@ -9570,7 +9584,7 @@ func run(ctx context.Context) error {
 
 	// 1. Encrypt
 	encrypted, err := sdk.Encrypt(ctx, zama.EncryptParams{
-		Values:          []zama.EncryptInput{zama.Euint64(big.NewInt(42))},
+		Values:          []zama.EncryptInput{zama.Euint64(42)},
 		ContractAddress: contractAddress,
 		UserAddress:     userAddress,
 	}, zama.EncryptOptions{})
@@ -9603,7 +9617,11 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println(decrypted[encryptedValue].Integer) // 42
+	value, err := decrypted[encryptedValue].Uint64()
+	if err != nil {
+		return err
+	}
+	fmt.Println(value) // 42
 	return nil
 }
 
@@ -9631,8 +9649,8 @@ use alloy_signer_local::PrivateKeySigner;
 use alloy_sol_types::sol;
 use std::env;
 use zama_sdk::{
-    Address, ClearValue, Client, EncryptInput, EncryptOptions, EncryptParams, EncryptedInput,
-    SdkConfig, WalletAccount, alloy::AlloySigner,
+    Address, Client, EncryptInput, EncryptOptions, EncryptParams, EncryptedInput, SdkConfig,
+    WalletAccount, alloy::AlloySigner,
 };
 
 sol! {
@@ -9669,7 +9687,7 @@ async fn main() -> anyhow::Result<()> {
     let contract = YourContract::new(contract_address, &provider);
 
     // 1. Encrypt
-    let inputs = [EncryptInput::Uint64(42.into())];
+    let inputs = [EncryptInput::Uint64(42)];
     let encrypted = sdk
         .encrypt(
             EncryptParams {
@@ -9703,9 +9721,8 @@ async fn main() -> anyhow::Result<()> {
             None,
         )
         .await?;
-    if let Some(ClearValue::BigInt(value)) = decrypted.get(&encrypted_value) {
-        println!("{value}"); // 42
-    }
+    let value = u64::try_from(decrypted[&encrypted_value])?;
+    println!("{value}"); // 42
     sdk.close().await?;
     Ok(())
 }
@@ -9843,7 +9860,7 @@ function EncryptExample() {
 
 ```go
 encrypted, err := sdk.Encrypt(ctx, zama.EncryptParams{
-	Values:          []zama.EncryptInput{zama.Euint64(big.NewInt(1000))},
+	Values:          []zama.EncryptInput{zama.Euint64(1000)},
 	ContractAddress: contractAddress,
 	UserAddress:     userAddress,
 }, zama.EncryptOptions{})
@@ -9860,7 +9877,7 @@ if err != nil {
 ```rust
 use zama_sdk::{EncryptInput, EncryptOptions, EncryptParams};
 
-let inputs = [EncryptInput::Uint64(1000.into())];
+let inputs = [EncryptInput::Uint64(1000)];
 let encrypted = sdk
     .encrypt(
         EncryptParams {
@@ -9925,9 +9942,9 @@ const result = await encrypt.mutateAsync({
 ```go
 encrypted, err := sdk.Encrypt(ctx, zama.EncryptParams{
 	Values: []zama.EncryptInput{
-		zama.Euint64(big.NewInt(500)), // amount
-		zama.Ebool(true),              // flag
-		zama.Euint32(big.NewInt(42)),  // parameter
+		zama.Euint64(500), // amount
+		zama.Ebool(true),  // flag
+		zama.Euint32(42),  // parameter
 	},
 	ContractAddress: contractAddress,
 	UserAddress:     userAddress,
@@ -9948,9 +9965,9 @@ if err != nil {
 use zama_sdk::{EncryptInput, EncryptOptions, EncryptParams};
 
 let inputs = [
-    EncryptInput::Uint64(500.into()), // amount
-    EncryptInput::Bool(true),         // flag
-    EncryptInput::Uint32(42.into()),  // parameter
+    EncryptInput::Uint64(500), // amount
+    EncryptInput::Bool(true),  // flag
+    EncryptInput::Uint32(42),  // parameter
 ];
 let encrypted = sdk
     .encrypt(
@@ -10056,7 +10073,7 @@ function ConfidentialAction() {
 ```go
 // 1. Encrypt the value
 encrypted, err := sdk.Encrypt(ctx, zama.EncryptParams{
-	Values:          []zama.EncryptInput{zama.Euint64(big.NewInt(1000))},
+	Values:          []zama.EncryptInput{zama.Euint64(1000)},
 	ContractAddress: contractAddress,
 	UserAddress:     userAddress,
 }, zama.EncryptOptions{})
@@ -10079,7 +10096,7 @@ if err != nil {
 use zama_sdk::{EncryptInput, EncryptOptions, EncryptParams};
 
 // 1. Encrypt the value
-let inputs = [EncryptInput::Uint64(1000.into())];
+let inputs = [EncryptInput::Uint64(1000)];
 let encrypted = sdk
     .encrypt(
         EncryptParams {
@@ -10163,13 +10180,17 @@ if err != nil {
 	return err
 }
 
-// decrypted[value1].Integer: 500, decrypted[value2].Integer: 200, decrypted[value3].Integer: 1000
+amount, err := decrypted[value1].Uint64() // 500
+if err != nil {
+	return err
+}
+fmt.Println(amount)
 ```
 
 ### Tab: Rust
 
 ```rust
-use zama_sdk::{ClearValue, EncryptedInput};
+use zama_sdk::EncryptedInput;
 
 let decrypted = sdk
     .decryption()
@@ -10192,12 +10213,16 @@ let decrypted = sdk
     )
     .await?;
 
-// decrypted[&value1]: ClearValue::BigInt(500), [&value2]: BigInt(200), [&value3]: BigInt(1000)
-if let Some(ClearValue::BigInt(amount)) = decrypted.get(&value1) {
-    println!("{amount}");
-}
+let amount = u64::try_from(decrypted[&value1])?; // 500
+println!("{amount}");
 ```
 
+
+#### Read decrypted values in Go and Rust
+
+Go and Rust return each decrypted value as a `ClearValue` that keeps its FHE type: a boolean, an unsigned integer from 8 to 256 bits, or an address. Read it with the accessor for that exact type in Go, such as `value.Uint64()`, or the conversion in Rust, such as `u64::try_from(value)`. Any other type returns an error, including a wider integer type.
+
+An all-zero encrypted value, such as a balance that was never written, has no FHE type. It reads as the zero of whichever type you ask for. Code that checks only for `ClearUint64` in Go or `ClearValue::Uint64` in Rust misses it, so call `value.Uint64()` or `u64::try_from(value)` instead.
 
 #### Gating useConfidentialBalance
 
@@ -10399,14 +10424,14 @@ values, err := sdk.DecryptPublicValues(ctx, []common.Hash{encryptedValue}, zama.
 if err != nil {
 	return err
 }
-// values[encryptedValue].Integer: 1000
+// values[encryptedValue].Uint64() returns 1000
 
 // Clear values + proof for on-chain verification
 result, err := sdk.DecryptPublicValuesWithProof(ctx, []common.Hash{encryptedValue}, zama.DecryptOptions{})
 if err != nil {
 	return err
 }
-// result.ClearValues[encryptedValue].Integer: 1000
+// result.ClearValues[encryptedValue].Uint64() returns 1000
 // result.DecryptionProof and result.ABIEncodedClearValues support on-chain finalization
 ```
 
@@ -10418,14 +10443,14 @@ let values = sdk
     .decryption()
     .decrypt_public_values(&[encrypted_value], None)
     .await?;
-// values[&encrypted_value]: ClearValue::BigInt(1000)
+// u64::try_from(values[&encrypted_value]) returns Ok(1000)
 
 // Clear values + proof for on-chain verification
 let result = sdk
     .decryption()
     .decrypt_public_values_with_proof(&[encrypted_value], None)
     .await?;
-// result.clear_values[&encrypted_value]: ClearValue::BigInt(1000)
+// u64::try_from(result.clear_values[&encrypted_value]) returns Ok(1000)
 // result.decryption_proof and result.abi_encoded_clear_values support on-chain finalization
 ```
 
