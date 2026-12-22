@@ -6,8 +6,20 @@ export default defineConfig({
     index: "src/index.ts",
     "wagmi/index": "src/wagmi/index.ts",
     "vaults/index": "src/vaults/index.ts",
+    "staking/index": "src/staking/index.ts",
   },
-  output: { dir: "dist", format: "esm", sourcemap: true, minify: true, banner: '"use client";' },
+  output: {
+    dir: "dist",
+    format: "esm",
+    // Hooks that vaults and staking share go under `vaults/`, so their size counts there.
+    chunkFileNames: ({ moduleIds }) =>
+      moduleIds.every((id) => id.replaceAll("\\", "/").includes("/react-sdk/src/vaults/"))
+        ? "vaults/[name]-[hash].js"
+        : "[name]-[hash].js",
+    sourcemap: true,
+    minify: true,
+    banner: '"use client";',
+  },
   external: [
     /^react/,
     /^@tanstack/,

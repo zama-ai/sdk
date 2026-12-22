@@ -2320,6 +2320,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **A batch says when its vault can pay out.** When a vault settles asynchronously, such as an unstake with a cooldown, a dispatched batch now has `asyncRequest`, with `releasesAt`, the earliest time the vault may settle it. Until then, its `phase` is `"cooldown"` instead of `"processing"`, `actions` no longer lists `finalize`, and `useBatch` stops polling every 15 seconds. Past `cancelsAt`, `finalize` can still settle a batch whose funds have gone to the vault, so do not label the button as a cancel. See [`Batch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#batch).
 
+## Staking
+
+**Stake a confidential token with its own API.** `@zama-fhe/sdk/staking` and `@zama-fhe/react-sdk/staking` stake into a pool and unstake from it, and report each batch as `queued`, `processing`, `cooldown`, `ready` or `canceled`. See the [Staking overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/overview.md).
+
 ## 3.x
 
 - source_type: official-doc
@@ -10523,6 +10527,273 @@ A keeper normally pays the user, so the user often does nothing. `claim` or `qui
 - [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md): the SDK calls behind each step
 - [`useBatch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useBatch.md) and [`Batch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#batch): every field of a batch
 
+## Staking overview
+
+- source_type: official-doc
+- source_path: docs/gitbook/src/guides/staking/overview.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/overview.md
+- logical_path: guides/staking/overview
+
+# Staking overview
+
+The staking client stakes a confidential token into a pool, and unstakes from it, without revealing the amounts. This page explains the ideas the [stake and unstake guide](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md) relies on.
+
+
+> [!INFO]
+> Available in the Core SDK (`@zama-fhe/sdk/staking`) and the React SDK (`@zama-fhe/react-sdk/staking`). Both are separate subpaths, so apps that do not use staking do not bundle them.
+
+
+## A pool pays out a staked token
+
+You stake a confidential token and receive the pool's own confidential staked token in the same account. Rewards raise the value of the staked token, so there is no reward to claim. To unstake, you send the staked token back and receive the original token.
+
+## A stake settles in a batch
+
+A stake is not done when its transaction is mined. The amount joins the open batch of the pool, together with the amounts of other stakers. Only the total of a batch is made public. An unstake works the same way. A batch has one of five statuses:
+
+| `status`     | What happened                                  | What the staker can do          |
+| ------------ | ---------------------------------------------- | ------------------------------- |
+| `queued`     | The batch is open and collects amounts.        | `quit`, to take the amount back |
+| `processing` | The batch was sent to the pool.                | Wait                            |
+| `cooldown`   | The pool holds the unstake until `releasesAt`. | Wait                            |
+| `ready`      | The batch settled at the pool's exchange rate. | `claim`, to receive the tokens  |
+| `canceled`   | The batch did not go through.                  | `quit`, to take the amount back |
+
+A keeper, an off-chain service, moves batches forward and pays the stakers. In the normal flow the user sends one transaction and waits.
+
+A staker can quit a `queued` or a `canceled` batch only. Once the batch is dispatched, the amount stays in it until it settles.
+
+## The cooldown of an unstake
+
+An unstake can have a cooldown, often of several days. The batch then has the status `cooldown`, with the release time in `releasesAt`. After that time it is `processing` again until a keeper settles it. An unstake that the pool can pay at once can skip the cooldown.
+
+## Which pool to offer
+
+Your app chooses the pools it offers:
+
+- **A composite pool** spreads its stake over several operators. Offer it by default to users who do not want to choose an operator.
+- **A single-operator pool** stakes with one operator. Offer it when users choose their operator.
+
+The SDK treats both the same way: each is a [`StakingPool`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md#stakingpool).
+
+A stake into a pool on its own hides the amount, but shows which pool it went to. To hide the pool too, [stake through a group](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md#hide-the-chosen-pool). This is optional.
+
+## Next steps
+
+- [Stake and unstake](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md): from the pool definition to the payout
+- [`StakingClient`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md): the API reference
+
+## Stake and unstake
+
+- source_type: official-doc
+- source_path: docs/gitbook/src/guides/staking/stake-and-unstake.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md
+- logical_path: guides/staking/stake-and-unstake
+
+# Stake and unstake
+
+
+> [!INFO]
+> Available in the Core SDK and React SDK.
+
+
+This guide takes a stake from the form to the payout. It assumes the ideas in the [Staking overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/overview.md): pools, batches and the cooldown.
+
+## Steps
+
+### 1. Define a pool
+
+The SDK ships no pool, so use the batcher addresses of the pools you offer. A pool can have several unstake batchers, so that a batch can leave while an earlier one is in its cooldown. List them all:
+
+```ts
+// pools.ts
+import { defineStakingPool } from "@zama-fhe/sdk/staking";
+
+export const ALPHA = defineStakingPool({
+  id: "alpha",
+  chainId: 1,
+  batchers: { stake: "0xAlphaStake", unstake: ["0xAlphaUnstakeA", "0xAlphaUnstakeB"] },
+});
+```
+
+An unstake joins the open batch that is dispatched next. Never remove a batcher from a list. See [Several batchers](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/advanced.md#several-batchers) for how a batch is chosen and how to replace a batcher.
+
+### 2. Stake
+
+
+### Tab: Core SDK
+
+```ts
+import { createStakingClient } from "@zama-fhe/sdk/staking";
+import { ALPHA } from "./pools";
+
+const staking = createStakingClient(sdk);
+
+const { batches } = await staking.stake(ALPHA, { amount: 1_000_000n });
+await saveBatches(batches);
+```
+
+### Tab: React SDK
+
+```tsx
+import { matchZamaError } from "@zama-fhe/sdk";
+import { useStake } from "@zama-fhe/react-sdk/staking";
+import { ALPHA } from "./pools";
+
+function StakeButton() {
+  const stake = useStake({
+    onSuccess: ({ batches }) => saveBatches(batches),
+    // VAULT_JOIN_UNCONFIRMED: the stake was mined, so a retry would stake twice.
+    onError: (error) =>
+      matchZamaError(error, { VAULT_JOIN_UNCONFIRMED: (e) => showUnconfirmedStake(e.txHash) }),
+  });
+
+  return (
+    <button
+      disabled={stake.isPending}
+      onClick={() => stake.mutate({ pool: ALPHA, amount: 1_000_000n })}
+    >
+      {stake.isPending ? "Staking..." : "Stake"}
+    </button>
+  );
+}
+```
+
+
+The amount is in the token's base units. Before sending, the SDK checks the confidential balance, because a confidential transfer above the balance moves zero instead of reverting.
+
+Store the batches: without them, your app cannot read, claim or quit the stake. `batchId` is a `bigint`, so convert it before `JSON.stringify`. See [Store the batches](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md#4-store-the-batches) for a helper.
+
+### 3. Follow the batch
+
+`readBatch` returns the batch's `status` and the `actions` you can send now. Pass the account to list `claim` and `quit`. Each status has only the fields that apply to it:
+
+
+### Tab: Core SDK
+
+```ts
+const batch = await staking.readBatch(batchRef, "0xUser");
+
+if (batch.status === "cooldown") {
+  showRelease(batch.releasesAt); // in chain seconds
+}
+```
+
+### Tab: React SDK
+
+```tsx
+import { useStakingBatch } from "@zama-fhe/react-sdk/staking";
+
+const { data: batch } = useStakingBatch(batchRef, { account: "0xUser" });
+```
+
+`useStakingBatch` refetches on its own until the batch is ready or canceled.
+
+
+### 4. Get the tokens
+
+A keeper normally pays the staked token to the account. To claim a `ready` batch yourself, for example when the keeper is late:
+
+
+### Tab: Core SDK
+
+```ts
+await staking.claim(batchRef, "0xUser");
+```
+
+### Tab: React SDK
+
+```tsx
+import { useClaim } from "@zama-fhe/react-sdk/staking";
+
+const claim = useClaim();
+claim.mutate({ ...batchRef, account: "0xUser" });
+```
+
+
+The claim pays `amount * rate / 10 ** decimals`, rounded down, with `rate` and `decimals` from the batch's `exchangeRate`. To take the amount back while the batch is `queued` or `canceled`, use `quit`.
+
+## Unstake
+
+An unstake has the same steps. Its amount is in the staked token, and its payout is the original token:
+
+
+### Tab: Core SDK
+
+```ts
+const { batches } = await staking.unstake(ALPHA, { amount: 500_000n });
+```
+
+### Tab: React SDK
+
+```tsx
+import { useUnstake } from "@zama-fhe/react-sdk/staking";
+
+const unstake = useUnstake({ onSuccess: ({ batches }) => saveBatches(batches) });
+unstake.mutate({ pool: ALPHA, amount: 500_000n });
+```
+
+
+## Send through your own pipeline
+
+An app that sends its own transactions, such as a custody service, uses the `prepare*` methods. They encrypt the amount and return plain `{ to, data, value }` calls:
+
+```ts
+const { calls } = await staking.prepareStake(
+  ALPHA,
+  { account: "0xUser", amount: 1_000_000n },
+  { skipBalanceCheck: true },
+);
+for (const call of calls) {
+  await sendTransaction(call);
+}
+```
+
+Send the calls from `account`: the encryption proof is bound to it. The balance check only works when `account` is the SDK's signer. When you skip it, check the balance yourself.
+
+For a pool on its own, each step is one contract call:
+
+| Step              | Method           | Contract         | Function                      |
+| ----------------- | ---------------- | ---------------- | ----------------------------- |
+| Stake             | `prepareStake`   | The token        | `confidentialTransferAndCall` |
+| Unstake           | `prepareUnstake` | The staked token | `confidentialTransferAndCall` |
+| Claim             | `prepareClaim`   | The batcher      | `claim(batchId, account)`     |
+| Quit              | `prepareQuit`    | The batcher      | `quit(batchId)`               |
+| Refund an account | `prepareRecover` | The batcher      | `recover(batchId, account)`   |
+
+Anyone can send a claim or a refund, and the tokens always go to `account`. To find the batch of a stake you sent yourself, read the `Joined(batchId, account, amount)` event of the batcher in the receipt.
+
+## Hide the chosen pool
+
+To hide which pool a user chose, stake through a group. The chosen pool gets the amount, and every other pool of the group that takes joins gets an encrypted zero:
+
+```ts
+import { defineStakingPoolGroup } from "@zama-fhe/sdk/staking";
+import { ALPHA, BETA } from "./pools";
+
+export const POOLS = defineStakingPoolGroup({ id: "pools", pools: [ALPHA, BETA] });
+
+await staking.stake(POOLS, { poolId: "beta", amount: 1_000_000n });
+await staking.unstake(POOLS, { poolId: "beta", amount: 500_000n });
+```
+
+- All pools of a group must stake the same token. A group holds up to [`MAX_GROUP_VAULTS`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#max_group_vaults) pools.
+- Each pool adds to the gas cost of a stake.
+- The first unstake through a group asks for one operator approval per pool.
+- Unstake through the group too. An unstake from the pool on its own shows which pool it was.
+- To quit, quit the batch of every pool of the join.
+
+A pool group follows the same rules as a vault group. Read [A group hides which vault you chose](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md#a-group-hides-which-vault-you-chose) before you use one.
+
+## Errors
+
+Staking throws the vault errors, and their messages name a pool as a vault: for example, [`VaultBatcherPausedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#vaultbatcherpausederror) when every batcher of the pool is paused or closed. The pool's `id` is in their `vaultId` field.
+
+## Next steps
+
+- [`StakingClient`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md): every method and type
+- [Staking hooks](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/staking-hooks.md): the React API
+
 ## Go & Rust overview
 
 - source_type: official-doc
@@ -13336,6 +13607,135 @@ The mutation options invalidate nothing. Call `invalidateAfterVaultAction(queryC
 - [Vaults overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/overview.md)
 - [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md)
 - [Errors](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#vaultbatcherpausederror): the vault errors
+
+## StakingClient
+
+- source_type: official-doc
+- source_path: docs/gitbook/src/reference/sdk/StakingClient.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md
+- logical_path: reference/sdk/StakingClient
+
+# StakingClient
+
+The client for confidential staking pools. For how pools, batches and the cooldown work, see the [Staking overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/overview.md).
+
+It runs on [`VaultClient`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md), so both throw the same errors and join batches the same way.
+
+## Import
+
+```ts
+import {
+  createStakingClient,
+  defineStakingPool,
+  defineStakingPoolGroup,
+  type StakingClient,
+} from "@zama-fhe/sdk/staking";
+```
+
+## defineStakingPool
+
+`defineStakingPool(pool) => StakingPool`
+
+Returns `pool` unchanged, with its `id` kept as a literal type. It checks nothing and reads nothing.
+
+### StakingPool
+
+| Field      | Type                                     | Description                                                                              |
+| ---------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `id`       | `string`                                 | Names the pool in `poolId`, errors and query keys.                                       |
+| `chainId`  | `number`                                 | The chain the pool's batchers are on.                                                    |
+| `batchers` | `{ stake: Batchers; unstake: Batchers }` | The [batchers](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#batchers) each direction joins: one, or a list of several. |
+
+## defineStakingPoolGroup
+
+`defineStakingPoolGroup({ id, pools }) => StakingPoolGroup`
+
+Returns the group unchanged, with its ids kept as literal types, so a wrong `poolId` is a type error. A group follows the rules of a [`VaultGroup`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#vaultgroup). `StakingPoolIdOf<typeof POOLS>` is the union of a group's pool ids.
+
+## createStakingClient
+
+`createStakingClient(sdk: ZamaSDK) => StakingClient`
+
+Create one client per SDK.
+
+## Stake and unstake
+
+Each method takes a pool, or a group and the `poolId` of the chosen pool.
+
+| Method                                                           | Returns                    | Same as                                           |
+| ---------------------------------------------------------------- | -------------------------- | ------------------------------------------------- |
+| `stake(target, { poolId?, amount }, options?)`                   | `Promise<StakingOutcome>`  | [`deposit`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#deposit)               |
+| `unstake(target, { poolId?, amount }, options?)`                 | `Promise<StakingOutcome>`  | [`redeem`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#redeem)                 |
+| `prepareStake(target, { poolId?, account, amount }, options?)`   | `Promise<PreparedStaking>` | [`prepareDeposit`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#preparedeposit) |
+| `prepareUnstake(target, { poolId?, account, amount }, options?)` | `Promise<PreparedStaking>` | [`prepareRedeem`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#prepareredeem)   |
+
+The options and errors are those of the vault method. An unstake amount is in the pool's staked token.
+
+```ts
+const { batches } = await staking.stake(ALPHA, { amount: 1_000_000n });
+```
+
+## Batch actions
+
+`claim`, `quit`, `dispatch`, `finalize`, `prepareClaim`, `prepareRecover`, `prepareQuit`, `prepareDispatch` and `prepareFinalize` are those of [`VaultClient`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#prepare-a-batch-action).
+
+## Reads
+
+### readBatch
+
+`readBatch(batch, account?) => Promise<StakingBatch>`
+
+Reads one batch and the actions that can be sent for it now. Pass `account` to read its deposit and to list `claim` and `quit`.
+
+### readOpenBatches
+
+`readOpenBatches(target, direction) => Promise<OpenStakingBatch[]>`
+
+Reads the batch the next join reaches, for a pool or each pool of a group. `direction` is `"stake"` or `"unstake"`. The errors are those of [`VaultClient.readOpenBatches`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#readopenbatches).
+
+## Types
+
+### StakingBatch
+
+A `BatchRef` plus the fields below. Times are in chain seconds. `StakingBatch` is a union keyed on `status`: narrow on `status` before reading a field that only some statuses have.
+
+| Field          | Statuses         | Type                                                              | Description                                                                                                            |
+| -------------- | ---------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `status`       | all              | `"queued" \| "processing" \| "cooldown" \| "ready" \| "canceled"` |                                                                                                                        |
+| `dispatchedAt` | all but `queued` | `bigint`                                                          | When it was dispatched.                                                                                                |
+| `cancelsAt`    | `processing`     | `bigint \| null`                                                  | The time after which finalizing cancels the batch instead of settling it, or `null` when it can no longer be canceled. |
+| `releasesAt`   | `cooldown`       | `bigint`                                                          | The earliest time the pool may release the batch.                                                                      |
+| `exchangeRate` | `ready`          | `{ rate: bigint; decimals: number }`                              | A claim pays `deposit * rate / 10 ** decimals`, rounded down.                                                          |
+
+Every status also has `createdAt`, `dispatchableAt`, `paused`, `deposit`, `actions`, `observedAt` and `nextChangeAt`, as in [`Batch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#batch).
+
+### StakingOutcome
+
+`{ batches: (BatchRef & { poolId: string })[]; txHashes: Hex[] }`: the batch each leg landed in, and every transaction sent.
+
+### PreparedStaking
+
+A [`PreparedJoin`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#preparedjoin) with `poolId` in place of `vaultId`, also in its `legs` and `calls`, and with `direction` as `"stake"` or `"unstake"`.
+
+### OpenStakingBatch
+
+An [`OpenBatch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#openbatch) with `poolId` in place of `vaultId`.
+
+## TanStack Query
+
+| Export                                                           | Wraps                                                                                                                |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `stakingBatchQueryOptions(client, { batch?, account?, query? })` | `readBatch`. Refetches until the batch is ready or canceled: at least hourly, and often while it waits for a keeper. |
+| `openStakingBatchesQueryOptions(client, { target, direction })`  | `readOpenBatches`                                                                                                    |
+| `stakeMutationOptions(client)`, `unstakeMutationOptions(client)` | `stake`, `unstake`. Variables are `{ pool }` or `{ group, poolId }`, plus `amount` and the send options.             |
+
+`stakingQueryKeys` holds the query keys, which extend `vaultQueryKeys.all`. The mutation options invalidate nothing. Call `invalidateAfterStakingAction(queryClient)` when a mutation settles, or after you send prepared calls yourself. It invalidates every staking and vault read, and every confidential balance.
+
+## Related
+
+- [Staking overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/overview.md)
+- [Stake and unstake](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md)
+- [Staking hooks](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/staking-hooks.md)
 
 ## `web()` transport
 
@@ -26111,6 +26511,79 @@ Reset the mutation state back to its initial values. Clears `data`, `error`, and
 
 - [Building a vault UI](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/building-a-ui.md#dispatched): when to offer it
 - [useClaim](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useClaim.md): claim once the batch is finalized
+
+## Staking hooks
+
+- source_type: official-doc
+- source_path: docs/gitbook/src/reference/react/staking-hooks.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/staking-hooks.md
+- logical_path: reference/react/staking-hooks
+
+# Staking hooks
+
+The React hooks over [`StakingClient`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md). For a walkthrough, see [Stake and unstake](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md).
+
+## Import
+
+```ts
+import {
+  useClaim,
+  useDispatch,
+  useFinalize,
+  useOpenStakingBatches,
+  useQuit,
+  useStake,
+  useStakingBatch,
+  useStakingClient,
+  useUnstake,
+} from "@zama-fhe/react-sdk/staking";
+```
+
+## Mutations
+
+`useStake(options?)` and `useUnstake(options?)` send with the SDK's signer. They resolve once the amount joined a batch, not once the batch settled, with a [`StakingOutcome`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md#stakingoutcome).
+
+```tsx
+const stake = useStake({ onSuccess: ({ batches }) => saveBatches(batches) });
+
+stake.mutate({ pool: ALPHA, amount: 1_000_000n });
+stake.mutate({ group: POOLS, poolId: "beta", amount: 1_000_000n });
+```
+
+| Variable           | Type                         | Description                                                                   |
+| ------------------ | ---------------------------- | ----------------------------------------------------------------------------- |
+| `pool`             | `StakingPool`                | A pool on its own. Pass this, or `group` and `poolId`.                        |
+| `group`, `poolId`  | `StakingPoolGroup`, `string` | A group, and the pool of it that gets the amount.                             |
+| `amount`           | `bigint`                     | In base units: the token for a stake, the staked token for an unstake.        |
+| `skipBalanceCheck` | `boolean \| undefined`       | Skips the balance check, which runs by default.                               |
+| `onJoinSubmitted`  | `(txHash: Hex) => void`      | Called once the wallet has sent the transaction, before the SDK waits for it. |
+
+[`useClaim`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useClaim.md), [`useQuit`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useQuit.md), [`useDispatch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useDispatch.md) and [`useFinalize`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useFinalize.md) are the vault hooks: a batch is the same for both.
+
+When a mutation settles, successful or not, the hook invalidates every staking and vault read, and every confidential balance.
+
+## Queries
+
+`useStakingBatch(batch, options?)` reads one [`StakingBatch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md#stakingbatch). Pass `account` in the options to list `claim` and `quit`. It is disabled while `batch` is `undefined`, and stops refetching once the batch is ready or canceled.
+
+```tsx
+const { data: batch } = useStakingBatch(batchRef, { account: "0xUser" });
+```
+
+`useOpenStakingBatches(target, direction, options?)` reads the batch the next stake or unstake reaches, for a pool or each pool of a group.
+
+```tsx
+const { data: open } = useOpenStakingBatches(ALPHA, "stake");
+```
+
+## useStakingClient
+
+Returns the [`StakingClient`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md) of the SDK in context. Use it for the `prepare*` methods.
+
+## Related
+
+- [StakingClient](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md)
+- [Staking overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/overview.md)
 
 ## Query keys
 

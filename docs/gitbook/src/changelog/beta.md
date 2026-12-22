@@ -16,3 +16,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 ## Vaults
 
 **A batch says when its vault can pay out.** When a vault settles asynchronously, such as an unstake with a cooldown, a dispatched batch now has `asyncRequest`, with `releasesAt`, the earliest time the vault may settle it. Until then, its `phase` is `"cooldown"` instead of `"processing"`, `actions` no longer lists `finalize`, and `useBatch` stops polling every 15 seconds. Past `cancelsAt`, `finalize` can still settle a batch whose funds have gone to the vault, so do not label the button as a cancel. See [`Batch`](../reference/sdk/VaultClient.md#batch).
+
+## Staking
+
+**Stake a confidential token with its own API.** `@zama-fhe/sdk/staking` and `@zama-fhe/react-sdk/staking` stake into a pool and unstake from it, and report each batch as `queued`, `processing`, `cooldown`, `ready` or `canceled`. See the [Staking overview](../guides/staking/overview.md).
