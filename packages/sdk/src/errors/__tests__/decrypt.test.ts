@@ -6,7 +6,6 @@ import {
   EncryptedValueTypeMismatchError,
   DelegationNotPropagatedError,
   InvalidTransportKeyPairError,
-  NoCiphertextError,
   NotEntitledError,
   PermitCheckUnavailableError,
   RelayerRequestFailedError,
@@ -22,11 +21,14 @@ import { DECRYPT_PASSTHROUGH_ERROR_TYPES } from "../decrypt";
 
 describe("wrapDecryptError", () => {
   describe("HTTP status mapping", () => {
-    test("maps statusCode 400 to NoCiphertextError preserving the message", () => {
-      const error = Object.assign(new Error("no ciphertext for handle"), { statusCode: 400 });
+    test("maps statusCode 400 to a non-retryable RelayerRequestFailedError preserving the message", () => {
+      const message = "Relayer API error [validation_failed]: invalid request body";
+      const error = Object.assign(new Error(message), { statusCode: 400 });
       const wrapped = wrapDecryptError(error, "fallback");
-      expect(wrapped).toBeInstanceOf(NoCiphertextError);
-      expect(wrapped.message).toBe("no ciphertext for handle");
+      assert.instanceOf(wrapped, RelayerRequestFailedError);
+      expect(wrapped.statusCode).toBe(400);
+      expect(wrapped.retryable).toBe(false);
+      expect(wrapped.message).toBe(message);
       expect(wrapped.cause).toBe(error);
     });
 
@@ -326,7 +328,6 @@ describe("wrapDecryptError", () => {
             actual: "ebool",
           }),
       ],
-      [NoCiphertextError, () => new NoCiphertextError("missing")],
       [RelayerRequestFailedError, () => new RelayerRequestFailedError("bad", 502)],
       [DelegationNotPropagatedError, () => new DelegationNotPropagatedError("propagating")],
       [SigningRejectedError, () => new SigningRejectedError("user cancelled")],

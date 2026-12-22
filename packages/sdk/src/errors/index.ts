@@ -18,7 +18,6 @@ export {
   TransportKeyPairExpiredError,
   InvalidTransportKeyPairError,
   RevokedKmsContextError,
-  NoCiphertextError,
   KeyWrappingError,
   TransportKeyPairChangedError,
   PreparedPermitChainMismatchError,

@@ -8207,7 +8207,6 @@ export interface ErrorForCode {
     [ZamaErrorCode.InvalidationTimestampTooLow]: InvalidationTimestampTooLowError;
     [ZamaErrorCode.KeyWrappingFailed]: KeyWrappingError;
     [ZamaErrorCode.TransportKeyPairExpired]: TransportKeyPairExpiredError;
-    [ZamaErrorCode.NoCiphertext]: NoCiphertextError;
     [ZamaErrorCode.NotEntitled]: NotEntitledError;
     [ZamaErrorCode.PermitCheckUnavailable]: PermitCheckUnavailableError;
     [ZamaErrorCode.PreparedPermitChainMismatch]: PreparedPermitChainMismatchError;
@@ -12931,11 +12930,6 @@ export function nameContract(tokenAddress: Address): {
     readonly functionName: "name";
     readonly args: readonly [];
 };
-
-// @public
-export class NoCiphertextError extends ZamaError {
-    constructor(message: string, options?: ErrorOptions);
-}
 
 // @public
 export class NotEntitledError extends ZamaError {
@@ -23919,7 +23913,6 @@ export const ZamaErrorCode: {
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";
     readonly InvalidTransportKeyPair: "INVALID_KEYPAIR";
     readonly RevokedKmsContext: "REVOKED_KMS_CONTEXT";
-    readonly NoCiphertext: "NO_CIPHERTEXT";
     readonly RelayerRequestFailed: "RELAYER_REQUEST_FAILED";
     readonly NotEntitled: "NOT_ENTITLED";
     readonly RpcRateLimited: "RPC_RATE_LIMITED";

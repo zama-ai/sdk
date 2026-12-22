@@ -2,7 +2,6 @@ import type { ZamaError } from "./base";
 import { DecryptionFailedError, EncryptedValueTypeMismatchError } from "./encryption";
 import {
   InvalidTransportKeyPairError,
-  NoCiphertextError,
   PermitCheckUnavailableError,
   RevokedKmsContextError,
 } from "./credential";
@@ -54,7 +53,6 @@ export interface DecryptErrorContext {
 export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
   DecryptionFailedError,
   EncryptedValueTypeMismatchError,
-  NoCiphertextError,
   RelayerRequestFailedError,
   DelegationNotPropagatedError,
   SigningRejectedError,
@@ -69,9 +67,9 @@ export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
 
 /**
  * The single decryption-error classifier. Maps a caught error to the right typed
- * SDK error: not-entitled (ACL), consumer RPC rate-limit, NoCiphertext (400),
- * DelegationNotPropagated (delegated 500 *or* a delegated ACL denial, which is
- * transient), RelayerRequestFailed (other HTTP), or the generic DecryptionFailed
+ * SDK error: not-entitled (ACL), consumer RPC rate-limit, DelegationNotPropagated
+ * (delegated 500 *or* a delegated ACL denial, which is transient),
+ * RelayerRequestFailed (any other HTTP status), or the generic DecryptionFailed
  * fallback.
  *
  * Errors that are already typed SDK errors are returned as-is so callers can
@@ -156,13 +154,6 @@ export function wrapDecryptError(
   // relayer error whose body mentions a rate limit) takes precedence.
   if (statusCode === undefined && isRpcRateLimitError(error)) {
     return new RpcRateLimitError(message, { cause: error, retryAfter: extractRetryAfter(error) });
-  }
-
-  if (statusCode === 400) {
-    return new NoCiphertextError(
-      error instanceof Error ? error.message : "Relayer rejected the decryption request (HTTP 400)",
-      { cause: error },
-    );
   }
 
   if (ctx.isDelegated && statusCode === 500) {

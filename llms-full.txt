@@ -2352,6 +2352,8 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Errors
 
+**Breaking: `NoCiphertextError`, its `NO_CIPHERTEXT` code and `ZamaErrorCode.NoCiphertext` are removed.** The relayer answers HTTP 400 when it rejects a request, never for a missing ciphertext. A 400 now throws [`RelayerRequestFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#relayerrequestfailederror) with `statusCode: 400`, still not retryable, and the daemon reports it as `RELAYER_REQUEST_FAILED`. If you match `NO_CIPHERTEXT`, match `RELAYER_REQUEST_FAILED` instead. In TypeScript, `statusCode` tells a 400 apart; daemon clients get no HTTP status, only `retryable: false`.
+
 **`ViemProvider` and `WagmiProvider` now throw `TransactionReplacedError` when a transaction is cancelled or replaced.** Before, the receipt wait returned the replacement's receipt as a success, for a call that never ran. The new error has code `TRANSACTION_REPLACED` and carries `txHash` and `reason` (`"cancelled"` or `"replaced"`). A speed-up that keeps the recipient, value and calldata still succeeds. See [`TransactionReplacedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionreplacederror).
 
 **A transaction the user rejects in the wallet now throws `SigningRejectedError`.** Before, a rejected write such as `shield`, `unshield` or `confidentialTransfer` threw `TransactionRevertedError`, as if it had failed on chain. Nothing was sent, so you can offer to try again. If you match `TRANSACTION_REVERTED` to detect a rejection, match `SIGNING_REJECTED` instead. See [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror).
@@ -6420,8 +6422,7 @@ Here is a quick reference for the most common errors and how to respond:
 | `KEYPAIR_EXPIRED`                   | `TransportKeyPairExpiredError`         | The transport key pair TTL has elapsed. Prompt for a fresh signature.                                                                                                                                                                                                                                                         |
 | `REVOKED_KMS_CONTEXT`               | `RevokedKmsContextError`               | The SDK already evicted the dead permit. With a `SigningFailedError` as `cause`, the re-grant failed and the scope's other permits were kept: establish a new permit (for offline permits, [re-prepare and register](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/offline.md#offline-permits)). Otherwise retry after ~15 minutes (the on-chain validity check is cached). |
 | `PERMIT_CHECK_UNAVAILABLE`          | `PermitCheckUnavailableError`          | The stored permits could not be checked, so nothing was signed or removed. Don't prompt for a new permit: show the error with a retry action.                                                                                                                                                                                 |
-| `NO_CIPHERTEXT`                     | `NoCiphertextError`                    | The relayer rejected the decryption request with HTTP 400. It does not mean the account has no balance: that reads as `0n`. The error message says what the relayer rejected.                                                                                                                                                 |
-| `RELAYER_REQUEST_FAILED`            | `RelayerRequestFailedError`            | Verify `relayerUrl` in your config. If using API key auth, check the `auth` option. On a 429, see "Retry transient failures" below.                                                                                                                                                                                           |
+| `RELAYER_REQUEST_FAILED`            | `RelayerRequestFailedError`            | Verify `relayerUrl` in your config. If using API key auth, check the `auth` option. On a 400, don't retry: inspect the error message. On a 429, see "Retry transient failures" below.                                                                                                                                         |
 | `RPC_RATE_LIMITED`                  | `RpcRateLimitError`                    | See "Retry transient failures" below -- consider a higher-throughput RPC endpoint.                                                                                                                                                                                                                                            |
 | `DELEGATION_NOT_PROPAGATED`         | `DelegationNotPropagatedError`         | See "Retry transient failures" below.                                                                                                                                                                                                                                                                                         |
 | `NOT_ENTITLED`                      | `NotEntitledError`                     | Terminal -- don't retry. Wait for an on-chain ACL grant (`FHE.allow`), or a backfill once it lands.                                                                                                                                                                                                                           |
@@ -6444,7 +6445,7 @@ Here is a quick reference for the most common errors and how to respond:
 
 ### 5. Distinguish "no balance" from "zero balance"
 
-`NoCiphertextError` does not mean the account has no balance. `balanceOf` returns `0n` both for an account that holds zero and for one that has never shielded or received the token. To tell them apart, see [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
+`balanceOf` returns `0n` both for an account that holds zero and for one that has never shielded or received the token. To tell them apart, see [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
 
 ### 6. Use matchZamaError in React components
 
@@ -6480,7 +6481,7 @@ When `matchZamaError` returns `undefined` (because the error is not a `ZamaError
 | `DecryptionFailedError` (`DECRYPTION_FAILED`) after page reload  | Unshield was interrupted                                                              | Use `getPendingUnshield()` on mount to detect and `resumeUnshield()` to complete it.                                                                                                                                                                                               |
 | `UnshieldAlreadyFinalizedError` (`UNSHIELD_ALREADY_FINALIZED`)   | The unwrap request was already finalized                                              | Funds already arrived -- treat as completion, not failure. `useUnshield`, `useUnshieldAll`, `useResumeUnshield` and `useFinalizeUnwrap` refresh balances automatically; if calling the `WrappedToken` methods directly, catch this error and refresh balances instead of retrying. |
 | `UnwrapNotMinedError` (`UNWRAP_NOT_MINED`) on resume             | The unwrap has no receipt yet: still pending, or dropped                              | The entry is kept. Show the unshield as not confirmed and offer the resume again later.                                                                                                                                                                                            |
-| `RelayerRequestFailedError` (`RELAYER_REQUEST_FAILED`)           | Relayer URL wrong or auth missing                                                     | Verify `relayerUrl` in your transport config. If using API key auth, check the `auth` option.                                                                                                                                                                                      |
+| `RelayerRequestFailedError` (`RELAYER_REQUEST_FAILED`)           | Relayer URL wrong, auth missing, or request rejected (HTTP 400)                       | On a 400, don't retry: inspect the error message. Otherwise verify `relayerUrl` in your transport config and the `auth` option if using API key auth.                                                                                                                              |
 | Go or Rust error with no SDK code                                | The daemon connection or a callback channel failed                                    | Follow [Monitor and troubleshoot](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/operations/monitor-and-troubleshoot.md) and [Recover from disconnections](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/guides/recover-from-disconnections.md).                                                                                                            |
 | Go or Rust error with a daemon code, such as `CONTEXT_NOT_FOUND` | The daemon rejected the request or closed a callback channel                          | Look up the code in [Daemon error codes](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/reference/error-codes.md).                                                                                                                                                                                                      |
 
@@ -14441,7 +14442,6 @@ import {
   InvalidTransportKeyPairError,
   TransportKeyPairExpiredError,
   RevokedKmsContextError,
-  NoCiphertextError,
   KeyWrappingError,
   TransportKeyPairChangedError,
   PreparedPermitChainMismatchError,
@@ -14489,7 +14489,7 @@ const message = matchZamaError(error, {
   SIGNING_REJECTED: () => "Please approve the transaction in your wallet",
   ENCRYPTION_FAILED: () => "Encryption failed. Try again.",
   TRANSACTION_REVERTED: (e) => `Transaction failed: ${e.message}`,
-  NO_CIPHERTEXT: (e) => `Decryption request rejected: ${e.message}`,
+  RELAYER_REQUEST_FAILED: (e) => `Relayer request failed: ${e.message}`,
   INSUFFICIENT_CONFIDENTIAL_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   INSUFFICIENT_ERC20_BALANCE: (e) => `Need ${e.requested}, have ${e.available}`,
   BALANCE_CHECK_UNAVAILABLE: () => "Sign to verify your balance first",
@@ -14556,7 +14556,6 @@ Exactly seven error classes are retryable today: `RpcRateLimitError`, `RelayerRe
 | `InvalidTransportKeyPairError`            | `INVALID_KEYPAIR`                        | Relayer rejected transport key pair (stale or malformed)                                                                                         |
 | `TransportKeyPairExpiredError`            | `KEYPAIR_EXPIRED`                        | Transport key pair expired; user must re-sign                                                                                                    |
 | `RevokedKmsContextError`                  | `REVOKED_KMS_CONTEXT`                    | Permit's KMS context revoked on-chain; the automatic recovery could not restore a usable permit                                                  |
-| `NoCiphertextError`                       | `NO_CIPHERTEXT`                          | The relayer rejected the decryption request with HTTP 400                                                                                        |
 | `KeyWrappingError`                        | `KEY_WRAPPING_FAILED`                    | At-rest encryption or decryption of the transport private key failed (`transportKeyPairDerivationSecret`)                                        |
 | `TransportKeyPairChangedError`            | `TRANSPORT_KEY_PAIR_CHANGED`             | Transport key pair changed between `preparePermit` and `registerPermit`                                                                          |
 | `PreparedPermitChainMismatchError`        | `PREPARED_PERMIT_CHAIN_MISMATCH`         | The chain embedded in `prepared.eip712` doesn't match the chain `registerPermit` is running against                                              |
@@ -14962,14 +14961,6 @@ matchZamaError(error, {
 
 **How to handle:** Prompt the user to re-sign. Adjust `transportKeyPairTTL` in the SDK constructor if the default TTL of 30 days is not appropriate.
 
-### NoCiphertextError
-
-**Code:** `NO_CIPHERTEXT`
-
-The relayer rejected the decryption request with HTTP 400. Despite its name, this error does not mean the account has no balance. An account that has never shielded or received a token has the zero encrypted value, and `balanceOf` returns `0n` for it without calling the relayer. To tell an empty account from one holding zero, see [Check balances](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/check-balances.md#5-distinguish-no-balance-from-zero-balance).
-
-**How to handle:** Not retryable. The error message, and the relayer error in `cause`, say what the relayer rejected.
-
 ### KeyWrappingError
 
 **Code:** `KEY_WRAPPING_FAILED`
@@ -15070,13 +15061,16 @@ matchZamaError(error, {
 
 **Code:** `RELAYER_REQUEST_FAILED`
 
-The HTTP request to the relayer failed. The error exposes `.statusCode` for further diagnosis. On rate-limited responses (HTTP 429) it also surfaces the relayer's back-pressure: `.retryable` is `true`, and `.retryAfter` carries the server's suggested delay in **seconds** when the response included a `Retry-After` header (otherwise `undefined`).
+The HTTP request to the relayer failed. The error exposes `.statusCode` for further diagnosis. A 400 means the relayer rejected the request: the error message and `cause` say why. On rate-limited responses (HTTP 429) it also surfaces the relayer's back-pressure: `.retryable` is `true`, and `.retryAfter` carries the server's suggested delay in **seconds** when the response included a `Retry-After` header (otherwise `undefined`).
 
 ```ts
 matchZamaError(error, {
   RELAYER_REQUEST_FAILED: async (e) => {
     if (e.statusCode === 401) {
       showError("Authentication failed");
+    } else if (e.statusCode === 400) {
+      console.error("Relayer rejected request:", e.message);
+      showError("Request could not be processed.");
     } else if (e.retryable) {
       // Honour the server's delay (seconds) when provided; fall back to your own backoff.
       await sleep((e.retryAfter ?? 1) * 1000);
@@ -15088,7 +15082,7 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** For a 429, wait `.retryAfter` seconds (when present) before retrying instead of inventing a backoff. Otherwise, check `relayerUrl` in your transport config, verify the `auth` option if using API key authentication, and check relayer service health.
+**How to handle:** For a 429, wait `.retryAfter` seconds (when present) before retrying instead of inventing a backoff. For a 400, don't retry: inspect the error message. Otherwise, check `relayerUrl` in your transport config, verify the `auth` option if using API key authentication, and check relayer service health.
 
 > **Browser note:** back-pressure is reliable server-side. In the browser, the relayer's 429 is served cross-origin without CORS headers, so `.retryAfter` (and sometimes `.statusCode`) may be unavailable. Fall back to your own backoff.
 
@@ -15447,7 +15441,7 @@ matchZamaError(error, { ACL_PAUSED: () => showError("Delegation is temporarily d
 | `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                      |
 | `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                       |
 | `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                       |
-| `RelayerRequestFailedError`                 | Wrong relayer URL or missing auth                                                     | Verify `relayerUrl` in transport config. Check the `auth` option if using API key auth.          |
+| `RelayerRequestFailedError`                 | Wrong relayer URL, missing auth, or request rejected (HTTP 400)                       | On a 400, don't retry: inspect the error message. Otherwise verify `relayerUrl` and `auth`.      |
 | `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.              |
 | `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.               |
 | `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.       |
