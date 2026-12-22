@@ -157,7 +157,14 @@ function main() {
   }
 
   if (target === "beta") {
-    changelogPaths = moveAlphaToBeta({ root });
+    try {
+      changelogPaths = moveAlphaToBeta({ root });
+    } catch (error) {
+      console.error(
+        `✖ Alpha changelog move failed, aborting before any URL/corpus write.\n${error instanceof Error ? error.message : String(error)}`,
+      );
+      process.exit(1);
+    }
     if (changelogPaths.length > 0) {
       console.log("Moved the alpha changelog into the Beta page. Review it for overlapping notes.");
     }

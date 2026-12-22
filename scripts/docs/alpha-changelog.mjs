@@ -71,7 +71,7 @@ export function moveAlphaToBeta({ root = process.cwd() } = {}) {
   for (const { heading, body } of alpha.topics) {
     const existing = beta.topics.find((topic) => topic.heading === heading);
     if (existing) {
-      existing.body = `${existing.body}\n\n${body}`;
+      existing.body = [existing.body, body].filter(Boolean).join("\n\n");
     } else {
       beta.topics.push({ heading, body });
     }
