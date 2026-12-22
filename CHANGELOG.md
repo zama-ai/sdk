@@ -1,5 +1,40 @@
 # Changelog
 
+## [4.0.0-alpha.21](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.20...v4.0.0-alpha.21) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* **sdk:** `@zama-fhe/sdk` and `@zama-fhe/react-sdk` require
+  Node.js 26 (`engines.node` `>=26`). Ships with 4.0.
+
+  - `@types/node` goes to 26 in the workspace (root, `test/playwright`,
+  codemods) and the example apps, so SDK code can use Node 26 APIs. The
+  Dependabot major ignore stays and now holds the types on 26.
+  - The `undici-types` 6.19.2 pin goes: `@types/node` 26 needs
+  `undici-types` 8.9.0, which has a provenance attestation again.
+  - The docs state Node 26 (`supported-environments.md`, `quick-start.md`,
+  `node-js-backend.md`, `first-confidential-dapp.md`, the `GenericStorage`
+  reference), and the Beta changelog page gets a breaking-change entry.
+  `llms-full.txt` follows.
+
+  ## Validation
+
+  - `pnpm typecheck`, `pnpm lint`, `pnpm test:run`, `pnpm test:stories`,
+  `pnpm docs:check-links`, `pnpm llm:check`.
+
+  ## Pre-push review
+* **sdk:** return BatchBalancesResult from batchDecryptBalancesAs ([#1131](https://github.com/zama-ai/sdk/issues/1131))
+
+### Features
+
+* **sdk:** return BatchBalancesResult from batchDecryptBalancesAs ([#1131](https://github.com/zama-ai/sdk/issues/1131)) ([801f4c0](https://github.com/zama-ai/sdk/commit/801f4c050a64ccd7c8cca7ec8de1dc7713004631)), references [#1132](https://github.com/zama-ai/sdk/issues/1132)
+* **sdk:** return typed clear values from decryption ([#1132](https://github.com/zama-ai/sdk/issues/1132)) ([0ed75b9](https://github.com/zama-ai/sdk/commit/0ed75b9fb915a2b3ac877a4775effe282cd68257)), references [#1131](https://github.com/zama-ai/sdk/issues/1131) [#1131](https://github.com/zama-ai/sdk/issues/1131)
+
+### Build System
+
+* **daemon:** run the daemon image on Node 26 ([#1126](https://github.com/zama-ai/sdk/issues/1126)) ([e2172a4](https://github.com/zama-ai/sdk/commit/e2172a4f4589a5d2d4ee8fe440f7d68330653533))
+* **sdk:** require Node.js 26 ([#1127](https://github.com/zama-ai/sdk/issues/1127)) ([feb3687](https://github.com/zama-ai/sdk/commit/feb368747741be6c9947bbe0a7d14fd19053fea4))
+
 ## [4.0.0-alpha.20](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.19...v4.0.0-alpha.20) (2026-12-21)
 
 ### ⚠ BREAKING CHANGES
