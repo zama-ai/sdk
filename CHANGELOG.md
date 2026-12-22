@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-alpha.23](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.22...v4.0.0-alpha.23) (2026-12-22)
+
+### Features
+
+* **sdk:** bump @fhevm/sdk to 0.14.10 and add relayer cache options ([#1107](https://github.com/zama-ai/sdk/issues/1107)) ([f291301](https://github.com/zama-ai/sdk/commit/f291301c3f29308e80c8e2eb7902cfd685fb1512))
+
 ## [4.0.0-alpha.22](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.21...v4.0.0-alpha.22) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES
