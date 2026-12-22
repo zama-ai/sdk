@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 // Stages the canonical v3-to-v4 migration guide as plain GitHub-flavored Markdown
 // inside a package directory for npm publishing (prepack), and removes it on postpack.
-//
-// Usage:
-//   node scripts/docs/stage-migration-md.mjs <package-dir>
-//   node scripts/docs/stage-migration-md.mjs --clean <package-dir>
 
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -29,33 +25,34 @@ if (clean) {
   process.exit(0);
 }
 
-function toPlainMarkdown(raw) {
-  // Strip YAML frontmatter.
-  let out = raw.replace(/^---\n[\s\S]*?\n---\n+/, "");
+const GITHUB_ALERTS = { info: "NOTE", warning: "WARNING", danger: "CAUTION", success: "TIP" };
 
-  // Convert GitBook {% hint style="..." %} blocks to GitHub-flavored alerts.
-  out = out.replace(
-    /\{%\s*hint\s+style="(info|warning|danger|success)"\s*%\}\n([\s\S]*?)\n\{%\s*endhint\s*%\}/g,
-    (_, style, body) => {
-      const tag =
-        style === "warning"
-          ? "WARNING"
-          : style === "danger"
-            ? "CAUTION"
-            : style === "success"
-              ? "TIP"
-              : "NOTE";
-      const quoted = body
-        .trim()
-        .split("\n")
-        .map((line) => (line ? `> ${line}` : ">"))
-        .join("\n");
-      return `> [!${tag}]\n${quoted}`;
-    },
-  );
-
-  return out;
+function stripFrontmatter(markdown) {
+  return markdown.replace(/^---\n[\s\S]*?\n---\n+/, "");
 }
 
-const rendered = toPlainMarkdown(readFileSync(sourcePath, "utf8"));
-writeFileSync(destPath, rendered, "utf8");
+function hintsToGithubAlerts(markdown) {
+  return markdown.replace(
+    /\{%\s*hint\s+style="(info|warning|danger|success)"\s*%\}\n([\s\S]*?)\n\{%\s*endhint\s*%\}/g,
+    (_, style, body) =>
+      [`[!${GITHUB_ALERTS[style]}]`, ...body.trim().split("\n")]
+        .map((line) => `> ${line}`.trimEnd())
+        .join("\n"),
+  );
+}
+
+// The linked pages are not in the npm tarball.
+function relativeLinksToGithub(markdown) {
+  const { rawGithubBaseUrl } = JSON.parse(
+    readFileSync(join(repoRoot, "docs", "llm", "corpus.config.json"), "utf8"),
+  );
+  const branch = rawGithubBaseUrl.replace(/\/$/, "").split("/").at(-1);
+  const guidesUrl = `https://github.com/zama-ai/sdk/blob/${branch}/docs/gitbook/src/guides/`;
+  return markdown.replace(
+    /\]\((\.\.?\/[^)\s]+)\)/g,
+    (_, target) => `](${new URL(target, guidesUrl).href})`,
+  );
+}
+
+const guide = readFileSync(sourcePath, "utf8");
+writeFileSync(destPath, relativeLinksToGithub(hintsToGithubAlerts(stripFrontmatter(guide))));

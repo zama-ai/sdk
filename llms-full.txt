@@ -1576,7 +1576,7 @@ Rules:
    TypeScript signatures directly in the installed v4 `.d.ts` declarations.
 6. Resolve every `TODO(zama-v4)` marker, compiler error, and remaining Step in
    order. Explicitly audit the "Silent runtime changes" section (batch
-   decryption no longer rejecting when all tokens fail, decryptPublicValues vs
+   decryption no longer rejecting when tokens fail, decryptPublicValues vs
    decryptPublicValuesWithProof, listPairs token-list requirement, V2 permits
    on pre-v0.14 chains).
 7. VALIDATE: run the type checker, tests, and the guide's leftover-symbol `rg`
@@ -1606,8 +1606,8 @@ Skim this table to skip sections your app does not use:
 > [!WARNING]
 > **Silent runtime changes (TypeScript will not catch these).** Review these four items even if `tsc --noEmit` passes cleanly:
 >
-> 1. **Batch decryption no longer rejects when every token fails.** `Token.batchBalancesOf`, `Token.batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` now resolve with empty `results` and one error per token in `errors`. Any `try/catch` or React Query `isError` check that expected all-token failure to reject must now check `errors`.
-> 2. **`WrappersRegistry.listPairs` reads only the chain's token list.** It no longer falls back to on-chain enumeration. Built-in presets for `mainnet`, `sepolia`, and `bscTestnet` are already wired to `registry.zama.org` and work out of the box. On chains without a published list (`polygon`, `hoodi`, `hardhat`, `polygonAmoy`, or custom chains with `tokenListUrl: undefined`), `listPairs` throws `ConfigurationError`, and on fetch failure it throws `TokenListReadFailedError`.
+> 1. **Batch decryption no longer rejects when tokens fail.** `Token.batchBalancesOf` and `useConfidentialBalances` rejected when every token failed. `Token.batchDecryptBalancesAs` and `useBatchDecryptBalancesAs` rejected when any token failed, unless you passed `onError`. All four now resolve with the failed tokens in `errors`. Any `try/catch` or React Query `isError` check that relied on the rejection must now check `errors`.
+> 2. **`WrappersRegistry.listPairs` reads only the chain's token list.** It no longer falls back to on-chain enumeration. Built-in presets for `mainnet`, `sepolia`, and `bscTestnet` are already wired to `registry.zama.org`. If your app sets a Content Security Policy, allow `https://registry.zama.org` in `connect-src`. On chains without a published list (`polygon`, `hoodi`, `hardhat`, `polygonAmoy`, or custom chains with `tokenListUrl: undefined`), `listPairs` throws `ConfigurationError`, and on fetch failure it throws `TokenListReadFailedError`.
 > 3. **`hoodi` and `hardhat` presets target protocol v0.14 contracts.** `hoodi` points to new host contracts and a new wrappers registry, so tokens from the old registry will not work. `hardhat` requires a local stack matching the v0.14 Hardhat plugin.
 > 4. **Every new permit is a V2 (unified) permit.** All built-in hosted presets are already on protocol v0.14. If you target a custom or outdated local chain not yet on v0.14, permit creation and decryption calls needing a new permit throw `UnifiedPermitNotSupportedError` (`UNIFIED_PERMIT_NOT_SUPPORTED`) before any wallet prompt.
 
@@ -1642,23 +1642,23 @@ pnpm add @zama-fhe/sdk@^4 @zama-fhe/react-sdk@^4
 | `sdk.decryption.decryptPublicValues(values)` -> `{ clearValues, decryptionProof, abiEncodedClearValues }` | Returns `Record<EncryptedValue, ClearValue>` (cached); use `decryptPublicValuesWithProof` when you need a proof                      | [4 · Public decrypt][s4] |
 | `decryptPublicValues(values, { proof: false })`                                                           | Drop `{ proof: false }` (now the only behavior)                                                                                      | [4 · Public decrypt][s4] |
 | `DecryptPublicValuesResult`                                                                               | Renamed to `DecryptPublicValuesWithProofResult`                                                                                      | [4 · Public decrypt][s4] |
-| `Token.batchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`)                                 | Returns `{ results, errors }` (`onError` removed; all-fail resolves)                                                                 | [5 · Batch decrypt][s5]  |
+| `Token.batchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`)                                 | Returns `{ results, errors }` (`onError` removed; failed tokens no longer reject)                                                    | [5 · Batch decrypt][s5]  |
 | `Token.batchBalancesOf` (rejected if all failed)                                                          | Resolves with empty `results` and per-token `errors`                                                                                 | [5 · Batch decrypt][s5]  |
 | `NoCiphertextError` / `ZamaErrorCode.NoCiphertext` / `"NO_CIPHERTEXT"`                                    | **Removed**: use `RelayerRequestFailedError` (`statusCode: 400`) / `ZamaErrorCode.RelayerRequestFailed` / `"RELAYER_REQUEST_FAILED"` | [6 · Errors][s6]         |
 
 ### `@zama-fhe/sdk/query` and `@zama-fhe/react-sdk`
 
-| 3.x                                                                                                | 4.x                                                                                                   | Step                     |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------ |
-| `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, `useTokenPairsSlice`               | **Removed**: use `useListPairs`                                                                       | [3 · Registry][s3]       |
-| `tokenPairs*QueryOptions`, `tokenPairQueryOptions` (+ their `zamaQueryKeys.wrappersRegistry` keys) | **Removed**: use `listPairsQueryOptions`                                                              | [3 · Registry][s3]       |
-| `useConfidentialTokenAddress` / `useTokenAddress` (and query options) -> `[isValid, Address]`      | Resolves to `Address \| null`                                                                         | [3 · Registry][s3]       |
-| `useWrapperDiscovery({ tokenAddress, erc20Address })`                                              | `useWrapperDiscovery({ erc20Address })` (`tokenAddress` removed)                                      | [3 · Registry][s3]       |
-| `wrapperDiscoveryQueryOptions(registry, { tokenAddress })`                                         | `wrapperDiscoveryQueryOptions(sdk, { erc20Address })` (takes `ZamaSDK`)                               | [3 · Registry][s3]       |
-| `zamaQueryKeys.wrapperDiscovery`                                                                   | **Removed**: use `zamaQueryKeys.wrappersRegistry.all` or `.confidentialTokenAddress(registry, erc20)` | [3 · Registry][s3]       |
-| `useDecryptPublicValues` -> `{ clearValues, decryptionProof, abiEncodedClearValues }`              | Returns `Record<EncryptedValue, ClearValue>`; use `useDecryptPublicValuesWithProof` for proofs        | [4 · Public decrypt][s4] |
-| `useBatchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`)                             | Returns `{ results, errors }` (`onError` removed; all-fail resolves)                                  | [5 · Batch decrypt][s5]  |
-| `useConfidentialBalances` (rejected if all failed)                                                 | Resolves with empty `results` and per-token `errors`                                                  | [5 · Batch decrypt][s5]  |
+| 3.x                                                                                                | 4.x                                                                                                              | Step                     |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, `useTokenPairsSlice`               | **Removed**: use `useListPairs`                                                                                  | [3 · Registry][s3]       |
+| `tokenPairs*QueryOptions`, `tokenPairQueryOptions` (+ their `zamaQueryKeys.wrappersRegistry` keys) | **Removed**: use `listPairsQueryOptions`                                                                         | [3 · Registry][s3]       |
+| `useConfidentialTokenAddress` / `useTokenAddress` (and query options) -> `[isValid, Address]`      | Resolves to `Address \| null`                                                                                    | [3 · Registry][s3]       |
+| `useWrapperDiscovery({ tokenAddress, erc20Address })`                                              | `useWrapperDiscovery({ erc20Address })` (`tokenAddress` removed)                                                 | [3 · Registry][s3]       |
+| `wrapperDiscoveryQueryOptions(registry, { tokenAddress, erc20Address, registryAddress })`          | `wrapperDiscoveryQueryOptions(sdk, { erc20Address, registryAddress })` (takes `ZamaSDK`; `tokenAddress` removed) | [3 · Registry][s3]       |
+| `zamaQueryKeys.wrapperDiscovery`                                                                   | **Removed**: use `zamaQueryKeys.wrappersRegistry.all` or `.confidentialTokenAddress(registry, erc20)`            | [3 · Registry][s3]       |
+| `useDecryptPublicValues` -> `{ clearValues, decryptionProof, abiEncodedClearValues }`              | Returns `Record<EncryptedValue, ClearValue>`; use `useDecryptPublicValuesWithProof` for proofs                   | [4 · Public decrypt][s4] |
+| `useBatchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`)                             | Returns `{ results, errors }` (`onError` removed; failed tokens no longer reject)                                | [5 · Batch decrypt][s5]  |
+| `useConfidentialBalances` (rejected if all failed)                                                 | Resolves with empty `results` and per-token `errors`                                                             | [5 · Batch decrypt][s5]  |
 
 ### Go and Rust daemon clients
 
@@ -1679,7 +1679,6 @@ Every chain object defined without spreading a built-in preset (including chains
 // Before (3.x)
 const myChain: FheChain = {
   id: 31337,
-  name: "Local",
   // ...other addresses
   registryAddress: "0xRegistry",
 };
@@ -1687,7 +1686,6 @@ const myChain: FheChain = {
 // After (4.x)
 const myChain: FheChain = {
   id: 31337,
-  name: "Local",
   // ...other addresses
   protocolConfigContractAddress: "0xProtocolConfig",
   registryAddress: "0xRegistry",
@@ -1730,7 +1728,9 @@ See [Offline permits](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/g
 
 ### `listPairs` reads `registry.zama.org` token lists
 
-`WrappersRegistry.listPairs` no longer falls back to on-chain enumeration. The built-in presets for `mainnet`, `sepolia`, and `bscTestnet` already point `tokenListUrl` at `https://registry.zama.org/tokenlist/...`, so `listPairs` works out of the box on those chains with no configuration changes.
+`WrappersRegistry.listPairs` no longer falls back to on-chain enumeration. The built-in presets for `mainnet`, `sepolia`, and `bscTestnet` already point `tokenListUrl` at `https://registry.zama.org/tokenlist/...`, so `listPairs` works on those chains without SDK configuration changes.
+
+If your app sets a Content Security Policy, allow `https://registry.zama.org` in `connect-src` in place of `https://raw.githubusercontent.com`, which 3.10 used. Otherwise the browser blocks the request and `listPairs` throws `TokenListReadFailedError`. See [Browser security headers](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/security-model.md#browser-security-headers).
 
 On chains without a published list (`polygon`, `hoodi`, `hardhat`, `polygonAmoy`, or custom chains with `tokenListUrl: undefined`), `listPairs` throws `ConfigurationError` (single-token lookups via `getConfidentialToken` / `getUnderlyingToken` still work on `polygon` and `hoodi`). When a list cannot be fetched, `listPairs` throws [`TokenListReadFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#tokenlistreadfailederror).
 
@@ -1770,19 +1770,24 @@ if (!wrapper) return null;
 
 ### `useWrapperDiscovery` and `wrapperDiscoveryQueryOptions`
 
-- Remove the `tokenAddress` option from `useWrapperDiscovery` / `useWrapperDiscoverySuspense` (pass `{ erc20Address }` only). In `wrapperDiscoveryQueryOptions`, pass `{ erc20Address }` instead of `{ tokenAddress }`.
+- Remove the `tokenAddress` option from `useWrapperDiscovery`, `useWrapperDiscoverySuspense`, and `wrapperDiscoveryQueryOptions`. Do not rename it to `erc20Address`: it was the confidential token and only scoped the cache key.
+- `wrapperDiscoveryQueryOptions` still needs `registryAddress`. Without it the query stays disabled.
 - `wrapperDiscoveryQueryOptions` now takes a `ZamaSDK` instance instead of a `WrappersRegistry` instance.
 - `zamaQueryKeys.wrapperDiscovery` is removed because `useWrapperDiscovery` now shares the `confidentialTokenAddress` cache entry.
 
 ```ts
 // Before (3.x)
 const { data } = useWrapperDiscovery({ tokenAddress: confidentialToken, erc20Address: erc20 });
-const opts = wrapperDiscoveryQueryOptions(registry, { tokenAddress: erc20 });
+const opts = wrapperDiscoveryQueryOptions(registry, {
+  tokenAddress: confidentialToken,
+  erc20Address: erc20,
+  registryAddress,
+});
 queryClient.invalidateQueries({ queryKey: zamaQueryKeys.wrapperDiscovery.all });
 
 // After (4.x)
 const { data } = useWrapperDiscovery({ erc20Address: erc20 });
-const opts = wrapperDiscoveryQueryOptions(sdk, { erc20Address: erc20 });
+const opts = wrapperDiscoveryQueryOptions(sdk, { erc20Address: erc20, registryAddress });
 queryClient.invalidateQueries({ queryKey: zamaQueryKeys.wrappersRegistry.all });
 // or for a single token:
 queryClient.invalidateQueries({
@@ -1794,13 +1799,13 @@ queryClient.invalidateQueries({
 
 Replace removed enumeration and lookup APIs as follows:
 
-- `WrappersRegistry`: `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice` -> `listPairs`; `getConfidentialTokenAddress` -> `getConfidentialToken`; `getTokenAddress` -> `getUnderlyingToken`.
+- `WrappersRegistry`: `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice` -> `listPairs`; `getConfidentialTokenAddress` -> `getConfidentialToken`; `getTokenAddress` -> `getUnderlyingToken`. The two removed lookups returned `[isValid, Address]`, so also drop the tuple destructuring.
 - Contract builders (and viem/ethers `read*` helpers): `getTokenPairsContract`, `getTokenPairsLengthContract`, `getTokenPairsSliceContract`, `getTokenPairContract`, `getTokenAddressContract` -> `WrappersRegistry.listPairs` and `WrappersRegistry.getUnderlyingToken`.
 - Query options (`@zama-fhe/sdk/query`): `tokenPairsQueryOptions`, `tokenPairQueryOptions`, `tokenPairsLengthQueryOptions`, `tokenPairsSliceQueryOptions` (and their `zamaQueryKeys.wrappersRegistry` keys) -> `listPairsQueryOptions`.
 - React hooks: `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, `useTokenPairsSlice` -> `useListPairs`.
 - `DefaultRegistryAddresses` -> read `registryAddress` from chain presets (`sepolia.registryAddress`, `mainnet.registryAddress`, etc.).
 - `TokenWrapperPair.isValid` -> pairs returned by `listPairs` are always valid; check an arbitrary wrapper with `sdk.registry.isConfidentialTokenValid(address)` or `useIsConfidentialTokenValid`.
-- `getConfidentialTokenAddressContract` / `readConfidentialTokenAddressContract`: now decode the upgraded registry only (returning `Address` or the zero address, and throwing `ConfigurationError` on a pre-upgrade registry match). Use `WrappersRegistry.getConfidentialToken` to support both registry versions.
+- `getConfidentialTokenAddressContract` / `readConfidentialTokenAddressContract`: now decode the upgraded registry only, as an `Address` (the zero address when the token is not registered). On a registry that is not upgraded yet, `readConfidentialTokenAddressContract` throws `ConfigurationError` for a valid pair, but a raw `getConfidentialTokenAddressContract` call returns `0x0000000000000000000000000000000000000001`, which is not a token address. Use `WrappersRegistry.getConfidentialToken` to support both registry versions.
 
 ## Step 4: Public decryption
 
@@ -1837,7 +1842,7 @@ const { clearValues, decryptionProof, abiEncodedClearValues } =
 Also update:
 
 - Type rename: `DecryptPublicValuesResult` -> `DecryptPublicValuesWithProofResult`.
-- Telemetry listeners: `decryptPublicValuesWithProof` reports as `"decrypt-public-values-with-proof"`.
+- Relayer proxies or logs that read the `x-zama-sdk-operation` header: `decryptPublicValuesWithProof` sends `decrypt-public-values-with-proof`.
 
 See [Decrypt public values](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#4-decrypt-public-values-advanced).
 
@@ -1866,9 +1871,11 @@ for (const [token, err] of errors) {
 }
 ```
 
-### All-token failure no longer rejects
+A failed token has no entry in `results`. If your `onError` returned a fallback such as `0n`, apply it yourself for the tokens in `errors`.
 
-`Token.batchBalancesOf`, `Token.batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` now resolve with empty `results` and one entry per failed token in `errors`, even when every token fails. Invalid inputs and session-wide failures (such as a rejected wallet signature) still reject.
+### Failed tokens no longer reject
+
+In 3.x, `Token.batchBalancesOf` and `useConfidentialBalances` rejected when every token failed, and `Token.batchDecryptBalancesAs` and `useBatchDecryptBalancesAs` rejected when any token failed, unless you passed `onError`. In 4.x all four resolve, with one entry per failed token in `errors`. For the two delegated calls, check `errors.size > 0`, not only the all-failed case. Invalid inputs and session-wide failures (such as a rejected wallet signature) still reject.
 
 ```tsx
 // Before (3.x)
@@ -1917,12 +1924,12 @@ After applying the steps:
 2. Check that no `TODO(zama-v4)` markers remain (if you ran the codemod) and sweep for removed 3.x symbols:
 
    ```bash
-   rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress\b|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|wrapperDiscovery\.all|DecryptPublicValuesResult\b|proof:\s*false|clients/go/v3'
+   rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3'
    ```
 
-   Inspect any hit on `getConfidentialTokenAddressContract` (it still exists, but only decodes upgraded registries) and `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`).
+   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries) and `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`).
 
-3. Audit every `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` caller to ensure all-token failure is handled via `errors` rather than `catch` / `isError`.
+3. Audit every `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` caller to ensure failed tokens are handled via `errors` rather than `catch` / `isError`.
 4. Audit every Node.js runtime config (`.nvmrc`, `engines.node`, Dockerfiles, CI workflows) for Node.js 26+.
 5. Run a smoke test (permit creation, balance read, public decryption, and wrapper lookup) against a v0.14 local or testnet stack.
 
@@ -2739,6 +2746,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 > [!WARNING]
 > **Unreleased.** These changes are on the `alpha` branch only and may still change. This file is not published on GitBook.
+
+## Migration guide
+
+To move an app from `3.x`, follow [Migrate from v3 to v4](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/migrate-v3-to-v4.md).
 
 ## Node.js
 
