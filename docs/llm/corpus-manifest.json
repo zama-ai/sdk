@@ -158,6 +158,18 @@
       "include_in_llms_full": true
     },
     {
+      "id": "doc:changelog/v3-10",
+      "title": "3.10.x",
+      "source_path": "docs/gitbook/src/changelog/v3-10.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/changelog/v3-10.md",
+      "source_type": "official-doc",
+      "category": "changelog",
+      "logical_path": "changelog/v3-10",
+      "description": "Token-list pair listing that works before and after the wrappers registry upgrade, cached public clear values, ViemSigner signing as the account the wallet reports, typed errors for cancelled, replaced and rejected transactions, and the adapter in telemetry.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
       "id": "doc:changelog/v3-9",
       "title": "3.9.x",
       "source_path": "docs/gitbook/src/changelog/v3-9.md",

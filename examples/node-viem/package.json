@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@zama-fhe/sdk": "^3.9.2",
+    "@zama-fhe/sdk": "^3.10.0",
     "viem": "^2.58.14"
   },
   "devDependencies": {
