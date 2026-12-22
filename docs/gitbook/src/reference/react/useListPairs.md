@@ -130,7 +130,7 @@ interface TokenWrapperPairWithMetadata extends TokenWrapperPair {
 
 ## Data source
 
-On a chain with a token list, pairs come from that list and are checked against the registry. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. When the list cannot be read and the registry cannot enumerate on-chain, the query fails with [`TokenListReadFailedError`](../sdk/errors.md#tokenlistreadfailederror). See [WrappersRegistry.listPairs](../sdk/WrappersRegistry.md#listpairs).
+On a chain with a token list, pairs come from that list and are checked against the registry. If your app sets a Content Security Policy, allow `https://registry.zama.org` in `connect-src`. When the list cannot be read and the registry cannot enumerate on-chain, the query fails with [`TokenListReadFailedError`](../sdk/errors.md#tokenlistreadfailederror). See [WrappersRegistry.listPairs](../sdk/WrappersRegistry.md#listpairs).
 
 ## Caching
 

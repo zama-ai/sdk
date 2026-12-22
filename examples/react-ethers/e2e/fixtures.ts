@@ -245,7 +245,7 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
  * to fail gracefully and display "—" in the UI.
  */
 async function interceptRpc(page: Page, options: RpcOptions = {}) {
-  await page.route("**/protocol-registry/main/tokenlist/**", (route) =>
+  await page.route("**/tokenlist/*.tokenlist.json", (route) =>
     route.fulfill({ json: tokenList(options) }),
   );
   await page.route("**/ethereum-sepolia-rpc.publicnode.com**", async (route) => {

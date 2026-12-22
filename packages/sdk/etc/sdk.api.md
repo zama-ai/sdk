@@ -576,7 +576,7 @@ export const bscTestnet: Readonly<{
     readonly verifyingContractAddressDecryption: "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478";
     readonly verifyingContractAddressInputVerification: "0x483b9dE06E4E4C7D35CCf5837A1668487406D955";
     readonly registryAddress: "0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43";
-    readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/bsc_testnet.tokenlist.json";
+    readonly tokenListUrl: "https://registry.zama.org/tokenlist/bsc_testnet.tokenlist.json";
     readonly keyVerification: {
         readonly chain: Readonly<{
             readonly id: 11155111;
@@ -589,7 +589,7 @@ export const bscTestnet: Readonly<{
             readonly verifyingContractAddressDecryption: "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478";
             readonly verifyingContractAddressInputVerification: "0x483b9dE06E4E4C7D35CCf5837A1668487406D955";
             readonly registryAddress: "0x2f0750Bbb0A246059d80e94c454586a7F27a128e";
-            readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum_sepolia.tokenlist.json";
+            readonly tokenListUrl: "https://registry.zama.org/tokenlist/ethereum_sepolia.tokenlist.json";
             readonly vaultRouterAddress: "0xD5BBFF95F3401aeC3B111664F6b72EdAe73814e8";
             readonly keyVerification: {
                 readonly contract: "0x77389113d7000EcBCfc2bDed57202f5f46109934";
@@ -13594,7 +13594,7 @@ export const mainnet: Readonly<{
     readonly verifyingContractAddressDecryption: "0x0f6024a97684f7d90ddb0fAAD79cB15F2C888D24";
     readonly verifyingContractAddressInputVerification: "0xcB1bB072f38bdAF0F328CdEf1Fc6eDa1DF029287";
     readonly registryAddress: "0xeb5015fF021DB115aCe010f23F55C2591059bBA0";
-    readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum.tokenlist.json";
+    readonly tokenListUrl: "https://registry.zama.org/tokenlist/ethereum.tokenlist.json";
     readonly vaultRouterAddress: "0x11c6Acfd368DDFAB97d15649eB8043C0197fac4C";
     readonly keyVerification: {
         readonly contract: "0xf102cC9A9D2174630c394f5b7B7D63104E348daa";
@@ -14074,7 +14074,7 @@ export const polygon: Readonly<{
     readonly verifyingContractAddressDecryption: "0x0f6024a97684f7d90ddb0fAAD79cB15F2C888D24";
     readonly verifyingContractAddressInputVerification: "0xcB1bB072f38bdAF0F328CdEf1Fc6eDa1DF029287";
     readonly registryAddress: "0xc8908569868758dAF814B5a8b96bBc44D1653d54";
-    readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/polygon.tokenlist.json";
+    readonly tokenListUrl: undefined;
     readonly keyVerification: {
         readonly chain: Readonly<{
             readonly id: 1;
@@ -14087,7 +14087,7 @@ export const polygon: Readonly<{
             readonly verifyingContractAddressDecryption: "0x0f6024a97684f7d90ddb0fAAD79cB15F2C888D24";
             readonly verifyingContractAddressInputVerification: "0xcB1bB072f38bdAF0F328CdEf1Fc6eDa1DF029287";
             readonly registryAddress: "0xeb5015fF021DB115aCe010f23F55C2591059bBA0";
-            readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum.tokenlist.json";
+            readonly tokenListUrl: "https://registry.zama.org/tokenlist/ethereum.tokenlist.json";
             readonly vaultRouterAddress: "0x11c6Acfd368DDFAB97d15649eB8043C0197fac4C";
             readonly keyVerification: {
                 readonly contract: "0xf102cC9A9D2174630c394f5b7B7D63104E348daa";
@@ -14120,7 +14120,7 @@ export const polygonAmoy: Readonly<{
             readonly verifyingContractAddressDecryption: "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478";
             readonly verifyingContractAddressInputVerification: "0x483b9dE06E4E4C7D35CCf5837A1668487406D955";
             readonly registryAddress: "0x2f0750Bbb0A246059d80e94c454586a7F27a128e";
-            readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum_sepolia.tokenlist.json";
+            readonly tokenListUrl: "https://registry.zama.org/tokenlist/ethereum_sepolia.tokenlist.json";
             readonly vaultRouterAddress: "0xD5BBFF95F3401aeC3B111664F6b72EdAe73814e8";
             readonly keyVerification: {
                 readonly contract: "0x77389113d7000EcBCfc2bDed57202f5f46109934";
@@ -15642,7 +15642,7 @@ export const sepolia: Readonly<{
     readonly verifyingContractAddressDecryption: "0x5D8BD78e2ea6bbE41f26dFe9fdaEAa349e077478";
     readonly verifyingContractAddressInputVerification: "0x483b9dE06E4E4C7D35CCf5837A1668487406D955";
     readonly registryAddress: "0x2f0750Bbb0A246059d80e94c454586a7F27a128e";
-    readonly tokenListUrl: "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum_sepolia.tokenlist.json";
+    readonly tokenListUrl: "https://registry.zama.org/tokenlist/ethereum_sepolia.tokenlist.json";
     readonly vaultRouterAddress: "0xD5BBFF95F3401aeC3B111664F6b72EdAe73814e8";
     readonly keyVerification: {
         readonly contract: "0x77389113d7000EcBCfc2bDed57202f5f46109934";
