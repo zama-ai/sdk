@@ -10565,7 +10565,7 @@ A staker can quit a `queued` or a `canceled` batch only. Once the batch is dispa
 
 ## The cooldown of an unstake
 
-An unstake can have a cooldown, often of several days. The batch then has the status `cooldown`, with the release time in `releasesAt`. After that time it is `processing` again until a keeper settles it. An unstake that the pool can pay at once can skip the cooldown.
+An unstake can have a cooldown, often of several days. After dispatch the batch is `processing`. Once a keeper places the unstake with the pool, it is `cooldown` until `releasesAt`, then `processing` again until a keeper settles it. If the pool gives no release time, it stays `processing`. An unstake that the pool can pay at once can skip the cooldown.
 
 ## Which pool to offer
 
@@ -10613,6 +10613,12 @@ export const ALPHA = defineStakingPool({
   id: "alpha",
   chainId: 1,
   batchers: { stake: "0xAlphaStake", unstake: ["0xAlphaUnstakeA", "0xAlphaUnstakeB"] },
+});
+
+export const BETA = defineStakingPool({
+  id: "beta",
+  chainId: 1,
+  batchers: { stake: "0xBetaStake", unstake: "0xBetaUnstake" },
 });
 ```
 
@@ -10736,22 +10742,22 @@ unstake.mutate({ pool: ALPHA, amount: 500_000n });
 
 ## Send through your own pipeline
 
-An app that sends its own transactions, such as a custody service, uses the `prepare*` methods. They encrypt the amount and return plain `{ to, data, value }` calls:
+An app that sends its own transactions, such as a custody service, uses the `prepare*` methods. `prepareStake` and `prepareUnstake` encrypt the amount and return plain `{ to, data, value }` calls:
 
 ```ts
-const { calls } = await staking.prepareStake(
+const prepared = await staking.prepareStake(
   ALPHA,
   { account: "0xUser", amount: 1_000_000n },
   { skipBalanceCheck: true },
 );
-for (const call of calls) {
+for (const call of prepared.calls) {
   await sendTransaction(call);
 }
 ```
 
 Send the calls from `account`: the encryption proof is bound to it. The balance check only works when `account` is the SDK's signer. When you skip it, check the balance yourself.
 
-For a pool on its own, each step is one contract call:
+`prepareClaim`, `prepareQuit` and `prepareRecover` return one such call each. For a pool on its own, each step is one contract call:
 
 | Step              | Method           | Contract         | Function                      |
 | ----------------- | ---------------- | ---------------- | ----------------------------- |
@@ -10761,7 +10767,9 @@ For a pool on its own, each step is one contract call:
 | Quit              | `prepareQuit`    | The batcher      | `quit(batchId)`               |
 | Refund an account | `prepareRecover` | The batcher      | `recover(batchId, account)`   |
 
-Anyone can send a claim or a refund, and the tokens always go to `account`. To find the batch of a stake you sent yourself, read the `Joined(batchId, account, amount)` event of the batcher in the receipt.
+Send a claim only for a `ready` batch, and a refund only for a `canceled` one. Anyone can send them, and the tokens always go to `account`. The batch's `actions` never list a refund. Only the depositor can send a quit.
+
+To find the batch of a stake or unstake you sent yourself, read the `Joined(batchId, account, amount)` event that `prepared.legs[0].batcher` emits in the receipt. A group join has one event per leg.
 
 ## Hide the chosen pool
 
@@ -11710,6 +11718,8 @@ API reference for the core `@zama-fhe/sdk` package. Each page documents a single
 🟨 Go to [**WrappedToken**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappedToken.md) for ERC-7984 ERC-20 wrapper operations — shield, unshield, allowance.
 
 🟨 Go to [**VaultClient**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md) for confidential ERC-4626 vaults: `defineVault`, `defineVaultGroup`, `createVaultClient`, batched deposits and redemptions, batch reads, claims and quits, for a vault on its own or a group that hides which vault you chose.
+
+🟨 Go to [**StakingClient**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md) for confidential staking pools: `defineStakingPool`, `createStakingClient`, stakes, unstakes and batch reads.
 
 🟨 Go to [**web() transport**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md) for browser-side FHE encryption via bundled WASM.
 
@@ -13729,7 +13739,7 @@ An [`OpenBatch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook
 | `openStakingBatchesQueryOptions(client, { target, direction })`  | `readOpenBatches`                                                                                                    |
 | `stakeMutationOptions(client)`, `unstakeMutationOptions(client)` | `stake`, `unstake`. Variables are `{ pool }` or `{ group, poolId }`, plus `amount` and the send options.             |
 
-`stakingQueryKeys` holds the query keys, which extend `vaultQueryKeys.all`. The mutation options invalidate nothing. Call `invalidateAfterStakingAction(queryClient)` when a mutation settles, or after you send prepared calls yourself. It invalidates every staking and vault read, and every confidential balance.
+[`stakingQueryKeys`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/query-keys.md#stakingquerykeys) holds the query keys, which extend `vaultQueryKeys.all`. The mutation options invalidate nothing. Call `invalidateAfterStakingAction(queryClient)` when a mutation settles, or after you send prepared calls yourself. It invalidates every staking and vault read, and every confidential balance.
 
 ## Related
 
@@ -16958,6 +16968,8 @@ API reference for the `@zama-fhe/react-sdk` package. Each page documents a singl
 🟨 Go to [**useUnshield**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useUnshield.md) to withdraw confidential tokens back to public ERC-20.
 
 🟨 Go to [**useDeposit**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useDeposit.md) and [**useRedeem**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useRedeem.md) to join a group of confidential ERC-4626 vaults, then [**useBatch**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useBatch.md) to follow each batch, and [**useClaim**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useClaim.md) or [**useQuit**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useQuit.md) to get the money out.
+
+🟨 Go to [**Staking hooks**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/staking-hooks.md) to stake and unstake a confidential token and follow each batch.
 
 🟨 Go to [**Query keys**](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/query-keys.md) for manual cache invalidation and custom query composition.
 
@@ -26717,13 +26729,29 @@ import { vaultQueryKeys, invalidateAfterVaultAction } from "@zama-fhe/sdk/vaults
 
 | Key                              | Scope                                                       |
 | -------------------------------- | ----------------------------------------------------------- |
-| `.all`                           | Every vault read                                            |
+| `.all`                           | Every vault and staking read                                |
 | `.batch(batchRef, account)`      | One batch, read for one account or for none                 |
 | `.openBatches(group, direction)` | The open batch of every vault of a group, for one direction |
 
-`.all` is a prefix of every vault key, so invalidating it clears every vault read at once. `.batch` takes the `BatchRef` and the account as `undefined` when they are not set yet.
+`.all` is a prefix of every vault key, so invalidating it clears every vault and staking read at once. `.batch` takes the `BatchRef` and the account as `undefined` when they are not set yet.
 
 `invalidateAfterVaultAction(queryClient)` invalidates every vault read and every confidential balance. The vault mutation hooks call it when a mutation settles, successful or not. Call it yourself after you send prepared vault calls through your own pipeline.
+
+### `stakingQueryKeys`
+
+Reads of staking pools, used by the [staking hooks](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/staking-hooks.md). Lives in the `staking` subpath, not on `zamaQueryKeys`.
+
+```ts
+import { stakingQueryKeys, invalidateAfterStakingAction } from "@zama-fhe/sdk/staking";
+```
+
+| Key                               | Scope                                                                |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `.all`                            | Every staking read                                                   |
+| `.batch(batchRef, account)`       | One batch, read for one account or for none                          |
+| `.openBatches(target, direction)` | The open batch of a pool, or of every pool of a group, per direction |
+
+These keys extend `vaultQueryKeys.all`. `invalidateAfterStakingAction(queryClient)` is the same function as `invalidateAfterVaultAction`.
 
 ## Common patterns
 

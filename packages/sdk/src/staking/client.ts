@@ -9,6 +9,7 @@ import type {
   JoinOutcome,
   PreparedJoin,
   SendJoinOptions,
+  VaultCall,
 } from "../vaults/types";
 import type { ZamaSDK } from "../zama-sdk";
 import {
@@ -23,13 +24,13 @@ import type {
   OpenStakingBatch,
   PreparedStaking,
   StakingBatch,
+  StakingCall,
   StakingDirection,
   StakingOutcome,
 } from "./types";
 
 const JOIN_DIRECTION = { stake: "deposit", unstake: "redeem" } as const;
 
-/** The batch methods that are the same for a vault and a staking pool. */
 type BatchMethods = Pick<
   VaultClient,
   | "claim"
@@ -50,7 +51,7 @@ type AnyInput<TInput> = TInput & { readonly poolId?: string };
 export interface StakingClient extends BatchMethods {
   /**
    * Stake into a pool with the SDK's signer. It resolves once the amount joined a batch, not once
-   * it is staked. The staked token is paid out when the batch settles.
+   * it is staked. A claim pays the staked token after the batch settles.
    *
    * @throws as {@link VaultClient.deposit}. The errors name a pool as a vault.
    */
@@ -103,7 +104,8 @@ export interface StakingClient extends BatchMethods {
   ): Promise<PreparedStaking>;
   /**
    * Build a stake into one pool of a group. With `route: "direct"`, send the calls as one atomic
-   * bundle.
+   * bundle, and with `skipBalanceCheck`, decrypt every leg's token together: doing either for only
+   * some legs shows which pool was chosen.
    *
    * @throws as {@link VaultClient.prepareDeposit} for a group.
    */
@@ -124,7 +126,8 @@ export interface StakingClient extends BatchMethods {
   ): Promise<PreparedStaking>;
   /**
    * Build an unstake from one pool of a group. With `route: "direct"`, send the calls as one atomic
-   * bundle.
+   * bundle, and with `skipBalanceCheck`, decrypt every leg's token together: doing either for only
+   * some legs shows which pool was chosen.
    *
    * @throws as {@link VaultClient.prepareRedeem} for a group.
    */
@@ -158,14 +161,18 @@ function toOutcome({ batches, txHashes }: JoinOutcome): StakingOutcome {
   return { batches: batches.map(withPoolId), txHashes };
 }
 
+function toStakingCall(call: VaultCall): StakingCall {
+  return call.kind === "join" ? { ...call, leg: withPoolId(call.leg) } : withPoolId(call);
+}
+
 function toPrepared(direction: StakingDirection, prepared: PreparedJoin): PreparedStaking {
+  const [leg, ...legs] = prepared.legs;
+  const [call, ...calls] = prepared.calls;
   return {
     ...withPoolId(prepared),
     direction,
-    legs: prepared.legs.map(withPoolId),
-    calls: prepared.calls.map((call) =>
-      call.kind === "join" ? { ...call, leg: withPoolId(call.leg) } : withPoolId(call),
-    ),
+    legs: [withPoolId(leg), ...legs.map(withPoolId)],
+    calls: [toStakingCall(call), ...calls.map(toStakingCall)],
   };
 }
 

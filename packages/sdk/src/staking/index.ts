@@ -20,7 +20,6 @@ export type {
   StakingDirection,
   StakingLeg,
   StakingOutcome,
-  StakingStatus,
 } from "./types";
 export type { BatcherEntry, Batchers } from "../vaults/config";
 export type {

@@ -117,7 +117,7 @@ An [`OpenBatch`](VaultClient.md#openbatch) with `poolId` in place of `vaultId`.
 | `openStakingBatchesQueryOptions(client, { target, direction })`  | `readOpenBatches`                                                                                                    |
 | `stakeMutationOptions(client)`, `unstakeMutationOptions(client)` | `stake`, `unstake`. Variables are `{ pool }` or `{ group, poolId }`, plus `amount` and the send options.             |
 
-`stakingQueryKeys` holds the query keys, which extend `vaultQueryKeys.all`. The mutation options invalidate nothing. Call `invalidateAfterStakingAction(queryClient)` when a mutation settles, or after you send prepared calls yourself. It invalidates every staking and vault read, and every confidential balance.
+[`stakingQueryKeys`](../react/query-keys.md#stakingquerykeys) holds the query keys, which extend `vaultQueryKeys.all`. The mutation options invalidate nothing. Call `invalidateAfterStakingAction(queryClient)` when a mutation settles, or after you send prepared calls yourself. It invalidates every staking and vault read, and every confidential balance.
 
 ## Related
 

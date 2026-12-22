@@ -129,8 +129,8 @@ export interface PreparedFinalize extends BatchRef {
 // @public
 export type PreparedStaking = Omit<WithPoolId<PreparedJoin>, "direction" | "legs" | "calls"> & {
     readonly direction: StakingDirection;
-    readonly legs: readonly StakingLeg[];
-    readonly calls: readonly StakingCall[];
+    readonly legs: readonly [StakingLeg, ...StakingLeg[]];
+    readonly calls: readonly [StakingCall, ...StakingCall[]];
 };
 
 // @public
@@ -245,9 +245,6 @@ export const stakingQueryKeys: {
         readonly direction: StakingDirection;
     }];
 };
-
-// @public
-export type StakingStatus = StakingBatch["status"];
 
 // @public
 export type StakingVariables<TGroup extends StakingPoolGroup = StakingPoolGroup> = Pick<JoinInput, "amount"> & SendJoinOptions & ({

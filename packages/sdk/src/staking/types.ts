@@ -41,9 +41,9 @@ export type PreparedStaking = Omit<WithPoolId<PreparedJoin>, "direction" | "legs
   /** Whether it stakes or unstakes. */
   readonly direction: StakingDirection;
   /** Every pool joined, in group order, the zero legs included. */
-  readonly legs: readonly StakingLeg[];
+  readonly legs: readonly [StakingLeg, ...StakingLeg[]];
   /** Every call in send order: the operator approvals the account lacks, then the joins. */
-  readonly calls: readonly StakingCall[];
+  readonly calls: readonly [StakingCall, ...StakingCall[]];
 };
 
 /** What `stake` and `unstake` return. */
@@ -95,6 +95,3 @@ export type StakingBatch =
         readonly exchangeRate: Extract<Batch, { state: "finalized" }>["exchangeRate"];
       })
   | (BatchBase & Dispatched & { readonly status: "canceled" });
-
-/** A staking batch's status. */
-export type StakingStatus = StakingBatch["status"];

@@ -23,8 +23,8 @@ export interface StakingPoolGroup<
   /** Names the group in errors and query keys. */
   readonly id: TGroupId;
   /**
-   * The pools, in leg order, up to `MAX_GROUP_VAULTS`. They must be on one chain, and their stake
-   * batchers must take the same confidential token.
+   * The pools, in leg order, at most four. They must be on one chain, and their stake batchers must
+   * take the same confidential token.
    */
   readonly pools: readonly [StakingPool<TPoolId>, StakingPool<TPoolId>, ...StakingPool<TPoolId>[]];
 }
@@ -66,12 +66,10 @@ export function defineStakingPoolGroup<const TGroupId extends string, const TPoo
   return group;
 }
 
-/** The vault a pool is to the vault client. */
 export function vaultOf({ id, chainId, batchers }: StakingPool): Vault {
   return { id, chainId, batchers: { deposit: batchers.stake, redeem: batchers.unstake } };
 }
 
-/** The vault group a pool group is to the vault client. */
 export function vaultGroupOf({
   id,
   pools: [first, second, ...rest],

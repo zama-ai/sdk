@@ -127,13 +127,29 @@ import { vaultQueryKeys, invalidateAfterVaultAction } from "@zama-fhe/sdk/vaults
 
 | Key                              | Scope                                                       |
 | -------------------------------- | ----------------------------------------------------------- |
-| `.all`                           | Every vault read                                            |
+| `.all`                           | Every vault and staking read                                |
 | `.batch(batchRef, account)`      | One batch, read for one account or for none                 |
 | `.openBatches(group, direction)` | The open batch of every vault of a group, for one direction |
 
-`.all` is a prefix of every vault key, so invalidating it clears every vault read at once. `.batch` takes the `BatchRef` and the account as `undefined` when they are not set yet.
+`.all` is a prefix of every vault key, so invalidating it clears every vault and staking read at once. `.batch` takes the `BatchRef` and the account as `undefined` when they are not set yet.
 
 `invalidateAfterVaultAction(queryClient)` invalidates every vault read and every confidential balance. The vault mutation hooks call it when a mutation settles, successful or not. Call it yourself after you send prepared vault calls through your own pipeline.
+
+### `stakingQueryKeys`
+
+Reads of staking pools, used by the [staking hooks](./staking-hooks.md). Lives in the `staking` subpath, not on `zamaQueryKeys`.
+
+```ts
+import { stakingQueryKeys, invalidateAfterStakingAction } from "@zama-fhe/sdk/staking";
+```
+
+| Key                               | Scope                                                                |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `.all`                            | Every staking read                                                   |
+| `.batch(batchRef, account)`       | One batch, read for one account or for none                          |
+| `.openBatches(target, direction)` | The open batch of a pool, or of every pool of a group, per direction |
+
+These keys extend `vaultQueryKeys.all`. `invalidateAfterStakingAction(queryClient)` is the same function as `invalidateAfterVaultAction`.
 
 ## Common patterns
 

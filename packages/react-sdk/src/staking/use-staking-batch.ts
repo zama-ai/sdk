@@ -22,6 +22,7 @@ export interface UseStakingBatchOptions extends Omit<
  * Refetches when `nextChangeAt` passes and polls while the batch waits for a keeper.
  *
  * @param batch - The query stays disabled while this is `undefined`.
+ * @returns `data` holds the batch, with the fields its `status` has.
  */
 export function useStakingBatch(batch: BatchRef | undefined, options?: UseStakingBatchOptions) {
   const { account, enabled = true, ...rest } = options ?? {};

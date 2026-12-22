@@ -83,13 +83,14 @@ describe("joins", () => {
         { ...call, kind: "join", leg: { ...leg, vaultId: "alpha" } },
       ],
     };
-    vi.spyOn(VaultClient.prototype, "prepareRedeem").mockResolvedValue(prepared);
+    const build = vi.spyOn(VaultClient.prototype, "prepareRedeem").mockResolvedValue(prepared);
+    const options = { route: "router", skipBalanceCheck: true } as const;
     expect(
-      await createStakingClient(sdk).prepareUnstake(POOLS, {
-        poolId: "alpha",
-        account: ACCOUNT,
-        amount: 5n,
-      }),
+      await createStakingClient(sdk).prepareUnstake(
+        POOLS,
+        { poolId: "alpha", account: ACCOUNT, amount: 5n },
+        options,
+      ),
     ).toEqual({
       direction: "unstake",
       chainId: 1,
@@ -104,6 +105,33 @@ describe("joins", () => {
         { ...call, kind: "join", leg: { ...leg, poolId: "alpha" } },
       ],
     });
+    expect(build).toHaveBeenCalledWith(
+      { id: "pools", vaults: [ALPHA_VAULT, BETA_VAULT] },
+      { vaultId: "alpha", account: ACCOUNT, amount: 5n },
+      options,
+    );
+  });
+
+  test("a prepared stake into one pool builds a deposit for the account", async ({ sdk }) => {
+    const leg = { vaultId: "alpha", batcher: STAKE, token: TOKEN, amount: 5n } as const;
+    const build = vi
+      .spyOn(VaultClient.prototype, "prepareDeposit")
+      .mockResolvedValue({
+        direction: "deposit",
+        chainId: 1,
+        groupId: undefined,
+        vaultId: "alpha",
+        account: ACCOUNT,
+        amount: 5n,
+        route: "direct",
+        legs: [leg],
+        calls: [{ kind: "join", to: TOKEN, data: "0x", value: 0n, leg }],
+      });
+    const input = { account: ACCOUNT, amount: 5n } as const;
+    const options = { skipBalanceCheck: true };
+    const prepared = await createStakingClient(sdk).prepareStake(ALPHA, input, options);
+    expect(prepared).toMatchObject({ direction: "stake", poolId: "alpha" });
+    expect(build).toHaveBeenCalledWith(ALPHA_VAULT, input, options);
   });
 });
 

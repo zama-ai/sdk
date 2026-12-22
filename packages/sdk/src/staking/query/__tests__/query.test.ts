@@ -73,14 +73,25 @@ test("staking keys fall under the vault prefix, and a pool and a group with one 
   expect(queryKey).not.toEqual(stakingQueryKeys.openBatches(POOL, "unstake"));
 });
 
+test("a batch is cached per account", () => {
+  const ref = { chainId: 1, batcher: BATCHER, batchId: 1n } as const;
+  const other = "0x6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a";
+  expect(stakingQueryKeys.batch(ref, BATCHER)).not.toEqual(stakingQueryKeys.batch(ref, other));
+});
+
 test("the mutations send a pool on its own, and a pool of a group", async ({ sdk }) => {
   const client = createStakingClient(sdk);
   const outcome = { batches: [], txHashes: [] };
+  const options = { skipBalanceCheck: true, onJoinSubmitted: () => {} };
   const stake = vi.spyOn(client, "stake").mockResolvedValue(outcome);
   const unstake = vi.spyOn(client, "unstake").mockResolvedValue(outcome);
-  await stakeMutationOptions(client).mutationFn({ pool: POOL, amount: 1n });
-  await unstakeMutationOptions(client).mutationFn({ group: GROUP, poolId: "beta", amount: 2n });
-  const options = { skipBalanceCheck: undefined, onJoinSubmitted: undefined };
+  await stakeMutationOptions(client).mutationFn({ pool: POOL, amount: 1n, ...options });
+  await unstakeMutationOptions(client).mutationFn({
+    group: GROUP,
+    poolId: "beta",
+    amount: 2n,
+    ...options,
+  });
   expect(stake).toHaveBeenCalledWith(POOL, { amount: 1n }, options);
   expect(unstake).toHaveBeenCalledWith(GROUP, { poolId: "beta", amount: 2n }, options);
 });

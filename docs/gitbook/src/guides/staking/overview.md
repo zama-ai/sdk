@@ -33,7 +33,7 @@ A staker can quit a `queued` or a `canceled` batch only. Once the batch is dispa
 
 ## The cooldown of an unstake
 
-An unstake can have a cooldown, often of several days. The batch then has the status `cooldown`, with the release time in `releasesAt`. After that time it is `processing` again until a keeper settles it. An unstake that the pool can pay at once can skip the cooldown.
+An unstake can have a cooldown, often of several days. After dispatch the batch is `processing`. Once a keeper places the unstake with the pool, it is `cooldown` until `releasesAt`, then `processing` again until a keeper settles it. If the pool gives no release time, it stays `processing`. An unstake that the pool can pay at once can skip the cooldown.
 
 ## Which pool to offer
 

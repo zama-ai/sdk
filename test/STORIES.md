@@ -196,6 +196,8 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 
 - S-STAKE-1 [gap]: Given a staking pool, when the user stakes and the batch settles, then they receive the staked token.
 - S-STAKE-2 [gap]: Given an unstake batch in its cooldown, when it is read, then its status is `cooldown` with the release time; after that time it settles and pays the original token.
+- S-STAKE-3 [gap]: Given a pool group, when the user stakes into one pool, then that pool's batch gets the amount and every other open pool's batch gets an encrypted zero.
+- S-STAKE-4 [gap]: Given a queued or canceled batch, when its depositor quits, then the amount is paid back.
 
 ## S-NODE: non-browser runtimes
 

@@ -26,6 +26,12 @@ export const ALPHA = defineStakingPool({
   chainId: 1,
   batchers: { stake: "0xAlphaStake", unstake: ["0xAlphaUnstakeA", "0xAlphaUnstakeB"] },
 });
+
+export const BETA = defineStakingPool({
+  id: "beta",
+  chainId: 1,
+  batchers: { stake: "0xBetaStake", unstake: "0xBetaUnstake" },
+});
 ```
 
 An unstake joins the open batch that is dispatched next. Never remove a batcher from a list. See [Several batchers](../vaults/advanced.md#several-batchers) for how a batch is chosen and how to replace a batcher.
@@ -160,22 +166,22 @@ unstake.mutate({ pool: ALPHA, amount: 500_000n });
 
 ## Send through your own pipeline
 
-An app that sends its own transactions, such as a custody service, uses the `prepare*` methods. They encrypt the amount and return plain `{ to, data, value }` calls:
+An app that sends its own transactions, such as a custody service, uses the `prepare*` methods. `prepareStake` and `prepareUnstake` encrypt the amount and return plain `{ to, data, value }` calls:
 
 ```ts
-const { calls } = await staking.prepareStake(
+const prepared = await staking.prepareStake(
   ALPHA,
   { account: "0xUser", amount: 1_000_000n },
   { skipBalanceCheck: true },
 );
-for (const call of calls) {
+for (const call of prepared.calls) {
   await sendTransaction(call);
 }
 ```
 
 Send the calls from `account`: the encryption proof is bound to it. The balance check only works when `account` is the SDK's signer. When you skip it, check the balance yourself.
 
-For a pool on its own, each step is one contract call:
+`prepareClaim`, `prepareQuit` and `prepareRecover` return one such call each. For a pool on its own, each step is one contract call:
 
 | Step              | Method           | Contract         | Function                      |
 | ----------------- | ---------------- | ---------------- | ----------------------------- |
@@ -185,7 +191,9 @@ For a pool on its own, each step is one contract call:
 | Quit              | `prepareQuit`    | The batcher      | `quit(batchId)`               |
 | Refund an account | `prepareRecover` | The batcher      | `recover(batchId, account)`   |
 
-Anyone can send a claim or a refund, and the tokens always go to `account`. To find the batch of a stake you sent yourself, read the `Joined(batchId, account, amount)` event of the batcher in the receipt.
+Send a claim only for a `ready` batch, and a refund only for a `canceled` one. Anyone can send them, and the tokens always go to `account`. The batch's `actions` never list a refund. Only the depositor can send a quit.
+
+To find the batch of a stake or unstake you sent yourself, read the `Joined(batchId, account, amount)` event that `prepared.legs[0].batcher` emits in the receipt. A group join has one event per leg.
 
 ## Hide the chosen pool
 
