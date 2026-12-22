@@ -2,8 +2,7 @@ import { test as base, expect, type Page, type Route } from "@playwright/test";
 import { hoodi, mainnet, polygon, sepolia } from "@zama-fhe/sdk/chains";
 import { decodeFunctionData, encodeAbiParameters, parseAbi, zeroAddress, type Hex } from "viem";
 
-const TOKEN_LIST_BASE_URL =
-  "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist";
+const TOKEN_LIST_BASE_URL = "**/tokenlist";
 
 // Networks the suite can mock: the wallet's chain ID, the RPC host the app's network table
 // uses by default (so interceptRpc catches every read), and the on-chain WrappersRegistry

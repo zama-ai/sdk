@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { chains } from "../configs";
+import { chains, polygon } from "../configs";
 import { assertKeyVerification, keyVerificationChain } from "../key-verification";
 import { toFhevmChain } from "../to-fhevm-chain";
 
@@ -26,10 +26,13 @@ describe("chain presets", () => {
   });
 
   // Token listing reads only the token list, so a preset with wrappers but no list
-  // cannot list them. Cleartext presets (no relayer) publish no list.
+  // cannot list them. Cleartext presets (no relayer) and Polygon publish no list.
   test.each(
     Object.values(chains)
-      .filter((chain) => chain.registryAddress !== undefined && chain.relayerUrl !== "")
+      .filter(
+        (chain) =>
+          chain.registryAddress !== undefined && chain.relayerUrl !== "" && chain.id !== polygon.id,
+      )
       .map((chain) => [chain.id, chain] as const),
   )("preset %i with a wrappers registry has a token list", (_id, chain) => {
     expect(chain.tokenListUrl).toMatch(/^https:\/\//);

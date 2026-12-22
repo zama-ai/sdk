@@ -119,7 +119,7 @@ List token wrapper pairs with page-based pagination. Pass `metadata: true` to en
 On a chain with a token list, `listPairs` returns the list's entries that the registry confirms, in list order, and `total` counts them. A preset's list is used only with the preset's registry, so a custom `registryAddresses` entry on a preset chain needs its own list in `tokenListUrls`. On a chain without a list, `listPairs` throws `ConfigurationError`. When the list cannot be read (a read times out after 10 seconds), it throws `TokenListReadFailedError`.
 
 {% hint style="info" %}
-The default token lists are served from `https://raw.githubusercontent.com`. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`.
+The default token lists are served from `https://registry.zama.org`. If your app sets a Content Security Policy, allow `https://registry.zama.org` in `connect-src`.
 {% endhint %}
 
 ```ts

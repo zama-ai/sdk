@@ -860,7 +860,7 @@ matchZamaError(error, {
 });
 ```
 
-**How to handle:** Check network connectivity. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`. To serve the list yourself, pass `tokenListUrls` to the registry or set `tokenListUrl` on the chain.
+**How to handle:** Check network connectivity. If your app sets a Content Security Policy, allow `https://registry.zama.org` in `connect-src`. To serve the list yourself, pass `tokenListUrls` to the registry or set `tokenListUrl` on the chain.
 
 ### DelegationSelfNotAllowedError
 
@@ -1022,22 +1022,22 @@ The SDK automatically maps known ACL Solidity revert reasons to typed `ZamaError
 
 ## Common problems
 
-| Symptom                                     | Cause                                                                                 | Fix                                                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `SigningRejectedError` on every decrypt     | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.       |
-| Balance always `undefined`                  | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.               |
-| `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                      |
-| `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                      |
-| `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                       |
-| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                       |
-| `RelayerRequestFailedError`                 | Wrong relayer URL, missing auth, or request rejected (HTTP 400)                       | On a 400, don't retry: inspect the error message. Otherwise verify `relayerUrl` and `auth`.      |
-| `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.              |
-| `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.               |
-| `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.       |
-| `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                      |
-| `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.         |
-| `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                                   |
-| `TokenListReadFailedError`                  | Token list unreachable                                                                | Check connectivity and that your CSP allows `raw.githubusercontent.com`, or set `tokenListUrls`. |
+| Symptom                                     | Cause                                                                                 | Fix                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `SigningRejectedError` on every decrypt     | Wallet rejects EIP-712 signature                                                      | Verify wallet supports `eth_signTypedData_v4`. Hardware wallets may need firmware updates.  |
+| Balance always `undefined`                  | The query is disabled: no `account`, no connected wallet account, or `enabled: false` | Pass `account` and connect a wallet. An account with no balance yet reads as `0n`.          |
+| `ConfigurationError` on first operation     | FHE runtime failed to initialize                                                      | Check CSP headers (`wasm-unsafe-eval`), transport config, and WASM support.                 |
+| `EncryptionFailedError`                     | FHE encryption failed during an operation                                             | Add `wasm-unsafe-eval` to your CSP headers.                                                 |
+| `DecryptionFailedError` after page reload   | Unshield was interrupted mid-flow                                                     | Call `getPendingUnshield()` on mount, then `resumeUnshield()` to complete.                  |
+| `UnshieldAlreadyFinalizedError` on finalize | Another tab or account, or an earlier attempt, finalized the unwrap first             | The funds arrived. Treat it as completion.                                                  |
+| `RelayerRequestFailedError`                 | Wrong relayer URL, missing auth, or request rejected (HTTP 400)                       | On a 400, don't retry: inspect the error message. Otherwise verify `relayerUrl` and `auth`. |
+| `NotEntitledError` on decrypt               | Account lacks ACL grant for the value                                                 | Don't retry. Wait for an on-chain `FHE.allow` grant / backfill, then decrypt again.         |
+| `RpcRateLimitError` on decrypt              | Consumer RPC provider throttled (429/-32005)                                          | Back off and retry. Raise your RPC rate limit or use a higher-throughput endpoint.          |
+| `InsufficientConfidentialBalanceError`      | Confidential balance < requested amount                                               | Show the user their balance and the shortfall. Wait for incoming transfers or shield more.  |
+| `InsufficientERC20BalanceError`             | ERC-20 balance < requested shield amount                                              | Show the user their public token balance. They need to acquire more tokens.                 |
+| `BalanceCheckUnavailableError`              | No stored permits for balance check                                                   | Call `sdk.permits.grantPermit([token.address])` first, or pass `skipBalanceCheck: true`.    |
+| `ERC20ReadFailedError`                      | ERC-20 balanceOf read failed                                                          | Check network connectivity and RPC endpoint. Retry the shield.                              |
+| `TokenListReadFailedError`                  | Token list unreachable                                                                | Check connectivity and that your CSP allows `registry.zama.org`, or set `tokenListUrls`.    |
 
 ## Related
 

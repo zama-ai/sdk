@@ -15,8 +15,7 @@ export const MOCK_TOKEN2_ADDRESS = "0x3333333333333333333333333333333333333333";
 export const MOCK_CTOKEN2_ADDRESS = "0x4444444444444444444444444444444444444444";
 
 // The token list `useListPairs` reads on Sepolia (`sepolia.tokenListUrl`).
-const SEPOLIA_TOKEN_LIST_URL =
-  "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist/ethereum_sepolia.tokenlist.json";
+const SEPOLIA_TOKEN_LIST_URL = "**/tokenlist/ethereum_sepolia.tokenlist.json";
 
 export interface WalletConfig {
   /**
