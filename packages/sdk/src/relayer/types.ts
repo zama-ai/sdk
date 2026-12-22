@@ -163,7 +163,7 @@ export type WireRuntimeConfig = Pick<
   "wasmAssetLoadMode" | "moduleVersions" | "singleThread" | "numberOfThreads" | "auth"
 >;
 
-/** Per-client `@fhevm/sdk` options (`batchRpcCalls`, `fheEncryptionKey`). */
+/** Per-client `@fhevm/sdk` options. */
 export type FhevmClientOptions = NonNullable<Parameters<typeof createFhevmClient>[0]["options"]>;
 
 /**

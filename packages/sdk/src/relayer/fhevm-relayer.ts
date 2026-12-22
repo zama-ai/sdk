@@ -454,9 +454,8 @@ export class FhevmRelayer implements RelayerSDK {
   };
 
   /**
-   * Fetches the chain's raw FHE public-key bytes that encryption uses,
-   * served from cache. Rarely called
-   * directly: {@link encryptValue}/{@link encryptValues} fetch the key for you.
+   * Fetches the chain's raw FHE public-key bytes, served from cache. Encryption already does this
+   * for you.
    *
    * @example
    * ```ts

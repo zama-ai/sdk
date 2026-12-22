@@ -129,8 +129,8 @@ export const bscTestnet = Object.freeze({
 /**
  * Hardhat local network configuration (chainId 31337).
  *
- * Local cleartext host stack (Hardhat plugin 0.14). It includes the `ProtocolConfig` address, so
- * the SDK signs V2 permits. Pass a custom chain if your deployment uses other addresses.
+ * Local cleartext host stack (Hardhat plugin 0.14). Pass a custom chain if your deployment uses
+ * other addresses.
  */
 export const hardhat = Object.freeze({
   id: 31337,

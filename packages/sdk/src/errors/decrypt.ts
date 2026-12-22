@@ -93,8 +93,6 @@ export function wrapDecryptError(
     return new InvalidTransportKeyPairError(error.message, { cause: error });
   }
 
-  // The permit's KMS context is no longer current.
-  // Typed so the decrypt path can evict the dead permit, re-grant, and retry once.
   if (isRevokedKmsContextError(error)) {
     return new RevokedKmsContextError(
       "The permit's KMS context is no longer current, so the permit is no longer usable. " +

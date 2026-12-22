@@ -18,14 +18,9 @@ export class InvalidTransportKeyPairError extends ZamaError {
 }
 
 /**
- * The permit's KMS context has been revoked on-chain, so the permit (and every
- * other permit signed under that context) is permanently unusable. The SDK
- * already tried to self-heal before surfacing this. Check `cause` to tell why
- * it failed: a `SigningFailedError` means the configured signer could not
- * produce a new permit, waiting will not help, establish a new permit with a
- * working signer. Any other cause means the retry hit the same revoked
- * context, for example because the RPC node had not seen the context switch
- * yet; retry later.
+ * The permit's KMS context is no longer current and the SDK's automatic new permit did not help.
+ * If `cause` is a `SigningFailedError`, establish a new permit with a working signer. Otherwise
+ * retry later.
  */
 export class RevokedKmsContextError extends ZamaError {
   constructor(message: string, options?: ErrorOptions) {

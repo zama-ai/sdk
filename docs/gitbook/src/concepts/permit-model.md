@@ -81,7 +81,7 @@ Batch all contract addresses you expect to need into a single `permits.grantPerm
 
 ## Wildcard (V2) permits
 
-Everything above describes a permit scoped to a bounded, explicit list of up to 10 contract addresses. V2 (unified) permits, which the SDK signs, add one capability on top of that model: a **wildcard permit**, requested by passing the exported `WILDCARD_PERMIT` sentinel instead of a contract list:
+Everything above describes a permit scoped to a bounded, explicit list of up to 10 contract addresses. Every permit the SDK signs is a V2 (unified) permit. V2 adds one capability to that model, the **wildcard permit**. To request one, pass the exported `WILDCARD_PERMIT` sentinel instead of a contract list:
 
 ```ts
 import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
@@ -91,7 +91,9 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 A wildcard permit covers every contract the signer is allowed to decrypt from, present and future, with a single wallet signature — including contracts the app doesn't know about yet at grant time. It's the same additive/reuse model as a normal permit: granting it again, or requesting decryption for any contract while a valid wildcard permit is in scope, never re-prompts.
 
-The SDK signs V2 (unified) permits, wildcard or not: a plain, bounded contract list also signs a V2 permit. A chain that isn't on protocol v0.14+ yet fails with `UnifiedPermitNotSupportedError`. `WILDCARD_PERMIT` only controls the _wildcard scope_ on top of that, whether the permit's contract list is empty (covers everything) or the specific addresses requested.
+A contract list also signs a V2 permit. `WILDCARD_PERMIT` changes only the scope: the permit covers every contract instead of the listed addresses. On a chain that isn't on protocol v0.14+ yet, both fail with `UnifiedPermitNotSupportedError`.
+
+V1 permits that an earlier SDK version stored still decrypt until they expire.
 
 A few things a wildcard permit does **not** change:
 

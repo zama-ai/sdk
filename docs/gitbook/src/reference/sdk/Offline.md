@@ -128,7 +128,7 @@ import { parsePreparedPermit } from "@zama-fhe/sdk";
 const prepared = parsePreparedPermit(JSON.parse(serializedPermit));
 ```
 
-`parsePreparedPermit(value: unknown): PreparedPermit` validates a decoded payload against the SDK's prepared-permit schema and normalizes its signer address. It throws `ConfigurationError` for an invalid shape.
+`parsePreparedPermit(value: unknown): PreparedPermit` validates a decoded payload against the SDK's prepared-permit schema and normalizes its signer address. It also accepts V1 payloads (`version: 1`) prepared by an earlier SDK version. It throws `ConfigurationError` for an invalid shape.
 
 This validates the payload's structure. Signature verification, expiration, chain matching, and transport-key checks happen during [`permits.registerPermit`](./ZamaSDK.md#permits-registerpermit).
 
