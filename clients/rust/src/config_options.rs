@@ -250,13 +250,15 @@ pub struct RelayerOptions {
     pub cache: Option<CacheOptions>,
 }
 
-/// How long the daemon caches chain values, in milliseconds. A zero TTL turns
-/// that cache off; `None` keeps the default.
+/// The daemon's cache TTLs, in milliseconds. A TTL defaults to 24 hours, its
+/// maximum; `0` turns that cache off.
 #[derive(Clone, Debug, Default)]
 pub struct CacheOptions {
     pub key_material_ttl: Option<u32>,
     pub kms_context_ttl: Option<u32>,
     pub coprocessor_signers_ttl: Option<u32>,
+    /// Wait before retrying a request that failed on an outdated value, in
+    /// milliseconds. Defaults to 1000, at most 10000.
     pub refresh_retry_delay: Option<u32>,
 }
 impl CacheOptions {

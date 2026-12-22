@@ -1328,11 +1328,14 @@ export interface RelayerOptions {
   cache: CacheOptions | undefined;
 }
 
-/** Whole milliseconds. */
+/** Whole milliseconds. A TTL defaults to 86400000, its maximum; 0 turns that cache off. */
 export interface CacheOptions {
   keyMaterialTtl?: number | undefined;
   kmsContextTtl?: number | undefined;
-  coprocessorSignersTtl?: number | undefined;
+  coprocessorSignersTtl?:
+    | number
+    | undefined;
+  /** Wait before retrying a request that failed on an outdated value. Defaults to 1000, at most 10000. */
   refreshRetryDelay?: number | undefined;
 }
 

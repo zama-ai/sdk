@@ -5308,15 +5308,16 @@ func (x *RelayerOptions) GetCache() *CacheOptions {
 	return nil
 }
 
-// Whole milliseconds.
+// Whole milliseconds. A TTL defaults to 86400000, its maximum; 0 turns that cache off.
 type CacheOptions struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	KeyMaterialTtl        *uint32                `protobuf:"varint,1,opt,name=key_material_ttl,json=keyMaterialTtl,proto3,oneof" json:"key_material_ttl,omitempty"`
 	KmsContextTtl         *uint32                `protobuf:"varint,2,opt,name=kms_context_ttl,json=kmsContextTtl,proto3,oneof" json:"kms_context_ttl,omitempty"`
 	CoprocessorSignersTtl *uint32                `protobuf:"varint,3,opt,name=coprocessor_signers_ttl,json=coprocessorSignersTtl,proto3,oneof" json:"coprocessor_signers_ttl,omitempty"`
-	RefreshRetryDelay     *uint32                `protobuf:"varint,4,opt,name=refresh_retry_delay,json=refreshRetryDelay,proto3,oneof" json:"refresh_retry_delay,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Wait before retrying a request that failed on an outdated value. Defaults to 1000, at most 10000.
+	RefreshRetryDelay *uint32 `protobuf:"varint,4,opt,name=refresh_retry_delay,json=refreshRetryDelay,proto3,oneof" json:"refresh_retry_delay,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *CacheOptions) Reset() {

@@ -7,6 +7,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { chains, ConfigurationError, cleartext } from "@zama-fhe/sdk";
 import { node } from "@zama-fhe/sdk/node";
 import {
+  type CacheOptions,
   CreateContextRequest,
   ContextConfig,
   ModuleVersions,
@@ -369,4 +370,35 @@ test("rejects an invalid prefetched CRS capacity", () => {
       },
     }),
   ).toThrow("CRS capacity must be an unsigned 32-bit integer.");
+});
+
+test("rejects cache options above the limits @fhevm/sdk enforces", () => {
+  const withCache = (cache: Partial<CacheOptions>) =>
+    relayerConfig(
+      RelayerConfig.fromPartial({
+        transport: RelayerTransport.RELAYER_TRANSPORT_NODE,
+        options: { cache },
+      }),
+    );
+
+  withCache({ keyMaterialTtl: 86_400_000, refreshRetryDelay: 10_000 });
+  expect(node).toHaveBeenLastCalledWith({
+    cache: { keyMaterial: { ttl: 86_400_000 }, refreshRetryDelay: 10_000 },
+  });
+
+  expect(() => withCache({ keyMaterialTtl: 86_400_001 })).toThrow(
+    expect.objectContaining({
+      code: "INVALID_ARGUMENT",
+      message: "Key material cache TTL must be at most 86400000 ms.",
+    }),
+  );
+  expect(() => withCache({ kmsContextTtl: 86_400_001 })).toThrow(
+    "KMS context cache TTL must be at most 86400000 ms.",
+  );
+  expect(() => withCache({ coprocessorSignersTtl: 86_400_001 })).toThrow(
+    "Coprocessor signers cache TTL must be at most 86400000 ms.",
+  );
+  expect(() => withCache({ refreshRetryDelay: 10_001 })).toThrow(
+    "Cache refresh retry delay must be at most 10000 ms.",
+  );
 });

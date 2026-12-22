@@ -174,13 +174,15 @@ type RelayerOptions struct {
 	Cache            *CacheOptions
 }
 
-// CacheOptions sets how long the daemon caches chain values, in milliseconds.
-// A zero TTL turns that cache off; a nil field keeps the default.
+// CacheOptions sets the daemon's cache TTLs, in milliseconds. A TTL defaults to
+// 24 hours, its maximum; zero turns that cache off.
 type CacheOptions struct {
 	KeyMaterialTTL        *uint32
 	KMSContextTTL         *uint32
 	CoprocessorSignersTTL *uint32
-	RefreshRetryDelay     *uint32
+	// RefreshRetryDelay is the wait before retrying a request that failed on an
+	// outdated value, in milliseconds. Defaults to 1000, at most 10000.
+	RefreshRetryDelay *uint32
 }
 
 func (options CacheOptions) wire() *pb.CacheOptions {

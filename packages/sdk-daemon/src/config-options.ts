@@ -10,6 +10,7 @@ import type { HttpTransportConfig } from "viem";
 import type * as Wire from "./generated/zama/sdk/v1beta1/daemon.js";
 import { RelayerTransport } from "./generated/zama/sdk/v1beta1/daemon.js";
 import { chainAuth, decodeOptional, defined, safeInteger, unsignedInteger } from "./encoding.js";
+import { invalidArgument } from "./errors.js";
 
 export type ProviderConfig = Pick<
   HttpTransportConfig,
@@ -156,8 +157,22 @@ function encryptionKey(value: Wire.FheEncryptionKey): EncryptionKey {
     },
   };
 }
+
+// `@fhevm/sdk` enforces the same limits, but its error reaches the caller as INTERNAL.
+const MAX_CACHE_TTL_MS = 86_400_000;
+const MAX_REFRESH_RETRY_DELAY_MS = 10_000;
+
+function millisecondsUpTo(max: number, value: number, label: string): number {
+  if (unsignedInteger(value, label) > max) {
+    throw invalidArgument(`${label} must be at most ${max} ms.`);
+  }
+  return value;
+}
+
 function cacheTtl(value: number | undefined, label: string) {
-  return decodeOptional(value, (number) => ({ ttl: unsignedInteger(number, label) }));
+  return decodeOptional(value, (number) => ({
+    ttl: millisecondsUpTo(MAX_CACHE_TTL_MS, number, label),
+  }));
 }
 
 function cacheOptions(value: Wire.CacheOptions): NonNullable<RelayerOptions["cache"]> {
@@ -166,7 +181,7 @@ function cacheOptions(value: Wire.CacheOptions): NonNullable<RelayerOptions["cac
     kmsContext: cacheTtl(value.kmsContextTtl, "KMS context cache TTL"),
     coprocessorSigners: cacheTtl(value.coprocessorSignersTtl, "Coprocessor signers cache TTL"),
     refreshRetryDelay: decodeOptional(value.refreshRetryDelay, (number) =>
-      unsignedInteger(number, "Cache refresh retry delay"),
+      millisecondsUpTo(MAX_REFRESH_RETRY_DELAY_MS, number, "Cache refresh retry delay"),
     ),
   });
 }

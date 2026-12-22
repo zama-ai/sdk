@@ -828,7 +828,7 @@ pub struct RelayerOptions {
     #[prost(message, optional, tag = "6")]
     pub cache: ::core::option::Option<CacheOptions>,
 }
-/// Whole milliseconds.
+/// Whole milliseconds. A TTL defaults to 86400000, its maximum; 0 turns that cache off.
 #[allow(clippy::all)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CacheOptions {
@@ -838,6 +838,7 @@ pub struct CacheOptions {
     pub kms_context_ttl: ::core::option::Option<u32>,
     #[prost(uint32, optional, tag = "3")]
     pub coprocessor_signers_ttl: ::core::option::Option<u32>,
+    /// Wait before retrying a request that failed on an outdated value. Defaults to 1000, at most 10000.
     #[prost(uint32, optional, tag = "4")]
     pub refresh_retry_delay: ::core::option::Option<u32>,
 }

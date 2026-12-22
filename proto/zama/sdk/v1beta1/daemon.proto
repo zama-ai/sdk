@@ -492,11 +492,12 @@ message RelayerOptions {
   FheEncryptionKey fhe_encryption_key = 5;
   CacheOptions cache = 6;
 }
-// Whole milliseconds.
+// Whole milliseconds. A TTL defaults to 86400000, its maximum; 0 turns that cache off.
 message CacheOptions {
   optional uint32 key_material_ttl = 1;
   optional uint32 kms_context_ttl = 2;
   optional uint32 coprocessor_signers_ttl = 3;
+  // Wait before retrying a request that failed on an outdated value. Defaults to 1000, at most 10000.
   optional uint32 refresh_retry_delay = 4;
 }
 message FheEncryptionKey {
