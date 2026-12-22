@@ -14,10 +14,11 @@ function findBin(name) {
   const local = join(repoRoot, "node_modules", ".bin", name);
   if (existsSync(local)) return local;
   try {
-    const commonGit = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
-      cwd: pkgDir,
-      encoding: "utf8",
-    }).trim();
+    const commonGit = execFileSync(
+      "git",
+      ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+      { cwd: pkgDir, encoding: "utf8" },
+    ).trim();
     const mainBin = join(dirname(commonGit), "node_modules", ".bin", name);
     if (existsSync(mainBin)) return mainBin;
   } catch {

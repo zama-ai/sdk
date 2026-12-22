@@ -3,7 +3,7 @@ snapshots:
   await sdk.registry.getConfidentialTokenAddress(erc20);:
     fixed: await sdk.registry.getConfidentialToken(erc20);
     labels:
-    - source: sdk.registry.getConfidentialTokenAddress(erc20)
-      style: primary
-      start: 6
-      end: 53
+      - source: sdk.registry.getConfidentialTokenAddress(erc20)
+        style: primary
+        start: 6
+        end: 53

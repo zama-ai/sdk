@@ -1,5 +1,5 @@
 id: zama-query-keys-wrapper-discovery-all
 valid:
-  - 'const k = zamaQueryKeys.wrappersRegistry.all;'
+  - "const k = zamaQueryKeys.wrappersRegistry.all;"
 invalid:
-  - 'const k = zamaQueryKeys.wrapperDiscovery.all;'
+  - "const k = zamaQueryKeys.wrapperDiscovery.all;"

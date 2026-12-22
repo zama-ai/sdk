@@ -1,5 +1,5 @@
 id: rename-registry-get-confidential-token-address
 valid:
-  - 'await sdk.registry.getConfidentialToken(erc20);'
+  - "await sdk.registry.getConfidentialToken(erc20);"
 invalid:
-  - 'await sdk.registry.getConfidentialTokenAddress(erc20);'
+  - "await sdk.registry.getConfidentialTokenAddress(erc20);"

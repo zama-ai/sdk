@@ -1,9 +1,9 @@
 id: rename-decrypt-public-values-result-import
 snapshots:
-  "import type { DecryptPublicValuesResult } from \"@zama-fhe/sdk\";":
+  'import type { DecryptPublicValuesResult } from "@zama-fhe/sdk";':
     fixed: import type { DecryptPublicValuesWithProofResult } from "@zama-fhe/sdk";
     labels:
-    - source: DecryptPublicValuesResult
-      style: primary
-      start: 14
-      end: 39
+      - source: DecryptPublicValuesResult
+        style: primary
+        start: 14
+        end: 39

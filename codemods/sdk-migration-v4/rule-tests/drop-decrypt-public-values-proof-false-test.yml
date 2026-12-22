@@ -1,5 +1,5 @@
 id: drop-decrypt-public-values-proof-false
 valid:
-  - 'await sdk.decryption.decryptPublicValues([handle]);'
+  - "await sdk.decryption.decryptPublicValues([handle]);"
 invalid:
-  - 'await sdk.decryption.decryptPublicValues([handle], { proof: false });'
+  - "await sdk.decryption.decryptPublicValues([handle], { proof: false });"

@@ -1,13 +1,5 @@
-import {
-  NoCiphertextError,
-  ZamaErrorCode,
-  type DecryptPublicValuesResult,
-} from "@zama-fhe/sdk";
-import {
-  useConfidentialBalances,
-  useWrapperDiscovery,
-  zamaQueryKeys,
-} from "@zama-fhe/react-sdk";
+import { NoCiphertextError, ZamaErrorCode, type DecryptPublicValuesResult } from "@zama-fhe/sdk";
+import { useConfidentialBalances, useWrapperDiscovery, zamaQueryKeys } from "@zama-fhe/react-sdk";
 
 export async function check(sdk: any, handle: any, erc20: any, err: any) {
   let result: DecryptPublicValuesResult | undefined;
