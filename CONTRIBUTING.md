@@ -6,7 +6,7 @@ Thank you for your interest in contributing to the Zama SDK! This guide will hel
 
 ### Prerequisites
 
-- **Node.js** >= 22
+- **Node.js** >= 26.13
 - **pnpm** >= 11
 - **Foundry** >= 1.7.1
 
@@ -230,7 +230,7 @@ pnpm examples:local              # all examples
 
 Run `npm ci` in the example to go back to the published version.
 
-Change an example's dependencies or lockfile with npm 11 (Node 24, as in `.nvmrc`). The example's `.npmrc` keeps npm to the 3-day package age, and npm 10 ignores it with only a warning.
+Change an example's dependencies or lockfile with npm 11 (Node 26, as in `.nvmrc`). The example's `.npmrc` keeps npm to the 3-day package age, and npm 10 ignores it with only a warning.
 
 Put the SDK change and the example change in the same PR. `Examples CI` runs each example against this branch's SDK (`<example> (workspace SDK)`). On `main` it also runs it against the pinned release (`<example> (published SDK)`).
 
