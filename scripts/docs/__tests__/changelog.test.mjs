@@ -447,6 +447,7 @@ describe("promoteChangelog", () => {
 
     const index = readFileSync(join(root, `${CHANGELOG_DIR}/v3.md`), "utf8");
     expect(index).toContain("- [**3.4.x**](v3-4.md): Release notes for the 3.4.x line.");
+    expect(index).toContain("- [**3.3.x**](v3-3.md): Release notes for the 3.3.x line.");
     // Pre-commit rejects newly added em dashes, so generated lines must not carry one.
     expect(index).not.toContain(String.fromCodePoint(0x2014));
 
@@ -485,6 +486,17 @@ describe("promoteChangelog", () => {
     expect(scaffoldChangelog({ root }).missing).toEqual([
       "new page docs/gitbook/src/changelog/v4-0.md + ## 4.0.0",
     ]);
+  });
+
+  test("a release with no major entry in SUMMARY.md fails and changes nothing", () => {
+    const root = makeRoot();
+    writeFreshFixture(root);
+    writeFileSync(join(root, "docs/gitbook/src/SUMMARY.md"), "# Table of contents\n");
+    const before = snapshotTree(root);
+
+    expect(() => promoteChangelog({ root })).toThrow("SUMMARY.md");
+
+    expect(snapshotTree(root)).toEqual(before);
   });
 
   test("already-promoted fixture (target `## {version}` already present): no-op, zero writes", () => {

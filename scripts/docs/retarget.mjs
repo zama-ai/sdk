@@ -13,9 +13,8 @@
 // flipped here; idempotent (same branch = no-op).
 //
 // At release (beta→main) this ALSO promotes the GitBook changelog — the Beta page's staged tip
-// becomes the shipped version page, via promoteChangelog() in changelog.mjs. After an alpha→beta
-// merge, `docs:retarget beta` moves the alpha changelog into the Beta page via moveAlphaToBeta() in
-// alpha-changelog.mjs.
+// becomes the shipped version page. After an alpha→beta merge, `docs:retarget beta` moves the alpha
+// changelog into the Beta page.
 //
 // STRICT ordering (each guards a past prod failure):
 //   promote → URL-rewrite (incl. the flushed version page) → oxfmt(changed+promoted) → llm:build.
@@ -225,12 +224,14 @@ function main() {
   console.log(`Retargeting docs to branch "${target}" (GitBook space "${space}").`);
 
   // ── No-op-safe ───────────────────────────────────────────────────────────────
-  // Nothing promoted AND no URLs to flip: exit 0 with zero writes and no rebuild. The
+  // No changelog edits AND no URLs to flip: exit 0 with zero writes and no rebuild. The
   // committed corpus already matches when there's nothing to change, and `llm:check`
   // is the independent gate; a needless rebuild here could trip on an unrelated issue
   // and block the merge.
   if (changed.size === 0) {
-    console.log("Nothing to do — sources already target this branch and nothing to promote.");
+    console.log(
+      "Nothing to do: sources already target this branch and the changelog needs no edits.",
+    );
     return;
   }
 

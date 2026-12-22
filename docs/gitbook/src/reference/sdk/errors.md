@@ -607,7 +607,7 @@ matchZamaError(error, {
 
 **Code:** `PREPARED_PERMIT_EXPIRED`
 
-A prepared permit's validity window (`startTimestamp` + `durationDays`) elapsed before its signature was registered: the out-of-process signing ceremony took longer than the permit's lifetime.
+A prepared permit's validity window (`startTimestamp` + `durationSeconds`, or `durationDays` for a V1 permit) elapsed before its signature was registered: the out-of-process signing ceremony took longer than the permit's lifetime.
 
 ```ts
 matchZamaError(error, {

@@ -735,6 +735,10 @@ description: Unreleased changes on the alpha channel.
 ## Not a topic
 \`\`\`\`
 
+### Runtime detail
+
+Pass it once.
+
 ## Node.js
 
 Node.js 26 is required.
@@ -763,6 +767,7 @@ describe("docs:retarget beta: alpha changelog", () => {
         "process-wide `runtime` object",
         "**Breaking: `runtime` is required.** See the [overview](../overview.md#overview).",
         "## Not a topic",
+        "### Runtime detail",
         "## Bug fixes",
         "## Node.js",
         RAW_START,
@@ -800,6 +805,7 @@ describe("docs:retarget beta: alpha changelog", () => {
 
   test.for([
     ["above the first topic", STAGED_ALPHA.replace("## FHE runtime", "A stray note.\n\n$&")],
+    ["quoted below the banner", STAGED_ALPHA.replace("## FHE runtime", "> A stray note.\n\n$&")],
     ["with no topic at all", "# Alpha\n\n- A stray note.\n"],
   ])("a note %s fails the move and changes nothing", ([, alpha]) => {
     const dir = freshDir();

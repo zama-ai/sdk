@@ -52,7 +52,7 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 - `WrappersRegistry`: `getTokenPairs`, `getTokenPair`, `getTokenPairsLength`, `getTokenPairsSlice`, `getConfidentialTokenAddress`, and `getTokenAddress`. Use `listPairs`, `getConfidentialToken`, and `getUnderlyingToken`.
 - Contract builders: `getTokenPairsContract`, `getTokenPairsLengthContract`, `getTokenPairsSliceContract`, `getTokenPairContract`, and `getTokenAddressContract`, with their viem and ethers `read*` helpers. Use `WrappersRegistry.listPairs` and `getUnderlyingToken`.
-- Query options (`@zama-fhe/sdk/query`): `tokenPairsQueryOptions`, `tokenPairQueryOptions`, `tokenPairsLengthQueryOptions`, and `tokenPairsSliceQueryOptions`, with their `zamaQueryKeys.wrappersRegistry` keys. Use `listPairsQueryOptions`.
+- Query options (`@zama-fhe/sdk/query`): `tokenPairsQueryOptions`, `tokenPairQueryOptions`, `tokenPairsLengthQueryOptions`, and `tokenPairsSliceQueryOptions`, with their `zamaQueryKeys.wrappersRegistry` keys and the `TokenPairQueryConfig` and `TokenPairsSliceQueryConfig` types. Use `listPairsQueryOptions`.
 - React hooks: `useTokenPairsRegistry`, `useTokenPair`, `useTokenPairsLength`, and `useTokenPairsSlice`. Use `useListPairs`.
 - `DefaultRegistryAddresses`. Read `registryAddress` from the chain presets.
 - `zamaQueryKeys.wrapperDiscovery`, and the `tokenAddress` option of `useWrapperDiscovery` and `wrapperDiscoveryQueryOptions`. Call `useWrapperDiscovery({ erc20Address })`, and invalidate with `zamaQueryKeys.wrappersRegistry.all` or `.confidentialTokenAddress(registry, erc20)`.

@@ -439,7 +439,7 @@ function renderMajorIndex(major) {
 
 /** Add a `{major}.x (current)` entry above the newest major in SUMMARY, which loses its
  *  "(current)" label. No-op if already present. */
-export function insertMajorIntoSummary(summaryContent, major) {
+function insertMajorIntoSummary(summaryContent, major) {
   if (summaryContent.includes(`](changelog/v${major}.md)`)) {
     return summaryContent;
   }
@@ -508,8 +508,6 @@ export function stripFrontmatter(content) {
   return content.replace(/^---\n[\s\S]*?\n---\n?/u, "");
 }
 
-/** Drop the leading `# Title` H1 (the Beta page's own title): the version page
- *  supplies its own H1 and `## {version}` header, so it must not carry over. */
 export function stripPageTitle(body) {
   return body.replace(/^\s*#\s+.*(?:\n|$)/u, "");
 }

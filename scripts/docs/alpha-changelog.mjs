@@ -29,12 +29,12 @@ function splitTopics(markdown) {
   };
 }
 
-/** Text in the alpha page's intro other than its front matter, title and `>` banner. */
+/** Text in the alpha page's intro other than its front matter, title and leading `>` banner. */
 function strayNotes(intro) {
   return stripPageTitle(stripFrontmatter(`${intro}\n`))
-    .split("\n")
-    .filter((line) => line.trim() !== "" && !line.startsWith(">"))
-    .join("\n");
+    .trim()
+    .replace(/^(?:>.*(?:\n|$))+/u, "")
+    .trim();
 }
 
 /**

@@ -240,7 +240,7 @@ export function parseSummary() {
 }
 
 /** The published pages, plus the unpublished alpha changelog next to the Beta page. */
-export function listDocPages() {
+function listDocPages() {
   const pages = parseSummary();
   if (existsSync(join(repoRoot, ALPHA_PAGE_PATH))) {
     const beta = pages.findIndex((page) => page.logicalPath === "changelog/beta");
