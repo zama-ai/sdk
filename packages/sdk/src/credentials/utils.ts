@@ -5,13 +5,8 @@ export { checksum, type ChecksummedAddress };
 /** Maximum number of contract addresses a single permit may bind, enforced by the FHE protocol. */
 export const MAX_CONTRACTS_PER_PERMIT = 10;
 
-/**
- * Maximum `durationDays` a V1 permit accepts (`@fhevm/sdk`'s `MAX_USER_DECRYPT_DURATION_DAYS`).
- * The unsigned typed-data builder `preparePermit` uses does not enforce this itself — only the
- * atomic sign path does — so `preparePermit` checks it explicitly to fail before an
- * out-of-process signing ceremony instead of after.
- */
-export const MAX_V1_PERMIT_DURATION_DAYS = 365;
+/** SDK policy: `@fhevm/sdk` does not cap V2 permits. */
+export const MAX_PERMIT_DURATION_DAYS = 365;
 
 export const SECONDS_PER_DAY = 86400;
 

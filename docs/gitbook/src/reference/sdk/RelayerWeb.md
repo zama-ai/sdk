@@ -32,22 +32,26 @@ const config = createConfig({
 
 `web()` accepts an optional options object: per-client tuning forwarded to `@fhevm/sdk`, plus request defaults applied to every relayer round-trip on this chain. Most apps omit it and call `web()` bare; WASM execution and FHE-artifact caching are handled internally, with no special cross-origin headers required.
 
-| Option             | Type                                               | Default                                    | Purpose                                                                                                                                                                                            |
-| ------------------ | -------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `batchRpcCalls`    | `boolean`                                          | `false`                                    | Batch the client's on-chain version-resolution reads into one JSON-RPC request instead of issuing them individually.                                                                               |
-| `fheEncryptionKey` | `FheEncryptionKeyBytes`                            | none — fetched from the relayer's `keyurl` | A pre-fetched FHE public encryption key — the object `fetchFheEncryptionKeyBytes()` returns — to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                |
-| `moduleVersions`   | `"auto"` \| `{ tfhe?; kms?; checkCompatibility? }` | `"auto"`                                   | Pin the TFHE/KMS WASM module versions instead of auto-resolving them from the chain's on-chain protocol version.                                                                                   |
-| `timeout`          | `number` (ms)                                      | `3_600_000` (1 hour)                       | Maximum time to wait for a relayer **request** — an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call. A per-call `timeout` overrides this default. |
-| `debug`            | `boolean`                                          | `false`                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log` — a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                          |
+| Option             | Type                                                                                                   | Default                                                    | Purpose                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `batchRpcCalls`    | `boolean`                                                                                              | `false`                                                    | Batch the client's on-chain version-resolution reads into one JSON-RPC request instead of issuing them individually.                                                                               |
+| `fheEncryptionKey` | `FheEncryptionKeyBytes`                                                                                | none (fetched from the relayer's `keyurl`)                 | A pre-fetched FHE public encryption key (the object `fetchFheEncryptionKeyBytes()` returns) to skip the ~50 MB fetch `@fhevm/sdk` otherwise performs during init.                                  |
+| `moduleVersions`   | `"auto"` \| `{ tfhe?; kms?; checkCompatibility? }`                                                     | `"auto"`                                                   | Pin the TFHE/KMS WASM module versions instead of auto-resolving them from the chain's on-chain protocol version.                                                                                   |
+| `cache`            | `{ keyMaterial?: { ttl? }; kmsContext?: { ttl? }; coprocessorSigners?: { ttl? }; refreshRetryDelay? }` | each `ttl` 24 hours (the maximum), `refreshRetryDelay` 1 s | How long `@fhevm/sdk` caches the FHE key and CRS (`keyMaterial`), the KMS context, and the coprocessor signers, in ms. A `ttl` of `0` turns that cache off. `refreshRetryDelay` is at most 10 s.   |
+| `timeout`          | `number` (ms)                                                                                          | `3_600_000` (1 hour)                                       | Maximum time to wait for a relayer **request** (an input-proof generation or a decryption, including its retry/backoff loop, not a single HTTP call). A per-call `timeout` overrides this default. |
+| `debug`            | `boolean`                                                                                              | `false`                                                    | Emit verbose per-request trace logs for this chain's relayer round-trips to `console.log`. It is a raw diagnostic switch, separate from any `logger` passed to `createConfig`.                     |
 
 ```ts
 web({
   batchRpcCalls: true,
   fheEncryptionKey, // reuse a key fetched elsewhere
   moduleVersions: "auto",
+  cache: { kmsContext: { ttl: 3_600_000 } }, // re-read the KMS context every hour
   timeout: 60_000,
 });
 ```
+
+If a request fails because a cached value is outdated, `@fhevm/sdk` refreshes the value, waits `refreshRetryDelay`, and retries once. A decrypt is different when its permit names an outdated KMS context: the SDK [requests a new permit](errors.md#revokedkmscontexterror), then retries.
 
 `timeout` bounds only the relayer request itself, not `@fhevm/sdk`'s one-time per-client init phase (protocol-version resolution, the FHE key fetch, WASM module load), which runs before the first request and can hang independently of this value.
 

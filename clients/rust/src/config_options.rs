@@ -247,7 +247,31 @@ pub struct RelayerOptions {
     pub batch_rpc_calls: Option<bool>,
     pub module_versions: Option<ModuleVersions>,
     pub fhe_encryption_key: Option<FheEncryptionKey>,
+    pub cache: Option<CacheOptions>,
 }
+
+/// The daemon's cache TTLs, in milliseconds. A TTL defaults to 24 hours, its
+/// maximum; `0` turns that cache off.
+#[derive(Clone, Debug, Default)]
+pub struct CacheOptions {
+    pub key_material_ttl: Option<u32>,
+    pub kms_context_ttl: Option<u32>,
+    pub coprocessor_signers_ttl: Option<u32>,
+    /// Wait before retrying a request that failed on an outdated value, in
+    /// milliseconds. Defaults to 1000, at most 10000.
+    pub refresh_retry_delay: Option<u32>,
+}
+impl CacheOptions {
+    fn wire(self) -> crate::generated::CacheOptions {
+        crate::generated::CacheOptions {
+            key_material_ttl: self.key_material_ttl,
+            kms_context_ttl: self.kms_context_ttl,
+            coprocessor_signers_ttl: self.coprocessor_signers_ttl,
+            refresh_retry_delay: self.refresh_retry_delay,
+        }
+    }
+}
+
 impl RelayerOptions {
     fn wire(self) -> crate::generated::RelayerOptions {
         crate::generated::RelayerOptions {
@@ -256,6 +280,7 @@ impl RelayerOptions {
             batch_rpc_calls: self.batch_rpc_calls,
             module_versions: self.module_versions.map(ModuleVersions::wire),
             fhe_encryption_key: self.fhe_encryption_key.map(FheEncryptionKey::wire),
+            cache: self.cache.map(CacheOptions::wire),
         }
     }
 }

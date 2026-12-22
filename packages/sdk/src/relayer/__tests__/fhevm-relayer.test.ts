@@ -281,12 +281,9 @@ describe("FhevmRelayer encrypt offload wiring", () => {
   test("serves key bytes from the calling thread instead of cloning them out of the worker", async () => {
     const { relayer } = offloaded();
 
-    await relayer.fetchFheEncryptionKeyBytes({ ignoreCache: true });
+    await relayer.fetchFheEncryptionKeyBytes();
 
-    expect(clients.baseClient.fetchFheEncryptionKeyBytes).toHaveBeenCalledWith({
-      ignoreCache: true,
-      options: {},
-    });
+    expect(clients.baseClient.fetchFheEncryptionKeyBytes).toHaveBeenCalledWith({ options: {} });
     // Never worth a worker spawn and its init wait for a key this thread fetches.
     expect(worker.instance.init).not.toHaveBeenCalled();
   });
@@ -605,7 +602,8 @@ describe("FhevmRelayer request options", () => {
   });
 
   test("forwards only client-scoped options to every factory", () => {
-    makeRelayer({ chain: anvil, options: { timeout: 5_000, batchRpcCalls: true } });
+    const cache = { kmsContext: { ttl: 60_000 }, refreshRetryDelay: 500 };
+    makeRelayer({ chain: anvil, options: { timeout: 5_000, batchRpcCalls: true, cache } });
 
     for (const factory of [
       clients.createFhevmBaseClient,
@@ -614,7 +612,12 @@ describe("FhevmRelayer request options", () => {
     ]) {
       expect(factory).toHaveBeenCalledWith(
         expect.objectContaining({
-          options: { batchRpcCalls: true, moduleVersions: undefined, fheEncryptionKey: undefined },
+          options: {
+            batchRpcCalls: true,
+            moduleVersions: undefined,
+            fheEncryptionKey: undefined,
+            cache,
+          },
         }),
       );
     }

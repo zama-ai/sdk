@@ -1,7 +1,6 @@
 import type { Hex } from "viem";
 import type { ParseTransportKeyPairReturnType } from "@fhevm/sdk/actions/chain";
 import type { ChainRouter } from "../chains/router";
-import type { FheChain } from "../chains/types";
 import type { RelayerSDK } from "../relayer/types";
 import type { ZamaError } from "../errors/base";
 import {
@@ -9,7 +8,6 @@ import {
   PreparedPermitExpiredError,
   TransportKeyPairChangedError,
   toUnifiedPermitNotSupportedError,
-  wildcardPermitNotSupportedError,
 } from "../errors/credential";
 import { ConfigurationError } from "../errors/relayer";
 import type { PermitOperation } from "../events/sdk-events";
@@ -41,11 +39,6 @@ import {
   toJsonSafeEip712,
   WILDCARD_PERMIT,
 } from "./utils";
-
-/** V2 (unified) permits need the chain's `ProtocolConfig` contract; V1 otherwise. */
-export function permitVersion(chain: FheChain): 1 | 2 {
-  return chain.protocolConfigContractAddress === undefined ? 1 : 2;
-}
 
 interface VerifiedPermit {
   scope: PermissionScope;
@@ -104,10 +97,8 @@ export class OfflinePermits {
    *
    * @throws if `request.contracts` exceeds {@link MAX_CONTRACTS_PER_PERMIT} (not checked
    *   for a wildcard request), is empty, `request.delegator` equals `request.signer`, or
-   *   `request.durationDays` exceeds the V1 permit maximum of 365 days. {@link ConfigurationError}
-   * @throws if a V2 permit can't be built: a wildcard request on a chain with no
-   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
-   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
+   *   `request.durationDays` exceeds the permit maximum of 365 days. {@link ConfigurationError}
+   * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
    * @throws if a concurrent rotation replaces the transport key pair while this
    *   call is generating one. {@link TransportKeyPairChangedError}
@@ -140,17 +131,13 @@ export class OfflinePermits {
    *
    * Unlike {@link grantPermit}, existing permits are never consulted or widened.
    *
-   * Prepares V2 (unified) permits whenever the chain's `protocolConfigContractAddress`
-   * is set, mirroring {@link grantPermit}'s version selection exactly, including the
-   * {@link WILDCARD_PERMIT} precheck. A wildcard request yields a
-   * single V2 permit; an address list is chunked per {@link MAX_CONTRACTS_PER_PERMIT}.
+   * Prepares V2 (unified) permits, like {@link grantPermit}. A {@link WILDCARD_PERMIT}
+   * request yields a single permit; an address list is chunked per {@link MAX_CONTRACTS_PER_PERMIT}.
    *
    * @throws if `request.contracts` is empty, `request.delegator` equals
-   *   `request.signer`, or `request.durationDays` exceeds the V1 permit maximum
+   *   `request.signer`, or `request.durationDays` exceeds the permit maximum
    *   of 365 days. {@link ConfigurationError}
-   * @throws if a V2 permit can't be built: a wildcard request on a chain with no
-   *   `protocolConfigContractAddress`, or any V2 request on a chain not on
-   *   protocol v0.14+. `UnifiedPermitNotSupportedError`
+   * @throws if the chain is not on protocol v0.14+. `UnifiedPermitNotSupportedError`
    * @throws if the transport key pair cannot be wrapped or unwrapped. {@link KeyWrappingError}
    * @throws if a concurrent rotation replaces the transport key pair while this
    *   call is generating one. {@link TransportKeyPairChangedError}
@@ -169,24 +156,16 @@ export class OfflinePermits {
         "request.delegator must differ from request.signer: self-delegation is not allowed.",
       );
     }
-    // PermitTTLSchema caps at MAX_V1_PERMIT_DURATION_DAYS, so an explicit
-    // request.durationDays is bounded here, and the this.#deps.permitTTL fallback
-    // is bounded the same way at config-build time: no separate check needed.
-    // Reused as-is for a V2 request too: there's no separate V2 TTL config yet.
     const durationDays =
       request.durationDays !== undefined
         ? parseSchema(PermitTTLSchema, request.durationDays)
         : this.#deps.permitTTL;
     const durationSeconds = durationDays * SECONDS_PER_DAY;
 
-    // Snapshot the relayer and permit version before the first await: a chain
-    // switch mid-flight must not let either come from a different chain than
-    // the one active when this call started.
+    // Snapshot the relayer before the first await: a chain switch mid-flight
+    // must not let it come from a different chain than the one active when
+    // this call started.
     const relayer = this.#deps.router.relayer;
-    const version = permitVersion(this.#deps.router.chain);
-    if (isWildcard && version === 1) {
-      throw wildcardPermitNotSupportedError("preparePermit");
-    }
 
     // Strict persistence: an out-of-process signing ceremony can take hours or
     // days, so a key pair that fails to persist here must fail immediately
@@ -198,8 +177,8 @@ export class OfflinePermits {
     const startTimestamp = nowSeconds();
 
     // A wildcard is one V2 permit with an empty allowedContracts; an address
-    // list is split to the per-permit cap, every chunk sharing the key pair,
-    // start timestamp, and version resolved above.
+    // list is split to the per-permit cap, every chunk sharing the key pair
+    // and start timestamp.
     const chunks: readonly (readonly ChecksummedAddress[])[] = isWildcard
       ? [[]]
       : chunkContracts(contracts);
@@ -207,26 +186,20 @@ export class OfflinePermits {
     try {
       return await Promise.all(
         chunks.map(async (chunk): Promise<PreparedPermit> => {
-          const eip712Raw =
-            version === 2
-              ? await relayer.createUnsignedUnifiedDecryptionPermitEip712({
-                  transportKeyPair,
-                  contractAddresses: chunk,
-                  startTimestamp,
-                  durationSeconds,
-                  signerAddress,
-                })
-              : await relayer.createUnsignedLegacyDecryptionPermitEip712({
-                  transportKeyPair,
-                  contractAddresses: chunk,
-                  startTimestamp,
-                  durationSeconds,
-                  ...(delegatorAddress && { delegatorAddress }),
-                });
+          const eip712Raw = await relayer.createUnsignedUnifiedDecryptionPermitEip712({
+            transportKeyPair,
+            contractAddresses: chunk,
+            startTimestamp,
+            durationSeconds,
+            signerAddress,
+          });
           const eip712 = toJsonSafeEip712(Eip712Schema.parse(eip712Raw));
-          return version === 2
-            ? { version: 2, eip712, signerAddress, ...(delegatorAddress && { delegatorAddress }) }
-            : { version: 1, eip712, signerAddress };
+          return {
+            version: 2,
+            eip712,
+            signerAddress,
+            ...(delegatorAddress && { delegatorAddress }),
+          };
         }),
       );
     } catch (error) {

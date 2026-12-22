@@ -93,15 +93,13 @@ export function wrapDecryptError(
     return new InvalidTransportKeyPairError(error.message, { cause: error });
   }
 
-  // The permit's KMS context was revoked on-chain (InvalidKmsContext revert).
-  // Typed so the decrypt path can evict the dead permit, re-grant, and retry once.
   if (isRevokedKmsContextError(error)) {
     return new RevokedKmsContextError(
-      "The permit's KMS context has been revoked on-chain, so the permit is no longer usable. " +
+      "The permit's KMS context is no longer current, so the permit is no longer usable. " +
         "The SDK evicts the permit and re-grants automatically; if this error surfaced, the retry " +
-        "failed the same way. The on-chain validity check is cached for up to 15 minutes, so a " +
-        "just-revoked context can keep failing across that window. Retry after the window; the " +
-        "SDK re-runs the recovery on the next decrypt, no manual cleanup is needed.",
+        "failed the same way, for example because the RPC node had not seen the context switch " +
+        "yet. Retry later; the SDK re-runs the recovery on the next decrypt, no manual cleanup is " +
+        "needed.",
       { cause: error },
     );
   }

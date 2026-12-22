@@ -627,12 +627,12 @@ await sdk.permits.batchRegisterPermits(signed);
 Every permit is verified before any is stored, so a permit that fails verification leaves the store untouched; the error message is prefixed with that permit's position (`permits[i]: …`). Storing stays best-effort, like `registerPermit`: a failed store write is logged, not thrown.
 
 {% hint style="warning" %}
-**Register promptly.** `prepared.eip712.message` carries the permit's validity window (`startTimestamp` + `durationDays`, or `durationSeconds` for a V2 permit); if approval takes long enough that the window elapses before you call `registerPermit`, it throws `PreparedPermitExpiredError` (`PREPARED_PERMIT_EXPIRED`) — call `preparePermit` again for a fresh window. The same applies to `batchRegisterPermits`: all chunks share one validity window, and one expired permit fails the whole batch. Registering also checks that the chain embedded in `prepared.eip712.domain` matches the SDK's active chain (`PreparedPermitChainMismatchError`, `PREPARED_PERMIT_CHAIN_MISMATCH`) and that the transport key pair hasn't changed since prepare (`TransportKeyPairChangedError`, `TRANSPORT_KEY_PAIR_CHANGED`, e.g. after a TTL expiry) — see the [Offline reference](../reference/sdk/Offline.md#preparepermit) for details.
+**Register promptly.** `prepared.eip712.message` carries the permit's validity window (`startTimestamp` + `durationSeconds`); if approval takes long enough that the window elapses before you call `registerPermit`, it throws `PreparedPermitExpiredError` (`PREPARED_PERMIT_EXPIRED`). Call `preparePermit` again for a fresh window. The same applies to `batchRegisterPermits`: all chunks share one validity window, and one expired permit fails the whole batch. Registering also checks that the chain embedded in `prepared.eip712.domain` matches the SDK's active chain (`PreparedPermitChainMismatchError`, `PREPARED_PERMIT_CHAIN_MISMATCH`) and that the transport key pair hasn't changed since prepare (`TransportKeyPairChangedError`, `TRANSPORT_KEY_PAIR_CHANGED`, e.g. after a TTL expiry). See the [Offline reference](../reference/sdk/Offline.md#preparepermit) for details.
 {% endhint %}
 
 ### Offline wildcard (V2) permits
 
-`preparePermit` prepares V2 (unified) permits whenever the chain's `FheChain` has a `protocolConfigContractAddress`, same as `grantPermit`. An explicit contract list is prepared as V2 in that case, and as V1 otherwise. Passing `contracts: WILDCARD_PERMIT` additionally requests a [wildcard (V2)](../concepts/permit-model.md#wildcard-v2-permits) scope:
+`preparePermit` prepares V2 (unified) permits, same as `grantPermit`. `registerPermit` also accepts V1 permits prepared by an earlier SDK version. Passing `contracts: WILDCARD_PERMIT` additionally requests a [wildcard (V2)](../concepts/permit-model.md#wildcard-v2-permits) scope:
 
 ```ts
 import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
@@ -643,10 +643,10 @@ const prepared = await sdk.offline.preparePermit({
 });
 ```
 
-The rest of the flow — signing `prepared.eip712` and calling `registerPermit` — is identical to the V1 example above. One difference worth knowing: a V2 permit's delegation is post-sign metadata rather than part of the signed message (see [Wildcard (V2) permits](../concepts/permit-model.md#wildcard-v2-permits)), so a delegated V2 request carries `prepared.delegatorAddress` at the top level of the prepared payload instead of inside `prepared.eip712.message` — `registerPermit` reads it from there automatically, so no extra step is needed on your part.
+The rest of the flow, signing `prepared.eip712` and calling `registerPermit`, is identical to the contract-list example above. One difference worth knowing: a V2 permit's delegation is post-sign metadata rather than part of the signed message (see [Wildcard (V2) permits](../concepts/permit-model.md#wildcard-v2-permits)), so a delegated V2 request carries `prepared.delegatorAddress` at the top level of the prepared payload instead of inside `prepared.eip712.message`. `registerPermit` reads it from there automatically, so no extra step is needed on your part.
 
 {% hint style="info" %}
-**KMS context rotation.** A registered permit is bound to the chain's KMS context. If that context is revoked on-chain, decrypts throw `RevokedKmsContextError` (`REVOKED_KMS_CONTEXT`) with a `SigningFailedError` (`SIGNING_FAILED`) as `cause`: the SDK's automatic re-grant cannot sign in a signerless session, so it keeps the scope's other permits and surfaces the error instead. Run `preparePermit` and `registerPermit` again for the affected contracts. See the [error reference](../reference/sdk/errors.md#revokedkmscontexterror) for how to tell this case apart from the retryable one.
+**KMS context rotation.** A registered permit is bound to the chain's KMS context. If that context is no longer current, decrypts throw `RevokedKmsContextError` (`REVOKED_KMS_CONTEXT`) with a `SigningFailedError` (`SIGNING_FAILED`) as `cause`: the SDK's automatic re-grant cannot sign in a signerless session, so it keeps the scope's other permits and surfaces the error instead. Run `preparePermit` and `registerPermit` again for the affected contracts. See the [error reference](../reference/sdk/errors.md#revokedkmscontexterror) for how to tell this case apart from the retryable one.
 {% endhint %}
 
 ## Next steps

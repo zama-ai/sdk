@@ -79,26 +79,27 @@ const prepared = await sdk.offline.preparePermit({
 
 `request` fields:
 
-| Field          | Type        | Default                                       | Meaning                                             |
-| -------------- | ----------- | --------------------------------------------- | --------------------------------------------------- |
-| `signer`       | `Address`   | required                                      | address expected to sign the returned `eip712`      |
-| `contracts`    | `Address[]` | required, max 10 (see `batchPreparePermits`)  | contract addresses to authorize                     |
-| `delegator`    | `Address`   | none — self permit; must differ from `signer` | delegator address, for a delegated permit           |
-| `durationDays` | `number`    | the SDK's configured `permitTTL`, max 365     | permit validity window in days, a V1 protocol limit |
+| Field          | Type        | Default                                       | Meaning                                        |
+| -------------- | ----------- | --------------------------------------------- | ---------------------------------------------- |
+| `signer`       | `Address`   | required                                      | address expected to sign the returned `eip712` |
+| `contracts`    | `Address[]` | required, max 10 (see `batchPreparePermits`)  | contract addresses to authorize                |
+| `delegator`    | `Address`   | none (self permit); must differ from `signer` | delegator address, for a delegated permit      |
+| `durationDays` | `number`    | the SDK's configured `permitTTL`, max 365     | permit validity window in days                 |
 
 Signer-optional, like `prepare`: `request.signer` is an explicit address, not a connected wallet account — resolving the transport key pair needs no configured signer. It is signer-offline, not network-offline: building the typed data still reads the chain's KMS signers context on-chain, so the provider must be reachable.
 
 Returns a `PreparedPermit`. Every field is JSON-safe, so the object crosses a process boundary as-is:
 
-| Field           | Type                     | Meaning                                                                  |
-| --------------- | ------------------------ | ------------------------------------------------------------------------ |
-| `version`       | `1`                      | permit format version; pins the V1 shape so a future V2 flow is additive |
-| `eip712`        | `SerializedPermitEip712` | the EIP-712 typed data to sign with `eth_signTypedData_v4`               |
-| `signerAddress` | `Address`                | checksummed `request.signer`                                             |
+| Field              | Type                     | Meaning                                                     |
+| ------------------ | ------------------------ | ----------------------------------------------------------- |
+| `version`          | `2`                      | permit format version (V2, unified)                         |
+| `eip712`           | `SerializedPermitEip712` | the EIP-712 typed data to sign with `eth_signTypedData_v4`  |
+| `signerAddress`    | `Address`                | checksummed `request.signer`                                |
+| `delegatorAddress` | `Address \| undefined`   | delegator, for a delegated permit; absent for a self permit |
 
 **Throws:**
 
-- [`ConfigurationError`](errors.md#configurationerror) - `request.contracts` is empty or exceeds 10 addresses, `request.delegator` equals `request.signer` (self-delegation), or `request.durationDays` exceeds the V1 permit maximum of 365 days
+- [`ConfigurationError`](errors.md#configurationerror) - `request.contracts` is empty or exceeds 10 addresses, `request.delegator` equals `request.signer` (self-delegation), or `request.durationDays` exceeds the permit maximum of 365 days
 - [`KeyWrappingError`](errors.md#keywrappingerror) - the transport key pair could not be wrapped or unwrapped
 - [`TransportKeyPairChangedError`](errors.md#transportkeypairchangederror) - a concurrent `permits.revokeTransportKeyPair()` rotated the transport key pair while this call was generating one
 
@@ -127,7 +128,7 @@ import { parsePreparedPermit } from "@zama-fhe/sdk";
 const prepared = parsePreparedPermit(JSON.parse(serializedPermit));
 ```
 
-`parsePreparedPermit(value: unknown): PreparedPermit` validates a decoded payload against the SDK's prepared-permit schema and normalizes its signer address. It throws `ConfigurationError` for an invalid shape.
+`parsePreparedPermit(value: unknown): PreparedPermit` validates a decoded payload against the SDK's prepared-permit schema and normalizes its signer address. It also accepts V1 payloads (`version: 1`) prepared by an earlier SDK version. It throws `ConfigurationError` for an invalid shape.
 
 This validates the payload's structure. Signature verification, expiration, chain matching, and transport-key checks happen during [`permits.registerPermit`](./ZamaSDK.md#permits-registerpermit).
 

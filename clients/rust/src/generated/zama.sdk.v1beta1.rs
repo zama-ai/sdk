@@ -688,6 +688,10 @@ pub struct ChainConfig {
     /// When omitted, a chain with the ID and ACL of a preset inherits the preset's.
     #[prost(message, optional, tag = "13")]
     pub key_verification: ::core::option::Option<KeyVerification>,
+    #[prost(bytes = "vec", optional, tag = "14")]
+    pub protocol_config_contract_address: ::core::option::Option<
+        ::prost::alloc::vec::Vec<u8>,
+    >,
     /// Fields 100–119 are allocated to configuration and credential protection.
     #[prost(message, optional, tag = "100")]
     pub provider: ::core::option::Option<HttpProviderConfig>,
@@ -821,6 +825,22 @@ pub struct RelayerOptions {
     pub module_versions: ::core::option::Option<ModuleVersions>,
     #[prost(message, optional, tag = "5")]
     pub fhe_encryption_key: ::core::option::Option<FheEncryptionKey>,
+    #[prost(message, optional, tag = "6")]
+    pub cache: ::core::option::Option<CacheOptions>,
+}
+/// Whole milliseconds. A TTL defaults to 86400000, its maximum; 0 turns that cache off.
+#[allow(clippy::all)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CacheOptions {
+    #[prost(uint32, optional, tag = "1")]
+    pub key_material_ttl: ::core::option::Option<u32>,
+    #[prost(uint32, optional, tag = "2")]
+    pub kms_context_ttl: ::core::option::Option<u32>,
+    #[prost(uint32, optional, tag = "3")]
+    pub coprocessor_signers_ttl: ::core::option::Option<u32>,
+    /// Wait before retrying a request that failed on an outdated value. Defaults to 1000, at most 10000.
+    #[prost(uint32, optional, tag = "4")]
+    pub refresh_retry_delay: ::core::option::Option<u32>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

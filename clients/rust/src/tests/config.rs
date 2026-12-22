@@ -146,6 +146,14 @@ fn optional_preset_addresses_preserve_omission_clearing_and_values() {
 }
 
 #[test]
+fn protocol_config_address_is_wired() {
+    let mut chain = crate::ChainConfig::new(11_155_111, "https://rpc.invalid");
+    chain.protocol_config_contract_address = Some(Address::repeat_byte(3).to_string());
+    let wire = generated::ChainConfig::try_from(chain).unwrap();
+    assert_eq!(wire.protocol_config_contract_address, Some(vec![3; 20]));
+}
+
+#[test]
 fn key_verification_wires_a_contract_or_a_chain() {
     use generated::key_verification::Target;
     let mut chain = crate::ChainConfig::new(11_155_111, "https://rpc.invalid");
@@ -183,7 +191,7 @@ fn key_verification_wires_a_contract_or_a_chain() {
 #[test]
 fn invalid_address_errors_name_the_field_but_not_the_value() {
     type Field = fn(&mut crate::ChainConfig) -> &mut Option<String>;
-    let fields: [(&str, Field); 7] = [
+    let fields: [(&str, Field); 8] = [
         ("acl_contract_address", |c| &mut c.acl_contract_address),
         ("kms_contract_address", |c| &mut c.kms_contract_address),
         ("input_verifier_contract_address", |c| {
@@ -194,6 +202,9 @@ fn invalid_address_errors_name_the_field_but_not_the_value() {
         }),
         ("verifying_contract_address_input_verification", |c| {
             &mut c.verifying_contract_address_input_verification
+        }),
+        ("protocol_config_contract_address", |c| {
+            &mut c.protocol_config_contract_address
         }),
         ("registry_address", |c| &mut c.registry_address),
         ("executor_address", |c| &mut c.executor_address),
@@ -284,6 +295,10 @@ fn config_preserves_presence_and_raw_key_bytes() {
                     relayer_url: "https://relayer.invalid".into(),
                 },
             }),
+            cache: Some(crate::CacheOptions {
+                kms_context_ttl: Some(0),
+                ..Default::default()
+            }),
             ..Default::default()
         }),
     }
@@ -294,6 +309,9 @@ fn config_preserves_presence_and_raw_key_bytes() {
     );
     let options = relayer.options.unwrap();
     assert_eq!(options.batch_rpc_calls, Some(false));
+    let cache = options.cache.unwrap();
+    assert_eq!(cache.kms_context_ttl, Some(0));
+    assert_eq!(cache.key_material_ttl, None);
     assert!(matches!(
         options.module_versions.unwrap().selection,
         Some(module_versions::Selection::Pinned(_))

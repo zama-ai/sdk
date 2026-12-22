@@ -113,7 +113,7 @@ export class FhevmRelayer implements RelayerSDK {
       assertKeyVerification(config.chain);
     }
     this.#chain = config.chain;
-    const { timeout, debug, batchRpcCalls, moduleVersions, fheEncryptionKey } =
+    const { timeout, debug, batchRpcCalls, moduleVersions, fheEncryptionKey, cache } =
       config.options ?? {};
     const auth = this.#chain.auth ? toFhevmAuth(this.#chain.auth) : undefined;
     const verifier = keyVerificationChain(this.#chain);
@@ -124,6 +124,7 @@ export class FhevmRelayer implements RelayerSDK {
         batchRpcCalls,
         moduleVersions,
         fheEncryptionKey,
+        cache,
         keyVerification: verifier && {
           chain: toFhevmChain(verifier),
           client: createPublicClient({ transport: toTransport(verifier.network) }),
@@ -220,8 +221,7 @@ export class FhevmRelayer implements RelayerSDK {
       encryptValue: (parameters) => workerClient.encryptValue(parameters),
       encryptValues: (parameters) => workerClient.encryptValues(parameters),
       // Served from the calling thread: routing it through the worker would
-      // structured-clone the ~50 MB key back out on every call. `ignoreCache`
-      // therefore refreshes this thread's cache, not the worker's seeded key.
+      // structured-clone the ~50 MB key back out on every call.
       fetchFheEncryptionKeyBytes: (parameters) => this.#base.fetchFheEncryptionKeyBytes(parameters),
       dispose: () => workerClient.dispose(),
     };
@@ -454,14 +454,12 @@ export class FhevmRelayer implements RelayerSDK {
   };
 
   /**
-   * Fetches the chain's raw FHE public-key bytes that encryption uses,
-   * served from cache unless `ignoreCache` forces a refetch. Rarely called
-   * directly: {@link encryptValue}/{@link encryptValues} fetch the key for you.
+   * Fetches the chain's raw FHE public-key bytes, served from cache. Encryption already does this
+   * for you.
    *
    * @example
    * ```ts
    * const keyBytes = await relayer.fetchFheEncryptionKeyBytes();
-   * const fresh = await relayer.fetchFheEncryptionKeyBytes({ ignoreCache: true });
    * ```
    */
   fetchFheEncryptionKeyBytes: FhevmClient["fetchFheEncryptionKeyBytes"] = async (parameters) => {

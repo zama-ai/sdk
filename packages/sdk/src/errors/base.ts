@@ -42,7 +42,7 @@ export const ZamaErrorCode = {
   TransportKeyPairExpired: "KEYPAIR_EXPIRED",
   /** Relayer rejected transport key pair (stale, expired, or malformed). */
   InvalidTransportKeyPair: "INVALID_KEYPAIR",
-  /** The permit's KMS context was revoked on-chain; the SDK's evict-and-regrant retry also failed. */
+  /** The permit's KMS context is no longer current; the SDK's evict-and-regrant retry also failed. */
   RevokedKmsContext: "REVOKED_KMS_CONTEXT",
   /** Relayer HTTP request failed. */
   RelayerRequestFailed: "RELAYER_REQUEST_FAILED",
@@ -104,7 +104,7 @@ export const ZamaErrorCode = {
   PreparedPermitChainMismatch: "PREPARED_PERMIT_CHAIN_MISMATCH",
   /** A prepared permit's validity window elapsed before its signature was registered. */
   PreparedPermitExpired: "PREPARED_PERMIT_EXPIRED",
-  /** V2 (unified) decryption permits, wildcard ones included, need protocol v0.14+ and the chain's `protocolConfigContractAddress`; one of them is missing. */
+  /** V2 (unified) decryption permits need protocol v0.14+, which the chain is not on yet. */
   UnifiedPermitNotSupported: "UNIFIED_PERMIT_NOT_SUPPORTED",
   /** `invalidateDecryptionSignatures` was given a cutoff at or below the account's current one; the ACL only moves it forward. */
   InvalidationTimestampTooLow: "INVALIDATION_TIMESTAMP_TOO_LOW",
@@ -157,7 +157,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.HcuTransactionLimitExceeded]: false, // the same transaction costs the same HCU on every retry
   [ZamaErrorCode.TransportKeyPairExpired]: false,
   [ZamaErrorCode.InvalidTransportKeyPair]: false,
-  [ZamaErrorCode.RevokedKmsContext]: false, // the retry already re-granted; a blind retry re-hits the stale validity cache
+  [ZamaErrorCode.RevokedKmsContext]: false, // the SDK already re-granted and retried
   [ZamaErrorCode.RelayerRequestFailed]: false, // conditional: see doc above
   [ZamaErrorCode.NotEntitled]: false,
   [ZamaErrorCode.RpcRateLimited]: true,
@@ -188,7 +188,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.TransportKeyPairChanged]: false, // caller must prepare the permit again against the current key pair
   [ZamaErrorCode.PreparedPermitChainMismatch]: false, // caller must register against the chain the permit was prepared for
   [ZamaErrorCode.PreparedPermitExpired]: false, // caller must prepare the permit again for a fresh validity window
-  [ZamaErrorCode.UnifiedPermitNotSupported]: false, // resolves only once the chain and its ProtocolConfig support V2
+  [ZamaErrorCode.UnifiedPermitNotSupported]: false, // resolves only once the chain upgrades to protocol v0.14+
   [ZamaErrorCode.InvalidationTimestampTooLow]: false, // the caller must pass a strictly later cutoff; retrying the same one always reverts
   [ZamaErrorCode.InvalidationTimestampInFuture]: false, // the caller must pass a cutoff no later than now
   [ZamaErrorCode.PermitCheckUnavailable]: false, // conservative: the backend may be offline (transient) or unable to start here (terminal)

@@ -63,7 +63,7 @@ Returns a standard TanStack Query `UseMutationResult<PreparedPermit[], Error, Pr
 
 **Throws:**
 
-- [`ConfigurationError`](../sdk/errors.md#configurationerror) - `request.contracts` is empty, `request.delegator` equals `request.signer`, or `request.durationDays` exceeds the V1 permit maximum of 365 days
+- [`ConfigurationError`](../sdk/errors.md#configurationerror) - `request.contracts` is empty, `request.delegator` equals `request.signer`, or `request.durationDays` exceeds the permit maximum of 365 days
 - [`TransportKeyPairChangedError`](../sdk/errors.md#transportkeypairchangederror) - a concurrent `permits.revokeTransportKeyPair()` rotated the transport key pair while this call was generating one
 
 ## Related

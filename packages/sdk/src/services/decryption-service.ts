@@ -188,10 +188,7 @@ export class DecryptionService {
   ): Promise<Record<EncryptedValue, ClearValue>> {
     const normalizedDelegator = getAddress(delegatorAddress);
     const normalizedDelegate = getAddress(delegateAddress);
-    // One evict-and-regrant across the whole propagation-retry loop, not one
-    // per attempt: each retry would otherwise re-arm the recovery and spend a
-    // fresh wallet prompt per 2s attempt while the upstream validity cache
-    // keeps serving the revoked context.
+    // Shared by every propagation retry, so they cannot each prompt the wallet for a new permit.
     const recovery: RecoveryBudget = { spent: false };
     return this.#withPropagationRetry(opts?.waitForPropagation ?? true, () =>
       this.#decrypt(
@@ -504,10 +501,7 @@ export class DecryptionService {
         // the store, a sibling decrypt recovered the scope and re-signing would
         // cost a second prompt for nothing.
         const staleSignatures = credentials.permissions.map((p) => p.serializedPermit.signature);
-        // Re-grant under the current context and retry the still-unresolved
-        // chunks once; a second revoked failure surfaces instead of looping
-        // into the upstream 15-minute validity cache. Spent is set before
-        // awaiting so a failing re-grant cannot re-arm the budget.
+        // Set before awaiting so a failing re-grant cannot re-arm the budget.
         recovery.spent = true;
         try {
           credentials = await this.#credentialService.recoverPermits(allContracts, {
@@ -520,7 +514,7 @@ export class DecryptionService {
           // rejecting the prompt stays a rejection.
           if (recoveryError instanceof SigningFailedError) {
             throw new RevokedKmsContextError(
-              "The permit's KMS context has been revoked on-chain and the automatic re-grant " +
+              "The permit's KMS context is no longer current and the automatic re-grant " +
                 "failed, so the decrypt cannot proceed. Establish a new permit for this scope " +
                 "and retry.",
               { cause: recoveryError },

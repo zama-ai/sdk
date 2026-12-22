@@ -7,6 +7,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { chains, ConfigurationError, cleartext } from "@zama-fhe/sdk";
 import { node } from "@zama-fhe/sdk/node";
 import {
+  type CacheOptions,
   CreateContextRequest,
   ContextConfig,
   ModuleVersions,
@@ -150,6 +151,7 @@ test("preserves runtime, relayer, empty maps, zeroes, and explicit false", () =>
                 timeout: 0,
                 batchRpcCalls: false,
                 moduleVersions: { selection: { $case: "pinned", pinned: {} } },
+                cache: { kmsContextTtl: 0, refreshRetryDelay: 500 },
               },
             }),
           ],
@@ -176,6 +178,7 @@ test("preserves runtime, relayer, empty maps, zeroes, and explicit false", () =>
     timeout: 0,
     batchRpcCalls: false,
     moduleVersions: {},
+    cache: { kmsContext: { ttl: 0 }, refreshRetryDelay: 500 },
   });
 });
 
@@ -254,6 +257,7 @@ test("supports cleartext and rejects incomplete typed selections", () => {
       batchRpcCalls: false,
       moduleVersions: { selection: { $case: "auto", auto: {} } },
       fheEncryptionKey: undefined,
+      cache: undefined,
     },
   });
   expect(cleartext).toHaveBeenLastCalledWith({ batchRpcCalls: false, moduleVersions: "auto" });
@@ -320,6 +324,7 @@ test("forwards prefetched encryption key bytes without base64 adaptation", () =>
         crsBytes: { id: "crs", capacity: 1, bytes: Buffer.from([4, 5]) },
         metadata: { relayerUrl: "https://relayer.invalid", chainId },
       },
+      cache: undefined,
     },
   });
   expect(node).toHaveBeenLastCalledWith({
@@ -341,6 +346,7 @@ test("rejects an incomplete prefetched encryption key envelope", () => {
         batchRpcCalls: undefined,
         moduleVersions: undefined,
         fheEncryptionKey: { publicKeyBytes: undefined, crsBytes: undefined, metadata: undefined },
+        cache: undefined,
       },
     }),
   ).toThrow("requires public key, CRS and metadata");
@@ -360,7 +366,39 @@ test("rejects an invalid prefetched CRS capacity", () => {
           crsBytes: { id: "crs", capacity: -1, bytes: Buffer.alloc(0) },
           metadata: { relayerUrl: "https://relayer.invalid", chainId },
         },
+        cache: undefined,
       },
     }),
   ).toThrow("CRS capacity must be an unsigned 32-bit integer.");
+});
+
+test("rejects cache options above the limits @fhevm/sdk enforces", () => {
+  const withCache = (cache: Partial<CacheOptions>) =>
+    relayerConfig(
+      RelayerConfig.fromPartial({
+        transport: RelayerTransport.RELAYER_TRANSPORT_NODE,
+        options: { cache },
+      }),
+    );
+
+  withCache({ keyMaterialTtl: 86_400_000, refreshRetryDelay: 10_000 });
+  expect(node).toHaveBeenLastCalledWith({
+    cache: { keyMaterial: { ttl: 86_400_000 }, refreshRetryDelay: 10_000 },
+  });
+
+  expect(() => withCache({ keyMaterialTtl: 86_400_001 })).toThrow(
+    expect.objectContaining({
+      code: "INVALID_ARGUMENT",
+      message: "Key material cache TTL must be at most 86400000 ms.",
+    }),
+  );
+  expect(() => withCache({ kmsContextTtl: 86_400_001 })).toThrow(
+    "KMS context cache TTL must be at most 86400000 ms.",
+  );
+  expect(() => withCache({ coprocessorSignersTtl: 86_400_001 })).toThrow(
+    "Coprocessor signers cache TTL must be at most 86400000 ms.",
+  );
+  expect(() => withCache({ refreshRetryDelay: 10_001 })).toThrow(
+    "Cache refresh retry delay must be at most 10000 ms.",
+  );
 });

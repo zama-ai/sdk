@@ -1,6 +1,6 @@
 import { createMockRouter, describe, expect, test, vi } from "../../test-fixtures";
 import type { Address, Hex } from "viem";
-import { chainWithoutProtocolConfig, createMockChain } from "../../test-fixtures/chain";
+import { createMockChain } from "../../test-fixtures/chain";
 import { createMockRelayer } from "../../test-fixtures/relayer";
 import { SigningFailedError } from "../../errors/signing";
 import {
@@ -15,10 +15,12 @@ import { ZamaSDKEvents } from "../../events/sdk-events";
 import type { GenericSigner } from "../../types";
 import { assertNonNullable } from "../../utils/assertions";
 import type { CredentialService } from "../credential-service";
+import type { PreparedPermit } from "../types";
 import {
   MAX_CONTRACTS_PER_PERMIT,
   normalizeAddresses,
   SECONDS_PER_DAY,
+  toJsonSafeEip712,
   WILDCARD_PERMIT,
 } from "../utils";
 
@@ -47,22 +49,19 @@ async function prepareAndSign(
   return { prepared, signature };
 }
 
-describe("CredentialService.preparePermit, V1 (legacy)", () => {
-  test.override({ chain: chainWithoutProtocolConfig });
-
-  test("builds unsigned EIP-712 typed data without prompting the signer", async ({
-    credentialService,
-    signer,
-  }) => {
+describe("CredentialService.preparePermit durationDays", () => {
+  test("defaults durationDays to the configured permitTTL", async ({ credentialService }) => {
     const prepared = await credentialService.preparePermit({ signer: USER, contracts: [A] });
+    expect(prepared.eip712.message.durationSeconds).toBe(String(86_400)); // fixture permitTTL
+  });
 
-    expect(signer.signTypedData).not.toHaveBeenCalled();
-    expect(prepared.version).toBe(1);
-    expect(prepared.signerAddress).toBe(USER);
-    expect(prepared.eip712.message.contractAddresses).toEqual([A]);
-    expect(prepared.eip712.domain.chainId).toBe(String(31337));
-    expect(prepared.eip712.message.delegatorAddress).toBeUndefined();
-    expect(prepared.eip712).toBeDefined();
+  test("honors an explicit durationDays override", async ({ credentialService }) => {
+    const prepared = await credentialService.preparePermit({
+      signer: USER,
+      contracts: [A],
+      durationDays: 7,
+    });
+    expect(prepared.eip712.message.durationSeconds).toBe(String(7 * 86_400));
   });
 });
 
@@ -98,9 +97,7 @@ describe("CredentialService.preparePermit", () => {
     ).rejects.toBeInstanceOf(ConfigurationError);
   });
 
-  test("rejects a durationDays above the V1 permit maximum of 365", async ({
-    credentialService,
-  }) => {
+  test("rejects a durationDays above the permit maximum of 365", async ({ credentialService }) => {
     await expect(
       credentialService.preparePermit({ signer: USER, contracts: [A], durationDays: 366 }),
     ).rejects.toBeInstanceOf(ConfigurationError);
@@ -190,37 +187,6 @@ describe("CredentialService.preparePermit", () => {
     expect(relayerA.createUnsignedUnifiedDecryptionPermitEip712).toHaveBeenCalledOnce();
     expect(relayerB.createUnsignedUnifiedDecryptionPermitEip712).not.toHaveBeenCalled();
   });
-
-  test("keeps the permit version of the chain active when the call started, despite a switch mid-flight", async ({
-    createCredentialService,
-  }) => {
-    const chainA = createMockChain({ id: 1 });
-    const chainB = createMockChain({ id: 2, protocolConfigContractAddress: undefined });
-    const relayerA = createMockRelayer({ chain: chainA });
-    const relayerB = createMockRelayer({ chain: chainB });
-    const router = createMockRouter({
-      chains: [chainA, chainB],
-      relayers: { 1: relayerA, 2: relayerB },
-      activeChainId: 1,
-    });
-    const credentialService = createCredentialService({ router });
-
-    // Switch to a V1-only chain while the transport key pair is being parsed,
-    // before any EIP-712 typed data is built.
-    const originalParse = vi.mocked(relayerA.parseTransportKeyPair).getMockImplementation();
-    assertNonNullable(originalParse, "relayerA.parseTransportKeyPair mock implementation");
-    vi.mocked(relayerA.parseTransportKeyPair).mockImplementationOnce(async (keypair) => {
-      router.switchChain(2);
-      return originalParse(keypair);
-    });
-
-    const prepared = await credentialService.preparePermit({ signer: USER, contracts: [A] });
-
-    expect(prepared.version).toBe(2);
-    expect(relayerA.createUnsignedUnifiedDecryptionPermitEip712).toHaveBeenCalledOnce();
-    expect(relayerA.createUnsignedLegacyDecryptionPermitEip712).not.toHaveBeenCalled();
-    expect(relayerB.createUnsignedLegacyDecryptionPermitEip712).not.toHaveBeenCalled();
-  });
 });
 
 describe("CredentialService.preparePermit — V2 (unified)", () => {
@@ -233,7 +199,6 @@ describe("CredentialService.preparePermit — V2 (unified)", () => {
     expect(prepared.version).toBe(2);
     expect(prepared.eip712.message.allowedContracts).toEqual([A]);
     expect(relayer.createUnsignedUnifiedDecryptionPermitEip712).toHaveBeenCalledOnce();
-    expect(relayer.createUnsignedLegacyDecryptionPermitEip712).not.toHaveBeenCalled();
   });
 
   test("builds a V2 unsigned payload with an empty allowedContracts for a wildcard request", async ({
@@ -271,21 +236,6 @@ describe("CredentialService.preparePermit — V2 (unified)", () => {
         delegator: USER,
       }),
     ).rejects.toBeInstanceOf(ConfigurationError);
-  });
-
-  describe("on a chain without a ProtocolConfig", () => {
-    test.override({ chain: chainWithoutProtocolConfig });
-
-    test("throws UnifiedPermitNotSupportedError, without ever building the typed data", async ({
-      credentialService,
-      relayer,
-    }) => {
-      const error = await credentialService
-        .preparePermit({ signer: USER, contracts: WILDCARD_PERMIT })
-        .catch((e: unknown) => e);
-      expect(error).toBeInstanceOf(UnifiedPermitNotSupportedError);
-      expect(relayer.createUnsignedUnifiedDecryptionPermitEip712).not.toHaveBeenCalled();
-    });
   });
 
   test("throws UnifiedPermitNotSupportedError, without generating a signature request, on a pre-v0.14 chain", async ({
@@ -350,9 +300,7 @@ describe("CredentialService.batchPreparePermits", () => {
   });
 });
 
-describe("CredentialService.batchRegisterPermits, V1 (legacy)", () => {
-  test.override({ chain: chainWithoutProtocolConfig });
-
+describe("CredentialService.batchRegisterPermits", () => {
   test("persists best-effort: a storage failure on one permit neither rejects nor undoes the others", async ({
     credentialService,
     signer,
@@ -379,9 +327,34 @@ describe("CredentialService.batchRegisterPermits, V1 (legacy)", () => {
 
     await expect(credentialService.batchRegisterPermits(permits)).resolves.toBeUndefined();
 
-    const [first, second] = prepared.map((p) => p.eip712.message.contractAddresses as Address[]);
+    const [first, second] = prepared.map((p) => p.eip712.message.allowedContracts as Address[]);
     expect(await credentialService.hasPermit(first!)).toBe(true);
     expect(await credentialService.hasPermit(second!)).toBe(false);
+  });
+
+  test("registers a V1 permit prepared by an earlier SDK", async ({
+    credentialService,
+    relayer,
+    signer,
+  }) => {
+    // Creates the transport key pair the V1 payload is bound to.
+    const { prepared: v2 } = await prepareAndSign(credentialService, signer);
+    const eip712 = await relayer.createUnsignedLegacyDecryptionPermitEip712({
+      transportKeyPair: undefined as never,
+      contractAddresses: [B],
+      startTimestamp: Number(v2.eip712.message.startTimestamp),
+      durationSeconds: SECONDS_PER_DAY,
+    });
+    const prepared = {
+      version: 1,
+      eip712: toJsonSafeEip712(eip712),
+      signerAddress: USER,
+    } as PreparedPermit;
+    const signature = (await signer.signTypedData(prepared.eip712)) as Hex;
+
+    await credentialService.batchRegisterPermits([{ prepared, signature }]);
+
+    expect(await credentialService.hasPermit([B])).toBe(true);
   });
 
   test("rejects an empty permit list", async ({ credentialService }) => {
@@ -575,7 +548,7 @@ describe("CredentialService.batchRegisterPermits, V1 (legacy)", () => {
           startTimestamp: String(
             Number(prepared.eip712.message.startTimestamp) - 10 * SECONDS_PER_DAY,
           ),
-          durationDays: "1",
+          durationSeconds: String(SECONDS_PER_DAY),
         },
       },
     };
@@ -640,7 +613,7 @@ describe("CredentialService.batchRegisterPermits, V1 (legacy)", () => {
           startTimestamp: String(
             Number(prepared.eip712.message.startTimestamp) - 10 * SECONDS_PER_DAY,
           ),
-          durationDays: "1",
+          durationSeconds: String(SECONDS_PER_DAY),
         },
       },
     };
