@@ -77,7 +77,10 @@ describe("joins", () => {
       account: ACCOUNT,
       amount: 5n,
       route: "router",
-      legs: [{ ...leg, vaultId: "alpha" }],
+      legs: [
+        { ...leg, vaultId: "alpha" },
+        { ...leg, batcher: STAKE, amount: 0n, vaultId: "beta" },
+      ],
       calls: [
         { ...call, kind: "operatorApproval", vaultId: "alpha", operator: STAKE, until: 9n },
         { ...call, kind: "join", leg: { ...leg, vaultId: "alpha" } },
@@ -99,7 +102,10 @@ describe("joins", () => {
       account: ACCOUNT,
       amount: 5n,
       route: "router",
-      legs: [{ ...leg, poolId: "alpha" }],
+      legs: [
+        { ...leg, poolId: "alpha" },
+        { ...leg, batcher: STAKE, amount: 0n, poolId: "beta" },
+      ],
       calls: [
         { ...call, kind: "operatorApproval", poolId: "alpha", operator: STAKE, until: 9n },
         { ...call, kind: "join", leg: { ...leg, poolId: "alpha" } },
