@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-alpha.24](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.23...v4.0.0-alpha.24) (2026-12-22)
+
+### Bug Fixes
+
+* **sdk:** serve the default token lists from registry.zama.org ([#1148](https://github.com/zama-ai/sdk/issues/1148)) ([cbf2030](https://github.com/zama-ai/sdk/commit/cbf2030468210ee00d8fba400629d7e0663f0184))
+
 ## [4.0.0-alpha.23](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.22...v4.0.0-alpha.23) (2026-12-22)
 
 ### Features
