@@ -93,13 +93,23 @@ const { data } = useDecryptValues(
 
 ### options (second argument)
 
-`{ enabled?: boolean } | undefined`
+`{ enabled?: boolean; type?: FheTypeName } | undefined`, plus the other `useQuery` options except `queryKey` and `queryFn`.
 
 Pass `{ enabled: false }` as the second argument to disable the query.
 
+Pass `type` to state the FHE type every input must have. `data` is then typed for it (`bigint` for `"euint64"`), and a value of another type fails the query with [`EncryptedValueTypeMismatchError`](../sdk/errors.md#encryptedvaluetypemismatcherror) without decrypting anything. `type` is part of the query key. See [Expected FHE type](../sdk/ZamaSDK.md#expected-fhe-type) for each type's clear value and zero value.
+
+```tsx
+const { data } = useDecryptValues([{ encryptedValue, contractAddress: CONTRACT }], {
+  type: "euint64",
+  enabled: !!hasPermit,
+});
+const amount: bigint | undefined = data?.[encryptedValue];
+```
+
 ## Return Type
 
-Returns a standard `useQuery` result. `data` resolves to `Record<EncryptedValue, ClearValue>`, a map from each encrypted value to its decrypted plaintext value (`bigint`, `boolean`, or `string`).
+Returns a standard `useQuery` result. `data` resolves to `Record<EncryptedValue, ClearValue>`, a map from each encrypted value to its decrypted plaintext value (`bigint`, `number`, `boolean`, or an address string). With `type`, each value has that type's clear value type.
 
 When all requested inputs are already cached, `data` contains the cached values immediately (no relayer call). Freshly decrypted results are written through the SDK's internal CachingService, scoped by `(signer, contract, encryptedValue)`, so that subsequent renders return instantly, even after a page reload. The cache is cleared on `permits.revokePermits()`, `permits.clear()`, and, by default, on wallet account changes and disconnects. Set `clearCredentialsOnWalletChange: false` on `createConfig` to keep it across account changes: entries are keyed per signer, so switching back to an account serves its cached values again.
 

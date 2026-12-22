@@ -1,6 +1,6 @@
 import type { Address, DecryptValuesParameters, TypedValue } from "@zama-fhe/sdk";
 import { act, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
 import { useConfidentialBalance } from "../use-confidential-balance";
 
 describe("useConfidentialBalance", () => {
@@ -42,7 +42,7 @@ describe("useConfidentialBalance", () => {
     provider,
     tokenAddress,
   }) => {
-    const handle = `0x${"cd".repeat(32)}`;
+    const handle = encryptedValueOfType("euint64", "cd");
     vi.mocked(provider.readContract).mockResolvedValue(handle);
     vi.mocked(relayer.decryptValues).mockResolvedValue([
       { type: "uint64", value: 456n } as TypedValue,
@@ -68,8 +68,8 @@ describe("useConfidentialBalance", () => {
       tokenAddress,
       userAddress,
     }) => {
-      const handleA = `0x${"ab".repeat(32)}`;
-      const handleB = `0x${"bc".repeat(32)}`;
+      const handleA = encryptedValueOfType("euint64", "ab");
+      const handleB = encryptedValueOfType("euint64", "bc");
       let currentHandle: string = handleA;
       vi.mocked(provider.readContract).mockImplementation(async () => currentHandle);
       vi.mocked(relayer.decryptValues).mockImplementation(

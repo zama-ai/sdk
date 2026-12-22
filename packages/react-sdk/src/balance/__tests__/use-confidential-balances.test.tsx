@@ -1,6 +1,6 @@
 import type { Address, DecryptValuesParameters, TypedValue } from "@zama-fhe/sdk";
 import { waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
 import { useConfidentialBalances } from "../use-confidential-balances";
 
 describe("useConfidentialBalances", () => {
@@ -34,8 +34,8 @@ describe("useConfidentialBalances", () => {
     otherTokenAddress,
     userAddress,
   }) => {
-    const handleA = `0x${"bb".repeat(32)}`;
-    const handleB = `0x${"cc".repeat(32)}`;
+    const handleA = encryptedValueOfType("euint64", "bb");
+    const handleB = encryptedValueOfType("euint64", "cc");
     vi.mocked(provider.readContract).mockImplementation(
       async ({ address }: { address: Address }) => {
         if (address === tokenAddress) {
@@ -83,7 +83,7 @@ describe("useConfidentialBalances", () => {
     userAddress,
   }) => {
     const mixedCaseToken = "0x52908400098527886E0F7030069857D2E4169EE7" as Address;
-    const handle = `0x${"dd".repeat(32)}`;
+    const handle = encryptedValueOfType("euint64", "dd");
 
     vi.mocked(provider.readContract).mockResolvedValue(handle);
     vi.mocked(relayer.decryptValues).mockResolvedValue([
@@ -105,7 +105,7 @@ describe("useConfidentialBalances", () => {
     provider,
     tokenAddress,
   }) => {
-    const handle = `0x${"ef".repeat(32)}`;
+    const handle = encryptedValueOfType("euint64", "ef");
     vi.mocked(provider.readContract).mockResolvedValue(handle);
     vi.mocked(relayer.decryptValues).mockResolvedValue([
       { type: "uint64", value: 77n } as TypedValue,

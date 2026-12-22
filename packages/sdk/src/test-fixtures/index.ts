@@ -64,6 +64,7 @@ export type {
 } from "./token";
 
 export {
+  encryptedValueOfType,
   VALID_ENCRYPTED_VALUE,
   VALID_INPUT_PROOF,
   TEST_SIGNATURE,

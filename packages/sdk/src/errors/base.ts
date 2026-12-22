@@ -24,6 +24,8 @@ export const ZamaErrorCode = {
   EncryptionFailed: "ENCRYPTION_FAILED",
   /** FHE decryption failed. */
   DecryptionFailed: "DECRYPTION_FAILED",
+  /** An encrypted value is not of the FHE type the decrypt call stated. */
+  EncryptedValueTypeMismatch: "ENCRYPTED_VALUE_TYPE_MISMATCH",
   /** Encryption offload was required (`offloadEncrypt: true`) but the worker is unavailable. */
   EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE",
   /** On-chain transaction reverted. */
@@ -148,6 +150,7 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.SigningFailed]: false,
   [ZamaErrorCode.EncryptionFailed]: false,
   [ZamaErrorCode.DecryptionFailed]: false,
+  [ZamaErrorCode.EncryptedValueTypeMismatch]: false, // the handle's type never changes
   [ZamaErrorCode.EncryptOffloadUnavailable]: false, // the worker realm is unusable for this page; a retry hits the same environment
   [ZamaErrorCode.TransactionReverted]: false,
   [ZamaErrorCode.TransactionOutcomeUnknown]: false, // the transaction may be mined; a retry could submit it twice

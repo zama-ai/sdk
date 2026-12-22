@@ -43,7 +43,16 @@ function RevealResult({ encryptedValues }: { encryptedValues: EncryptedValue[] }
 
 ## Parameters
 
-This hook takes no arguments.
+### options
+
+`{ type?: FheTypeName } | undefined`
+
+Pass `type` to state the FHE type every value must have. `data` is then typed for it, and a value of another type fails the mutation with [`EncryptedValueTypeMismatchError`](../sdk/errors.md#encryptedvaluetypemismatcherror) without decrypting anything. See [Expected FHE type](../sdk/ZamaSDK.md#expected-fhe-type).
+
+```tsx
+const { mutate: decryptPublicValues, data } = useDecryptPublicValues({ type: "ebool" });
+// data?.[encryptedValue] is a boolean
+```
 
 ---
 
@@ -69,7 +78,7 @@ decryptPublicValues(["0xEncryptedValue1", "0xEncryptedValue2"]);
 
 ## Return Type
 
-The `data` property (after a successful mutation) is a `Record<EncryptedValue, ClearValue>`: the decrypted clear-text values keyed by their encrypted value.
+The `data` property (after a successful mutation) is a `Record<EncryptedValue, ClearValue>`: the decrypted clear-text values keyed by their encrypted value. With `type`, each value has that type's clear value type.
 
 ```ts
 // data => { "0xEncryptedValue1": 500n, ... }

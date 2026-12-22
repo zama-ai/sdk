@@ -423,7 +423,7 @@ await sdk.permits.batchRegisterPermits(signed);
 
 ### decryption.decryptValues
 
-`(inputs: DecryptInput[]) => Promise<Record<EncryptedValue, ClearValue>>`
+`(inputs: DecryptInput[], options?: RelayerRequestOptions & { type?: FheTypeName }) => Promise<Record<EncryptedValue, ClearValue>>`
 
 {% hint style="info" %}
 Renamed from `decryption.userDecrypt` (then briefly `decryptValuesFromPairs`) to align with the Zama glossary and the SDK's single-entrypoint design (prerelease rename). If you were on an old name, update call sites to `decryptValues`.
@@ -431,7 +431,7 @@ Renamed from `decryption.userDecrypt` (then briefly `decryptValuesFromPairs`) to
 
 Decrypt one or more FHE encrypted values. Returns cached values when available, only calling the relayer for uncached inputs. Results are written through the SDK's internal CachingService so subsequent calls for the same inputs return instantly.
 
-Inputs from different contracts can be mixed: they are grouped by `contractAddress`, and each group is sent to the relayer as one or more requests (up to 5 concurrently): a group is automatically split into multiple chunked requests when its cumulative cleartext-bit cost would exceed the KMS gateway's per-request budget, so an oversized batch for one contract still succeeds instead of being rejected. Zero encrypted values (32 zero bytes) resolve to `0n` without hitting the relayer.
+Inputs from different contracts can be mixed: they are grouped by `contractAddress`, and each group is sent to the relayer as one or more requests (up to 5 concurrently): a group is automatically split into multiple chunked requests when its cumulative cleartext-bit cost would exceed the KMS gateway's per-request budget, so an oversized batch for one contract still succeeds instead of being rejected. Zero encrypted values (32 zero bytes) resolve to `0n`, or the zero of `type` (see [Expected FHE type](#expected-fhe-type)), without hitting the relayer.
 
 When the relayer is actually called, permits are resolved from the contract addresses of the full input set (including cached and zero entries), ensuring a stable permit scope regardless of which entries happen to be cached. If every entry is zero or already cached, no permits are needed and no wallet prompt is shown.
 
@@ -442,6 +442,27 @@ const values = await sdk.decryption.decryptValues([
 ]);
 console.log(values[balance]); // 1000n
 ```
+
+#### Expected FHE type
+
+Pass `type` to state the FHE type every input must have. The result is then typed for it, so you don't check the clear values yourself:
+
+```ts
+const values = await sdk.decryption.decryptValues(
+  [{ encryptedValue: balance, contractAddress: cUSDT }],
+  { type: "euint64" },
+);
+const amount: bigint = values[balance];
+```
+
+| `type`                                  | Clear value type        | Zero encrypted value                         |
+| --------------------------------------- | ----------------------- | -------------------------------------------- |
+| `"ebool"`                               | `boolean`               | `false`                                      |
+| `"euint8"`, `"euint16"`, `"euint32"`    | `number`                | `0`                                          |
+| `"euint64"`, `"euint128"`, `"euint256"` | `bigint`                | `0n`                                         |
+| `"eaddress"`                            | `Address` (checksummed) | `0x0000000000000000000000000000000000000000` |
+
+The SDK reads each encrypted value's FHE type from the value itself, before any cache read or relayer call. If one is of another type, the call throws [`EncryptedValueTypeMismatchError`](errors.md#encryptedvaluetypemismatcherror) and decrypts nothing. Without `type`, the result stays `ClearValue` and zero encrypted values resolve to `0n`. One `type` applies to every input of the call: decrypt values of different types in separate calls.
 
 To observe decryption lifecycle, subscribe to SDK events (`DecryptStart`, `DecryptEnd`, `DecryptError`) via the `onEvent` config. Events fire only when the relayer is actually called: the all-zero and fully-cached paths return silently.
 
@@ -539,13 +560,13 @@ This is the SDK-level entry point for user decryption: a single method that take
 
 ### decryption.decryptPublicValues
 
-`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions) => Promise<Record<EncryptedValue, ClearValue>>`
+`(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions & { type?: FheTypeName }) => Promise<Record<EncryptedValue, ClearValue>>`
 
 Decrypt one or more FHE encrypted values marked publicly decryptable on-chain. No signer, transport key pair, or permit is required.
 
-Returns cached values from `storage` when available and only calls the relayer for uncached values. Zero encrypted values (32 zero bytes) resolve to `0n` without hitting the relayer. If you need a KMS proof to pass to a contract, call [`decryptPublicValuesWithProof`](#decryption-decryptpublicvalueswithproof) instead.
+Returns cached values from `storage` when available and only calls the relayer for uncached values. Zero encrypted values (32 zero bytes) resolve to `0n`, or the zero of `type` (see [Expected FHE type](#expected-fhe-type)), without hitting the relayer. If you need a KMS proof to pass to a contract, call [`decryptPublicValuesWithProof`](#decryption-decryptpublicvalueswithproof) instead.
 
-`options` accepts a per-call `signal` and `timeout`. Throws [`RelayerRequestFailedError`](errors.md#relayerrequestfailederror) if the relayer rejects the request, and [`DecryptionFailedError`](errors.md#decryptionfailederror) if decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested.
+`options` accepts a per-call `signal` and `timeout`, and an optional `type` that checks and types the values as described in [Expected FHE type](#expected-fhe-type). Throws [`RelayerRequestFailedError`](errors.md#relayerrequestfailederror) if the relayer rejects the request, and [`DecryptionFailedError`](errors.md#decryptionfailederror) if decryption fails, `signal` is already aborted, or the relayer returns a different number of clear values than requested.
 
 ```ts
 const values = await sdk.decryption.decryptPublicValues([totalSupply]);

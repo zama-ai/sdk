@@ -1,5 +1,6 @@
 import { getAddress } from "viem";
 import type { Address, Hex } from "viem";
+import type { FheTypeName } from "../relayer/types";
 import type { WalletAccount } from "../types";
 
 const normalizeAddresses = (addresses: Address[]): Address[] =>
@@ -10,6 +11,9 @@ const walletAccountKey = (walletAccount?: WalletAccount) =>
   walletAccount
     ? { walletAddress: getAddress(walletAccount.address), walletChainId: walletAccount.chainId }
     : {};
+// The return type keeps the declaration from spelling out the union, whose member order varies between builds.
+const fheTypeKey = (type?: FheTypeName): { fheType?: FheTypeName } =>
+  type === undefined ? {} : { fheType: type };
 
 /**
  * Canonical query-key namespace for `@zama-fhe/sdk/query`.
@@ -160,11 +164,13 @@ export const zamaQueryKeys = {
     encryptedInputs: (
       encryptedInputs: readonly { encryptedValue: string; contractAddress: Address }[],
       walletAccount?: WalletAccount,
+      type?: FheTypeName,
     ) =>
       [
         "zama.decryption",
         {
           ...walletAccountKey(walletAccount),
+          ...fheTypeKey(type),
           encryptedInputs: [...encryptedInputs]
             .sort((a, b) => a.encryptedValue.localeCompare(b.encryptedValue))
             .map((h) => ({

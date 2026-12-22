@@ -100,6 +100,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-DECRYPT-2 [covered]: Given a publicly decryptable handle from an event log, when `useDecryptPublicValues` runs, then the clear value shows.
 - S-DECRYPT-3 [gap]: Given a handle the user is not allowed to decrypt, when the user decrypts, then a typed error (`NotEntitledError`/`DecryptionFailedError`).
 - S-DECRYPT-4 [covered]: Given a public value already decrypted on this device, when the app decrypts it again (also after a reload), then the value shows without a relayer call.
+- S-DECRYPT-5 [gap]: Given a handle and a stated FHE type, when the app decrypts it, then the value comes back as that type's JS value (a zero handle gives the type's zero), and a handle of another type fails with `EncryptedValueTypeMismatchError` before any relayer call.
 
 ## S-ENCRYPT: encrypt inputs
 

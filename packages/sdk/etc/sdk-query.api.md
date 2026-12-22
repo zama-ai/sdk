@@ -80,16 +80,16 @@ export function batchDecryptBalancesAsMutationOptions(tokens: Token[]): Mutation
 export type BatchDecryptBalancesAsParams = BatchDecryptAsOptions;
 
 // @public
-export interface BatchDecryptItem {
+export interface BatchDecryptItem<T extends FheTypeName | undefined = undefined> {
     contractAddress: Address;
     encryptedValue: EncryptedValue;
     error?: ZamaError;
-    value?: ClearValue;
+    value?: ClearValueOf<T>;
 }
 
 // @public
-export interface BatchDecryptResult {
-    items: BatchDecryptItem[];
+export interface BatchDecryptResult<T extends FheTypeName | undefined = undefined> {
+    items: BatchDecryptItem<T>[];
 }
 
 // @public
@@ -108,6 +108,21 @@ export function clearCredentialsMutationOptions(sdk: ZamaSDK): MutationFactoryOp
 
 // @public
 export type ClearValue = TypedValue["value"] | bigint | string | undefined;
+
+// @public
+export type ClearValueOf<T extends FheTypeName | undefined> = [T] extends [FheTypeName] ? ClearValueTypeMap[T] : ClearValue;
+
+// @public
+export interface ClearValueTypeMap {
+    eaddress: Address;
+    ebool: boolean;
+    euint128: bigint;
+    euint16: number;
+    euint256: bigint;
+    euint32: number;
+    euint64: bigint;
+    euint8: number;
+}
 
 // @public
 export interface ConfidentialBalanceQueryConfig {
@@ -260,22 +275,22 @@ export interface DecryptInput {
 
 // @public
 export class Decryption {
-    decryptPublicValues(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    decryptPublicValues<T extends FheTypeName | undefined = undefined>(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
     decryptPublicValuesWithProof(encryptedValues: EncryptedValue[], options?: RelayerRequestOptions): Promise<DecryptPublicValuesWithProofResult>;
-    decryptValues(encryptedInput: DecryptInput[], options?: RelayerRequestOptions): Promise<Record<EncryptedValue, ClearValue>>;
-    delegatedBatchDecryptValues(input: {
+    decryptValues<T extends FheTypeName | undefined = undefined>(encryptedInput: DecryptInput[], options?: RelayerRequestOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
+    delegatedBatchDecryptValues<T extends FheTypeName | undefined = undefined>(input: {
         encryptedInputs: DecryptInput[];
         delegatorAddress: Address;
         accountAddress?: Address;
         maxConcurrency?: number;
-    } & DelegatedDecryptOptions): Promise<BatchDecryptResult>;
-    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    } & DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<BatchDecryptResult<T>>;
+    delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(encryptedInputs: DecryptInput[], delegatorAddress: Address, options?: DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
     // @deprecated
-    delegatedDecryptValues(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress: Address | undefined, options?: DelegatedDecryptOptions): Promise<Record<EncryptedValue, ClearValue>>;
+    delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress: Address | undefined, options?: DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
 }
 
 // @public
-export function decryptPublicValuesMutationOptions(sdk: ZamaSDK): MutationFactoryOptions<readonly ["zama.decryptPublicValues"], EncryptedValue[], Record<EncryptedValue, ClearValue>>;
+export function decryptPublicValuesMutationOptions<T extends FheTypeName | undefined = undefined>(sdk: ZamaSDK, options?: DecryptTypeOptions<T>): MutationFactoryOptions<readonly ["zama.decryptPublicValues"], EncryptedValue[], Record<EncryptedValue, ClearValueOf<T>>>;
 
 // @public
 export function decryptPublicValuesWithProofMutationOptions(sdk: ZamaSDK): MutationFactoryOptions<readonly ["zama.decryptPublicValuesWithProof"], EncryptedValue[], DecryptPublicValuesWithProofResult>;
@@ -288,7 +303,7 @@ export interface DecryptPublicValuesWithProofResult {
 }
 
 // @public
-export type DecryptResult = Readonly<Record<EncryptedValue, ClearValue>>;
+export type DecryptResult<T extends FheTypeName | undefined = undefined> = Readonly<Record<EncryptedValue, ClearValueOf<T>>>;
 
 // @public
 export interface DecryptStartEvent extends BaseEvent {
@@ -297,7 +312,12 @@ export interface DecryptStartEvent extends BaseEvent {
 }
 
 // @public
-export function decryptValuesQueryOptions(sdk: ZamaSDK, encryptedInputs: DecryptInput[], signerContext?: SignerQueryContext): QueryFactoryOptions<DecryptResult, Error, DecryptResult, ReturnType<typeof zamaQueryKeys.decryption.encryptedInputs>>;
+export interface DecryptTypeOptions<T extends FheTypeName | undefined = undefined> {
+    readonly type?: T;
+}
+
+// @public
+export function decryptValuesQueryOptions<T extends FheTypeName | undefined = undefined>(sdk: ZamaSDK, encryptedInputs: DecryptInput[], signerContext?: SignerQueryContext, options?: DecryptTypeOptions<T>): QueryFactoryOptions<DecryptResult<T>, Error, DecryptResult<T>, ReturnType<typeof zamaQueryKeys.decryption.encryptedInputs>>;
 
 // @public
 export interface DelegatedDecryptOptions {
@@ -305,7 +325,7 @@ export interface DelegatedDecryptOptions {
 }
 
 // @public
-export function delegatedDecryptValuesMutationOptions(sdk: ZamaSDK): MutationFactoryOptions<readonly ["zama.delegatedDecryptValues"], DelegatedDecryptValuesMutationParams, Readonly<Record<EncryptedValue, ClearValue>>>;
+export function delegatedDecryptValuesMutationOptions<T extends FheTypeName | undefined = undefined>(sdk: ZamaSDK, options?: DecryptTypeOptions<T>): MutationFactoryOptions<readonly ["zama.delegatedDecryptValues"], DelegatedDecryptValuesMutationParams, Readonly<Record<EncryptedValue, ClearValueOf<T>>>>;
 
 // @public
 export interface DelegatedDecryptValuesMutationParams {
@@ -464,6 +484,9 @@ export type FheChainAuth = {
     header?: string;
     value: string;
 };
+
+// @public
+export type FheTypeName = EncryptInput["type"];
 
 // @public
 export type FhevmClient = ReturnType<typeof createFhevmClient>;
@@ -1374,6 +1397,7 @@ export const ZamaErrorCode: {
     readonly SigningFailed: "SIGNING_FAILED";
     readonly EncryptionFailed: "ENCRYPTION_FAILED";
     readonly DecryptionFailed: "DECRYPTION_FAILED";
+    readonly EncryptedValueTypeMismatch: "ENCRYPTED_VALUE_TYPE_MISMATCH";
     readonly EncryptOffloadUnavailable: "ENCRYPT_OFFLOAD_UNAVAILABLE";
     readonly TransactionReverted: "TRANSACTION_REVERTED";
     readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
@@ -1549,11 +1573,12 @@ export const zamaQueryKeys: {
         readonly encryptedInputs: (encryptedInputs: readonly {
             encryptedValue: string;
             contractAddress: Address;
-        }[], walletAccount?: WalletAccount) => readonly ["zama.decryption", {
+        }[], walletAccount?: WalletAccount, type?: FheTypeName) => readonly ["zama.decryption", {
             readonly encryptedInputs: {
                 encryptedValue: Hex;
                 contractAddress: `0x${string}`;
             }[];
+            readonly fheType?: FheTypeName;
             readonly walletAddress: `0x${string}`;
             readonly walletChainId: number;
         } | {
@@ -1561,6 +1586,7 @@ export const zamaQueryKeys: {
                 encryptedValue: Hex;
                 contractAddress: `0x${string}`;
             }[];
+            readonly fheType?: FheTypeName;
             readonly walletAddress?: undefined;
             readonly walletChainId?: undefined;
         }];

@@ -1,5 +1,9 @@
-import { DecryptionFailedError, RpcRateLimitError } from "../../errors";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import {
+  DecryptionFailedError,
+  EncryptedValueTypeMismatchError,
+  RpcRateLimitError,
+} from "../../errors";
+import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
 import { Token } from "../token";
 import { MAX_UINT64 } from "../../contracts/constants";
 import type { Address } from "viem";
@@ -11,9 +15,9 @@ const TOKEN_A = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
 const TOKEN_B = "0x7A7a7A7a7a7a7a7A7a7a7a7A7a7A7A7A7A7A7a7A" as Address;
 const DELEGATOR = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" as Address;
 const DELEGATE = "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" as Address;
-const HANDLE_A = ("0x" + "a1".repeat(32)) as EncryptedValue;
+const HANDLE_A = encryptedValueOfType("euint64", "a1");
 const ZERO_HANDLE = ("0x" + "0".repeat(64)) as EncryptedValue;
-const HANDLE_B = ("0x" + "b2".repeat(32)) as EncryptedValue;
+const HANDLE_B = encryptedValueOfType("euint64", "b2");
 
 /**
  * Swap out the SDK's delegated batch decrypt call so these tests can focus on
@@ -248,26 +252,31 @@ describe("Token.batchDecryptBalancesAs", () => {
     expect(errors.get(TOKEN_B)).toBeInstanceOf(DecryptionFailedError);
   });
 
-  test("returns a non-bigint relayer value as an error for that token", async ({
+  test("returns a token whose balance is not a euint64 as a type mismatch for that token", async ({
+    relayer,
     createMockSigner,
     createMockProvider,
     createSDK,
   }) => {
+    const delegateProvider = createMockProvider();
     const delegateSdk = createSDK({
       signer: createMockSigner(DELEGATE),
-      provider: createMockProvider(),
+      provider: delegateProvider,
     });
     const tokens = [new Token(delegateSdk, TOKEN_A), new Token(delegateSdk, TOKEN_B)];
-    stubDelegatedBatchDecrypt(delegateSdk, { [HANDLE_A]: 100n, [HANDLE_B]: true });
+    vi.mocked(delegateProvider.readContract).mockResolvedValue(MAX_UINT64); // every delegation active
+    vi.mocked(relayer.decryptValues).mockResolvedValueOnce([
+      { type: "uint64", value: 100n } as TypedValue,
+    ]);
 
     const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
       delegatorAddress: DELEGATOR,
-      encryptedValues: [HANDLE_A, HANDLE_B],
+      encryptedValues: [HANDLE_A, encryptedValueOfType("ebool", "b2")],
     });
 
     expect(results.get(TOKEN_A)).toBe(100n);
     expect(results.has(TOKEN_B)).toBe(false);
-    expect(errors.get(TOKEN_B)).toBeInstanceOf(DecryptionFailedError);
+    expect(errors.get(TOKEN_B)).toBeInstanceOf(EncryptedValueTypeMismatchError);
   });
 
   test("returns every error when every token failed", async ({

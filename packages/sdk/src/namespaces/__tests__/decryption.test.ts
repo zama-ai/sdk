@@ -1,8 +1,15 @@
+import type { TypedValue } from "@fhevm/sdk/types";
 import type { Address } from "viem";
 import { MAX_UINT64 } from "../../contracts";
-import { describe, expect, test, vi } from "../../test-fixtures";
-import { DecryptionFailedError, SignerNotConfiguredError } from "../../errors";
+import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
+import {
+  DecryptionFailedError,
+  EncryptedValueTypeMismatchError,
+  SignerNotConfiguredError,
+} from "../../errors";
+import type { EncryptedValue } from "../../relayer/types";
 import { ZERO_ENCRYPTED_VALUE } from "../../utils/handles";
+import type { ZamaSDK } from "../../zama-sdk";
 
 const TOKEN = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
 const DELEGATOR = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" as Address;
@@ -84,6 +91,159 @@ describe("Decryption", () => {
       expect(relayer.decryptValues).toHaveBeenCalledWith(
         expect.objectContaining({ options: { operation: "delegated-batch-decrypt-values" } }),
       );
+    });
+  });
+
+  describe("type", () => {
+    test("rejects a value of another FHE type before any relayer call", async ({
+      sdk,
+      relayer,
+    }) => {
+      const encryptedValue = encryptedValueOfType("ebool");
+
+      const error = await sdk.decryption
+        .decryptValues([{ encryptedValue, contractAddress: TOKEN }], { type: "euint64" })
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(EncryptedValueTypeMismatchError);
+      expect(error).toMatchObject({ encryptedValue, expected: "euint64", actual: "ebool" });
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+    });
+
+    test.for([
+      ["an empty string", ""],
+      ["a short hex value", "0x0500"],
+      ["an address", `0x${"11".repeat(18)}0511`],
+    ])("rejects %s instead of reading a type from it", async ([, value], { sdk, relayer }) => {
+      const encryptedValue = value as EncryptedValue;
+
+      const error = await sdk.decryption
+        .decryptValues([{ encryptedValue, contractAddress: TOKEN }], { type: "euint64" })
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(EncryptedValueTypeMismatchError);
+      expect(error).toMatchObject({ encryptedValue, expected: "euint64", actual: undefined });
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+    });
+
+    test("rejects a cached public value of another FHE type before the cache read", async ({
+      sdk,
+      relayer,
+    }) => {
+      const encryptedValue = encryptedValueOfType("ebool");
+      vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce([{ type: "bool", value: true }]);
+      await sdk.decryption.decryptPublicValues([encryptedValue]);
+
+      await expect(
+        sdk.decryption.decryptPublicValues([encryptedValue], { type: "euint64" }),
+      ).rejects.toBeInstanceOf(EncryptedValueTypeMismatchError);
+      expect(relayer.decryptPublicValues).toHaveBeenCalledOnce();
+    });
+
+    test("decrypts again when the cached value has another JavaScript type", async ({
+      sdk,
+      relayer,
+      storage,
+      userAddress,
+    }) => {
+      const encryptedValue = encryptedValueOfType("euint32");
+      const publicKey = `zama:decrypt:public:${encryptedValue}`;
+      const userKey = `zama:decrypt:${userAddress}:${TOKEN}:${encryptedValue}`;
+      await storage.set(publicKey, 7n);
+      await storage.set(userKey, 7n);
+      const fresh = [{ type: "uint32", value: 7 }] as TypedValue[];
+      vi.mocked(relayer.decryptPublicValues).mockResolvedValueOnce(fresh);
+      vi.mocked(relayer.decryptValues).mockResolvedValueOnce(fresh);
+
+      const publicValues = await sdk.decryption.decryptPublicValues([encryptedValue], {
+        type: "euint32",
+      });
+      const userValues = await sdk.decryption.decryptValues(
+        [{ encryptedValue, contractAddress: TOKEN }],
+        { type: "euint32" },
+      );
+
+      expect(publicValues[encryptedValue]).toBe(7);
+      expect(userValues[encryptedValue]).toBe(7);
+      await expect(storage.get(publicKey)).resolves.toBe(7);
+      await expect(storage.get(userKey)).resolves.toBe(7);
+    });
+
+    test("rejects a delegated value of another FHE type before any relayer call", async ({
+      sdk,
+      relayer,
+    }) => {
+      const encryptedValue = encryptedValueOfType("ebool");
+
+      await expect(
+        sdk.decryption.delegatedDecryptValues(
+          [{ encryptedValue, contractAddress: TOKEN }],
+          DELEGATOR,
+          { type: "euint64" },
+        ),
+      ).rejects.toBeInstanceOf(EncryptedValueTypeMismatchError);
+      expect(relayer.decryptValues).not.toHaveBeenCalled();
+    });
+
+    test.for([
+      {
+        name: "decryptValues",
+        decrypt: (sdk: ZamaSDK) =>
+          sdk.decryption.decryptValues(
+            [{ encryptedValue: ZERO_ENCRYPTED_VALUE, contractAddress: TOKEN }],
+            { type: "ebool" },
+          ),
+      },
+      {
+        name: "decryptPublicValues",
+        decrypt: (sdk: ZamaSDK) =>
+          sdk.decryption.decryptPublicValues([ZERO_ENCRYPTED_VALUE], { type: "ebool" }),
+      },
+      {
+        name: "delegatedBatchDecryptValues",
+        decrypt: async (sdk: ZamaSDK) => {
+          const { items } = await sdk.decryption.delegatedBatchDecryptValues({
+            encryptedInputs: [{ encryptedValue: ZERO_ENCRYPTED_VALUE, contractAddress: TOKEN }],
+            delegatorAddress: DELEGATOR,
+            type: "ebool",
+          });
+          return { [ZERO_ENCRYPTED_VALUE]: items[0]?.value };
+        },
+      },
+    ])(
+      "$name returns the stated type's zero for a zero encrypted value",
+      async ({ decrypt }, { sdk }) => {
+        const values = await decrypt(sdk);
+
+        expect(values[ZERO_ENCRYPTED_VALUE]).toBe(false);
+      },
+    );
+
+    test("fails only the mismatched entry of a delegated batch", async ({
+      sdk,
+      provider,
+      handle,
+    }) => {
+      vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+      const address = encryptedValueOfType("eaddress");
+
+      const { items } = await sdk.decryption.delegatedBatchDecryptValues({
+        encryptedInputs: [
+          { encryptedValue: handle, contractAddress: TOKEN },
+          { encryptedValue: address, contractAddress: TOKEN },
+        ],
+        delegatorAddress: DELEGATOR,
+        type: "euint64",
+      });
+
+      expect(items).toEqual([
+        { encryptedValue: handle, contractAddress: TOKEN, value: 1000n },
+        {
+          encryptedValue: address,
+          contractAddress: TOKEN,
+          error: expect.any(EncryptedValueTypeMismatchError),
+        },
+      ]);
     });
   });
 

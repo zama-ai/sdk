@@ -30,6 +30,7 @@ import type {
 } from "./delegation";
 import type {
   DecryptionFailedError,
+  EncryptedValueTypeMismatchError,
   EncryptionFailedError,
   EncryptOffloadUnavailableError,
 } from "./encryption";
@@ -80,6 +81,8 @@ export interface ErrorForCode {
   [ZamaErrorCode.EncryptionFailed]: EncryptionFailedError;
   /** Thrown for {@link ZamaErrorCode.DecryptionFailed}. */
   [ZamaErrorCode.DecryptionFailed]: DecryptionFailedError;
+  /** Thrown for {@link ZamaErrorCode.EncryptedValueTypeMismatch}. */
+  [ZamaErrorCode.EncryptedValueTypeMismatch]: EncryptedValueTypeMismatchError;
   /** Thrown for {@link ZamaErrorCode.EncryptOffloadUnavailable}. */
   [ZamaErrorCode.EncryptOffloadUnavailable]: EncryptOffloadUnavailableError;
   /** Thrown for {@link ZamaErrorCode.TransactionReverted}. */

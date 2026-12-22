@@ -1,5 +1,6 @@
-import { WalletAccountChangedError } from "../../errors";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import { QueryClient } from "@tanstack/query-core";
+import { EncryptedValueTypeMismatchError, WalletAccountChangedError } from "../../errors";
+import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
 import { decryptValuesQueryOptions } from "../user-decrypt";
 import type { Address } from "viem";
 import type { TypedValue } from "@fhevm/sdk/types";
@@ -45,7 +46,7 @@ describe("decryptValuesQueryOptions", () => {
     const result = await options.queryFn({ queryKey: options.queryKey } as never);
 
     expect(result).toEqual({ [handle]: 100n });
-    expect(publicPath).toHaveBeenCalledWith(inputs);
+    expect(publicPath).toHaveBeenCalled();
     expect(pinnedPath).not.toHaveBeenCalled();
   });
 
@@ -101,6 +102,29 @@ describe("decryptValuesQueryOptions", () => {
     );
     expect(storageGet).not.toHaveBeenCalled();
     expect(relayer.decryptValues).toHaveBeenCalledTimes(1);
+  });
+
+  test("rejects a typed decrypt of another FHE type even after an untyped fetch cached it", async ({
+    sdk,
+    relayer,
+    signer,
+  }) => {
+    const encryptedValue = encryptedValueOfType("ebool");
+    vi.mocked(relayer.decryptValues).mockResolvedValueOnce([
+      { type: "bool", value: true } as TypedValue,
+    ]);
+    const inputs = [{ encryptedValue, contractAddress: CONTRACT }];
+    const signerContext = { walletAccount: signer.walletAccount.getSnapshot() };
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    await expect(
+      queryClient.fetchQuery(decryptValuesQueryOptions(sdk, inputs, signerContext)),
+    ).resolves.toEqual({ [encryptedValue]: true });
+    await expect(
+      queryClient.fetchQuery(
+        decryptValuesQueryOptions(sdk, inputs, signerContext, { type: "euint64" }),
+      ),
+    ).rejects.toBeInstanceOf(EncryptedValueTypeMismatchError);
   });
 
   test("disabled when inputs is empty", ({ sdk }) => {

@@ -1,5 +1,5 @@
 import type { ZamaError } from "./base";
-import { DecryptionFailedError } from "./encryption";
+import { DecryptionFailedError, EncryptedValueTypeMismatchError } from "./encryption";
 import {
   InvalidTransportKeyPairError,
   NoCiphertextError,
@@ -53,6 +53,7 @@ export interface DecryptErrorContext {
  */
 export const DECRYPT_PASSTHROUGH_ERROR_TYPES = [
   DecryptionFailedError,
+  EncryptedValueTypeMismatchError,
   NoCiphertextError,
   RelayerRequestFailedError,
   DelegationNotPropagatedError,

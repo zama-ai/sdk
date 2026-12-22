@@ -2,7 +2,7 @@ import type { DecryptValuesParameters, TypedValue } from "@zama-fhe/sdk";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 import { useConfidentialBalance } from "../../balance/use-confidential-balance";
-import { describe, expect, test, vi } from "../../test-fixtures";
+import { describe, encryptedValueOfType, expect, test, vi } from "../../test-fixtures";
 import { useConfidentialTransfer } from "../use-confidential-transfer";
 
 describe("useConfidentialTransfer", () => {
@@ -124,7 +124,7 @@ describe("useConfidentialTransfer", () => {
     tokenAddress,
     userAddress,
   }) => {
-    const handleB = `0x${"44".repeat(32)}`;
+    const handleB = encryptedValueOfType("euint64", "44");
 
     // Both Phase 1 (handleQuery) and Phase 2 (token.balanceOf) read the handle
     // via provider.readContract; track the "current" handle and flip it on the

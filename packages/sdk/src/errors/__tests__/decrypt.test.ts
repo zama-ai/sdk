@@ -3,6 +3,7 @@ import { assert } from "vitest";
 import { describe, expect, test } from "../../test-fixtures";
 import {
   DecryptionFailedError,
+  EncryptedValueTypeMismatchError,
   DelegationNotPropagatedError,
   InvalidTransportKeyPairError,
   NoCiphertextError,
@@ -316,6 +317,15 @@ describe("wrapDecryptError", () => {
     ];
     const passthroughExamples: PassthroughExample[] = [
       [DecryptionFailedError, () => new DecryptionFailedError("boom")],
+      [
+        EncryptedValueTypeMismatchError,
+        () =>
+          new EncryptedValueTypeMismatchError({
+            encryptedValue: `0x${"12".repeat(32)}`,
+            expected: "euint64",
+            actual: "ebool",
+          }),
+      ],
       [NoCiphertextError, () => new NoCiphertextError("missing")],
       [RelayerRequestFailedError, () => new RelayerRequestFailedError("bad", 502)],
       [DelegationNotPropagatedError, () => new DelegationNotPropagatedError("propagating")],

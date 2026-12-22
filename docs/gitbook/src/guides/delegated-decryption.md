@@ -242,6 +242,19 @@ let balance = balances.get(&encrypted_balance);
 
 Clear values are cached in storage, keyed by `(signer, delegator, token, encryptedValue)`. Every on-chain balance change produces a new encrypted value, so stale cache entries are never served.
 
+For delegated values other than a token balance, call `sdk.decryption.delegatedDecryptValues`. Pass `type` to check the values' FHE type and type the result, as described in [Expected FHE type](../reference/sdk/ZamaSDK.md#expected-fhe-type):
+
+```ts
+const values = await sdk.decryption.delegatedDecryptValues(
+  [{ encryptedValue: encryptedScore, contractAddress: game }],
+  "0xDelegator",
+  { type: "euint32" },
+);
+const score: number = values[encryptedScore];
+```
+
+`sdk.decryption.delegatedBatchDecryptValues` takes the same `type`. There, a value of another type fails only its own item, with an [`EncryptedValueTypeMismatchError`](../reference/sdk/errors.md#encryptedvaluetypemismatcherror) in `error`; the other items still decrypt.
+
 ### 4. Check delegation status (optional)
 
 Query whether a delegation is currently active between a delegator and a delegate, along with its expiry:
@@ -311,7 +324,7 @@ let status = sdk
 
 ### 5. Batch decryption across tokens (optional)
 
-Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance. When every token fails, the call still resolves, with an empty `results`.
+Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance. A balance that is not a `euint64` lands there too, as an [`EncryptedValueTypeMismatchError`](../reference/sdk/errors.md#encryptedvaluetypemismatcherror). When every token fails, the call still resolves, with an empty `results`.
 
 The call rejects only on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 

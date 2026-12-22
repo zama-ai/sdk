@@ -19,10 +19,22 @@ import {
 import type { ZamaSDKEventInput } from "../events/sdk-events";
 import { ZamaSDKEvents } from "../events/sdk-events";
 import type { EncryptedInput } from "../query/user-decrypt";
-import type { ClearValue, EncryptedValue, RelayerRequestOptions } from "../relayer/types";
+import type {
+  ClearValue,
+  ClearValueOf,
+  DecryptTypeOptions,
+  EncryptedValue,
+  FheTypeName,
+  RelayerRequestOptions,
+} from "../relayer/types";
 import type { TelemetryOperation } from "../telemetry";
 import { pLimit } from "../utils/concurrency";
-import { chunkHandlesByBitBudget, isEncryptedValueZero } from "../utils/handles";
+import {
+  chunkHandlesByBitBudget,
+  encryptedValueTypeMismatch,
+  isEncryptedValueZero,
+  zeroClearValueOf,
+} from "../utils/handles";
 import {
   extractRetryAfter,
   isInvalidTransportKeyPairMessage,
@@ -81,22 +93,25 @@ interface RecoveryBudget {
   spent: boolean;
 }
 
-/** Per-handle outcome of a batch decrypt: the decrypted value, or a per-item error. */
-export interface BatchDecryptItem {
+/**
+ * Per-handle outcome of a batch decrypt: the decrypted value, or a per-item error.
+ * `T` is the FHE type the call stated, which types `value`.
+ */
+export interface BatchDecryptItem<T extends FheTypeName | undefined = undefined> {
   /** The encrypted value (handle) being decrypted. */
   encryptedValue: EncryptedValue;
   /** Address of the contract the handle belongs to. */
   contractAddress: Address;
   /** Decrypted clear value; set when this item succeeded. */
-  value?: ClearValue;
+  value?: ClearValueOf<T>;
   /** Error for this item; set when this item failed. */
   error?: ZamaError;
 }
 
 /** Result of a batch decrypt: one entry per requested handle, in input order. */
-export interface BatchDecryptResult {
+export interface BatchDecryptResult<T extends FheTypeName | undefined = undefined> {
   /** Per-handle outcomes. */
-  items: BatchDecryptItem[];
+  items: BatchDecryptItem<T>[];
 }
 
 /** @internal */
@@ -127,44 +142,48 @@ export class DecryptionService {
     this.#emitEvent = emitEvent;
   }
 
-  async decryptValues(
+  async decryptValues<T extends FheTypeName | undefined = undefined>(
     handles: EncryptedInput[],
     signerAddress: Address,
-    opts?: RelayerRequestOptions,
-  ): Promise<Record<EncryptedValue, ClearValue>> {
+    opts?: RelayerRequestOptions & DecryptTypeOptions<T>,
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>> {
+    const { type, ...relayerOptions } = opts ?? {};
     const normalizedSigner = getAddress(signerAddress);
-    return this.#decrypt(
+    const result = await this.#decrypt(
       handles,
       {
         requesterAddress: normalizedSigner,
         errorMessage: "Failed to decrypt encrypted values",
         cacheWriter: this.#cache.writer(),
       },
-      opts,
+      type,
+      relayerOptions,
     );
+    return result as Record<EncryptedValue, ClearValueOf<T>>;
   }
 
-  async delegatedDecryptValues(
+  async delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
     delegateAddress: Address,
-    opts?: DelegatedDecryptOptions,
-  ): Promise<Record<EncryptedValue, ClearValue>> {
+    opts?: DelegatedDecryptOptions & DecryptTypeOptions<T>,
+  ): Promise<Record<EncryptedValue, ClearValueOf<T>>> {
     // Captured once: a propagation retry that starts after a clear must not cache its values.
-    return this.#delegatedDecryptValues(
+    const result = await this.#delegatedDecryptValues(
       encryptedInputs,
       delegatorAddress,
       delegateAddress,
       opts,
       this.#cache.writer(),
     );
+    return result as Record<EncryptedValue, ClearValueOf<T>>;
   }
 
   async #delegatedDecryptValues(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
     delegateAddress: Address,
-    opts: DelegatedDecryptOptions | undefined,
+    opts: (DelegatedDecryptOptions & DecryptTypeOptions<FheTypeName | undefined>) | undefined,
     cacheWriter: CacheWriter,
   ): Promise<Record<EncryptedValue, ClearValue>> {
     const normalizedDelegator = getAddress(delegatorAddress);
@@ -188,6 +207,7 @@ export class DecryptionService {
           errorMessage: "Failed to decrypt delegated encrypted values",
           cacheWriter,
         },
+        opts?.type,
         { operation: opts?.operation },
         recovery,
       ),
@@ -231,13 +251,14 @@ export class DecryptionService {
     throw lastError;
   }
 
-  async delegatedBatchDecryptHandlesAs({
+  async delegatedBatchDecryptHandlesAs<T extends FheTypeName | undefined = undefined>({
     encryptedInputs,
     delegatorAddress,
     delegateAddress,
     maxConcurrency = 5,
     waitForPropagation = true,
     operation,
+    type,
   }: {
     encryptedInputs: EncryptedInput[];
     delegatorAddress: Address;
@@ -245,41 +266,48 @@ export class DecryptionService {
     maxConcurrency?: number;
     waitForPropagation?: boolean;
     operation?: TelemetryOperation;
-  }): Promise<BatchDecryptResult> {
-    const items: BatchDecryptItem[] = encryptedInputs.map((h) => ({
-      encryptedValue: h.encryptedValue,
-      contractAddress: getAddress(h.contractAddress),
-    }));
-    if (items.length === 0) {
-      return { items };
+    type?: T;
+  }): Promise<BatchDecryptResult<T>> {
+    const items = encryptedInputs.map((h): BatchDecryptItem => {
+      const error = encryptedValueTypeMismatch(h.encryptedValue, type);
+      return {
+        encryptedValue: h.encryptedValue,
+        contractAddress: getAddress(h.contractAddress),
+        ...(error && { error }),
+      };
+    });
+    const result = { items } as BatchDecryptResult<T>;
+    const pending = items.filter((item) => item.error === undefined);
+    if (pending.length === 0) {
+      return result;
     }
     // Shared by the batch attempt and the per-item fallback: a fallback that starts after a
     // clear must not cache its values.
     const cacheWriter = this.#cache.writer();
     try {
       const decrypted = await this.#delegatedDecryptValues(
-        items.map(({ encryptedValue, contractAddress }) => ({ encryptedValue, contractAddress })),
+        pending.map(({ encryptedValue, contractAddress }) => ({ encryptedValue, contractAddress })),
         delegatorAddress,
         delegateAddress,
-        { waitForPropagation, operation },
+        { waitForPropagation, operation, type },
         cacheWriter,
       );
-      for (const item of items) {
+      for (const item of pending) {
         this.#setHandleResult(item, decrypted);
       }
-      return { items };
+      return result;
     } catch (error) {
       if (isFatalBatchError(error)) {
         throw error;
       }
-      if (items.length === 1) {
-        const [item = this.#missingBatchItem()] = items;
+      if (pending.length === 1) {
+        const [item = this.#missingBatchItem()] = pending;
         item.error = this.#toZamaError(error, "Failed to decrypt delegated encrypted values", {
           isDelegated: true,
           contractAddress: item.contractAddress,
           account: getAddress(delegatorAddress),
         });
-        return { items };
+        return result;
       }
     }
 
@@ -289,7 +317,7 @@ export class DecryptionService {
     let aborted = false;
     let fatal: unknown;
     await pLimit(
-      items.map((item) => async () => {
+      pending.map((item) => async () => {
         if (aborted) {
           return;
         }
@@ -301,7 +329,7 @@ export class DecryptionService {
             [{ encryptedValue: item.encryptedValue, contractAddress: item.contractAddress }],
             delegatorAddress,
             delegateAddress,
-            { waitForPropagation: false, operation },
+            { waitForPropagation: false, operation, type },
             cacheWriter,
           );
           this.#setHandleResult(item, decrypted);
@@ -325,7 +353,7 @@ export class DecryptionService {
       throw fatal;
     }
 
-    return { items };
+    return result;
   }
 
   /**
@@ -374,6 +402,7 @@ export class DecryptionService {
   async #decrypt(
     handles: EncryptedInput[],
     strategy: DecryptionStrategy,
+    type: FheTypeName | undefined,
     options?: RelayerRequestOptions,
     recovery: RecoveryBudget = { spent: false },
   ): Promise<Record<EncryptedValue, ClearValue>> {
@@ -390,7 +419,7 @@ export class DecryptionService {
 
     for (const h of normalized) {
       if (isEncryptedValueZero(h.encryptedValue)) {
-        result[h.encryptedValue] = 0n;
+        result[h.encryptedValue] = zeroClearValueOf(type);
       } else {
         nonZero.push(h);
       }

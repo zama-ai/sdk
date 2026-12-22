@@ -46,6 +46,48 @@ export type EncryptInput =
   | { readonly type: `e${Extract<TypedValue["type"], "bool">}`; readonly value: boolean | 1n | 0n }
   | { readonly type: `e${Extract<TypedValue["type"], "address">}`; readonly value: Address };
 
+/** FHE type of an encrypted value, as named in Solidity: `"ebool"`, `"euint8"` to `"euint256"`, or `"eaddress"`. */
+export type FheTypeName = EncryptInput["type"];
+
+/** The JavaScript type each FHE type decrypts to. */
+export interface ClearValueTypeMap {
+  /** A `boolean`: any non-zero plaintext decrypts to `true`. */
+  ebool: boolean;
+  /** A `number`: every 8-bit value fits it exactly. */
+  euint8: number;
+  /** A `number`: every 16-bit value fits it exactly. */
+  euint16: number;
+  /** A `number`: every 32-bit value fits it exactly. */
+  euint32: number;
+  /** A `bigint`: 64-bit values can exceed `Number.MAX_SAFE_INTEGER`. */
+  euint64: bigint;
+  /** A `bigint`, like {@link ClearValueTypeMap.euint64}. */
+  euint128: bigint;
+  /** A `bigint`, like {@link ClearValueTypeMap.euint64}. */
+  euint256: bigint;
+  /** A checksummed address. */
+  eaddress: Address;
+}
+
+/**
+ * The clear value a decryption returns when the caller states the FHE type `T`;
+ * {@link ClearValue} when no type is stated.
+ */
+export type ClearValueOf<T extends FheTypeName | undefined> = [T] extends [FheTypeName]
+  ? ClearValueTypeMap[T]
+  : ClearValue;
+
+/** Options for decrypt calls that check and narrow the clear value type. */
+export interface DecryptTypeOptions<T extends FheTypeName | undefined = undefined> {
+  /**
+   * FHE type every encrypted value in the call must have, which types the result per
+   * {@link ClearValueTypeMap}. Each handle's type is read before any cache read or relayer call:
+   * a mismatch rejects with {@link EncryptedValueTypeMismatchError}, but batch calls report it
+   * on that item. Zero handles are not checked and decrypt to the type's zero.
+   */
+  readonly type?: T;
+}
+
 /** Parameters for encryption */
 export interface EncryptParams {
   /** Typed inputs for encryption. Each value must specify its FHE type. */
