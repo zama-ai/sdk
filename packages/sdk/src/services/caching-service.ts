@@ -167,7 +167,6 @@ export class CachingService {
         return null;
       }
       const value = await this.#codec.decode(key, stored);
-      // SDK 3.0 to 3.3 cached euint8/16/32 values as a bigint; they now decrypt to a number.
       if (value === null || !isClearValueForHandle(encryptedValue, value)) {
         await this.#delete(key);
         return null;
