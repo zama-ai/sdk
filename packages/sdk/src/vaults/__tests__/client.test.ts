@@ -1135,18 +1135,30 @@ describe("readBatch", () => {
     expect((await createVaultClient(sdk).readBatch(ref, USER)).actions).toStrictEqual([]);
   });
 
-  test("a dispatched batch can be finalized until its deadline", async ({ sdk, provider }) => {
-    mockChain(provider, {
-      batches: { [ALPHA.depositBatcher]: { state: 1, dispatchedAt: NOW - 10n, deadline: 60n } },
-    });
-    const batch = await createVaultClient(sdk).readBatch(ref);
-    expect(batch).toMatchObject({
-      actions: ["finalize"],
-      asyncRequest: null,
-      cancelsAt: NOW + 50n,
-      nextChangeAt: NOW + 50n,
-    });
-  });
+  test.for([
+    ["its vault settles at once", undefined],
+    ["its vault holds no request yet", { requestId: 0n, pendingAmount: 0n, cooldownEnd: 0n }],
+  ] as const)(
+    "a dispatched batch can be finalized until its deadline: %s",
+    async ([, asyncRequest], { sdk, provider }) => {
+      mockChain(provider, {
+        batches: {
+          [ALPHA.depositBatcher]: {
+            state: 1,
+            dispatchedAt: NOW - 10n,
+            deadline: 60n,
+            asyncRequest,
+          },
+        },
+      });
+      expect(await createVaultClient(sdk).readBatch(ref)).toMatchObject({
+        actions: ["finalize"],
+        asyncRequest: null,
+        cancelsAt: NOW + 50n,
+        nextChangeAt: NOW + 50n,
+      });
+    },
+  );
 
   test.for([
     ["before its release, past the callback deadline", NOW + 500n, [], NOW + 500n],
@@ -1179,6 +1191,8 @@ describe("readBatch", () => {
       batches: {
         [ALPHA.depositBatcher]: {
           state: 1,
+          dispatchedAt: NOW - 10n,
+          deadline: 60n,
           asyncRequest: { requestId: 4n, pendingAmount: 5n, cooldownEnd: 0n },
         },
       },
@@ -1190,16 +1204,26 @@ describe("readBatch", () => {
     });
   });
 
-  test("a failed read of the request fails the batch read", async ({ sdk, provider }) => {
+  test.for([
+    ["a transport failure", new Error("fetch failed")],
+    [
+      "a rate limit that ethers reports as a failed call",
+      Object.assign(new Error("missing revert data"), {
+        code: "CALL_EXCEPTION",
+        data: null,
+        info: { error: { code: -32005, message: "limit exceeded" } },
+      }),
+    ],
+  ] as const)("fails when the request cannot be read: %s", async ([, error], { sdk, provider }) => {
     mockChain(provider, { batches: { [ALPHA.depositBatcher]: { state: 1 } } });
     const answer = vi.mocked(provider.readContract).getMockImplementation();
     vi.mocked(provider.readContract).mockImplementation(async (call) => {
       if (call.functionName === "asyncRequest") {
-        throw new Error("fetch failed");
+        throw error;
       }
       return answer?.(call) as never;
     });
-    await expect(createVaultClient(sdk).readBatch(ref)).rejects.toThrow("fetch failed");
+    await expect(createVaultClient(sdk).readBatch(ref)).rejects.toThrow(error.message);
   });
 });
 

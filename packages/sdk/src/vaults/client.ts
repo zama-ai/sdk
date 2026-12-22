@@ -282,9 +282,10 @@ export class VaultClient {
   /**
    * Build the settlement of a dispatched batch with its publicly decrypted
    * amount. Permissionless. Past the batch's callback deadline the same call
-   * cancels it instead. When the vault settles asynchronously, the first call
-   * places its request and leaves the batch dispatched, and a call after the
-   * request's `releasesAt` settles it.
+   * cancels it instead, unless the batch has an `asyncRequest`. When the vault
+   * settles asynchronously, the first call places its request and leaves the
+   * batch dispatched; send another once the vault has released the request, at
+   * `releasesAt` at the earliest.
    *
    * @throws if the batch is not dispatched. {@link VaultBatchNotDispatchedError}
    * @throws if the provider is not on the batch's chain while a wallet is connected. {@link ChainMismatchError}
@@ -512,7 +513,7 @@ export class VaultClient {
       state === "dispatched"
         ? await readAsyncRequest(this.#sdk.provider, chainId, batcher, batchId)
         : null;
-    // Until then, finalizing changes nothing and costs gas.
+    // Before the vault releases the request, finalizing changes nothing and costs gas.
     const releasesAt = asyncRequest?.releasesAt ?? 0n;
     // A literal zero handle means the account never joined this batch.
     const member = deposit !== null && !isEncryptedValueZero(deposit);

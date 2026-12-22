@@ -78,12 +78,11 @@ function batchRefetchInterval(read: Batch | undefined): number | false {
     return KEEPER_POLL_MS;
   }
   const untilEdge = refetchAt(read.nextChangeAt, read.observedAt);
-  // Nothing can settle the batch before the vault releases its request.
-  if (read.state === "dispatched" && read.asyncRequest !== null) {
-    return untilEdge;
-  }
   // Without a request, a dispatched batch waits for a keeper, so it polls before its deadline too.
-  return read.state === "dispatched" ? Math.min(untilEdge, KEEPER_POLL_MS) : untilEdge;
+  // With one, nothing can settle it before the vault releases the request.
+  return read.state === "dispatched" && read.asyncRequest === null
+    ? Math.min(untilEdge, KEEPER_POLL_MS)
+    : untilEdge;
 }
 
 /**

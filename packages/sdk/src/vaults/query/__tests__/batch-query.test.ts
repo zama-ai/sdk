@@ -60,6 +60,21 @@ describe("batchQueryOptions refetch schedule", () => {
     expect(intervalFor(sdk, { ...waiting, observedAt: 2_000n, nextChangeAt: null })).toBe(15_000);
   });
 
+  test("reads at least hourly during a long cooldown", ({ sdk }) => {
+    const releasesAt = 1_000n + 30n * 86_400n;
+    expect(
+      intervalFor(sdk, {
+        ...BASE,
+        state: "dispatched",
+        dispatchedAt: 950n,
+        cancelsAt: 960n,
+        asyncRequest: { releasesAt },
+        nextChangeAt: releasesAt,
+        observedAt: 1_000n,
+      }),
+    ).toBe(3_600_000);
+  });
+
   test("stops once the batch settled", ({ sdk }) => {
     expect(
       intervalFor(sdk, {

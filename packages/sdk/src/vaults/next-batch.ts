@@ -1,7 +1,7 @@
 import { zeroHash, type Address } from "viem";
 import { ConfigurationError, VaultBatcherReadFailedError } from "../errors";
 import type { GenericProvider } from "../types";
-import { isContractCallError } from "../utils/error";
+import { isContractCallError, isRpcRateLimitError } from "../utils/error";
 import { batchersOf, type BatcherEntry, type Vault } from "./config";
 import {
   asyncRequestContract,
@@ -178,8 +178,9 @@ export async function readAsyncRequest(
       ? null
       : { releasesAt: cooldownEnd === 0n ? null : cooldownEnd };
   } catch (error) {
-    // A batcher whose vault settles at once has no `asyncRequest`.
-    if (isContractCallError(error)) {
+    // A batcher whose vault settles at once has no `asyncRequest`. ethers reports a rate limit as a
+    // failed call too, and that says nothing about the request.
+    if (isContractCallError(error) && !isRpcRateLimitError(error)) {
       return null;
     }
     throw error;
