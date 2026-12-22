@@ -70,11 +70,13 @@
         "README.md",
         "packages/*/README.md",
         "packages/*/etc/*.api.md",
+        "docs/changelog/alpha.md",
         "docs/gitbook/src/**",
         "docs/gitbook/.gitbook/includes/**",
         "docs/llm/corpus.config.json",
         "examples/*/README.md",
         "examples/*/WALKTHROUGH.md",
+        "scripts/docs/paths.mjs",
         "scripts/llm/**"
       ],
       "outputs": ["llms.txt", "llms-full.txt", "docs/llm/corpus-manifest.json"]
@@ -96,9 +98,11 @@
     },
     "//#docs:check-links": {
       "inputs": [
+        "docs/changelog/alpha.md",
         "docs/gitbook/src/**",
         "docs/gitbook/.gitbook/includes/**",
-        "scripts/docs/check-links.mjs"
+        "scripts/docs/check-links.mjs",
+        "scripts/docs/paths.mjs"
       ],
       "outputs": []
     }

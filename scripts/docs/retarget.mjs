@@ -1,6 +1,6 @@
 // Retarget the doc URLs to a publish branch and rebuild the LLM corpus.
 //
-//   pnpm docs:retarget <main|beta>
+//   pnpm docs:retarget <main|beta|alpha>
 //
 // Two branch-specific URL kinds live in the docs (see corpus.config.json + the migration guide):
 //   - raw.githubusercontent.com/zama-ai/sdk/<branch>/...  — `main`, `beta`, or `alpha`, self-targeted.
@@ -10,11 +10,12 @@
 //     alpha has no GitBook space of its own, so its human doc links use the `beta` preview site.
 //     `stable` is the default (omitted) space, so promotion inserts/removes the `beta/` segment.
 // Branches can't be derived at build time (CI PRs are detached HEAD), so they're committed and
-// flipped here; idempotent (same branch = no-op). Only `main` promotes the changelog (below).
+// flipped here; idempotent (same branch = no-op).
 //
 // At release (beta→main) this ALSO promotes the GitBook changelog — the Beta page's staged tip
-// becomes the shipped version page — via promoteChangelog() in changelog.mjs. `docs:retarget beta`
-// never promotes.
+// becomes the shipped version page, via promoteChangelog() in changelog.mjs. After an alpha→beta
+// merge, `docs:retarget beta` moves the alpha changelog into the Beta page via moveAlphaToBeta() in
+// alpha-changelog.mjs.
 //
 // STRICT ordering (each guards a past prod failure):
 //   promote → URL-rewrite (incl. the flushed version page) → oxfmt(changed+promoted) → llm:build.
@@ -26,6 +27,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { moveAlphaToBeta } from "./alpha-changelog.mjs";
 import { promoteChangelog } from "./changelog.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -127,8 +129,8 @@ function main() {
   // The beta changelog tip becomes the shipped version page. promoteChangelog
   // computes every edit in memory and flushes only on full success, so a throw
   // leaves the tree untouched; running it BEFORE any URL/corpus write means a
-  // promotion failure can't leave those half-written. `beta` never promotes.
-  let promotedPaths = [];
+  // promotion failure can't leave those half-written.
+  let changelogPaths = [];
   if (target === "main") {
     let result;
     try {
@@ -139,7 +141,7 @@ function main() {
       );
       process.exit(1);
     }
-    promotedPaths = result.changed;
+    changelogPaths = result.changed;
     console.log(
       result.promoted
         ? `Promoted the Beta changelog page → version ${result.version}.`
@@ -151,6 +153,13 @@ function main() {
     if (result.warning) {
       const rule = "─".repeat(80);
       console.error(`\n${rule}\n${result.warning}\n${rule}\n`);
+    }
+  }
+
+  if (target === "beta") {
+    changelogPaths = moveAlphaToBeta({ root });
+    if (changelogPaths.length > 0) {
+      console.log("Moved the alpha changelog into the Beta page. Review it for overlapping notes.");
     }
   }
 
@@ -169,11 +178,11 @@ function main() {
     join(root, "clients/rust/README.md"),
   ];
 
-  // Absolute paths of every file to oxfmt before the rebuild. Seed with the promoted
-  // files: some (the reset beta.md, SUMMARY.md) carry no branch/space URL and so
-  // never enter via the rewrite below, but must still be formatted before llm:build
-  // inlines them. A Set dedupes a version page that both moved and had a URL flipped.
-  const changed = new Set(promotedPaths);
+  // Absolute paths of every file to oxfmt before the rebuild. Seed with the changelog
+  // pages written above: some (the reset beta.md, SUMMARY.md) carry no branch/space URL
+  // and so never enter via the rewrite below, but must still be formatted before
+  // llm:build inlines them. A Set dedupes a page that both moved and had a URL flipped.
+  const changed = new Set(changelogPaths);
 
   for (const file of docFiles) {
     let content;

@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import { basename, dirname, join, posix, relative } from "node:path";
+import { ALPHA_PAGE_PATH } from "../../docs/paths.mjs";
 
 export const repoRoot = process.cwd();
 export const corpusConfigPath = "docs/llm/corpus.config.json";
@@ -238,6 +239,21 @@ export function parseSummary() {
   return entries;
 }
 
+/** The published pages, plus the unpublished alpha changelog next to the Beta page. */
+export function listDocPages() {
+  const pages = parseSummary();
+  if (existsSync(join(repoRoot, ALPHA_PAGE_PATH))) {
+    const beta = pages.findIndex((page) => page.logicalPath === "changelog/beta");
+    pages.splice(beta === -1 ? pages.length : beta, 0, {
+      title: "Alpha",
+      logicalPath: "changelog/alpha",
+      sourcePath: ALPHA_PAGE_PATH,
+      depth: 0,
+    });
+  }
+  return pages;
+}
+
 export function getExampleDocs(exampleName) {
   const exampleDir = join(repoRoot, "examples", exampleName);
 
@@ -252,8 +268,7 @@ export function getExampleDocs(exampleName) {
 }
 
 export function buildCorpusManifest() {
-  const summaryEntries = parseSummary();
-  const docsEntries = summaryEntries.map((entry) => {
+  const docsEntries = listDocPages().map((entry) => {
     const absolutePath = join(repoRoot, entry.sourcePath);
     const content = readUtf8(absolutePath);
     return {
