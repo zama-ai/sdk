@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.11.0-beta.1](https://github.com/zama-ai/sdk/compare/v3.10.0...v3.11.0-beta.1) (2026-12-22)
+
+### Features
+
+- **sdk:** test against the protocol-apps v3.2.0 wrapper and drop forge-fhevm ([#1114](https://github.com/zama-ai/sdk/issues/1114)) ([2d0c7be]())
+
+### Bug Fixes
+
+- **sdk:** serve the default token lists from registry.zama.org ([#1148](https://github.com/zama-ai/sdk/issues/1148)) ([cbf2030]())
+
 ## [3.10.0](https://github.com/zama-ai/sdk/compare/v3.9.2...v3.10.0) (2026-12-21)
 
 ### Features
