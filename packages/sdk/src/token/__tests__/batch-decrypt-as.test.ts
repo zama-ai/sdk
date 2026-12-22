@@ -1,8 +1,9 @@
+import { DecryptionFailedError, RpcRateLimitError } from "../../errors";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { Token } from "../token";
 import { MAX_UINT64 } from "../../contracts/constants";
 import type { Address } from "viem";
-import type { EncryptedValue } from "../../relayer/types";
+import type { ClearValue, EncryptedValue } from "../../relayer/types";
 import type { ZamaSDK } from "../../zama-sdk";
 import type { TypedValue } from "@fhevm/sdk/types";
 
@@ -11,13 +12,14 @@ const TOKEN_B = "0x7A7a7A7a7a7a7a7A7a7a7a7A7a7A7A7A7A7A7a7A" as Address;
 const DELEGATOR = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" as Address;
 const DELEGATE = "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" as Address;
 const HANDLE_A = ("0x" + "a1".repeat(32)) as EncryptedValue;
+const ZERO_HANDLE = ("0x" + "0".repeat(64)) as EncryptedValue;
 const HANDLE_B = ("0x" + "b2".repeat(32)) as EncryptedValue;
 
 /**
  * Swap out the SDK's delegated batch decrypt call so these tests can focus on
  * Token batching without priming the full EIP-712 sign flow.
  */
-function stubDelegatedBatchDecrypt(sdk: ZamaSDK, values: Record<EncryptedValue, bigint>) {
+function stubDelegatedBatchDecrypt(sdk: ZamaSDK, values: Record<EncryptedValue, ClearValue>) {
   const stub = vi
     .fn()
     .mockImplementation(
@@ -33,7 +35,7 @@ function stubDelegatedBatchDecrypt(sdk: ZamaSDK, values: Record<EncryptedValue, 
             : {
                 encryptedValue,
                 contractAddress,
-                error: new Error(`No value for ${encryptedValue}`),
+                error: new DecryptionFailedError(`No value for ${encryptedValue}`),
               };
         }),
       }),
@@ -70,20 +72,24 @@ describe("Token.batchDecryptBalancesAs", () => {
     const tokenA = new Token(delegateSdk, TOKEN_A);
     const tokenB = new Token(delegateSdk, TOKEN_B);
 
-    const balances = await Token.batchDecryptBalancesAs([tokenA, tokenB], {
+    const { results, errors } = await Token.batchDecryptBalancesAs([tokenA, tokenB], {
       delegatorAddress: DELEGATOR,
     });
 
-    expect(balances.get(TOKEN_A)).toBe(100n);
-    expect(balances.get(TOKEN_B)).toBe(200n);
+    expect(results.get(TOKEN_A)).toBe(100n);
+    expect(results.get(TOKEN_B)).toBe(200n);
+    expect(errors.size).toBe(0);
     expect(relayer.decryptValues).toHaveBeenCalledWith(
       expect.objectContaining({ options: { operation: "batch-decrypt-balances-as" } }),
     );
   });
 
-  test("returns empty map for empty token list", async () => {
-    const result = await Token.batchDecryptBalancesAs([], { delegatorAddress: DELEGATOR });
-    expect(result.size).toBe(0);
+  test("returns empty maps for an empty token list", async () => {
+    const { results, errors } = await Token.batchDecryptBalancesAs([], {
+      delegatorAddress: DELEGATOR,
+    });
+    expect(results.size).toBe(0);
+    expect(errors.size).toBe(0);
   });
 
   test("returns 0n for zero handles without calling relayer", async ({
@@ -101,9 +107,11 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     const token = new Token(delegateSdk, TOKEN_A);
 
-    const balances = await Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR });
+    const { results } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
+    });
 
-    expect(balances.get(TOKEN_A)).toBe(0n);
+    expect(results.get(TOKEN_A)).toBe(0n);
     expect(relayer.decryptValues).not.toHaveBeenCalled();
     // Pre-flight is skipped only when every handle is zero: zero balances
     // need no authorization, so getDelegationExpiry never calls readContract.
@@ -129,16 +137,18 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     const token = new Token(delegateSdk, TOKEN_A);
 
-    const balances = await Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR });
+    const { results } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
+    });
 
     // Delegation check now fires even when the cache resolves everything, so
     // revoked delegations can't leak stale cached values.
     expect(delegateProvider.readContract).toHaveBeenCalledTimes(3);
     expect(relayer.decryptValues).not.toHaveBeenCalled();
-    expect(balances.get(TOKEN_A)).toBe(42n);
+    expect(results.get(TOKEN_A)).toBe(42n);
   });
 
-  test("throws aggregated DecryptionFailedError on cache hit when delegation is revoked", async ({
+  test("reports the delegation error on cache hit when delegation is revoked", async ({
     relayer,
     createMockSigner,
     createMockProvider,
@@ -157,43 +167,15 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     const token = new Token(delegateSdk, TOKEN_A);
 
-    await expect(
-      Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR }),
-    ).rejects.toMatchObject({
-      code: "DECRYPTION_FAILED",
-      message: expect.stringContaining(TOKEN_A),
-      cause: expect.objectContaining({ code: "DELEGATION_NOT_FOUND" }),
+    const { results, errors } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
     });
+    expect(results.size).toBe(0);
+    expect(errors.get(TOKEN_A)).toMatchObject({ code: "DELEGATION_NOT_FOUND" });
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
-  test("calls onError callback when decryption fails for a token", async ({
-    createMockSigner,
-    createMockProvider,
-    createSDK,
-  }) => {
-    const delegateSigner = createMockSigner(DELEGATE);
-    const delegateProvider = createMockProvider();
-    const delegateSdk = createSDK({ signer: delegateSigner, provider: delegateProvider });
-
-    vi.mocked(delegateProvider.readContract)
-      .mockResolvedValueOnce(HANDLE_A)
-      .mockResolvedValueOnce(MAX_UINT64);
-
-    const token = new Token(delegateSdk, TOKEN_A);
-    stubDelegatedBatchDecrypt(delegateSdk, {});
-    const onError = vi.fn().mockReturnValue(0n);
-
-    const balances = await Token.batchDecryptBalancesAs([token], {
-      delegatorAddress: DELEGATOR,
-      onError,
-    });
-
-    expect(balances.get(TOKEN_A)).toBe(0n);
-    expect(onError).toHaveBeenCalledOnce();
-  });
-
-  test("throws aggregated DecryptionFailedError when no delegation exists", async ({
+  test("reports the delegation error when no delegation exists", async ({
     relayer,
     createMockSigner,
     createMockProvider,
@@ -210,17 +192,15 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     const token = new Token(delegateSdk, TOKEN_A);
 
-    await expect(
-      Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR }),
-    ).rejects.toMatchObject({
-      code: "DECRYPTION_FAILED",
-      message: expect.stringContaining(TOKEN_A),
-      cause: expect.objectContaining({ code: "DELEGATION_NOT_FOUND" }),
+    const { results, errors } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
     });
+    expect(results.size).toBe(0);
+    expect(errors.get(TOKEN_A)).toMatchObject({ code: "DELEGATION_NOT_FOUND" });
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
-  test("throws aggregated DecryptionFailedError when delegation has expired", async ({
+  test("reports the delegation error when delegation has expired", async ({
     relayer,
     createMockSigner,
     createMockProvider,
@@ -238,42 +218,103 @@ describe("Token.batchDecryptBalancesAs", () => {
 
     const token = new Token(delegateSdk, TOKEN_A);
 
-    await expect(
-      Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR }),
-    ).rejects.toMatchObject({
-      code: "DECRYPTION_FAILED",
-      message: expect.stringContaining(TOKEN_A),
-      cause: expect.objectContaining({ code: "DELEGATION_EXPIRED" }),
+    const { results, errors } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
     });
+    expect(results.size).toBe(0);
+    expect(errors.get(TOKEN_A)).toMatchObject({ code: "DELEGATION_EXPIRED" });
     expect(relayer.decryptValues).not.toHaveBeenCalled();
   });
 
-  test("catches errors thrown by onError callback and aggregates them", async ({
+  test("returns a failed token in errors instead of a zero balance", async ({
     createMockSigner,
     createMockProvider,
     createSDK,
   }) => {
-    const delegateSigner = createMockSigner(DELEGATE);
-    const delegateProvider = createMockProvider();
-    const delegateSdk = createSDK({ signer: delegateSigner, provider: delegateProvider });
+    const delegateSdk = createSDK({
+      signer: createMockSigner(DELEGATE),
+      provider: createMockProvider(),
+    });
+    const tokens = [new Token(delegateSdk, TOKEN_A), new Token(delegateSdk, TOKEN_B)];
+    stubDelegatedBatchDecrypt(delegateSdk, { [HANDLE_A]: 100n });
 
-    vi.mocked(delegateProvider.readContract)
-      .mockResolvedValueOnce(HANDLE_A)
-      .mockResolvedValueOnce(MAX_UINT64);
-
-    const token = new Token(delegateSdk, TOKEN_A);
-    stubDelegatedBatchDecrypt(delegateSdk, {});
-
-    const throwingOnError = vi.fn().mockImplementation(() => {
-      throw new Error("callback exploded");
+    const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
+      delegatorAddress: DELEGATOR,
+      encryptedValues: [HANDLE_A, HANDLE_B],
     });
 
+    expect(results.get(TOKEN_A)).toBe(100n);
+    expect(results.has(TOKEN_B)).toBe(false);
+    expect(errors.get(TOKEN_B)).toBeInstanceOf(DecryptionFailedError);
+  });
+
+  test("returns a non-bigint relayer value as an error for that token", async ({
+    createMockSigner,
+    createMockProvider,
+    createSDK,
+  }) => {
+    const delegateSdk = createSDK({
+      signer: createMockSigner(DELEGATE),
+      provider: createMockProvider(),
+    });
+    const tokens = [new Token(delegateSdk, TOKEN_A), new Token(delegateSdk, TOKEN_B)];
+    stubDelegatedBatchDecrypt(delegateSdk, { [HANDLE_A]: 100n, [HANDLE_B]: true });
+
+    const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
+      delegatorAddress: DELEGATOR,
+      encryptedValues: [HANDLE_A, HANDLE_B],
+    });
+
+    expect(results.get(TOKEN_A)).toBe(100n);
+    expect(results.has(TOKEN_B)).toBe(false);
+    expect(errors.get(TOKEN_B)).toBeInstanceOf(DecryptionFailedError);
+  });
+
+  test("returns every error when every token failed", async ({
+    createMockSigner,
+    createMockProvider,
+    createSDK,
+  }) => {
+    const delegateSdk = createSDK({
+      signer: createMockSigner(DELEGATE),
+      provider: createMockProvider(),
+    });
+    const tokens = [new Token(delegateSdk, TOKEN_A), new Token(delegateSdk, TOKEN_B)];
+    stubDelegatedBatchDecrypt(delegateSdk, {});
+
+    const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
+      delegatorAddress: DELEGATOR,
+      encryptedValues: [HANDLE_A, HANDLE_B],
+    });
+
+    expect(results.size).toBe(0);
+    expect(errors.get(TOKEN_A)?.message).toBe(`No value for ${HANDLE_A}`);
+    expect(errors.get(TOKEN_B)?.message).toBe(`No value for ${HANDLE_B}`);
+  });
+
+  test("rejects the whole call on a session-wide decrypt failure", async ({
+    relayer,
+    createMockSigner,
+    createMockProvider,
+    createSDK,
+  }) => {
+    const delegateProvider = createMockProvider();
+    const delegateSdk = createSDK({
+      signer: createMockSigner(DELEGATE),
+      provider: delegateProvider,
+    });
+    const tokens = [new Token(delegateSdk, TOKEN_A), new Token(delegateSdk, TOKEN_B)];
+    vi.mocked(delegateProvider.readContract).mockResolvedValue(MAX_UINT64); // every delegation active
+    const fatal = new RpcRateLimitError("throttled");
+    vi.mocked(relayer.decryptValues).mockRejectedValue(fatal);
+
+    // Token A resolves to 0n without the relayer, so only a fatal rejection fails the call.
     await expect(
-      Token.batchDecryptBalancesAs([token], {
+      Token.batchDecryptBalancesAs(tokens, {
         delegatorAddress: DELEGATOR,
-        onError: throwingOnError,
+        encryptedValues: [ZERO_HANDLE, HANDLE_B],
       }),
-    ).rejects.toThrow("callback exploded");
+    ).rejects.toBe(fatal);
   });
 
   test("succeeds even when cache write fails", async ({
@@ -297,8 +338,10 @@ describe("Token.batchDecryptBalancesAs", () => {
     // Sabotage the storage so any cache write fails: decrypt should still succeed.
     vi.spyOn(storage, "set").mockRejectedValue(new Error("storage full"));
 
-    const balances = await Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR });
+    const { results } = await Token.batchDecryptBalancesAs([token], {
+      delegatorAddress: DELEGATOR,
+    });
 
-    expect(balances.get(TOKEN_A)).toBe(99n);
+    expect(results.get(TOKEN_A)).toBe(99n);
   });
 });

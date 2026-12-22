@@ -552,7 +552,6 @@ export interface BatchDecryptAsOptions {
     delegatorAddress: Address;
     encryptedValues?: EncryptedValue[];
     maxConcurrency?: number;
-    onError?: (error: Error, address: Address) => bigint;
 }
 
 // @public
@@ -16238,7 +16237,7 @@ export class Token {
     readonly address: Address;
     balanceOf(owner: Address): Promise<bigint>;
     static batchBalancesOf(tokens: Token[], owner: Address): Promise<BatchBalancesResult>;
-    static batchDecryptBalancesAs(tokens: Token[], options: BatchDecryptAsOptions): Promise<Map<Address, bigint>>;
+    static batchDecryptBalancesAs(tokens: Token[], options: BatchDecryptAsOptions): Promise<BatchBalancesResult>;
     confidentialBalanceOf(owner: Address): Promise<EncryptedValue>;
     confidentialTransfer(to: Address, amount: bigint, options?: TransferOptions): Promise<TransactionResult>;
     confidentialTransferAndCall(to: Address, amount: bigint, data: Hex, options?: TransferOptions): Promise<TransactionResult>;

@@ -93,12 +93,6 @@ export async function batchBalancesOf(
     }
   }
 
-  // Total failure: surface the first error so callers know nothing decrypted.
-  if (errors.size === tokens.length) {
-    const firstError = errors.values().next().value;
-    throw firstError ?? new DecryptionFailedError("All token balance decryptions failed");
-  }
-
   return { results, errors };
 }
 
@@ -106,9 +100,9 @@ export async function batchBalancesOf(
 export async function batchDecryptBalancesAs(
   tokens: Token[],
   options: BatchDecryptAsOptions,
-): Promise<Map<Address, bigint>> {
+): Promise<BatchBalancesResult> {
   if (tokens.length === 0) {
-    return new Map();
+    return { results: new Map(), errors: new Map() };
   }
 
   const sdk = assertSameSdk(tokens);
@@ -171,42 +165,20 @@ export async function batchDecryptBalancesAs(
         );
         continue;
       }
-      assertBigint(value, "batchDecryptBalancesAs: result[encryptedValue]");
+      try {
+        assertBigint(value, "batchDecryptBalancesAs: result[encryptedValue]");
+      } catch (error) {
+        errors.set(
+          request.token.address,
+          new DecryptionFailedError(toError(error).message, { cause: error }),
+        );
+        continue;
+      }
       results.set(request.token.address, value);
     }
   }
 
-  if (errors.size === 0) {
-    return results;
-  }
-
-  if (options.onError) {
-    const callbackErrors: Array<{ address: Address; error: Error }> = [];
-    for (const [address, error] of errors) {
-      try {
-        results.set(address, options.onError(error, address));
-      } catch (callbackError) {
-        callbackErrors.push({ address, error: toError(callbackError) });
-      }
-    }
-    if (callbackErrors.length > 0) {
-      const message = callbackErrors
-        .map(({ address, error }) => `${address}: ${error.message}`)
-        .join("; ");
-      throw new DecryptionFailedError(
-        `Batch delegated decryption onError callback failed for ${callbackErrors.length} token(s): ${message}`,
-        { cause: callbackErrors[0]?.error },
-      );
-    }
-    return results;
-  }
-
-  const errorEntries = Array.from(errors.entries());
-  const message = errorEntries.map(([addr, e]) => `${addr}: ${e.message}`).join("; ");
-  throw new DecryptionFailedError(
-    `Batch delegated decryption failed for ${errors.size} token(s): ${message}`,
-    { cause: errorEntries[0]?.[1] },
-  );
+  return { results, errors };
 }
 
 async function readBalanceHandlesBatch(

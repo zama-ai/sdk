@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, type UseMutationOptions } from "@tanstack/react-query";
-import type { Address, Token } from "@zama-fhe/sdk";
+import type { BatchBalancesResult, Token } from "@zama-fhe/sdk";
 import {
   batchDecryptBalancesAsMutationOptions,
   type BatchDecryptBalancesAsParams,
@@ -13,6 +13,8 @@ import { useResetOnWalletAccountChange } from "../utils/wallet-account";
  *
  * @param tokens - {@link Token} instances to decrypt balances for.
  * @param options - React Query mutation options.
+ * @returns Mutation result with `data` as `{ results, errors }`: decrypted
+ *   balances and per-token errors, keyed by token address.
  *
  * @example
  * ```tsx
@@ -20,14 +22,15 @@ import { useResetOnWalletAccountChange } from "../utils/wallet-account";
  * batchDecryptAs.mutate({
  *   delegatorAddress: "0xDelegator",
  * });
- * // batchDecryptAs.data => Map { "0xTokenA" => 100n, "0xTokenB" => 200n }
+ * // batchDecryptAs.data?.results => Map { "0xTokenA" => 100n }
+ * // batchDecryptAs.data?.errors => Map { "0xTokenB" => DelegationNotFoundError }
  * ```
  */
 export function useBatchDecryptBalancesAs(
   tokens: Token[],
-  options?: UseMutationOptions<Map<Address, bigint>, Error, BatchDecryptBalancesAsParams>,
+  options?: UseMutationOptions<BatchBalancesResult, Error, BatchDecryptBalancesAsParams>,
 ) {
-  const mutation = useMutation<Map<Address, bigint>, Error, BatchDecryptBalancesAsParams>({
+  const mutation = useMutation<BatchBalancesResult, Error, BatchDecryptBalancesAsParams>({
     ...batchDecryptBalancesAsMutationOptions(tokens),
     ...options,
   });

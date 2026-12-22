@@ -36,11 +36,7 @@ function PortfolioBalance({
     [sdk, tokenAddresses],
   );
 
-  const {
-    mutateAsync: batchDecryptAs,
-    data: balances,
-    isPending,
-  } = useBatchDecryptBalancesAs(tokens);
+  const { mutateAsync: batchDecryptAs, data, isPending } = useBatchDecryptBalancesAs(tokens);
 
   async function handleDecrypt() {
     await batchDecryptAs({ delegatorAddress });
@@ -51,10 +47,16 @@ function PortfolioBalance({
       <button onClick={handleDecrypt} disabled={isPending}>
         {isPending ? "Decrypting..." : "Decrypt all"}
       </button>
-      {balances &&
-        Array.from(balances).map(([address, balance]) => (
+      {data &&
+        Array.from(data.results).map(([address, balance]) => (
           <div key={address}>
             {address}: {balance.toString()}
+          </div>
+        ))}
+      {data &&
+        Array.from(data.errors).map(([address, error]) => (
+          <div key={address}>
+            {address}: {error.message}
           </div>
         ))}
     </div>
@@ -111,28 +113,11 @@ The address whose on-chain balance to read. Defaults to `delegatorAddress`.
 
 `number | undefined`
 
-Maximum number of concurrent decrypt calls. Default: `Infinity`.
-
-### onError
-
-`(error: Error, address: Address) => bigint`
-
-Called when decryption fails for a single token. Return a fallback value. A failure that affects the whole session, such as a rejected signature or a wallet account switch, still rejects the mutation.
-
-```ts
-await batchDecryptAs({
-  delegatorAddress: "0xDelegator",
-  maxConcurrency: 3,
-  onError: (err, addr) => {
-    console.error(addr, err);
-    return 0n;
-  },
-});
-```
+Maximum number of concurrent decrypt calls. Default: `10`.
 
 ## Return Type
 
-`data` resolves to `Map<Address, bigint>`, a map from each token address to its decrypted balance.
+`data` resolves to `BatchBalancesResult`: `results` maps each decrypted token address to its balance, `errors` maps each failed token address to its error. When every token fails, the mutation still succeeds, with an empty `results`. It rejects only on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session, such as a rejected signature or a wallet account switch.
 
 {% include ".gitbook/includes/mutation-result.md" %}
 

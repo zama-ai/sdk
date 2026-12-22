@@ -311,7 +311,9 @@ let status = sdk
 
 ### 5. Batch decryption across tokens (optional)
 
-Decrypt balances across multiple tokens in a single call. The result is a `Map<Address, bigint>`.
+Decrypt balances across multiple tokens in a single call. The result is `{ results, errors }`: decrypted balances and per-token errors, both keyed by token address. A token that fails lands in `errors`, never as a `0n` balance. When every token fails, the call still resolves, with an empty `results`.
+
+The call rejects only on invalid input (tokens from different SDK instances, `encryptedValues` of a different length), or on a failure that affects the whole session (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot be checked, a wallet account switch).
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -321,23 +323,16 @@ import { Token } from "@zama-fhe/sdk";
 
 const tokens = addresses.map((a) => sdk.createToken(a));
 
-// Without `onError`, a single failing token rejects the whole call and discards the
-// map. Pass `onError` for a partial result: it's called once per failed token and its
-// return value becomes that token's entry. A failure that affects the whole session
-// (rejected signature, RPC rate limit, revoked KMS context, stored permits that cannot
-// be checked, a wallet account switch) still rejects the call. `maxConcurrency` caps
-// parallel decryptions.
-const balances = await Token.batchDecryptBalancesAs(tokens, {
+const { results, errors } = await Token.batchDecryptBalancesAs(tokens, {
   delegatorAddress: "0xDelegator",
   maxConcurrency: 3,
-  onError: (err, addr) => {
-    console.error(addr, err);
-    return 0n;
-  },
 });
 
-for (const [address, balance] of balances) {
+for (const [address, balance] of results) {
   console.log(`${address}: ${balance}`);
+}
+for (const [address, error] of errors) {
+  console.error(address, error);
 }
 ```
 
@@ -354,12 +349,7 @@ const tokens = useMemo(() => addresses.map((a) => sdk.createToken(a)), [sdk, add
 
 const { mutateAsync: batchDecryptAs } = useBatchDecryptBalancesAs(tokens);
 
-try {
-  const balances = await batchDecryptAs({ delegatorAddress: "0xDelegator" });
-  // balances is a Map<Address, bigint>. Any single token failing rejects the whole call.
-} catch (err) {
-  console.error(err);
-}
+const { results, errors } = await batchDecryptAs({ delegatorAddress: "0xDelegator" });
 ```
 
 {% endtab %}
@@ -480,7 +470,7 @@ Wildcard and per-contract delegations to the same delegate can coexist: `ACL.sol
 {% endhint %}
 
 {% hint style="info" %}
-**A second, related "wildcard" exists at the permit layer.** This section covers wildcard _delegation_ — an on-chain ACL grant from the delegator that lets a delegate skip naming each contract. `@zama-fhe/sdk` also has a wildcard _permit_ (`WILDCARD_PERMIT`), which lets the delegate skip naming each contract on their own signed permit instead. The two compose: decrypting on someone's behalf needs an active delegation covering the contract (specific or wildcard, this section) _and_ a permit covering it, held by the delegate (auto-signed per contract on each delegated decrypt, or granted up front as `WILDCARD_PERMIT` via `sdk.permits.grantDelegationPermit`). Granting one does not grant the other. See [Wildcard (V2) permits](../concepts/permit-model.md#wildcard-v2-permits) for the permit side.
+**A second, related "wildcard" exists at the permit layer.** This section covers wildcard _delegation_: an on-chain ACL grant from the delegator that lets a delegate skip naming each contract. `@zama-fhe/sdk` also has a wildcard _permit_ (`WILDCARD_PERMIT`), which lets the delegate skip naming each contract on their own signed permit instead. The two compose: decrypting on someone's behalf needs an active delegation covering the contract (specific or wildcard, this section) _and_ a permit covering it, held by the delegate (auto-signed per contract on each delegated decrypt, or granted up front as `WILDCARD_PERMIT` via `sdk.permits.grantDelegationPermit`). Granting one does not grant the other. See [Wildcard (V2) permits](../concepts/permit-model.md#wildcard-v2-permits) for the permit side.
 {% endhint %}
 
 ### 7. Revoke delegation (optional)

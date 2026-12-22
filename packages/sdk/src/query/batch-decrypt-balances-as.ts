@@ -1,4 +1,4 @@
-import { Token, type BatchDecryptAsOptions } from "../token/token";
+import { Token, type BatchBalancesResult, type BatchDecryptAsOptions } from "../token/token";
 import type { Address } from "viem";
 import type { MutationFactoryOptions } from "./factory-types";
 
@@ -11,7 +11,7 @@ export function batchDecryptBalancesAsMutationOptions(
 ): MutationFactoryOptions<
   readonly ["zama.batchDecryptBalancesAs", ...Address[]],
   BatchDecryptBalancesAsParams,
-  Map<Address, bigint>
+  BatchBalancesResult
 > {
   return {
     mutationKey: ["zama.batchDecryptBalancesAs", ...tokens.map((t) => t.address)] as const,

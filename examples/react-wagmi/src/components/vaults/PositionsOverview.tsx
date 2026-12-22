@@ -124,7 +124,7 @@ export function PositionsOverview({ vaults, details, account, onSelect }: Positi
       ) : !balances.data ? (
         !balances.error && <p className="token-meta">Decrypting…</p>
       ) : groups.size === 0 ? (
-        <p className="token-meta">No vault positions yet.</p>
+        failed === 0 && <p className="token-meta">No vault positions yet.</p>
       ) : (
         [...groups].map(([address, group]) => (
           <div key={address} className="card-status">

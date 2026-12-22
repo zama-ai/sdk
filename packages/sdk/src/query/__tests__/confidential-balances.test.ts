@@ -1,5 +1,5 @@
 import type { Address } from "viem";
-import { DecryptionFailedError, WalletAccountChangedError } from "../../errors";
+import { WalletAccountChangedError } from "../../errors";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import * as batchBalances from "../../token/batch-balances";
 import { Token } from "../../token/token";
@@ -143,26 +143,5 @@ describe("confidentialBalancesQueryOptions", () => {
 
     await expect(options.queryFn(mockQueryContext(options.queryKey))).resolves.toBe(mockResult);
     expect(spy).toHaveBeenCalledWith([t1], owner, undefined);
-  });
-
-  test("queryFn propagates errors thrown by batchBalancesOf (total failure)", async ({
-    createMockToken,
-    signer,
-    mockQueryContext,
-  }) => {
-    const t1 = createMockToken(tokenA);
-    vi.spyOn(batchBalances, "batchBalancesOf").mockRejectedValue(
-      new DecryptionFailedError("all failed"),
-    );
-
-    const options = confidentialBalancesQueryOptions(
-      [t1],
-      { account: owner },
-      { walletAccount: signer.walletAccount.getSnapshot() },
-    );
-
-    await expect(options.queryFn(mockQueryContext(options.queryKey))).rejects.toThrow(
-      DecryptionFailedError,
-    );
   });
 });
