@@ -8,6 +8,10 @@ description: Unreleased changes on the alpha channel not yet on the beta channel
 > [!WARNING]
 > **Unreleased.** These changes are on the `alpha` branch only and may still change. This file is not published on GitBook.
 
+## Migration guide
+
+To move an app from `3.x`, follow [Migrate from v3 to v4](../gitbook/src/guides/migrate-v3-to-v4.md).
+
 ## Node.js
 
 **Breaking: `@zama-fhe/sdk` and `@zama-fhe/react-sdk` require Node.js 26 or later.** Upgrade every Node.js environment that runs the SDK: backends, scripts, server-side rendering, and build containers. Browser support is unchanged. See [Supported environments](../gitbook/src/tutorials/supported-environments.md).

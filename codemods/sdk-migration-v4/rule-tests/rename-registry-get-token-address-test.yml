@@ -1,0 +1,8 @@
+id: rename-registry-get-token-address
+valid:
+  - 'import "@zama-fhe/sdk"; await sdk.registry.getUnderlyingToken(token);'
+  - 'import "@zama-fhe/sdk"; await factory.getTokenAddress(token);'
+  - 'import "./amm"; await registry.getTokenAddress(token);'
+invalid:
+  - 'import "@zama-fhe/sdk"; await sdk.registry.getTokenAddress(token);'
+  - 'import "@zama-fhe/sdk"; await wrappersRegistry.getTokenAddress(token);'

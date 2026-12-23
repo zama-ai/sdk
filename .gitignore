@@ -53,6 +53,9 @@ next-env.d.ts
 packages/sdk/temp/
 packages/react-sdk/temp/
 
+# staged at npm prepack from docs/gitbook/src/guides/migrate-v3-to-v4.md
+packages/*/MIGRATION.md
+
 # foundry (contracts/)
 contracts/out/
 contracts/cache/

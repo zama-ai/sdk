@@ -1,0 +1,13 @@
+id: rename-decrypt-public-values-result-import
+language: tsx
+rule:
+  pattern: DecryptPublicValuesResult
+fix: DecryptPublicValuesWithProofResult
+---
+id: rename-decrypt-public-values-result-type-position
+language: tsx
+rule:
+  pattern:
+    context: "let x: DecryptPublicValuesResult"
+    selector: type_identifier
+fix: DecryptPublicValuesWithProofResult

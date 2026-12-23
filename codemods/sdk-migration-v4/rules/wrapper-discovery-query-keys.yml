@@ -1,0 +1,5 @@
+id: zama-query-keys-wrapper-discovery-all
+language: tsx
+rule:
+  pattern: zamaQueryKeys.wrapperDiscovery.all
+fix: zamaQueryKeys.wrappersRegistry.all

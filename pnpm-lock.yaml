@@ -365,6 +365,18 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  codemods/sdk-migration-v4:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      codemod:
+        specifier: ^2.2.1
+        version: 2.2.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   packages/react-sdk:
     dependencies:
       '@tanstack/react-query':

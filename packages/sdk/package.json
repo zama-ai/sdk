@@ -31,6 +31,7 @@
     "dist/**/*.d.ts",
     "dist/**/*.map",
     "README.md",
+    "MIGRATION.md",
     "LICENSE"
   ],
   "type": "module",
@@ -199,6 +200,8 @@
   },
   "scripts": {
     "build": "rm -rf dist && rolldown --config rolldown.config.ts",
+    "prepack": "node ../../scripts/docs/stage-migration-md.mjs .",
+    "postpack": "node ../../scripts/docs/stage-migration-md.mjs --clean .",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
     "api-report": "api-extractor run --local -c api-extractor.json && api-extractor run --local -c api-extractor.web.json && api-extractor run --local -c api-extractor.viem.json && api-extractor run --local -c api-extractor.ethers.json && api-extractor run --local -c api-extractor.node.json && api-extractor run --local -c api-extractor.query.json && api-extractor run --local -c api-extractor.vaults.json",
