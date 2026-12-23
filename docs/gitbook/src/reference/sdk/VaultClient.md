@@ -193,7 +193,7 @@ const call = vaults.prepareDispatch({ chainId: 1, batcher: "0xBetaDeposit" });
 
 `prepareFinalize(batch: BatchRef) => Promise<PreparedFinalize>`
 
-Builds the settlement of a dispatched batch, with its publicly decrypted amount. Anyone may send it. Past `cancelsAt`, it cancels the batch instead, unless the batch has an `asyncRequest`.
+Builds the settlement of a dispatched batch, with its publicly decrypted amount. Anyone may send it. It can cancel the batch instead: when the batch's total is zero, when the vault gives the batch's funds back, or when those funds have not gone to the vault by `cancelsAt`.
 
 When the vault settles asynchronously, the first settlement places the vault's request and leaves the batch dispatched. Send another one once `asyncRequest.releasesAt` has passed.
 
@@ -283,7 +283,7 @@ await vaults.dispatch({ chainId: 1, batcher: "0xBetaDeposit" });
 
 `finalize(batch: BatchRef) => Promise<TransactionResult>`
 
-Settles a dispatched batch, or cancels it past `cancelsAt`. A vault that settles asynchronously needs more than one call: see [`prepareFinalize`](#preparefinalize).
+Settles a dispatched batch, or cancels it. [`prepareFinalize`](#preparefinalize) says when it cancels, and when a batch needs more than one call.
 
 ```ts
 await vaults.finalize(batchRef);
@@ -393,7 +393,8 @@ A `BatchRef` plus the fields below. Times are in chain seconds. `Batch` is a uni
 | `createdAt`      | `bigint`                                                 | When the batch opened.                                                                                                                                                                                                           |
 | `dispatchableAt` | `bigint`                                                 | When anyone may dispatch it.                                                                                                                                                                                                     |
 | `dispatchedAt`   | `bigint`                                                 | Not `pending`. When it was dispatched.                                                                                                                                                                                           |
-| `cancelsAt`      | `bigint`                                                 | Not `pending`. The time after which finalizing cancels the batch instead of settling it. It does not apply while `asyncRequest` is set.                                                                                          |
+| `cancelsAt`      | `bigint`                                                 | Not `pending`. The time from which finalizing cancels the batch if its funds have not gone to the vault yet. If they have, it can still settle.                                                                                  |
+| `phase`          | `"processing" \| "cooldown"`                             | `dispatched` only. `"cooldown"` while `asyncRequest.releasesAt` is ahead, `"processing"` otherwise.                                                                                                                              |
 | `asyncRequest`   | `{ releasesAt: bigint \| null } \| null`                 | `dispatched` only. The request the vault holds for the batch when it settles asynchronously, such as an unstake in its cooldown. `releasesAt` is the earliest time the vault may settle it, or `null` when the vault gives none. |
 | `exchangeRate`   | `{ rate: bigint; decimals: number }`                     | `finalized` only. A claim pays `deposit * rate / 10 ** decimals`, rounded down.                                                                                                                                                  |
 | `paused`         | `boolean`                                                | Whether the batcher is paused. A paused batcher takes no join and no dispatch.                                                                                                                                                   |
@@ -409,7 +410,7 @@ When each action is listed:
 | `claim`    | The account joined the batch, and the batch is finalized.                                                              |
 | `quit`     | The account joined the batch, and the batch is pending or canceled.                                                    |
 | `dispatch` | The batch is pending, the batcher is not paused, the previous batch is not in flight, and `dispatchableAt` has passed. |
-| `finalize` | The batch is dispatched, and `asyncRequest.releasesAt` has passed if it is set.                                        |
+| `finalize` | The batch is dispatched, and its `phase` is `"processing"`.                                                            |
 
 `claim` and `quit` are listed without decrypting the deposit. A deposit that was paid out reads as an encrypted zero, so they stay listed after the payout. Sending them again moves nothing.
 

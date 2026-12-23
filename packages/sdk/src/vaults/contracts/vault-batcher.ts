@@ -166,8 +166,8 @@ export function unwrapRequestIdContract(batcher: Address, batchId: bigint) {
 
 /**
  * Returns the contract config to settle a dispatched batch with the public decryption of its
- * aggregate amount, or to cancel it once its callback deadline has passed, unless the vault holds a
- * request for it. Permissionless.
+ * aggregate amount. Past the batch's callback deadline, the call cancels it instead if its funds
+ * have not gone to the vault yet. Permissionless.
  */
 export function dispatchBatchCallbackContract(
   batcher: Address,

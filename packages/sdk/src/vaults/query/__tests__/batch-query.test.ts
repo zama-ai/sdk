@@ -39,6 +39,7 @@ describe("batchQueryOptions refetch schedule", () => {
       state: "dispatched",
       dispatchedAt: 950n,
       cancelsAt: 1_950n,
+      phase: "processing",
       asyncRequest: null,
       nextChangeAt: 1_950n,
     } as const;
@@ -52,12 +53,15 @@ describe("batchQueryOptions refetch schedule", () => {
       state: "dispatched",
       dispatchedAt: 950n,
       cancelsAt: 960n,
+      phase: "cooldown",
       asyncRequest: { releasesAt: 2_000n },
       nextChangeAt: 2_000n,
       observedAt: 1_000n,
     } as const;
     expect(intervalFor(sdk, waiting)).toBe(1_001_000);
-    expect(intervalFor(sdk, { ...waiting, observedAt: 2_000n, nextChangeAt: null })).toBe(15_000);
+    expect(
+      intervalFor(sdk, { ...waiting, phase: "processing", observedAt: 2_000n, nextChangeAt: null }),
+    ).toBe(15_000);
   });
 
   test("reads at least hourly during a long cooldown", ({ sdk }) => {
@@ -68,6 +72,7 @@ describe("batchQueryOptions refetch schedule", () => {
         state: "dispatched",
         dispatchedAt: 950n,
         cancelsAt: 960n,
+        phase: "cooldown",
         asyncRequest: { releasesAt },
         nextChangeAt: releasesAt,
         observedAt: 1_000n,

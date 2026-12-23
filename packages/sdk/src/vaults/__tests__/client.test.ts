@@ -1096,9 +1096,10 @@ describe("readBatch", () => {
   });
 
   test("an old enough pending batch can be dispatched by anyone", async ({ sdk, provider }) => {
-    mockChain(provider, { batches: { [ALPHA.depositBatcher]: { createdAt: NOW - 200n } } });
+    mockChain(provider, { batches: { [ALPHA.depositBatcher]: { createdAt: NOW - 100n } } });
     const batch = await createVaultClient(sdk).readBatch(ref);
     expect(batch.actions).toStrictEqual(["dispatch"]);
+    expect(batch.nextChangeAt).toBeNull();
     expect(batch.deposit).toBeNull();
   });
 
@@ -1152,6 +1153,7 @@ describe("readBatch", () => {
         },
       });
       expect(await createVaultClient(sdk).readBatch(ref)).toMatchObject({
+        phase: "processing",
         actions: ["finalize"],
         asyncRequest: null,
         cancelsAt: NOW + 50n,
@@ -1160,12 +1162,23 @@ describe("readBatch", () => {
     },
   );
 
+  test("a dispatched batch at its deadline has no next change", async ({ sdk, provider }) => {
+    mockChain(provider, {
+      batches: { [ALPHA.depositBatcher]: { state: 1, dispatchedAt: NOW - 60n, deadline: 60n } },
+    });
+    expect(await createVaultClient(sdk).readBatch(ref)).toMatchObject({
+      actions: ["finalize"],
+      cancelsAt: NOW,
+      nextChangeAt: null,
+    });
+  });
+
   test.for([
-    ["before its release, past the callback deadline", NOW + 500n, [], NOW + 500n],
-    ["once it is released", NOW, ["finalize"], null],
+    ["before its release, past the callback deadline", NOW + 500n, "cooldown", [], NOW + 500n],
+    ["once it is released", NOW, "processing", ["finalize"], null],
   ] as const)(
     "a batch whose vault holds a request: %s",
-    async ([, cooldownEnd, actions, nextChangeAt], { sdk, provider }) => {
+    async ([, cooldownEnd, phase, actions, nextChangeAt], { sdk, provider }) => {
       mockChain(provider, {
         batches: {
           [ALPHA.depositBatcher]: {
@@ -1179,6 +1192,7 @@ describe("readBatch", () => {
       });
       expect(await createVaultClient(sdk).readBatch(ref)).toMatchObject({
         state: "dispatched",
+        phase,
         asyncRequest: { releasesAt: cooldownEnd },
         actions,
         nextChangeAt,
@@ -1198,6 +1212,7 @@ describe("readBatch", () => {
       },
     });
     expect(await createVaultClient(sdk).readBatch(ref)).toMatchObject({
+      phase: "processing",
       asyncRequest: { releasesAt: null },
       actions: ["finalize"],
       nextChangeAt: null,

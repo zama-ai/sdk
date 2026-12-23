@@ -166,8 +166,8 @@ interface DispatchedTimes {
   /** When it was dispatched, in chain seconds. */
   readonly dispatchedAt: bigint;
   /**
-   * The time after which finalizing cancels the batch instead of settling it, in chain seconds.
-   * It does not apply while the batch has an `asyncRequest`.
+   * The time from which finalizing cancels the batch if its funds have not gone to the vault yet,
+   * in chain seconds. If they have, it can still settle.
    */
   readonly cancelsAt: bigint;
 }
@@ -184,8 +184,17 @@ export type Batch =
   | (BatchBase &
       DispatchedTimes & {
         readonly state: "dispatched";
+        /** Waiting for a keeper, or for a vault that gives no release time. */
+        readonly phase: "processing";
         /** The request the vault holds for the batch, or `null` when it holds none. */
         readonly asyncRequest: AsyncRequest | null;
+      })
+  | (BatchBase &
+      DispatchedTimes & {
+        readonly state: "dispatched";
+        /** The vault cannot settle it before `asyncRequest.releasesAt`. */
+        readonly phase: "cooldown";
+        readonly asyncRequest: { readonly releasesAt: bigint };
       })
   | (BatchBase & DispatchedTimes & { readonly state: "canceled" })
   | (BatchBase &

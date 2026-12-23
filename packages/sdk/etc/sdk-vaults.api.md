@@ -35,7 +35,14 @@ export type Batch = (BatchBase & {
     readonly state: "pending";
 }) | (BatchBase & DispatchedTimes & {
     readonly state: "dispatched";
+    readonly phase: "processing";
     readonly asyncRequest: AsyncRequest | null;
+}) | (BatchBase & DispatchedTimes & {
+    readonly state: "dispatched";
+    readonly phase: "cooldown";
+    readonly asyncRequest: {
+        readonly releasesAt: bigint;
+    };
 }) | (BatchBase & DispatchedTimes & {
     readonly state: "canceled";
 }) | (BatchBase & DispatchedTimes & {

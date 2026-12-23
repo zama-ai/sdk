@@ -15,4 +15,4 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Vaults
 
-**A batch says when its vault can pay out.** When a vault settles asynchronously, such as an unstake with a cooldown, a dispatched batch now has `asyncRequest`, with `releasesAt`, the earliest time the vault may settle it. Until then, `actions` no longer lists `finalize`, and `useBatch` stops polling every 15 seconds. `cancelsAt` does not apply while `asyncRequest` is set, so check that before you label a button as a cancel. See [`Batch`](../reference/sdk/VaultClient.md#batch).
+**A batch says when its vault can pay out.** When a vault settles asynchronously, such as an unstake with a cooldown, a dispatched batch now has `asyncRequest`, with `releasesAt`, the earliest time the vault may settle it. Until then, its `phase` is `"cooldown"` instead of `"processing"`, `actions` no longer lists `finalize`, and `useBatch` stops polling every 15 seconds. Past `cancelsAt`, `finalize` can still settle a batch whose funds have gone to the vault, so do not label the button as a cancel. See [`Batch`](../reference/sdk/VaultClient.md#batch).
