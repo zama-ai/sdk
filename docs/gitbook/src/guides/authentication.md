@@ -51,7 +51,13 @@ app.use("/api/relayer/:chainId", async (req, res) => {
     return;
   }
 
-  const url = new URL(req.url, config.relayerUrl);
+  // A path like `//evil.com` resolves to another host, which would receive the API key.
+  const url = URL.parse(req.url, config.relayerUrl);
+  if (!url || url.origin !== new URL(config.relayerUrl).origin) {
+    res.status(400).send("Invalid path");
+    return;
+  }
+
   const body = ["GET", "HEAD"].includes(req.method) ? undefined : JSON.stringify(req.body);
 
   // Forward the SDK's x-zama-sdk-* usage headers.
@@ -70,6 +76,7 @@ app.use("/api/relayer/:chainId", async (req, res) => {
       "x-api-key": process.env.RELAYER_API_KEY!,
     },
     body,
+    redirect: "manual",
     // @ts-expect-error: required by the relayer
     duplex: "half",
   });
@@ -85,9 +92,12 @@ The proxy adds the `x-api-key` header to every forwarded request. Your frontend 
 You can adapt this pattern to any server framework (Fastify, Hono, Next.js API routes, etc.). The key requirements are:
 
 - Forward the HTTP method, path, and body to the upstream relayer URL
+- Reject any URL whose origin differs from `config.relayerUrl`, and don't follow redirects: either can send `x-api-key` to another host
 - Inject the `x-api-key` header before forwarding
 - Forward the `x-zama-sdk-*` request headers so [SDK usage telemetry](./telemetry.md) still reaches the relayer. If your proxy cannot pass custom headers through, set `telemetry: "query"` in the SDK config and forward the request URL's query string instead
 - Return the upstream response status and body to the client
+
+In production, also allowlist the relayer routes and rate limit the endpoint.
 
 ### 3. Configure the SDK to use your proxy
 
