@@ -5,7 +5,8 @@ url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   A hook wraps an options factory from @zama-fhe/sdk/query, @zama-fhe/sdk/vaults or
   @zama-fhe/sdk/staking.
-  Put the queryFn or mutationFn in the factory, and the logic in a Token, ZamaSDK or VaultClient method.
+  Put the queryFn or mutationFn in the factory, and the logic in a Token, ZamaSDK, VaultClient or
+  StakingClient method.
 note: >-
   Three layers: SDK method, options factory, hook. Other frameworks reuse the factory.
 metadata:
@@ -38,7 +39,8 @@ url: https://github.com/zama-ai/sdk/pull/1078
 message: >-
   A hook wraps an options factory from @zama-fhe/sdk/query, @zama-fhe/sdk/vaults or
   @zama-fhe/sdk/staking.
-  Put the queryFn or mutationFn in the factory, and the logic in a Token, ZamaSDK or VaultClient method.
+  Put the queryFn or mutationFn in the factory, and the logic in a Token, ZamaSDK, VaultClient or
+  StakingClient method.
 note: >-
   Three layers: SDK method, options factory, hook. Other frameworks reuse the factory.
 metadata:

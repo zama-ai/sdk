@@ -10549,15 +10549,15 @@ You stake a confidential token and receive the pool's own confidential staked to
 
 ## A stake settles in a batch
 
-A stake is not done when its transaction is mined. The amount joins the open batch of the pool, together with the amounts of other stakers. Only the batch's total and the accounts that joined it are public, but if one account joins a batch alone, [the total is its amount](https://docs.zama.org/protocol/confidential-vault/understand/confidentiality#single-depositor-batches). An unstake works the same way. A batch has one of five statuses:
+A stake is not done when its transaction is mined. The amount joins the open batch of the pool, together with the amounts of other stakers. Only the batch's total and the accounts that joined it are public. If one account joins a batch alone, [the total is its amount](https://docs.zama.org/protocol/confidential-vault/understand/confidentiality#single-depositor-batches). An unstake works the same way. A batch has one of five statuses:
 
-| `status`     | What happened                                    | What the staker can do          |
-| ------------ | ------------------------------------------------ | ------------------------------- |
-| `queued`     | The batch is open and collects amounts.          | `quit`, to take the amount back |
-| `processing` | The batch was dispatched and waits for a keeper. | Wait                            |
-| `cooldown`   | The pool holds the unstake until `releasesAt`.   | Wait                            |
-| `ready`      | The batch settled at the pool's exchange rate.   | `claim`, to receive the tokens  |
-| `canceled`   | The batch did not go through.                    | `quit`, to take the amount back |
+| `status`     | What happened                                  | What the staker can do          |
+| ------------ | ---------------------------------------------- | ------------------------------- |
+| `queued`     | The batch is open and collects amounts.        | `quit`, to take the amount back |
+| `processing` | The batch waits for a keeper or for the pool.  | Wait                            |
+| `cooldown`   | The pool holds the unstake until `releasesAt`. | Wait                            |
+| `ready`      | The batch settled at the pool's exchange rate. | `claim`, to receive the tokens  |
+| `canceled`   | The batch did not go through.                  | `quit`, to take the amount back |
 
 A keeper, an off-chain service, moves batches forward and pays the stakers. In the normal flow the user sends one transaction and waits.
 
@@ -10567,7 +10567,7 @@ A staker can quit a `queued` or a `canceled` batch only. Once the batch is dispa
 
 An unstake can have a cooldown, often of several days. After dispatch the batch is `processing`. Once a keeper places the unstake with the pool, it is `cooldown` until `releasesAt`, then `processing` again until a keeper settles it. If the pool gives no release time, it stays `processing`. An unstake that the pool can pay at once can skip the cooldown.
 
-An unstake batcher sends one batch at a time. With a single unstake batcher, a `queued` unstake waits until the previous batch has settled, cooldown included. [Several unstake batchers](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md#1-define-a-pool) avoid that wait.
+Each batch belongs to a batcher, the contract that collects the amounts. An unstake batcher dispatches a batch only after its previous batch has settled, cooldown included, so a `queued` unstake can wait for days. A pool with [several unstake batchers](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md#1-define-a-pool) shortens that wait.
 
 ## Which pool to offer
 
@@ -10771,7 +10771,7 @@ Send the calls from `account`: the encryption proof is bound to it. The balance 
 | Quit              | `prepareQuit`    | The batcher      | `quit(uint256 batchId)`                                                                          | `0x344cbc68` |
 | Refund an account | `prepareRecover` | The batcher      | `recover(uint256 batchId, address account)`                                                      | `0x4eea48e2` |
 
-In a stake or unstake, `to` is the batcher and `data` is empty (`0x`), and the cooldown needs no transaction from the user. The token also has a `confidentialTransferAndCall` overload without `inputProof`, which the SDK does not send.
+In a stake or unstake, `to` is the batcher and `data` is empty (`0x`). The cooldown needs no transaction from the user. The token also has a `confidentialTransferAndCall` overload without `inputProof`, which the SDK does not send.
 
 Send a claim only for a `ready` batch, and a refund only for a `canceled` one. Anyone can send them, and the tokens always go to `account`. The batch's `actions` never list a refund. Only the depositor can send a quit.
 
@@ -10792,7 +10792,7 @@ await staking.unstake(POOLS, { poolId: "beta", amount: 500_000n });
 ```
 
 - All pools of a group must stake the same token. A group holds up to [`MAX_GROUP_VAULTS`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#max_group_vaults) pools.
-- The batch totals are public, so if nobody else joins the chosen pool's batch, they show the pool and the amount.
+- The batch totals are public. If nobody else joins a pool's batch, its total shows whether the user chose that pool, and the amount if they did.
 - Each pool adds to the gas cost of a stake.
 - The first unstake through a group asks for one operator approval per pool.
 - Unstake through the group too. An unstake from the pool on its own shows which pool it was.

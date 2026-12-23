@@ -38,6 +38,8 @@ An unstake joins the open batch that is dispatched next. Never remove a batcher 
 
 ### 2. Stake
 
+`sdk` is the `ZamaSDK` from [Configuration](../configuration.md#4-create-the-config). The React hooks take it from the provider.
+
 {% tabs %}
 {% tab title="Core SDK" %}
 
@@ -81,13 +83,13 @@ function StakeButton() {
 {% endtab %}
 {% endtabs %}
 
-The amount is in the token's base units. Before sending, the SDK checks the confidential balance, because a confidential transfer above the balance moves zero instead of reverting.
+The amount is in the token's base units: `1_000_000n` is 1 token when the token has 6 decimals. Before sending, the SDK checks the confidential balance, because a confidential transfer above the balance moves zero instead of reverting.
 
 Store the batches: without them, your app cannot read, claim or quit the stake. `batchId` is a `bigint`, so convert it before `JSON.stringify`. See [Store the batches](../vaults/deposits.md#4-store-the-batches) for a helper.
 
 ### 3. Follow the batch
 
-`readBatch` returns the batch's `status` and the `actions` you can send now. Pass the account to list `claim` and `quit`. Each status has only the fields that apply to it:
+`batchRef` is one of the batches you stored. `readBatch` returns its `status` and the `actions` you can send now. Pass the account to list `claim` and `quit`. Each status has only the fields that apply to it:
 
 {% tabs %}
 {% tab title="Core SDK" %}
@@ -183,21 +185,23 @@ Send the calls from `account`: the encryption proof is bound to it. The balance 
 
 `prepareClaim`, `prepareQuit` and `prepareRecover` return one such call each. For a pool on its own, each step is one contract call:
 
-| Step              | Method           | Contract         | Function                      |
-| ----------------- | ---------------- | ---------------- | ----------------------------- |
-| Stake             | `prepareStake`   | The token        | `confidentialTransferAndCall` |
-| Unstake           | `prepareUnstake` | The staked token | `confidentialTransferAndCall` |
-| Claim             | `prepareClaim`   | The batcher      | `claim(batchId, account)`     |
-| Quit              | `prepareQuit`    | The batcher      | `quit(batchId)`               |
-| Refund an account | `prepareRecover` | The batcher      | `recover(batchId, account)`   |
+| Step              | Method           | Contract         | Function                                                                                         | Selector     |
+| ----------------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------ | ------------ |
+| Stake             | `prepareStake`   | The token        | `confidentialTransferAndCall(address to, bytes32 encryptedAmount, bytes inputProof, bytes data)` | `0xde642119` |
+| Unstake           | `prepareUnstake` | The staked token | `confidentialTransferAndCall(address to, bytes32 encryptedAmount, bytes inputProof, bytes data)` | `0xde642119` |
+| Claim             | `prepareClaim`   | The batcher      | `claim(uint256 batchId, address account)`                                                        | `0xddd5e1b2` |
+| Quit              | `prepareQuit`    | The batcher      | `quit(uint256 batchId)`                                                                          | `0x344cbc68` |
+| Refund an account | `prepareRecover` | The batcher      | `recover(uint256 batchId, address account)`                                                      | `0x4eea48e2` |
+
+In a stake or unstake, `to` is the batcher and `data` is empty (`0x`). The cooldown needs no transaction from the user. The token also has a `confidentialTransferAndCall` overload without `inputProof`, which the SDK does not send.
 
 Send a claim only for a `ready` batch, and a refund only for a `canceled` one. Anyone can send them, and the tokens always go to `account`. The batch's `actions` never list a refund. Only the depositor can send a quit.
 
-To find the batch of a stake or unstake you sent yourself, read the `Joined(batchId, account, amount)` event that `prepared.legs[0].batcher` emits in the receipt. A group join has one event per leg.
+To find the batch of a stake or unstake you sent yourself, read the `Joined(batchId, account, amount)` event that `prepared.legs[0].batcher` emits in the receipt. A group join has one event per leg. The batcher also emits `BatchDispatched(batchId)`, `BatchFinalized(batchId, exchangeRate)`, `BatchCanceled(batchId)`, `Claimed(batchId, account, amount)` and `Quit(batchId, account, amount)`. Each `amount` is encrypted.
 
 ## Hide the chosen pool
 
-To hide which pool a user chose, stake through a group. The chosen pool gets the amount, and every other pool of the group that takes joins gets an encrypted zero:
+To keep the chosen pool out of the transaction, stake through a group. The chosen pool gets the amount, and every other pool of the group that takes joins gets an encrypted zero:
 
 ```ts
 import { defineStakingPoolGroup } from "@zama-fhe/sdk/staking";
@@ -210,6 +214,7 @@ await staking.unstake(POOLS, { poolId: "beta", amount: 500_000n });
 ```
 
 - All pools of a group must stake the same token. A group holds up to [`MAX_GROUP_VAULTS`](../../reference/sdk/VaultClient.md#max_group_vaults) pools.
+- The batch totals are public. If nobody else joins a pool's batch, its total shows whether the user chose that pool, and the amount if they did.
 - Each pool adds to the gas cost of a stake.
 - The first unstake through a group asks for one operator approval per pool.
 - Unstake through the group too. An unstake from the pool on its own shows which pool it was.

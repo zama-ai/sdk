@@ -62,7 +62,8 @@ export interface StakingClient extends BatchMethods {
   ): Promise<StakingOutcome>;
   /**
    * Stake into one pool of a group, with an encrypted zero for every other pool that takes joins,
-   * so that the chain does not show which pool was chosen.
+   * so that the transaction does not show which pool was chosen. The public total of a batch with no
+   * other depositor still can.
    *
    * @throws as {@link VaultClient.deposit} for a group.
    */

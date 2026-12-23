@@ -15,7 +15,10 @@ export interface StakingPool<TPoolId extends string = string> {
   };
 }
 
-/** Pools that stake one confidential token, joined together so that the chosen one stays hidden. */
+/**
+ * Pools that stake one confidential token, joined together so that the transaction does not show the
+ * chosen one. The public total of a batch with no other depositor still can.
+ */
 export interface StakingPoolGroup<
   TGroupId extends string = string,
   TPoolId extends string = string,

@@ -17,12 +17,12 @@ You stake a confidential token and receive the pool's own confidential staked to
 
 ## A stake settles in a batch
 
-A stake is not done when its transaction is mined. The amount joins the open batch of the pool, together with the amounts of other stakers. Only the total of a batch is made public. An unstake works the same way. A batch has one of five statuses:
+A stake is not done when its transaction is mined. The amount joins the open batch of the pool, together with the amounts of other stakers. Only the batch's total and the accounts that joined it are public. If one account joins a batch alone, [the total is its amount](https://docs.zama.org/protocol/confidential-vault/understand/confidentiality#single-depositor-batches). An unstake works the same way. A batch has one of five statuses:
 
 | `status`     | What happened                                  | What the staker can do          |
 | ------------ | ---------------------------------------------- | ------------------------------- |
 | `queued`     | The batch is open and collects amounts.        | `quit`, to take the amount back |
-| `processing` | The batch was sent to the pool.                | Wait                            |
+| `processing` | The batch waits for a keeper or for the pool.  | Wait                            |
 | `cooldown`   | The pool holds the unstake until `releasesAt`. | Wait                            |
 | `ready`      | The batch settled at the pool's exchange rate. | `claim`, to receive the tokens  |
 | `canceled`   | The batch did not go through.                  | `quit`, to take the amount back |
@@ -35,6 +35,8 @@ A staker can quit a `queued` or a `canceled` batch only. Once the batch is dispa
 
 An unstake can have a cooldown, often of several days. After dispatch the batch is `processing`. Once a keeper places the unstake with the pool, it is `cooldown` until `releasesAt`, then `processing` again until a keeper settles it. If the pool gives no release time, it stays `processing`. An unstake that the pool can pay at once can skip the cooldown.
 
+Each batch belongs to a batcher, the contract that collects the amounts. An unstake batcher dispatches a batch only after its previous batch has settled, cooldown included, so a `queued` unstake can wait for days. A pool with [several unstake batchers](stake-and-unstake.md#1-define-a-pool) shortens that wait.
+
 ## Which pool to offer
 
 Your app chooses the pools it offers:
@@ -44,7 +46,7 @@ Your app chooses the pools it offers:
 
 The SDK treats both the same way: each is a [`StakingPool`](../../reference/sdk/StakingClient.md#stakingpool).
 
-A stake into a pool on its own hides the amount, but shows which pool it went to. To hide the pool too, [stake through a group](stake-and-unstake.md#hide-the-chosen-pool). This is optional.
+A stake into a pool on its own shows which pool it went to. To keep the pool out of the transaction, [stake through a group](stake-and-unstake.md#hide-the-chosen-pool). This is optional.
 
 ## Next steps
 
