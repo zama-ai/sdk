@@ -26,6 +26,18 @@ import { TypedValue } from '@fhevm/sdk/types';
 export type BatchAction = "claim" | "quit" | "dispatch" | "finalize";
 
 // @public
+export interface BatchBase extends BatchRef {
+    readonly actions: readonly BatchAction[];
+    readonly createdAt: bigint;
+    // Warning: (ae-forgotten-export) The symbol "EncryptedValue" needs to be exported by the entry point index.d.ts
+    readonly deposit: EncryptedValue | null;
+    readonly dispatchableAt: bigint;
+    readonly nextChangeAt: bigint | null;
+    readonly observedAt: bigint;
+    readonly paused: boolean;
+}
+
+// @public
 export interface BatcherEntry {
     readonly address: Address;
     readonly lastBatchId?: bigint;
@@ -79,6 +91,12 @@ export function defineStakingPool<const TPoolId extends string>(pool: StakingPoo
 
 // @public
 export function defineStakingPoolGroup<const TGroupId extends string, const TPoolId extends string>(group: StakingPoolGroup<TGroupId, TPoolId>): StakingPoolGroup<TGroupId, TPoolId>;
+
+// @public
+export interface DispatchedTimes {
+    readonly cancelsAt: bigint;
+    readonly dispatchedAt: bigint;
+}
 
 // @public
 export function dispatchMutationOptions(client: Pick<VaultClient, "dispatch">): MutationFactoryOptions<readonly ["zama.vault.dispatch"], BatcherRef, TransactionResult>;
@@ -160,24 +178,21 @@ export interface SendJoinOptions {
 // @public
 export function stakeMutationOptions(client: StakingClient): MutationFactoryOptions<readonly ["zama.staking.stake"], StakingVariables, StakingOutcome>;
 
-// Warning: (ae-forgotten-export) The symbol "BatchBase" needs to be exported by the entry point index.d.ts
-// Warning: (ae-forgotten-export) The symbol "Dispatched" needs to be exported by the entry point index.d.ts
-//
 // @public
 export type StakingBatch = (BatchBase & {
     readonly status: "queued";
-}) | (BatchBase & Dispatched & {
+}) | (BatchBase & Pick<DispatchedTimes, "dispatchedAt"> & {
     readonly status: "processing";
     readonly cancelsAt: bigint | null;
-}) | (BatchBase & Dispatched & {
+}) | (BatchBase & Pick<DispatchedTimes, "dispatchedAt"> & {
     readonly status: "cooldown";
     readonly releasesAt: bigint;
-}) | (BatchBase & Dispatched & {
+}) | (BatchBase & Pick<DispatchedTimes, "dispatchedAt"> & {
     readonly status: "ready";
     readonly exchangeRate: Extract<Batch, {
         state: "finalized";
     }>["exchangeRate"];
-}) | (BatchBase & Dispatched & {
+}) | (BatchBase & Pick<DispatchedTimes, "dispatchedAt"> & {
     readonly status: "canceled";
 });
 
@@ -278,6 +293,6 @@ export function unstakeMutationOptions(client: StakingClient): MutationFactoryOp
 
 // Warnings were encountered during analysis:
 //
-// dist/esm/staking/index.d.ts:128:3 - (ae-forgotten-export) The symbol "Batch" needs to be exported by the entry point index.d.ts
+// dist/esm/staking/index.d.ts:124:3 - (ae-forgotten-export) The symbol "Batch" needs to be exported by the entry point index.d.ts
 
 ```

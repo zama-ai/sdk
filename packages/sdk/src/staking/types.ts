@@ -3,6 +3,7 @@ import type {
   Batch,
   BatchBase,
   BatchRef,
+  DispatchedTimes,
   JoinCall,
   JoinInput,
   OpenBatch,
@@ -57,11 +58,6 @@ export interface StakingOutcome {
 /** The batch a join into one pool reaches now. */
 export type OpenStakingBatch = WithPoolId<OpenBatch>;
 
-interface Dispatched {
-  /** When it was dispatched, in chain seconds. */
-  readonly dispatchedAt: bigint;
-}
-
 /**
  * One stake or unstake batch as read from chain.
  *
@@ -74,7 +70,7 @@ interface Dispatched {
 export type StakingBatch =
   | (BatchBase & { readonly status: "queued" })
   | (BatchBase &
-      Dispatched & {
+      Pick<DispatchedTimes, "dispatchedAt"> & {
         readonly status: "processing";
         /**
          * The time from which finalizing cancels the batch if its funds have not gone to the pool
@@ -83,15 +79,15 @@ export type StakingBatch =
         readonly cancelsAt: bigint | null;
       })
   | (BatchBase &
-      Dispatched & {
+      Pick<DispatchedTimes, "dispatchedAt"> & {
         readonly status: "cooldown";
         /** The earliest time the pool may release it, in chain seconds. */
         readonly releasesAt: bigint;
       })
   | (BatchBase &
-      Dispatched & {
+      Pick<DispatchedTimes, "dispatchedAt"> & {
         readonly status: "ready";
         /** The rate as a fixed-point number: `rate / 10 ** decimals`. */
         readonly exchangeRate: Extract<Batch, { state: "finalized" }>["exchangeRate"];
       })
-  | (BatchBase & Dispatched & { readonly status: "canceled" });
+  | (BatchBase & Pick<DispatchedTimes, "dispatchedAt"> & { readonly status: "canceled" });

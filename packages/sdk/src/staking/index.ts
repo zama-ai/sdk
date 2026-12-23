@@ -24,9 +24,11 @@ export type {
 export type { BatcherEntry, Batchers } from "../vaults/config";
 export type {
   BatchAction,
+  BatchBase,
   BatchRef,
   BatcherRef,
   Call,
+  DispatchedTimes,
   GroupJoinOptions,
   JoinInput,
   JoinOptions,
