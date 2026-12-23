@@ -134,6 +134,18 @@
       "include_in_llms_full": true
     },
     {
+      "id": "doc:changelog/alpha",
+      "title": "Alpha",
+      "source_path": "docs/changelog/alpha.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/changelog/alpha.md",
+      "source_type": "official-doc",
+      "category": "changelog",
+      "logical_path": "changelog/alpha",
+      "description": "Unreleased changes on the alpha channel not yet on the beta channel, including breaking changes for the next major version.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
       "id": "doc:changelog/beta",
       "title": "Beta",
       "source_path": "docs/gitbook/src/changelog/beta.md",

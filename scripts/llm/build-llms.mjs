@@ -142,7 +142,7 @@ export function buildLlmsFull(manifest) {
     "",
     "Source of truth:",
     "",
-    "1. Official documentation published through GitBook and sourced from `docs/gitbook/src`",
+    "1. Official documentation published through GitBook and sourced from `docs/gitbook/src`, plus the unpublished alpha changelog (`docs/changelog/alpha.md`) when present",
     "2. Approved official examples",
     "3. Package READMEs for onboarding context",
     "",

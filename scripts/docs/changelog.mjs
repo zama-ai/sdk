@@ -28,15 +28,10 @@ import { checkTree, extractHeadingSlugs, slug } from "./check-links.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 
-/** The active, per-minor-paginated major line. Frozen majors (1.x/2.x) are single
- *  pages and are never touched by this script. */
-export const ACTIVE_MAJOR = 3;
-
 export const CHANGELOG_PATH = "CHANGELOG.md";
 export const CHANGELOG_DIR = "docs/gitbook/src/changelog";
 export const SUMMARY_PATH = "docs/gitbook/src/SUMMARY.md";
 export const BETA_PAGE_PATH = `${CHANGELOG_DIR}/beta.md`;
-export const MAJOR_INDEX_PATH = `${CHANGELOG_DIR}/v${ACTIVE_MAJOR}.md`;
 
 export const TODO_MARKER = "<!-- TODO: rewrite as plain-language notes -->";
 export const RAW_START =
@@ -45,7 +40,7 @@ export const RAW_END = "<!-- docs:changelog raw-material:end -->";
 
 /** The reset state of the Beta page after promotion: a stable template so the
  *  "already reset" check is semantic (see betaHasSubstance), not byte-exact. */
-const BETA_EMPTY_PLACEHOLDER = "_Nothing is staged for the next release yet._";
+export const BETA_EMPTY_PLACEHOLDER = "_Nothing is staged for the next release yet._";
 
 // ───────────────────────────────────────────────────────────── parsing ──
 
@@ -214,9 +209,10 @@ function readChangelog(edits, root) {
   return text;
 }
 
-/** Mainline releases on the active major, newest-first. */
+/** Mainline releases on the newest released major, newest-first. Older majors are frozen. */
 export function mainlineReleasesForActiveMajor(releases) {
-  return releases.filter((rel) => !rel.isPrerelease && rel.major === ACTIVE_MAJOR);
+  const activeMajor = newestMainline(releases)?.major;
+  return releases.filter((rel) => !rel.isPrerelease && rel.major === activeMajor);
 }
 
 /** Beta builds newer than the newest mainline release (the unreleased tip),
@@ -421,6 +417,55 @@ export function insertMinorIntoSummary(summaryContent, version) {
   return lines.join("\n");
 }
 
+function majorIndexPath(major) {
+  return `${CHANGELOG_DIR}/v${major}.md`;
+}
+
+function renderMajorIndex(major) {
+  return [
+    "---",
+    `title: ${major}.x`,
+    `description: Release notes for the ${major}.x line, in plain language.`,
+    "---",
+    "",
+    `# ${major}.x`,
+    "",
+    `Plain-language release notes for the \`${major}.x\` line: what changed in each minor version, and why it matters. This complements the auto-generated [\`CHANGELOG.md\`](https://github.com/zama-ai/sdk/blob/main/CHANGELOG.md) (the full commit-level list).`,
+    "",
+    "## Versions",
+    "",
+  ].join("\n");
+}
+
+/** Add a `{major}.x (current)` entry above the newest major in SUMMARY, which loses its
+ *  "(current)" label. No-op if already present. */
+function insertMajorIntoSummary(summaryContent, major) {
+  if (summaryContent.includes(`](changelog/v${major}.md)`)) {
+    return summaryContent;
+  }
+  const lines = summaryContent.split("\n");
+  const previous = lines.findIndex((line) =>
+    /^- \[[^\]]+\]\(changelog\/v\d+\.md\)\s*$/u.test(line),
+  );
+  if (previous === -1) {
+    throw new Error(`${SUMMARY_PATH}: no \`changelog/vN.md\` entry to add ${major}.x above`);
+  }
+  lines[previous] = lines[previous].replace(" (current)]", "]");
+  lines.splice(previous, 0, `- [${major}.x (current)](changelog/v${major}.md)`);
+  return lines.join("\n");
+}
+
+/** Wire a new minor page into SUMMARY and its major's index, creating the major's index
+ *  page and nav entry on its first release. */
+function wireMinorPage(edits, version) {
+  const { major } = parseVersion(version);
+  const indexPath = majorIndexPath(major);
+  const index = edits.read(indexPath) ?? renderMajorIndex(major);
+  const summary = insertMajorIntoSummary(edits.read(SUMMARY_PATH), major);
+  edits.write(SUMMARY_PATH, insertMinorIntoSummary(summary, version));
+  edits.write(indexPath, insertMinorIntoIndex(index, version));
+}
+
 /** Add a `{minor}.x` bullet to the top of the major-index page's version list.
  *  No-op if already present. */
 export function insertMinorIntoIndex(indexContent, version) {
@@ -459,13 +504,11 @@ function extractBetween(content, start, end) {
   return content.slice(from + start.length, to);
 }
 
-function stripFrontmatter(content) {
+export function stripFrontmatter(content) {
   return content.replace(/^---\n[\s\S]*?\n---\n?/u, "");
 }
 
-/** Drop the leading `# Title` H1 (the Beta page's own title): the version page
- *  supplies its own H1 and `## {version}` header, so it must not carry over. */
-function stripPageTitle(body) {
+export function stripPageTitle(body) {
   return body.replace(/^\s*#\s+.*(?:\n|$)/u, "");
 }
 
@@ -672,11 +715,7 @@ export function scaffoldChangelog({ root = process.cwd(), version, dryRun = fals
     const pagePath = pageForVersion(release.version);
     if (!edits.exists(pagePath)) {
       edits.write(pagePath, renderMinorPage(release.version, [renderStubSection(release)]));
-      edits.write(SUMMARY_PATH, insertMinorIntoSummary(edits.read(SUMMARY_PATH), release.version));
-      edits.write(
-        MAJOR_INDEX_PATH,
-        insertMinorIntoIndex(edits.read(MAJOR_INDEX_PATH), release.version),
-      );
+      wireMinorPage(edits, release.version);
       missing.push(`new page ${pagePath} + ## ${release.version}`);
       continue;
     }
@@ -728,9 +767,9 @@ export function scaffoldChangelog({ root = process.cwd(), version, dryRun = fals
  * @param {{ root?: string, version?: string, dryRun?: boolean }} [opts]
  * @returns {{ changed: string[], version: string|null, promoted: boolean, reason?: string,
  *   warning?: string }}
- *   `changed` = absolute paths (version page, reset beta.md, and SUMMARY.md when a
- *   new minor page is created). `warning` is set (no-op path only) when the state
- *   looks like a stale CHANGELOG.md (see the "already promoted" guard).
+ *   `changed` = absolute paths (version page, reset beta.md, and SUMMARY.md plus the
+ *   major's index when a new minor page is created). `warning` is set (no-op path only)
+ *   when the state looks like a stale CHANGELOG.md (see the "already promoted" guard).
  */
 export function promoteChangelog({ root = process.cwd(), version, dryRun = false } = {}) {
   const edits = new EditSet(root);
@@ -779,8 +818,7 @@ export function promoteChangelog({ root = process.cwd(), version, dryRun = false
 
   if (pageContent === null) {
     edits.write(pagePath, renderMinorPage(target, [section]));
-    edits.write(SUMMARY_PATH, insertMinorIntoSummary(edits.read(SUMMARY_PATH), target));
-    edits.write(MAJOR_INDEX_PATH, insertMinorIntoIndex(edits.read(MAJOR_INDEX_PATH), target));
+    wireMinorPage(edits, target);
   } else {
     edits.write(pagePath, insertSection(pageContent, target, section));
   }

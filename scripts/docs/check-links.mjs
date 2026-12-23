@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Validates internal links, heading levels, and front matter in the GitBook docs (docs/gitbook/src).
+ * Validates internal links, heading levels, and front matter in the GitBook docs (docs/gitbook/src)
+ * and the unpublished alpha changelog.
  *
  * GitBook publishes each space under a sub-path (e.g. docs.zama.org/protocol/sdk).
  * Host-absolute links like `](/reference/sdk/RelayerWeb)` resolve against the SITE
@@ -25,6 +26,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, resolve, relative, basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { LineCounter, isMap, parseDocument, visit } from "yaml";
+import { ALPHA_PAGE_PATH } from "./paths.mjs";
 
 const SRC = "docs/gitbook/src";
 const INCLUDES = "docs/gitbook/.gitbook/includes";
@@ -64,7 +66,7 @@ function inlineText(inline) {
 const FRONTMATTER_RE = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
 /** Headings outside code fences; `line` is 1-based and `text` is the rendered text. */
-function headings(markdown) {
+export function headings(markdown) {
   // markdown-it reads frontmatter as an `<hr>` and a setext h2. Blanking it keeps line numbers.
   const body = markdown.replace(FRONTMATTER_RE, (frontmatter) => frontmatter.replace(/[^\n]/g, ""));
   const tokens = md.parse(body, {});
@@ -257,7 +259,8 @@ export function checkTree() {
     return slugCache.get(file);
   };
 
-  for (const file of srcFiles) {
+  const alphaFiles = existsSync(ALPHA_PAGE_PATH) ? [ALPHA_PAGE_PATH] : [];
+  for (const file of [...srcFiles, ...alphaFiles]) {
     const markdown = readFileSync(file, "utf8");
     for (const { line, col, message } of findFrontmatterErrors(markdown)) {
       failures.push(`${file}:${line}:${col}  invalid front matter: ${message}`);
@@ -315,9 +318,8 @@ export function checkTree() {
 
   // Orphan pages: every page under docs/gitbook/src (the GitBook-published surface)
   // must be reachable from SUMMARY.md, or GitBook won't publish it. This is an
-  // intentional hard-fail: there is no ignore list. Non-published docs live outside
-  // src/ and aren't checked; keep deliberately-unpublished drafts out of src/ rather than
-  // orphaning them here.
+  // intentional hard-fail: there is no ignore list. Keep deliberately unpublished docs
+  // out of src/ rather than orphaning them here.
   const summaryPath = join(SRC, "SUMMARY.md");
   if (existsSync(summaryPath)) {
     const orphans = findOrphans(readFileSync(summaryPath, "utf8"), SRC, srcFiles);
@@ -348,7 +350,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     );
     process.exit(1);
   }
-  const count = listMarkdown(SRC).length;
+  const count = listMarkdown(SRC).length + (existsSync(ALPHA_PAGE_PATH) ? 1 : 0);
   console.log(
     `✓ ${count} pages checked: all internal links, anchors, heading levels, and front matter check out.`,
   );

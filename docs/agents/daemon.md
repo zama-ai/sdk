@@ -6,7 +6,7 @@
 - Shared tasks live in `docs/gitbook/src/guides/`, with Go and Rust tabs next to the Core SDK and React SDK tabs. The Configuration guide's Go and Rust tabs include the daemon connection.
 - Follow `zama-developer:sdk-documentation`, except the TypeScript reference template: Go and Rust reference comes from godoc and rustdoc. The skill is internal (`zama-ai/zama-marketplace`, installed by `pnpm setup:claude`); without it, this file is the rule.
 - Contributor build, code generation, and test instructions belong in `CONTRIBUTING.md`.
-- Daemon release notes go under a `## Daemon` topic on the Beta changelog page.
+- Daemon release notes go under a `## Daemon` topic on the Beta changelog page, or in `docs/changelog/alpha.md` for a PR to `alpha`.
 - `proto/README.md` is for contributors and client implementers, so the partner-facing rules don't apply to it.
 - The supported topology (one daemon per application instance, same UID, no network listener) and storage limits (each daemon's SQLite store is locked to that daemon) are in `native/concepts/architecture.md`. Check them before changing how the daemon listens or stores data.
 

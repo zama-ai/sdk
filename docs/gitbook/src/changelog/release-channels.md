@@ -27,4 +27,4 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 - [**3.x (current)**](v3.md) — plain-language release notes for the current stable major line, one page per minor version.
 - [**Legacy versions**](legacy.md) — release notes for superseded major versions.
 
-`alpha` doesn't get its own page or docs space here: its commits aren't written up until they're synced into `beta`, or reach a stable release on `main`.
+`alpha` doesn't get its own page or docs space here: its changes appear once they reach `beta`.

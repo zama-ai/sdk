@@ -16,6 +16,7 @@ import {
   rawGithubUrl,
   repoRoot,
 } from "../lib/corpus.mjs";
+import { ALPHA_PAGE_PATH } from "../../docs/paths.mjs";
 import { buildLlmsFull, buildLlmsTxt, cleanGeneratedMarkdown } from "../build-llms.mjs";
 
 const manifest = buildCorpusManifest();
@@ -92,11 +93,15 @@ describe("LLM corpus manifest", () => {
     }
   });
 
-  test("includes every published docs page from SUMMARY.md", () => {
-    const summaryEntries = parseSummary();
+  test("includes every published docs page from SUMMARY.md, and the alpha changelog if present", () => {
+    const expected = parseSummary().map((entry) => entry.sourcePath);
+    if (existsSync(join(repoRoot, ALPHA_PAGE_PATH))) {
+      expected.push(ALPHA_PAGE_PATH);
+    }
     const docsEntries = entriesBySourceType("official-doc");
 
-    expect(docsEntries).toHaveLength(summaryEntries.length);
+    expect(new Set(docsEntries.map((entry) => entry.source_path))).toEqual(new Set(expected));
+    expect(docsEntries).toHaveLength(expected.length);
     expect(docsEntries.map((entry) => entry.source_path)).toContain(
       "docs/gitbook/src/tutorials/build-with-an-llm.md",
     );

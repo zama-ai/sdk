@@ -443,15 +443,60 @@ describe("promoteChangelog", () => {
     expect(versionPage).toContain("### wrap() for two-signature shield");
 
     const summary = readFileSync(join(root, "docs/gitbook/src/SUMMARY.md"), "utf8");
-    expect(summary).toContain("changelog/v3-4.md");
+    expect(summary).toBe(`${SUMMARY_FIXTURE}  - [3.4.x](changelog/v3-4.md)\n`);
 
     const index = readFileSync(join(root, `${CHANGELOG_DIR}/v3.md`), "utf8");
     expect(index).toContain("- [**3.4.x**](v3-4.md): Release notes for the 3.4.x line.");
+    expect(index).toContain("- [**3.3.x**](v3-3.md): Release notes for the 3.3.x line.");
     // Pre-commit rejects newly added em dashes, so generated lines must not carry one.
     expect(index).not.toContain(String.fromCodePoint(0x2014));
 
     const beta = readFileSync(join(root, `${CHANGELOG_DIR}/beta.md`), "utf8");
     expect(betaHasSubstance(beta)).toBe(false);
+  });
+
+  test("first release of a new major: creates its index page and nav entry", () => {
+    const root = makeRoot();
+    writeFreshFixture(root);
+    writeFileSync(
+      join(root, "CHANGELOG.md"),
+      CHANGELOG_MD_FIXTURE.replace("## [3.4.0]", "## [4.0.0]"),
+    );
+    writeFileSync(
+      join(root, "docs/gitbook/src/SUMMARY.md"),
+      SUMMARY_FIXTURE.replace("[3.x]", "[3.x (current)]"),
+    );
+
+    expect(promoteChangelog({ root }).version).toBe("4.0.0");
+
+    expect(readFileSync(join(root, "docs/gitbook/src/SUMMARY.md"), "utf8")).toContain(
+      [
+        "- [4.x (current)](changelog/v4.md)",
+        "  - [4.0.x](changelog/v4-0.md)",
+        "- [3.x](changelog/v3.md)",
+      ].join("\n"),
+    );
+    expect(readFileSync(join(root, `${CHANGELOG_DIR}/v4.md`), "utf8")).toContain(
+      "- [**4.0.x**](v4-0.md): Release notes for the 4.0.x line.",
+    );
+    expect(readFileSync(join(root, `${CHANGELOG_DIR}/v3.md`), "utf8")).toBe(V3_INDEX_FIXTURE);
+
+    expect(scaffoldChangelog({ root }).missing).toEqual([]);
+    rmSync(join(root, `${CHANGELOG_DIR}/v4-0.md`));
+    expect(scaffoldChangelog({ root }).missing).toEqual([
+      "new page docs/gitbook/src/changelog/v4-0.md + ## 4.0.0",
+    ]);
+  });
+
+  test("a release with no major entry in SUMMARY.md fails and changes nothing", () => {
+    const root = makeRoot();
+    writeFreshFixture(root);
+    writeFileSync(join(root, "docs/gitbook/src/SUMMARY.md"), "# Table of contents\n");
+    const before = snapshotTree(root);
+
+    expect(() => promoteChangelog({ root })).toThrow("SUMMARY.md");
+
+    expect(snapshotTree(root)).toEqual(before);
   });
 
   test("already-promoted fixture (target `## {version}` already present): no-op, zero writes", () => {

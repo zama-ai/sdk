@@ -173,6 +173,7 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 ### Changelog
 
 - [Release channels](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/changelog/release-channels.md): What stable, beta, and alpha mean for @zama-fhe/sdk, and where to find what changed in each.
+- [Alpha](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/changelog/alpha.md): Unreleased changes on the alpha channel not yet on the beta channel, including breaking changes for the next major version.
 - [Beta](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/changelog/beta.md): Unreleased changes on the prerelease (beta) line, not yet in a stable release.
 - [3.x](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/changelog/v3.md): Human-readable release notes for the 3.x line — what changed in each minor version of @zama-fhe/sdk and @zama-fhe/react-sdk, in plain language.
 - [3.10.x](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/changelog/v3-10.md): Token-list pair listing that works before and after the wrappers registry upgrade, cached public clear values, ViemSigner signing as the account the wallet reports, typed errors for cancelled, replaced and rejected transactions, and the adapter in telemetry.

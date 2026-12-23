@@ -715,15 +715,153 @@ describe("docs:retarget main — promotion integration", () => {
   );
 });
 
-describe("docs:retarget beta — never promotes", () => {
-  test("staged beta is left intact; no version page, no SUMMARY entry", () => {
+const ALPHA_PAGE = "docs/changelog/alpha.md";
+const STAGED_ALPHA = `---
+title: Alpha
+description: Unreleased changes on the alpha channel.
+---
+
+# Alpha
+
+> Not published on GitBook.
+
+## FHE runtime
+
+**Breaking: \`runtime\` is required.** See the [overview](../gitbook/src/overview.md#overview).
+
+\`\`\`\`md
+\`\`\`ts
+\`\`\`
+## Not a topic
+\`\`\`\`
+
+### Runtime detail
+
+Pass it once.
+
+## Node.js
+
+Node.js 26 is required.
+`;
+const CHECK_LINKS = join(scriptsDocsDir, "check-links.mjs");
+
+describe("docs:retarget beta: alpha changelog", () => {
+  test(
+    "merges the alpha topics into the Beta page and deletes the file",
+    { timeout: 60_000 },
+    () => {
+      const dir = freshDir();
+      makeFixture(dir, { branch: "alpha", beta: "staged" });
+      write(
+        dir,
+        ALPHA_PAGE,
+        `${STAGED_ALPHA}\nSee https://raw.githubusercontent.com/zama-ai/sdk/alpha/llms.txt.\n`,
+      );
+
+      expectOk(runNode(RETARGET, ["beta"], dir));
+
+      const beta = read(dir, BETA_PAGE);
+      const positions = [
+        "**Unreleased.**",
+        "## FHE runtime",
+        "process-wide `runtime` object",
+        "**Breaking: `runtime` is required.** See the [overview](../overview.md#overview).",
+        "## Not a topic",
+        "### Runtime detail",
+        "## Bug fixes",
+        "## Node.js",
+        RAW_START,
+      ].map((text) => beta.indexOf(text));
+      expect(positions).not.toContain(-1);
+      expect(positions).toEqual(positions.toSorted((a, b) => a - b));
+      expect(beta.match(/^## FHE runtime$/gm)).toHaveLength(1);
+      expect(beta).not.toContain("Not published on GitBook");
+      expect(beta).not.toContain("/zama-ai/sdk/alpha/");
+      expect(existsSync(join(dir, ALPHA_PAGE))).toBe(false);
+      expect(read(dir, "llms.txt")).not.toContain(ALPHA_PAGE);
+      expectOk(runNode(CHECK_LINKS, [], dir));
+
+      const after = snapshotTree(dir);
+      expectOk(runNode(RETARGET, ["beta"], dir));
+      expect(snapshotTree(dir)).toEqual(after);
+    },
+  );
+
+  test(
+    "replaces the empty Beta placeholder and rebuilds without a URL to flip",
+    { timeout: 60_000 },
+    () => {
+      const dir = freshDir();
+      makeFixture(dir, { branch: "beta", beta: "empty" });
+      write(dir, ALPHA_PAGE, STAGED_ALPHA);
+
+      expectOk(runNode(RETARGET, ["beta"], dir));
+
+      expect(read(dir, BETA_PAGE)).toContain("## Node.js");
+      expect(read(dir, BETA_PAGE)).not.toContain("Nothing is staged");
+      expect(read(dir, "llms.txt")).not.toContain(ALPHA_PAGE);
+    },
+  );
+
+  test.for([
+    ["above the first topic", STAGED_ALPHA.replace("## FHE runtime", "A stray note.\n\n$&")],
+    ["quoted below the banner", STAGED_ALPHA.replace("## FHE runtime", "> A stray note.\n\n$&")],
+    ["with no topic at all", "# Alpha\n\n- A stray note.\n"],
+  ])("a note %s fails the move and changes nothing", ([, alpha]) => {
+    const dir = freshDir();
+    makeFixture(dir, { branch: "alpha", beta: "staged" });
+    write(dir, ALPHA_PAGE, alpha);
+    const before = snapshotTree(dir);
+
+    const res = runNode(RETARGET, ["beta"], dir);
+
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain("A stray note.");
+    expect(snapshotTree(dir)).toEqual(before);
+  });
+
+  test("keeps the alpha changelog when the Beta page can't be read", () => {
+    const dir = freshDir();
+    makeFixture(dir, { branch: "alpha" });
+    write(dir, ALPHA_PAGE, STAGED_ALPHA);
+    unlinkSync(join(dir, BETA_PAGE));
+
+    expect(runNode(RETARGET, ["beta"], dir).status).not.toBe(0);
+    expect(read(dir, ALPHA_PAGE)).toBe(STAGED_ALPHA);
+  });
+
+  test("docs:retarget alpha keeps the alpha changelog, in llms.txt", { timeout: 60_000 }, () => {
+    const dir = freshDir();
+    makeFixture(dir, { branch: "beta", beta: "empty" });
+    write(dir, ALPHA_PAGE, STAGED_ALPHA);
+
+    expectOk(runNode(RETARGET, ["alpha"], dir));
+
+    expect(read(dir, ALPHA_PAGE)).toBe(STAGED_ALPHA);
+    expect(read(dir, "llms.txt")).toContain(`/sdk/alpha/${ALPHA_PAGE}`);
+  });
+
+  test("docs:check-links reports a broken link in the alpha changelog", () => {
+    const dir = freshDir();
+    makeFixture(dir);
+    write(dir, ALPHA_PAGE, STAGED_ALPHA.replace("overview.md", "missing.md"));
+
+    const res = runNode(CHECK_LINKS, [], dir);
+
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain(`${ALPHA_PAGE}:`);
+    expect(res.stderr).toContain("missing.md");
+  });
+});
+
+describe("docs:retarget beta: no alpha changelog", () => {
+  test("changes nothing when the docs already target beta", () => {
     const dir = freshDir();
     makeFixture(dir, { branch: "beta", beta: "staged" });
+    const before = snapshotTree(dir);
 
     expectOk(runNode(RETARGET, ["beta"], dir));
 
-    expect(existsSync(join(dir, VERSION_PAGE))).toBe(false);
-    expect(betaHasSubstance(read(dir, BETA_PAGE))).toBe(true);
-    expect(read(dir, "docs/gitbook/src/SUMMARY.md")).not.toContain("v3-4.md");
+    expect(snapshotTree(dir)).toEqual(before);
   });
 });
