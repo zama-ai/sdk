@@ -37,7 +37,12 @@ async function proxy(request: NextRequest, path: string[]): Promise<Response> {
 
   let upstream: globalThis.Response;
   try {
-    upstream = await fetch(target.toString(), { method: request.method, headers, body });
+    upstream = await fetch(target.toString(), {
+      method: request.method,
+      headers,
+      body,
+      redirect: "error",
+    });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Upstream unreachable";
     return Response.json({ error: message }, { status: 502 });
