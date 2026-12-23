@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.0.0-alpha.25](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.24...v4.0.0-alpha.25) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+* **daemon:** type clear values and quantities on the wire ([#1146](https://github.com/zama-ai/sdk/issues/1146))
+
+### Features
+
+* **daemon:** type clear values and quantities on the wire ([#1146](https://github.com/zama-ai/sdk/issues/1146)) ([05d4c88](https://github.com/zama-ai/sdk/commit/05d4c887ff48cd5d7e6293daf6f09cd1b058d5f1))
+
 ## [4.0.0-alpha.24](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.23...v4.0.0-alpha.24) (2026-12-22)
 
 ### Bug Fixes
