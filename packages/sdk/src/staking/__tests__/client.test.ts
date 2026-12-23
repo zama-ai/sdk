@@ -153,22 +153,40 @@ describe("readBatch", () => {
     ["queued", { ...BASE, state: "pending" }, { status: "queued" }],
     [
       "processing, with the time a late settlement cancels it",
-      { ...BASE, ...TIMES, state: "dispatched", asyncRequest: null },
+      { ...BASE, ...TIMES, state: "dispatched", phase: "processing", asyncRequest: null },
       { status: "processing", dispatchedAt: 960n, cancelsAt: 1_500n },
     ],
     [
       "cooldown, before the release",
-      { ...BASE, ...TIMES, state: "dispatched", asyncRequest: { releasesAt: NOW + 1n } },
+      {
+        ...BASE,
+        ...TIMES,
+        state: "dispatched",
+        phase: "cooldown",
+        asyncRequest: { releasesAt: NOW + 1n },
+      },
       { status: "cooldown", dispatchedAt: 960n, releasesAt: NOW + 1n },
     ],
     [
       "processing, once released",
-      { ...BASE, ...TIMES, state: "dispatched", asyncRequest: { releasesAt: NOW } },
+      {
+        ...BASE,
+        ...TIMES,
+        state: "dispatched",
+        phase: "processing",
+        asyncRequest: { releasesAt: NOW },
+      },
       { status: "processing", dispatchedAt: 960n, cancelsAt: null },
     ],
     [
       "processing, without a release time",
-      { ...BASE, ...TIMES, state: "dispatched", asyncRequest: { releasesAt: null } },
+      {
+        ...BASE,
+        ...TIMES,
+        state: "dispatched",
+        phase: "processing",
+        asyncRequest: { releasesAt: null },
+      },
       { status: "processing", dispatchedAt: 960n, cancelsAt: null },
     ],
     [
@@ -183,7 +201,7 @@ describe("readBatch", () => {
     ],
   ])("%s", async ([, batch, expected], { sdk }) => {
     const read = vi.spyOn(VaultClient.prototype, "readBatch").mockResolvedValue(batch);
-    // Strict: neither the vault's `state` nor a deadline that does not apply may leak through.
+    // Strict: neither the vault's `state` and `phase` nor a deadline that does not apply may leak through.
     expect(await createStakingClient(sdk).readBatch(REF, ACCOUNT)).toStrictEqual({
       ...BASE,
       ...expected,

@@ -87,13 +87,13 @@ Reads the batch the next join reaches, for a pool or each pool of a group. `dire
 
 A `BatchRef` plus the fields below. Times are in chain seconds. `StakingBatch` is a union keyed on `status`: narrow on `status` before reading a field that only some statuses have.
 
-| Field          | Statuses         | Type                                                              | Description                                                                                                            |
-| -------------- | ---------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `status`       | all              | `"queued" \| "processing" \| "cooldown" \| "ready" \| "canceled"` |                                                                                                                        |
-| `dispatchedAt` | all but `queued` | `bigint`                                                          | When it was dispatched.                                                                                                |
-| `cancelsAt`    | `processing`     | `bigint \| null`                                                  | The time after which finalizing cancels the batch instead of settling it, or `null` when it can no longer be canceled. |
-| `releasesAt`   | `cooldown`       | `bigint`                                                          | The earliest time the pool may release the batch.                                                                      |
-| `exchangeRate` | `ready`          | `{ rate: bigint; decimals: number }`                              | A claim pays `deposit * rate / 10 ** decimals`, rounded down.                                                          |
+| Field          | Statuses         | Type                                                              | Description                                                                                                                             |
+| -------------- | ---------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`       | all              | `"queued" \| "processing" \| "cooldown" \| "ready" \| "canceled"` |                                                                                                                                         |
+| `dispatchedAt` | all but `queued` | `bigint`                                                          | When it was dispatched.                                                                                                                 |
+| `cancelsAt`    | `processing`     | `bigint \| null`                                                  | The time from which finalizing cancels the batch if its funds have not gone to the pool yet, or `null` once the pool holds the unstake. |
+| `releasesAt`   | `cooldown`       | `bigint`                                                          | The earliest time the pool may release the batch.                                                                                       |
+| `exchangeRate` | `ready`          | `{ rate: bigint; decimals: number }`                              | A claim pays `deposit * rate / 10 ** decimals`, rounded down.                                                                           |
 
 Every status also has `createdAt`, `dispatchableAt`, `paused`, `deposit`, `actions`, `observedAt` and `nextChangeAt`, as in [`Batch`](VaultClient.md#batch).
 

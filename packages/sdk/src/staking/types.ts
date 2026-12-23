@@ -77,8 +77,8 @@ export type StakingBatch =
       Dispatched & {
         readonly status: "processing";
         /**
-         * The time after which finalizing cancels the batch instead of settling it, in chain
-         * seconds, or `null` when it can no longer be canceled.
+         * The time from which finalizing cancels the batch if its funds have not gone to the pool
+         * yet, in chain seconds, or `null` once the pool holds the unstake.
          */
         readonly cancelsAt: bigint | null;
       })

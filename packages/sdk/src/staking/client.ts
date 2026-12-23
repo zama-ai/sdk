@@ -184,10 +184,9 @@ function toStakingBatch(batch: Batch): StakingBatch {
       return { ...rest, status: "queued" };
     }
     case "dispatched": {
-      const { state: _, asyncRequest, cancelsAt, ...rest } = batch;
-      const releasesAt = asyncRequest?.releasesAt ?? null;
-      return releasesAt !== null && releasesAt > batch.observedAt
-        ? { ...rest, status: "cooldown", releasesAt }
+      const { state: _, phase: _phase, asyncRequest, cancelsAt, ...rest } = batch;
+      return batch.phase === "cooldown"
+        ? { ...rest, status: "cooldown", releasesAt: batch.asyncRequest.releasesAt }
         : { ...rest, status: "processing", cancelsAt: asyncRequest === null ? cancelsAt : null };
     }
     case "finalized": {
