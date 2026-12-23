@@ -4495,7 +4495,7 @@ app.use("/api/relayer/:chainId", async (req, res) => {
 
   // A path like `//evil.com` resolves to another host, which would receive the API key.
   const url = URL.parse(req.url, config.relayerUrl);
-  if (!url || url.origin !== new URL(config.relayerUrl).origin) {
+  if (!url || url.origin !== new URL(config.relayerUrl).origin || url.username || url.password) {
     res.status(400).send("Invalid path");
     return;
   }
@@ -4510,20 +4510,24 @@ app.use("/api/relayer/:chainId", async (req, res) => {
     ),
   );
 
-  const response = await fetch(url, {
-    method: req.method,
-    headers: {
-      ...telemetryHeaders,
-      "content-type": "application/json",
-      "x-api-key": process.env.RELAYER_API_KEY!,
-    },
-    body,
-    redirect: "manual",
-    // @ts-expect-error: required by the relayer
-    duplex: "half",
-  });
+  try {
+    const response = await fetch(url, {
+      method: req.method,
+      headers: {
+        ...telemetryHeaders,
+        "content-type": "application/json",
+        "x-api-key": process.env.RELAYER_API_KEY!,
+      },
+      body,
+      redirect: "error",
+      // @ts-expect-error: required by the relayer
+      duplex: "half",
+    });
 
-  res.status(response.status).send(await response.text());
+    res.status(response.status).send(await response.text());
+  } catch {
+    res.status(502).send("Relayer unreachable");
+  }
 });
 
 app.listen(3001);
