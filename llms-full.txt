@@ -4493,7 +4493,13 @@ app.use("/api/relayer/:chainId", async (req, res) => {
     return;
   }
 
-  const url = new URL(req.url, config.relayerUrl);
+  // A path like `//evil.com` resolves to another host, which would receive the API key.
+  const url = URL.parse(req.url, config.relayerUrl);
+  if (!url || url.origin !== new URL(config.relayerUrl).origin || url.username || url.password) {
+    res.status(400).send("Invalid path");
+    return;
+  }
+
   const body = ["GET", "HEAD"].includes(req.method) ? undefined : JSON.stringify(req.body);
 
   // Forward the SDK's x-zama-sdk-* usage headers.
@@ -4504,19 +4510,24 @@ app.use("/api/relayer/:chainId", async (req, res) => {
     ),
   );
 
-  const response = await fetch(url, {
-    method: req.method,
-    headers: {
-      ...telemetryHeaders,
-      "content-type": "application/json",
-      "x-api-key": process.env.RELAYER_API_KEY!,
-    },
-    body,
-    // @ts-expect-error: required by the relayer
-    duplex: "half",
-  });
+  try {
+    const response = await fetch(url, {
+      method: req.method,
+      headers: {
+        ...telemetryHeaders,
+        "content-type": "application/json",
+        "x-api-key": process.env.RELAYER_API_KEY!,
+      },
+      body,
+      redirect: "error",
+      // @ts-expect-error: required by the relayer
+      duplex: "half",
+    });
 
-  res.status(response.status).send(await response.text());
+    res.status(response.status).send(await response.text());
+  } catch {
+    res.status(502).send("Relayer unreachable");
+  }
 });
 
 app.listen(3001);
@@ -4527,9 +4538,12 @@ The proxy adds the `x-api-key` header to every forwarded request. Your frontend 
 You can adapt this pattern to any server framework (Fastify, Hono, Next.js API routes, etc.). The key requirements are:
 
 - Forward the HTTP method, path, and body to the upstream relayer URL
+- Reject any URL whose origin differs from `config.relayerUrl`, and don't follow redirects: either can send `x-api-key` to another host
 - Inject the `x-api-key` header before forwarding
 - Forward the `x-zama-sdk-*` request headers so [SDK usage telemetry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/telemetry.md) still reaches the relayer. If your proxy cannot pass custom headers through, set `telemetry: "query"` in the SDK config and forward the request URL's query string instead
 - Return the upstream response status and body to the client
+
+In production, also allowlist the relayer routes and rate limit the endpoint.
 
 ### 3. Configure the SDK to use your proxy
 
