@@ -10515,7 +10515,7 @@ A keeper normally pays the user, so the user often does nothing. `claim` or `qui
 - [ ] Every `state` has a view, enforced by an exhaustive `switch`.
 - [ ] Actions are offered only when `actions` includes them.
 - [ ] A cancel quits every leg of the join.
-- [ ] A dispatched batch offers `finalize` after a delay you choose, only when `actions` includes it, and says that it can cancel.
+- [ ] A dispatched batch offers `finalize` after a delay you choose, only when `actions` includes it, with a neutral label, and says that it may settle or cancel.
 - [ ] A finalized or canceled entry is refetched, and leaves the list once its deposit decrypts to zero.
 
 ## Next steps
@@ -13286,14 +13286,14 @@ A `BatchRef` plus the fields below. Times are in chain seconds. `Batch` is a uni
 | `dispatchableAt` | `bigint`                                                 | When anyone may dispatch it.                                                                                                                                                                                                     |
 | `dispatchedAt`   | `bigint`                                                 | Not `pending`. When it was dispatched.                                                                                                                                                                                           |
 | `cancelsAt`      | `bigint`                                                 | Not `pending`. The time from which finalizing cancels the batch if its funds have not gone to the vault yet. If they have, it can still settle.                                                                                  |
-| `phase`          | `"processing" \| "cooldown"`                             | `dispatched` only. `"cooldown"` while `asyncRequest.releasesAt` is ahead, `"processing"` otherwise.                                                                                                                              |
+| `phase`          | `"processing" \| "cooldown"`                             | `dispatched` only. `"cooldown"` while `asyncRequest.releasesAt` is ahead, `"processing"` otherwise. Narrow on `phase === "cooldown"` to read `asyncRequest.releasesAt` as a `bigint`.                                            |
 | `asyncRequest`   | `{ releasesAt: bigint \| null } \| null`                 | `dispatched` only. The request the vault holds for the batch when it settles asynchronously, such as an unstake in its cooldown. `releasesAt` is the earliest time the vault may settle it, or `null` when the vault gives none. |
 | `exchangeRate`   | `{ rate: bigint; decimals: number }`                     | `finalized` only. A claim pays `deposit * rate / 10 ** decimals`, rounded down.                                                                                                                                                  |
 | `paused`         | `boolean`                                                | Whether the batcher is paused. A paused batcher takes no join and no dispatch.                                                                                                                                                   |
 | `deposit`        | `EncryptedValue \| null`                                 | The account's encrypted deposit, or `null` when no account was given.                                                                                                                                                            |
 | `actions`        | `("claim" \| "quit" \| "dispatch" \| "finalize")[]`      | What can be sent at `observedAt`.                                                                                                                                                                                                |
 | `observedAt`     | `bigint`                                                 | The block timestamp of the read.                                                                                                                                                                                                 |
-| `nextChangeAt`   | `bigint \| null`                                         | When `actions` can next change on its own: `dispatchableAt` while pending; `asyncRequest.releasesAt`, or `cancelsAt` without a request, while dispatched; otherwise `null`.                                                      |
+| `nextChangeAt`   | `bigint \| null`                                         | The next time the batch can change on its own: `dispatchableAt` while pending; `asyncRequest.releasesAt`, or `cancelsAt` without a request, while dispatched; otherwise `null`.                                                  |
 
 When each action is listed:
 

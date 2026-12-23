@@ -160,7 +160,7 @@ A keeper normally pays the user, so the user often does nothing. `claim` or `qui
 - [ ] Every `state` has a view, enforced by an exhaustive `switch`.
 - [ ] Actions are offered only when `actions` includes them.
 - [ ] A cancel quits every leg of the join.
-- [ ] A dispatched batch offers `finalize` after a delay you choose, only when `actions` includes it, and says that it can cancel.
+- [ ] A dispatched batch offers `finalize` after a delay you choose, only when `actions` includes it, with a neutral label, and says that it may settle or cancel.
 - [ ] A finalized or canceled entry is refetched, and leaves the list once its deposit decrypts to zero.
 
 ## Next steps

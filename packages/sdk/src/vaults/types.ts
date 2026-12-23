@@ -159,7 +159,7 @@ export interface BatchBase extends BatchRef {
   readonly actions: readonly BatchAction[];
   /** The block timestamp the read was made at. */
   readonly observedAt: bigint;
-  /** The next chain time at which `actions` can change on its own, or `null`. */
+  /** The next chain time at which the batch can change on its own, or `null`. */
   readonly nextChangeAt: bigint | null;
 }
 
