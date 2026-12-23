@@ -9,7 +9,13 @@ import type { StakingClient } from "../client";
 import type { StakingPool, StakingPoolGroup, StakingPoolIdOf } from "../config";
 import type { OpenStakingBatch, StakingBatch, StakingDirection, StakingOutcome } from "../types";
 
-export { invalidateAfterVaultAction as invalidateAfterStakingAction } from "../../vaults/query";
+export {
+  claimMutationOptions,
+  dispatchMutationOptions,
+  finalizeMutationOptions,
+  invalidateAfterVaultAction as invalidateAfterStakingAction,
+  quitMutationOptions,
+} from "../../vaults/query";
 
 /** Query keys for the staking module. They extend `vaultQueryKeys.all`, so one invalidation covers both. */
 export const stakingQueryKeys = {

@@ -4845,33 +4845,33 @@ With `telemetry: "query"` (see [below](#sending-query-parameters-instead-of-head
 
 Each public method that reaches the relayer sends its own value. When a method makes several relayer requests, such as the balance check, encryption and decryption of an unshield, all of them carry that method's value. React hooks send the value of the method they call.
 
-| `x-zama-sdk-operation`                | Sent by                                               |
-| ------------------------------------- | ----------------------------------------------------- |
-| `balance-of`                          | `Token.balanceOf`                                     |
-| `decrypt-balance-as`                  | `Token.decryptBalanceAs`                              |
-| `batch-balances-of`                   | `Token.batchBalancesOf`                               |
-| `batch-decrypt-balances-as`           | `Token.batchDecryptBalancesAs`                        |
-| `confidential-transfer`               | `Token.confidentialTransfer`                          |
-| `confidential-transfer-from`          | `Token.confidentialTransferFrom`                      |
-| `confidential-transfer-and-call`      | `Token.confidentialTransferAndCall`                   |
-| `confidential-transfer-from-and-call` | `Token.confidentialTransferFromAndCall`               |
-| `unshield`                            | `WrappedToken.unshield`                               |
-| `unshield-all`                        | `WrappedToken.unshieldAll`                            |
-| `resume-unshield`                     | `WrappedToken.resumeUnshield`                         |
-| `unwrap`                              | `WrappedToken.unwrap`                                 |
-| `finalize-unwrap`                     | `WrappedToken.finalizeUnwrap`                         |
-| `vault-deposit`                       | `VaultClient.deposit`, `VaultClient.prepareDeposit`   |
-| `vault-redeem`                        | `VaultClient.redeem`, `VaultClient.prepareRedeem`     |
-| `vault-finalize`                      | `VaultClient.finalize`, `VaultClient.prepareFinalize` |
-| `encrypt`                             | `sdk.encrypt`                                         |
-| `decrypt-values`                      | `sdk.decryption.decryptValues`                        |
-| `delegated-decrypt-values`            | `sdk.decryption.delegatedDecryptValues`               |
-| `delegated-batch-decrypt-values`      | `sdk.decryption.delegatedBatchDecryptValues`          |
-| `decrypt-public-values`               | `sdk.decryption.decryptPublicValues`                  |
-| `offline-confidential-transfer`       | `sdk.offline.prepare`, `ConfidentialTransfer`         |
-| `offline-confidential-transfer-from`  | `sdk.offline.prepare`, `ConfidentialTransferFrom`     |
-| `offline-unwrap`                      | `sdk.offline.prepare`, `Unwrap`                       |
-| `offline-finalize-unwrap`             | `sdk.offline.prepare`, `FinalizeUnwrap`               |
+| `x-zama-sdk-operation`                | Sent by                                                                                                          |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `balance-of`                          | `Token.balanceOf`                                                                                                |
+| `decrypt-balance-as`                  | `Token.decryptBalanceAs`                                                                                         |
+| `batch-balances-of`                   | `Token.batchBalancesOf`                                                                                          |
+| `batch-decrypt-balances-as`           | `Token.batchDecryptBalancesAs`                                                                                   |
+| `confidential-transfer`               | `Token.confidentialTransfer`                                                                                     |
+| `confidential-transfer-from`          | `Token.confidentialTransferFrom`                                                                                 |
+| `confidential-transfer-and-call`      | `Token.confidentialTransferAndCall`                                                                              |
+| `confidential-transfer-from-and-call` | `Token.confidentialTransferFromAndCall`                                                                          |
+| `unshield`                            | `WrappedToken.unshield`                                                                                          |
+| `unshield-all`                        | `WrappedToken.unshieldAll`                                                                                       |
+| `resume-unshield`                     | `WrappedToken.resumeUnshield`                                                                                    |
+| `unwrap`                              | `WrappedToken.unwrap`                                                                                            |
+| `finalize-unwrap`                     | `WrappedToken.finalizeUnwrap`                                                                                    |
+| `vault-deposit`                       | `VaultClient.deposit`, `VaultClient.prepareDeposit`, `StakingClient.stake`, `StakingClient.prepareStake`         |
+| `vault-redeem`                        | `VaultClient.redeem`, `VaultClient.prepareRedeem`, `StakingClient.unstake`, `StakingClient.prepareUnstake`       |
+| `vault-finalize`                      | `VaultClient.finalize`, `VaultClient.prepareFinalize`, `StakingClient.finalize`, `StakingClient.prepareFinalize` |
+| `encrypt`                             | `sdk.encrypt`                                                                                                    |
+| `decrypt-values`                      | `sdk.decryption.decryptValues`                                                                                   |
+| `delegated-decrypt-values`            | `sdk.decryption.delegatedDecryptValues`                                                                          |
+| `delegated-batch-decrypt-values`      | `sdk.decryption.delegatedBatchDecryptValues`                                                                     |
+| `decrypt-public-values`               | `sdk.decryption.decryptPublicValues`                                                                             |
+| `offline-confidential-transfer`       | `sdk.offline.prepare`, `ConfidentialTransfer`                                                                    |
+| `offline-confidential-transfer-from`  | `sdk.offline.prepare`, `ConfidentialTransferFrom`                                                                |
+| `offline-unwrap`                      | `sdk.offline.prepare`, `Unwrap`                                                                                  |
+| `offline-finalize-unwrap`             | `sdk.offline.prepare`, `FinalizeUnwrap`                                                                          |
 
 Calls made directly on `sdk.relayer` carry the version, layer, runtime and adapter headers (the daemon sends the client instead of the adapter) but no operation.
 
@@ -10549,15 +10549,15 @@ You stake a confidential token and receive the pool's own confidential staked to
 
 ## A stake settles in a batch
 
-A stake is not done when its transaction is mined. The amount joins the open batch of the pool, together with the amounts of other stakers. Only the total of a batch is made public. An unstake works the same way. A batch has one of five statuses:
+A stake is not done when its transaction is mined. The amount joins the open batch of the pool, together with the amounts of other stakers. Only the batch's total and the accounts that joined it are public, but if one account joins a batch alone, [the total is its amount](https://docs.zama.org/protocol/confidential-vault/understand/confidentiality#single-depositor-batches). An unstake works the same way. A batch has one of five statuses:
 
-| `status`     | What happened                                  | What the staker can do          |
-| ------------ | ---------------------------------------------- | ------------------------------- |
-| `queued`     | The batch is open and collects amounts.        | `quit`, to take the amount back |
-| `processing` | The batch was sent to the pool.                | Wait                            |
-| `cooldown`   | The pool holds the unstake until `releasesAt`. | Wait                            |
-| `ready`      | The batch settled at the pool's exchange rate. | `claim`, to receive the tokens  |
-| `canceled`   | The batch did not go through.                  | `quit`, to take the amount back |
+| `status`     | What happened                                    | What the staker can do          |
+| ------------ | ------------------------------------------------ | ------------------------------- |
+| `queued`     | The batch is open and collects amounts.          | `quit`, to take the amount back |
+| `processing` | The batch was dispatched and waits for a keeper. | Wait                            |
+| `cooldown`   | The pool holds the unstake until `releasesAt`.   | Wait                            |
+| `ready`      | The batch settled at the pool's exchange rate.   | `claim`, to receive the tokens  |
+| `canceled`   | The batch did not go through.                    | `quit`, to take the amount back |
 
 A keeper, an off-chain service, moves batches forward and pays the stakers. In the normal flow the user sends one transaction and waits.
 
@@ -10566,6 +10566,8 @@ A staker can quit a `queued` or a `canceled` batch only. Once the batch is dispa
 ## The cooldown of an unstake
 
 An unstake can have a cooldown, often of several days. After dispatch the batch is `processing`. Once a keeper places the unstake with the pool, it is `cooldown` until `releasesAt`, then `processing` again until a keeper settles it. If the pool gives no release time, it stays `processing`. An unstake that the pool can pay at once can skip the cooldown.
+
+An unstake batcher sends one batch at a time. With a single unstake batcher, a `queued` unstake waits until the previous batch has settled, cooldown included. [Several unstake batchers](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md#1-define-a-pool) avoid that wait.
 
 ## Which pool to offer
 
@@ -10576,7 +10578,7 @@ Your app chooses the pools it offers:
 
 The SDK treats both the same way: each is a [`StakingPool`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md#stakingpool).
 
-A stake into a pool on its own hides the amount, but shows which pool it went to. To hide the pool too, [stake through a group](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md#hide-the-chosen-pool). This is optional.
+A stake into a pool on its own shows which pool it went to. To keep the pool out of the transaction, [stake through a group](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md#hide-the-chosen-pool). This is optional.
 
 ## Next steps
 
@@ -10626,6 +10628,8 @@ An unstake joins the open batch that is dispatched next. Never remove a batcher 
 
 ### 2. Stake
 
+`sdk` is the `ZamaSDK` from [Configuration](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/configuration.md#4-create-the-config). The React hooks take it from the provider.
+
 
 ### Tab: Core SDK
 
@@ -10666,13 +10670,13 @@ function StakeButton() {
 ```
 
 
-The amount is in the token's base units. Before sending, the SDK checks the confidential balance, because a confidential transfer above the balance moves zero instead of reverting.
+The amount is in the token's base units: `1_000_000n` is 1 token when the token has 6 decimals. Before sending, the SDK checks the confidential balance, because a confidential transfer above the balance moves zero instead of reverting.
 
 Store the batches: without them, your app cannot read, claim or quit the stake. `batchId` is a `bigint`, so convert it before `JSON.stringify`. See [Store the batches](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md#4-store-the-batches) for a helper.
 
 ### 3. Follow the batch
 
-`readBatch` returns the batch's `status` and the `actions` you can send now. Pass the account to list `claim` and `quit`. Each status has only the fields that apply to it:
+`batchRef` is one of the batches you stored. `readBatch` returns its `status` and the `actions` you can send now. Pass the account to list `claim` and `quit`. Each status has only the fields that apply to it:
 
 
 ### Tab: Core SDK
@@ -10759,21 +10763,23 @@ Send the calls from `account`: the encryption proof is bound to it. The balance 
 
 `prepareClaim`, `prepareQuit` and `prepareRecover` return one such call each. For a pool on its own, each step is one contract call:
 
-| Step              | Method           | Contract         | Function                      |
-| ----------------- | ---------------- | ---------------- | ----------------------------- |
-| Stake             | `prepareStake`   | The token        | `confidentialTransferAndCall` |
-| Unstake           | `prepareUnstake` | The staked token | `confidentialTransferAndCall` |
-| Claim             | `prepareClaim`   | The batcher      | `claim(batchId, account)`     |
-| Quit              | `prepareQuit`    | The batcher      | `quit(batchId)`               |
-| Refund an account | `prepareRecover` | The batcher      | `recover(batchId, account)`   |
+| Step              | Method           | Contract         | Function                                                                                         | Selector     |
+| ----------------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------ | ------------ |
+| Stake             | `prepareStake`   | The token        | `confidentialTransferAndCall(address to, bytes32 encryptedAmount, bytes inputProof, bytes data)` | `0xde642119` |
+| Unstake           | `prepareUnstake` | The staked token | `confidentialTransferAndCall(address to, bytes32 encryptedAmount, bytes inputProof, bytes data)` | `0xde642119` |
+| Claim             | `prepareClaim`   | The batcher      | `claim(uint256 batchId, address account)`                                                        | `0xddd5e1b2` |
+| Quit              | `prepareQuit`    | The batcher      | `quit(uint256 batchId)`                                                                          | `0x344cbc68` |
+| Refund an account | `prepareRecover` | The batcher      | `recover(uint256 batchId, address account)`                                                      | `0x4eea48e2` |
+
+In a stake or unstake, `to` is the batcher and `data` is empty (`0x`), and the cooldown needs no transaction from the user. The token also has a `confidentialTransferAndCall` overload without `inputProof`, which the SDK does not send.
 
 Send a claim only for a `ready` batch, and a refund only for a `canceled` one. Anyone can send them, and the tokens always go to `account`. The batch's `actions` never list a refund. Only the depositor can send a quit.
 
-To find the batch of a stake or unstake you sent yourself, read the `Joined(batchId, account, amount)` event that `prepared.legs[0].batcher` emits in the receipt. A group join has one event per leg.
+To find the batch of a stake or unstake you sent yourself, read the `Joined(batchId, account, amount)` event that `prepared.legs[0].batcher` emits in the receipt. A group join has one event per leg. The batcher also emits `BatchDispatched(batchId)`, `BatchFinalized(batchId, exchangeRate)`, `BatchCanceled(batchId)`, `Claimed(batchId, account, amount)` and `Quit(batchId, account, amount)`. Each `amount` is encrypted.
 
 ## Hide the chosen pool
 
-To hide which pool a user chose, stake through a group. The chosen pool gets the amount, and every other pool of the group that takes joins gets an encrypted zero:
+To keep the chosen pool out of the transaction, stake through a group. The chosen pool gets the amount, and every other pool of the group that takes joins gets an encrypted zero:
 
 ```ts
 import { defineStakingPoolGroup } from "@zama-fhe/sdk/staking";
@@ -10786,6 +10792,7 @@ await staking.unstake(POOLS, { poolId: "beta", amount: 500_000n });
 ```
 
 - All pools of a group must stake the same token. A group holds up to [`MAX_GROUP_VAULTS`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#max_group_vaults) pools.
+- The batch totals are public, so if nobody else joins the chosen pool's batch, they show the pool and the amount.
 - Each pool adds to the gas cost of a stake.
 - The first unstake through a group asks for one operator approval per pool.
 - Unstake through the group too. An unstake from the pool on its own shows which pool it was.
@@ -13733,11 +13740,13 @@ An [`OpenBatch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook
 
 ## TanStack Query
 
-| Export                                                           | Wraps                                                                                                                |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `stakingBatchQueryOptions(client, { batch?, account?, query? })` | `readBatch`. Refetches until the batch is ready or canceled: at least hourly, and often while it waits for a keeper. |
-| `openStakingBatchesQueryOptions(client, { target, direction })`  | `readOpenBatches`                                                                                                    |
-| `stakeMutationOptions(client)`, `unstakeMutationOptions(client)` | `stake`, `unstake`. Variables are `{ pool }` or `{ group, poolId }`, plus `amount` and the send options.             |
+| Export                                                                                           | Wraps                                                                                                                |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `stakingBatchQueryOptions(client, { batch?, account?, query? })`                                 | `readBatch`. Refetches until the batch is ready or canceled: at least hourly, and often while it waits for a keeper. |
+| `openStakingBatchesQueryOptions(client, { target, direction })`                                  | `readOpenBatches`                                                                                                    |
+| `stakeMutationOptions(client)`, `unstakeMutationOptions(client)`                                 | `stake`, `unstake`. Variables are `{ pool }` or `{ group, poolId }`, plus `amount` and the send options.             |
+| `claimMutationOptions(client)`, `quitMutationOptions(client)`, `finalizeMutationOptions(client)` | `claim`, `quit`, `finalize`. Variables are a `BatchRef`, plus an optional `account` for a claim.                     |
+| `dispatchMutationOptions(client)`                                                                | `dispatch`. Variables are a `BatcherRef`.                                                                            |
 
 [`stakingQueryKeys`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/query-keys.md#stakingquerykeys) holds the query keys, which extend `vaultQueryKeys.all`. The mutation options invalidate nothing. Call `invalidateAfterStakingAction(queryClient)` when a mutation settles, or after you send prepared calls yourself. It invalidates every staking and vault read, and every confidential balance.
 

@@ -60,6 +60,15 @@ export interface Call {
     readonly value: 0n;
 }
 
+// Warning: (ae-forgotten-export) The symbol "VaultClient" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "MutationFactoryOptions" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "TransactionResult" needs to be exported by the entry point index.d.ts
+//
+// @public
+export function claimMutationOptions(client: Pick<VaultClient, "claim">): MutationFactoryOptions<readonly ["zama.vault.claim"], BatchRef & {
+    readonly account?: Address;
+}, TransactionResult>;
+
 // Warning: (ae-forgotten-export) The symbol "ZamaSDK" needs to be exported by the entry point index.d.ts
 //
 // @public
@@ -70,6 +79,12 @@ export function defineStakingPool<const TPoolId extends string>(pool: StakingPoo
 
 // @public
 export function defineStakingPoolGroup<const TGroupId extends string, const TPoolId extends string>(group: StakingPoolGroup<TGroupId, TPoolId>): StakingPoolGroup<TGroupId, TPoolId>;
+
+// @public
+export function dispatchMutationOptions(client: Pick<VaultClient, "dispatch">): MutationFactoryOptions<readonly ["zama.vault.dispatch"], BatcherRef, TransactionResult>;
+
+// @public
+export function finalizeMutationOptions(client: Pick<VaultClient, "finalize">): MutationFactoryOptions<readonly ["zama.vault.finalize"], BatchRef, TransactionResult>;
 
 // @public
 export interface GroupJoinOptions extends JoinOptions {
@@ -134,13 +149,14 @@ export type PreparedStaking = Omit<WithPoolId<PreparedJoin>, "direction" | "legs
 };
 
 // @public
+export function quitMutationOptions(client: Pick<VaultClient, "quit">): MutationFactoryOptions<readonly ["zama.vault.quit"], BatchRef, TransactionResult>;
+
+// @public
 export interface SendJoinOptions {
     readonly onJoinSubmitted?: (txHash: Hex) => void;
     readonly skipBalanceCheck?: boolean;
 }
 
-// Warning: (ae-forgotten-export) The symbol "MutationFactoryOptions" needs to be exported by the entry point index.d.ts
-//
 // @public
 export function stakeMutationOptions(client: StakingClient): MutationFactoryOptions<readonly ["zama.staking.stake"], StakingVariables, StakingOutcome>;
 
@@ -262,6 +278,6 @@ export function unstakeMutationOptions(client: StakingClient): MutationFactoryOp
 
 // Warnings were encountered during analysis:
 //
-// dist/esm/staking/index.d.ts:125:3 - (ae-forgotten-export) The symbol "Batch" needs to be exported by the entry point index.d.ts
+// dist/esm/staking/index.d.ts:128:3 - (ae-forgotten-export) The symbol "Batch" needs to be exported by the entry point index.d.ts
 
 ```

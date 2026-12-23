@@ -2,6 +2,12 @@ import { describe, expectTypeOf, test } from "vitest";
 import { defineVault } from "../../vaults/config";
 import type { StakingClient } from "../client";
 import { defineStakingPool, defineStakingPoolGroup, type StakingPoolIdOf } from "../config";
+import type {
+  claimMutationOptions,
+  dispatchMutationOptions,
+  finalizeMutationOptions,
+  quitMutationOptions,
+} from "../query";
 import type { StakingBatch } from "../types";
 
 const STAKE = "0xAaaAaAAaAaAAaAaAAaaAaaAaAaAAaAaAaAAAAaaA";
@@ -34,6 +40,13 @@ describe("staking types", () => {
       void client.stake(VAULT, { amount: 1n });
     };
     expectTypeOf(calls).toBeFunction();
+  });
+
+  test("the batch mutation options take a staking client", () => {
+    expectTypeOf<StakingClient>().toExtend<Parameters<typeof claimMutationOptions>[0]>();
+    expectTypeOf<StakingClient>().toExtend<Parameters<typeof quitMutationOptions>[0]>();
+    expectTypeOf<StakingClient>().toExtend<Parameters<typeof dispatchMutationOptions>[0]>();
+    expectTypeOf<StakingClient>().toExtend<Parameters<typeof finalizeMutationOptions>[0]>();
   });
 
   test("the release time exists only in the cooldown", () => {

@@ -175,7 +175,7 @@ export function redeemMutationOptions(
 
 /** Mutation options over {@link VaultClient.claim}. */
 export function claimMutationOptions(
-  client: VaultClient,
+  client: Pick<VaultClient, "claim">,
 ): MutationFactoryOptions<
   readonly ["zama.vault.claim"],
   BatchRef & { readonly account?: Address },
@@ -189,7 +189,7 @@ export function claimMutationOptions(
 
 /** Mutation options over {@link VaultClient.quit}. */
 export function quitMutationOptions(
-  client: VaultClient,
+  client: Pick<VaultClient, "quit">,
 ): MutationFactoryOptions<readonly ["zama.vault.quit"], BatchRef, TransactionResult> {
   return {
     mutationKey: ["zama.vault.quit"] as const,
@@ -199,7 +199,7 @@ export function quitMutationOptions(
 
 /** Mutation options over {@link VaultClient.dispatch}. */
 export function dispatchMutationOptions(
-  client: VaultClient,
+  client: Pick<VaultClient, "dispatch">,
 ): MutationFactoryOptions<readonly ["zama.vault.dispatch"], BatcherRef, TransactionResult> {
   return {
     mutationKey: ["zama.vault.dispatch"] as const,
@@ -209,7 +209,7 @@ export function dispatchMutationOptions(
 
 /** Mutation options over {@link VaultClient.finalize}. */
 export function finalizeMutationOptions(
-  client: VaultClient,
+  client: Pick<VaultClient, "finalize">,
 ): MutationFactoryOptions<readonly ["zama.vault.finalize"], BatchRef, TransactionResult> {
   return {
     mutationKey: ["zama.vault.finalize"] as const,
