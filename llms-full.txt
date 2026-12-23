@@ -1666,6 +1666,10 @@ pnpm add @zama-fhe/sdk@^4 @zama-fhe/react-sdk@^4
 | `github.com/zama-ai/sdk/clients/go/v3`                                                    | `github.com/zama-ai/sdk/clients/go/v4`                                                                               | [7 · Native][s7] |
 | Custom chain without `ProtocolConfigContractAddress` / `protocol_config_contract_address` | Required (daemon rejects custom chains that omit it)                                                                 | [1 · Chains][s1] |
 | `DecryptPublicValues` returning clear values + proof                                      | Returns cached clear values only; use `DecryptPublicValuesWithProof` / `decrypt_public_values_with_proof` for proofs | [7 · Native][s7] |
+| Go `ClearValue` fields `Kind`, `Integer`, `Number`, `Boolean`, `Text`                     | `Kind()` and typed accessors such as `Uint64()`, `Bool()` and `Address()`                                            | [7 · Native][s7] |
+| Go kinds `ClearBigInt`, `ClearNumber`, `ClearString`, `ClearUndefined`                    | `ClearUint8` to `ClearUint256`, `ClearAddress`, `ClearUntypedZero`                                                   | [7 · Native][s7] |
+| Rust `ClearValue::{BigInt, Number, String, Undefined}`                                    | `ClearValue::{Uint8, …, Uint256, Address, UntypedZero}`, read with `TryFrom`                                         | [7 · Native][s7] |
+| Encrypt inputs from `*big.Int` (Go) or `BigInt` (Rust)                                    | Native integers; `EboolBigInt`, `BoolBigInt` and `zama_sdk::BigInt` are removed                                      | [7 · Native][s7] |
 | Error code `NO_CIPHERTEXT`                                                                | `RELAYER_REQUEST_FAILED` (with `retryable: false`)                                                                   | [6 · Errors][s6] |
 
 ## Step 1: Chains and protocol presets
@@ -1907,13 +1911,16 @@ Daemon clients (Go/Rust) receive error code `RELAYER_REQUEST_FAILED` with `retry
 
 ## Step 7: Go, Rust, and daemon clients
 
-1. **Upgrade the daemon image and client library together.** An older client calling a v4 daemon's `DecryptPublicValues` receives an empty proof.
+1. **Upgrade the daemon image and client library together.** The wire format changed: a 3.x client can't read most values from a v4 daemon.
 2. **Go module path:** replace `github.com/zama-ai/sdk/clients/go/v3` with `github.com/zama-ai/sdk/clients/go/v4` in `go.mod` and every `.go` import.
 3. **Custom chains:** set `ProtocolConfigContractAddress` (Go) or `protocol_config_contract_address` (Rust) on every custom chain config.
 4. **Public decryption:**
    - Go: `DecryptPublicValues` now returns `map[common.Hash]ClearValue`. Switch callers that need a proof to `SDKContext.DecryptPublicValuesWithProof`.
    - Rust: `decrypt_public_values` now returns `ClearValues`. Switch callers that need a proof to `decrypt_public_values_with_proof`.
-5. **Errors:** replace any `NO_CIPHERTEXT` match with `RELAYER_REQUEST_FAILED`.
+5. **Decrypted values:** `ClearValue` keeps the FHE type. Read each value as its exact type: a `euint64` with `value.Uint64()` in Go or `u64::try_from(value)` in Rust. Any other type returns an error, including a wider integer type.
+   - A balance that was never written is an untyped zero, which reads as the zero of any type. Call the accessor or `try_from` instead of checking only for `ClearUint64` or `ClearValue::Uint64`. See [Read decrypted values in Go and Rust](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#read-decrypted-values-in-go-and-rust).
+6. **Encrypt inputs:** pass native integers, such as `zama.Euint64(1000)` in Go or `EncryptInput::Uint64(1000)` in Rust. Only `Euint128` and `Euint256` still take `*big.Int` in Go; Rust takes `u128` and `U256`. Replace `EboolBigInt` and `BoolBigInt` with a `bool`.
+7. **Errors:** replace any `NO_CIPHERTEXT` match with `RELAYER_REQUEST_FAILED`.
 
 ## Validation checklist
 
@@ -1923,7 +1930,7 @@ After applying the steps:
 2. Check that no `TODO(zama-v4)` markers remain (if you ran the codemod) and sweep for removed 3.x symbols:
 
    ```bash
-   rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3'
+   rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3|EboolBigInt|BoolBigInt|Clear(BigInt|Number|String|Undefined)\b|ClearValue::(BigInt|Number|String|Undefined)\b|zama_sdk::BigInt'
    ```
 
    Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries) and `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`).
