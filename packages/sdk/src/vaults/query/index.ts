@@ -78,14 +78,16 @@ function batchRefetchInterval(read: Batch | undefined): number | false {
     return KEEPER_POLL_MS;
   }
   const untilEdge = refetchAt(read.nextChangeAt, read.observedAt);
-  // A dispatched batch waits for a settlement from the start, so it polls before its deadline too.
-  return read.state === "dispatched" ? Math.min(untilEdge, KEEPER_POLL_MS) : untilEdge;
+  // A processing batch waits for a keeper, so it polls before its deadline too.
+  return read.state === "dispatched" && read.phase === "processing"
+    ? Math.min(untilEdge, KEEPER_POLL_MS)
+    : untilEdge;
 }
 
 /**
  * Query options that read one batch with {@link VaultClient.readBatch}. They refetch when the
- * batch's `nextChangeAt` passes, and poll while it waits for a keeper; a `refetchInterval` passed
- * to `useQuery` replaces both.
+ * batch's `nextChangeAt` passes, at least every hour, and poll while it waits for a keeper; a
+ * `refetchInterval` passed to `useQuery` replaces both.
  */
 export function batchQueryOptions(
   client: VaultClient,

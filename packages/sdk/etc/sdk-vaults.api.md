@@ -22,14 +22,26 @@ import { setFhevmRuntimeConfig } from '@fhevm/sdk/viem';
 import { skipToken } from '@tanstack/query-core';
 import { TypedValue } from '@fhevm/sdk/types';
 
-// Warning: (ae-forgotten-export) The symbol "BatchBase" needs to be exported by the entry point index.d.ts
-// Warning: (ae-forgotten-export) The symbol "DispatchedTimes" needs to be exported by the entry point index.d.ts
-//
+// @public
+export interface AsyncRequest {
+    readonly releasesAt: bigint | null;
+}
+
 // @public
 export type Batch = (BatchBase & {
     readonly state: "pending";
 }) | (BatchBase & DispatchedTimes & {
-    readonly state: "dispatched" | "canceled";
+    readonly state: "dispatched";
+    readonly phase: "processing";
+    readonly asyncRequest: AsyncRequest | null;
+}) | (BatchBase & DispatchedTimes & {
+    readonly state: "dispatched";
+    readonly phase: "cooldown";
+    readonly asyncRequest: {
+        readonly releasesAt: bigint;
+    };
+}) | (BatchBase & DispatchedTimes & {
+    readonly state: "canceled";
 }) | (BatchBase & DispatchedTimes & {
     readonly state: "finalized";
     readonly exchangeRate: {
@@ -40,6 +52,18 @@ export type Batch = (BatchBase & {
 
 // @public
 export type BatchAction = "claim" | "quit" | "dispatch" | "finalize";
+
+// @public
+export interface BatchBase extends BatchRef {
+    readonly actions: readonly BatchAction[];
+    readonly createdAt: bigint;
+    // Warning: (ae-forgotten-export) The symbol "EncryptedValue" needs to be exported by the entry point index.d.ts
+    readonly deposit: EncryptedValue | null;
+    readonly dispatchableAt: bigint;
+    readonly nextChangeAt: bigint | null;
+    readonly observedAt: bigint;
+    readonly paused: boolean;
+}
 
 // @public
 export interface BatcherEntry {
@@ -111,6 +135,12 @@ export function defineVaultGroup<const TGroupId extends string, const TVaultId e
 
 // @public
 export function depositMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.deposit"], JoinVariables, JoinOutcome>;
+
+// @public
+export interface DispatchedTimes {
+    readonly cancelsAt: bigint;
+    readonly dispatchedAt: bigint;
+}
 
 // @public
 export function dispatchMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.dispatch"], BatcherRef, TransactionResult>;
