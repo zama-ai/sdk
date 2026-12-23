@@ -28,7 +28,7 @@
     "@types/react-dom": "^19.3.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "engines": {
     "node": ">=22"
