@@ -124,7 +124,7 @@ export function openBatchesQueryOptions(
   };
 }
 
-/** Invalidates every vault read and every confidential balance. */
+/** Invalidates every vault and staking read, and every confidential balance. */
 export function invalidateAfterVaultAction(queryClient: QueryClientLike): void {
   void queryClient.invalidateQueries({ queryKey: vaultQueryKeys.all });
   void queryClient.invalidateQueries({ queryKey: zamaQueryKeys.confidentialBalance.all });

@@ -202,7 +202,7 @@ const value = (balance * price) / ONE;
 
 `value` is in the base units of the token you stake. The math assumes that both confidential tokens have the same decimals, and that the staking contract has 18. Do not read the price with `previewRedeem`: it always reverts.
 
-To book each reward, index the `RewardsCollected(uint256 assets)` event of the staking contract. `assets` is the total for the pool. The reward of one account is its balance times the change in price: read `convertToAssets` at the block of the event and at the block before it.
+To book each reward, index the `RewardsCollected(uint256 assets)` event of the staking contract. `assets` is the total for the pool. The reward of one account is `(balance * (priceAt - priceBefore)) / ONE`, where `balance` is what the account held at that block, and `priceAt` and `priceBefore` are `convertToAssets(ONE)` at the block of the event and at the block before it.
 
 An amount earns rewards from when its stake batch settles until a keeper places its unstake with the pool.
 
