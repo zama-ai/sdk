@@ -13,7 +13,7 @@ Available in the Core SDK (`@zama-fhe/sdk/staking`) and the React SDK (`@zama-fh
 
 ## A pool pays out a staked token
 
-You stake a confidential token and receive the pool's own confidential staked token in the same account. Rewards raise the value of the staked token, so there is no reward to claim. To unstake, you send the staked token back and receive the original token.
+You stake a confidential token and receive the pool's own confidential staked token in the same account. Rewards raise the value of the staked token, so there is no reward to claim. See [Track rewards](stake-and-unstake.md#track-rewards). To unstake, you send the staked token back and receive the original token.
 
 ## A stake settles in a batch
 

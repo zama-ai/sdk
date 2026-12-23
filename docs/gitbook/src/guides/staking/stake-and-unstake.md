@@ -166,6 +166,46 @@ unstake.mutate({ pool: ALPHA, amount: 500_000n });
 {% endtab %}
 {% endtabs %}
 
+## Track rewards
+
+Rewards raise the price of the staked token in steps, each time the pool collects them. The SDK has no method for the price, so read it from the pool's staking contract. The stake batcher's `vault()` returns its address:
+
+```ts
+import { parseAbi } from "viem";
+
+// `publicClient` comes from the Configuration guide.
+
+const abi = parseAbi([
+  "function vault() view returns (address)",
+  "function toToken() view returns (address)",
+  "function convertToAssets(uint256 shares) view returns (uint256)",
+]);
+const ONE = 10n ** 18n;
+
+const stakeBatcher = "0xAlphaStake";
+const [stakingContract, stakedToken] = await Promise.all([
+  publicClient.readContract({ address: stakeBatcher, abi, functionName: "vault" }),
+  publicClient.readContract({ address: stakeBatcher, abi, functionName: "toToken" }),
+]);
+const price = await publicClient.readContract({
+  address: stakingContract,
+  abi,
+  functionName: "convertToAssets",
+  args: [ONE],
+});
+
+const balance = await sdk.createToken(stakedToken).balanceOf("0xUser");
+const value = (balance * price) / ONE;
+```
+
+`balanceOf` decrypts as the SDK's signer. To read the balance of another account, use [`decryptBalanceAs`](../../reference/sdk/Token.md#decryptbalanceas), which needs a delegation from it.
+
+`value` is in the base units of the token you stake. The math assumes that both confidential tokens have the same decimals, and that the staking contract has 18. Do not read the price with `previewRedeem`: it always reverts.
+
+To book each reward, index the `RewardsCollected(uint256 assets)` event of the staking contract. `assets` is the total for the pool. The reward of one account is its balance times the change in price: read `convertToAssets` at the block of the event and at the block before it.
+
+An amount earns rewards from when its stake batch settles until a keeper places its unstake with the pool.
+
 ## Send through your own pipeline
 
 An app that sends its own transactions, such as a custody service, uses the `prepare*` methods. `prepareStake` and `prepareUnstake` encrypt the amount and return plain `{ to, data, value }` calls:
