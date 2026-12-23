@@ -2837,7 +2837,13 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 **The daemon image runs Node.js 26.** The runtime ships inside the image, so Go and Rust apps need no change.
 
-**Breaking: `DecryptPublicValues` returns cached clear values only.** Go's `DecryptPublicValues` now returns `map[common.Hash]ClearValue` and Rust's `decrypt_public_values` returns `ClearValues`. Proof and ABI-encoded values moved to `SDKContext.DecryptPublicValuesWithProof` in Go and `decrypt_public_values_with_proof` in Rust. Upgrade the client and daemon image together: an older client calling a newer daemon's `DecryptPublicValues` receives an empty proof.
+**Breaking: `DecryptPublicValues` returns cached clear values only.** Go's `DecryptPublicValues` now returns `map[common.Hash]ClearValue` and Rust's `decrypt_public_values` returns `ClearValues`. Proof and ABI-encoded values moved to `SDKContext.DecryptPublicValuesWithProof` in Go and `decrypt_public_values_with_proof` in Rust.
+
+**Breaking: Go and Rust `ClearValue` keeps the FHE type.** The `Integer`, `Number`, `Boolean` and `Text` fields in Go and the `BigInt`, `Number`, `String` and `Undefined` variants in Rust are gone. In Go, `Kind` is now a method, and `ClearUint8` to `ClearUint256`, `ClearAddress` and `ClearUntypedZero` replace `ClearBigInt`, `ClearNumber`, `ClearString` and `ClearUndefined`. Rust adds `Uint8` to `Uint256`, `Address` and `UntypedZero`. A balance that was never written is an untyped zero, so convert values instead of matching on `Uint64`. Read a value with its exact type: `value.Uint64()` in Go, `u64::try_from(value)` in Rust. A clear value that does not match its encrypted value's type now fails with `INTERNAL` instead of being returned. In a delegated batch, only that item fails. See [Read decrypted values in Go and Rust](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#read-decrypted-values-in-go-and-rust).
+
+**Breaking: encrypt inputs take native integers.** `Euint8` to `Euint64` take `uint8` to `uint64` in Go, and the matching Rust variants take `u8` to `u64`. `Euint128` and `Euint256` still take `*big.Int` in Go. Rust takes `u128` for `Uint128` and `U256` for `Uint256`. `EboolBigInt` and `BoolBigInt` are removed, so pass a `bool`. Rust no longer re-exports `BigInt`.
+
+Upgrade the client and daemon image together: the wire format of decrypted values, encrypt inputs, and transaction amounts and gas has changed.
 
 **Breaking: the Go module path ends in `/v4`.** Replace `github.com/zama-ai/sdk/clients/go/v3` with `github.com/zama-ai/sdk/clients/go/v4` in your imports and `go.mod`.
 
