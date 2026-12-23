@@ -15,6 +15,13 @@ import (
 	"github.com/ethereum/go-ethereum/signer/core/apitypes"
 )
 
+// The daemon reads the FHE type from byte 30; 5 is euint64.
+func euint64Handle(filler byte) common.Hash {
+	handle := common.BytesToHash(bytes.Repeat([]byte{filler}, 32))
+	handle[30] = 5
+	return handle
+}
+
 func TestExternalStorageAcrossDaemonRestart(t *testing.T) {
 	socket := os.Getenv("ZAMA_SDK_DAEMON_STORAGE_TEST_SOCKET")
 	if socket == "" {
@@ -30,7 +37,7 @@ func TestExternalStorageAcrossDaemonRestart(t *testing.T) {
 		signatures.Add(1)
 		return bytes.Repeat([]byte{0x33}, 65), nil
 	}}
-	input := EncryptedInput{EncryptedValue: common.BytesToHash(bytes.Repeat([]byte{0xab}, 32)), ContractAddress: common.BytesToAddress(bytes.Repeat([]byte{0x1a}, 20))}
+	input := EncryptedInput{EncryptedValue: euint64Handle(0xab), ContractAddress: common.BytesToAddress(bytes.Repeat([]byte{0x1a}, 20))}
 	decryptOnce := func(handle common.Hash) ClearValue {
 		t.Helper()
 		client, err := Dial(socket)
@@ -71,7 +78,7 @@ func TestExternalStorageAcrossDaemonRestart(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("daemon restart harness did not resume")
 	}
-	second := decryptOnce(common.BytesToHash(bytes.Repeat([]byte{0xcd}, 32)))
+	second := decryptOnce(euint64Handle(0xcd))
 	if !reflect.DeepEqual(first, second) {
 		t.Fatalf("decryption changed after restart: %#v %#v", first, second)
 	}

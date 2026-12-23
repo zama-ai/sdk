@@ -72,7 +72,7 @@ Permit grants retain idempotent coverage and SDK-owned chunking, including empty
 
 ## Encryption
 
-`Encrypt` delegates to `sdk.encrypt`. Each input is a protobuf oneof with one arm per SDK type: `ebool` carries a protobuf boolean, `ebool_bigint` carries a boolean written as a decimal bigint, `euint8` through `euint256` carry canonical signed decimal strings, and `eaddress` carries 20 bytes. The boolean and bigint boolean arms remain distinct. The adapter checks wire encodings only: a typed arm is present, integers use canonical decimal, byte lengths match. The SDK owns value-range validation.
+`Encrypt` delegates to `sdk.encrypt`. Each input is a protobuf oneof with one arm per SDK type: `ebool` is a boolean, `euint8` to `euint32` use `uint32`, `euint64` uses `uint64`, `euint128` and `euint256` are 16 and 32 big-endian bytes, and `eaddress` is 20 bytes. The adapter checks wire encodings only: a typed arm is present and byte lengths match. The SDK owns value-range validation, including the `euint8` and `euint16` ranges.
 
 Both `contract_address` and `user_address` are required 20-byte addresses. They bind the inputs to the target contract and producing user. The user address is explicit even in a signer-enabled context; the adapter never substitutes the wallet account. The context retains the SDK's chain selection.
 
@@ -86,7 +86,7 @@ Results contain `encrypted_values`, one ordered 32-byte encrypted value per inpu
 
 The transaction oneof covers every SDK kind: `ConfidentialTransfer`, `ConfidentialTransferFrom`, `SetOperator`, `Unwrap`, `UnwrapAll`, `FinalizeUnwrap`, `ApproveUnderlying`, `Wrap`, `TransferAndCall`, `DelegateDecryption` and `RevokeDelegation`. Request fields keep their SDK meaning. Each request is one transaction; native clients do not select shielding routes or reconstruct Token workflows.
 
-Amounts, gas limits and both EIP-1559 fee values are canonical base-10 strings, so arbitrary precision survives the wire. Nonce, operator expiry (seconds) and delegation expiry (milliseconds) are unsigned 64-bit integers; values above the SDK safe integer range are rejected before reaching the SDK. An omitted options message stays omitted. Nonce and gas limit have independent presence, and the fee pair is supplied together. Explicit zero reaches SDK validation unchanged. `SetOperator.until` is required on the wire; the daemon rejects omission instead of defaulting an expiry, matching the SDK contract.
+Amounts and both EIP-1559 fee values are exactly 32 big-endian bytes; any other length is rejected. The gas limit is an unsigned 64-bit integer. Nonce, operator expiry (seconds) and delegation expiry (milliseconds) are unsigned 64-bit integers; values above the SDK safe integer range are rejected before reaching the SDK. An omitted options message stays omitted. Nonce and gas limit have independent presence, and the fee pair is supplied together. Explicit zero reaches SDK validation unchanged. `SetOperator.until` is required on the wire; the daemon rejects omission instead of defaulting an expiry, matching the SDK contract.
 
 `TransferAndCall.recipient_data` distinguishes omission from empty bytes. `DelegateDecryption.expiration_date_ms` omission keeps the SDK's permanent-delegation default; the SDK validates the minimum lead time. Go accepts `*time.Time` and rejects dates outside the millisecond range its time type can represent; Rust accepts `Option<u64>` milliseconds. Neither client chooses an expiry.
 
@@ -118,7 +118,11 @@ Binding identity controls coordination within one daemon. Reusing a native appli
 
 ## Values and optional arguments
 
-Addresses are 20 raw bytes; encrypted values are 32 raw bytes. `ClearValue` preserves the SDK value type with distinct bigint, number, boolean, string and undefined variants. Bigints use canonical decimal strings and never pass through floating-point conversion. The number variant uses `uint32` for SDK euint8/euint16/euint32 results. Wider encrypted integers use the bigint variant. Undefined uses an empty message marker.
+Addresses are 20 raw bytes; encrypted values are 32 raw bytes.
+
+`ClearValue` has one variant per FHE type. The daemon picks it from the type byte of the encrypted value, not from the JavaScript type of the clear value. `ebool` is a protobuf boolean, `euint8` to `euint32` use `uint32`, and `euint64` uses `uint64`. `euint128`, `euint256` and `eaddress` are exactly 16, 32 and 20 bytes, integers big-endian. Clients reject an out-of-range `uint8_value` or `uint16_value` and a byte field of the wrong length.
+
+The all-zero encrypted value has no FHE type, so the daemon sends `untyped_zero`, which clients read as the zero of any type. A non-zero clear value for it, a value that does not match its type byte, or a type byte the daemon does not know fails the call. In a delegated batch the failure becomes that item's error. In a decryption event it terminates the event channel with `EVENT_ENCODING_FAILED`.
 
 Optional scalar presence is significant. Configuration durations, timeouts, concurrency and retry delays use unsigned integers. Timeouts are milliseconds; permit durations are days; retry delays are seconds. Omitted values retain SDK defaults, and an explicit zero timeout is a zero-millisecond budget, not "no timeout". Maximum concurrency uses positive values for a limit and zero for unlimited concurrency. Explicit false propagation settings reach the SDK unchanged. Missing delegated account uses the SDK's delegator default.
 
@@ -168,7 +172,7 @@ Every SDK operation has a context ID and a client-generated operation ID. Client
 
 `execution_revert` reports that the node rejected a simulated contract write before broadcast: nothing was sent. It carries the raw revert return data, which may be empty, and the adapter's own message. Native adapters never decode this data; the daemon decodes it against the request ABI. This is a certain failure like a structured error, not an uncertain one: no hash exists to reconcile.
 
-Contract writes carry the destination, canonical calldata, ABI/function/arguments and optional decimal value/gas. TypeScript encodes calldata; native wallets sign and broadcast it, then return the hash. The SDK owns receipt waiting and workflow continuation. Bigint arguments in JSON use decimal strings interpreted through the ABI; optional value/gas retain absence and explicit zero. See [native transaction setup and failure behavior](../docs/gitbook/src/native/guides/attach-wallet.md).
+Contract writes carry the destination, canonical calldata, ABI/function/arguments and optional value (32 big-endian bytes of wei) and gas (`uint64`). TypeScript encodes calldata; native wallets sign and broadcast it, then return the hash. The SDK owns receipt waiting and workflow continuation. Bigint arguments in JSON use decimal strings interpreted through the ABI; optional value/gas retain absence and explicit zero. See [native transaction setup and failure behavior](../docs/gitbook/src/native/guides/attach-wallet.md).
 
 Cancellation frames stop pending wallet callbacks. Cancellation cannot undo a broadcast. An outstanding write whose channel disappears has an uncertain outcome; the bridge reports nonretryable `TRANSACTION_OUTCOME_UNKNOWN`. A reply whose result variant does not match the requested action reports the same uncertainty for writes and a signing failure for typed data. Account changes cancel old callbacks before publishing a new snapshot. Native adapters report an uncertain submission with its hash and do not block later writes, so reconcile the account before retrying. Unknown or stale replies receive an action-scoped error and do not cancel unrelated work. Clients do not automatically replay signing requests after reconnection.
 

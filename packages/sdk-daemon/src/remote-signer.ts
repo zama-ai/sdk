@@ -20,7 +20,7 @@ import type {
   SignerReply,
   SignerAction,
 } from "./generated/zama/sdk/v1beta1/daemon.js";
-import { bytes, json } from "./encoding.js";
+import { bytes, json, uint64, uintBytes } from "./encoding.js";
 import { callbackError, decodeCallbackError, executionRevertError } from "./callback-errors.js";
 import { cancelled, errorDetails, DaemonError, TransactionCallbackError } from "./errors.js";
 
@@ -205,8 +205,10 @@ export class RemoteSigner extends BaseSigner {
         abiJson: json(config.abi),
         functionName: config.functionName,
         argsJson: json(config.args),
-        ...(config.value === undefined ? {} : { value: config.value.toString() }),
-        ...(config.gas === undefined ? {} : { gas: config.gas.toString() }),
+        ...(config.value === undefined
+          ? {}
+          : { value: uintBytes(config.value, 32, "Transaction value") }),
+        ...(config.gas === undefined ? {} : { gas: uint64(config.gas, "Transaction gas") }),
       },
     });
   }

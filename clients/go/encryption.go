@@ -36,53 +36,32 @@ func Ebool(value bool) EncryptInput {
 	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Ebool{Ebool: value}}}
 }
 
-func EboolBigInt(value *big.Int) EncryptInput {
-	if value == nil {
-		return EncryptInput{err: errors.New("ebool value is nil")}
-	}
-	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_EboolBigint{EboolBigint: value.String()}}}
+func Euint8(value uint8) EncryptInput {
+	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint8{Euint8: uint32(value)}}}
 }
 
-func Euint8(value *big.Int) EncryptInput {
-	if value == nil {
-		return EncryptInput{err: errors.New("euint8 value is nil")}
-	}
-	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint8{Euint8: value.String()}}}
+func Euint16(value uint16) EncryptInput {
+	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint16{Euint16: uint32(value)}}}
 }
 
-func Euint16(value *big.Int) EncryptInput {
-	if value == nil {
-		return EncryptInput{err: errors.New("euint16 value is nil")}
-	}
-	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint16{Euint16: value.String()}}}
+func Euint32(value uint32) EncryptInput {
+	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint32{Euint32: value}}}
 }
 
-func Euint32(value *big.Int) EncryptInput {
-	if value == nil {
-		return EncryptInput{err: errors.New("euint32 value is nil")}
-	}
-	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint32{Euint32: value.String()}}}
+func Euint64(value uint64) EncryptInput {
+	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint64{Euint64: value}}}
 }
 
-func Euint64(value *big.Int) EncryptInput {
-	if value == nil {
-		return EncryptInput{err: errors.New("euint64 value is nil")}
-	}
-	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint64{Euint64: value.String()}}}
-}
-
+// Euint128 takes a value in [0, 2^128); Encrypt reports a nil or out-of-range one.
 func Euint128(value *big.Int) EncryptInput {
-	if value == nil {
-		return EncryptInput{err: errors.New("euint128 value is nil")}
-	}
-	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint128{Euint128: value.String()}}}
+	encoded, err := bigEndian("euint128 value", value, 16)
+	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint128{Euint128: encoded}}, err: err}
 }
 
+// Euint256 takes a value in [0, 2^256); Encrypt reports a nil or out-of-range one.
 func Euint256(value *big.Int) EncryptInput {
-	if value == nil {
-		return EncryptInput{err: errors.New("euint256 value is nil")}
-	}
-	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint256{Euint256: value.String()}}}
+	encoded, err := bigEndian("euint256 value", value, 32)
+	return EncryptInput{wire: &pb.EncryptInput{Value: &pb.EncryptInput_Euint256{Euint256: encoded}}, err: err}
 }
 
 func Eaddress(value common.Address) EncryptInput {

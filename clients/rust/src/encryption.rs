@@ -1,16 +1,15 @@
-use crate::{Address, B256, BigInt, Sdk, generated, types::handle};
+use crate::{Address, B256, Sdk, U256, generated, types::handle};
 use crate::{ClientError, Result};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EncryptInput {
     Bool(bool),
-    BoolBigInt(BigInt),
-    Uint8(BigInt),
-    Uint16(BigInt),
-    Uint32(BigInt),
-    Uint64(BigInt),
-    Uint128(BigInt),
-    Uint256(BigInt),
+    Uint8(u8),
+    Uint16(u16),
+    Uint32(u32),
+    Uint64(u64),
+    Uint128(u128),
+    Uint256(U256),
     Address(Address),
 }
 
@@ -36,15 +35,14 @@ pub struct EncryptResult {
 impl From<&EncryptInput> for generated::EncryptInput {
     fn from(input: &EncryptInput) -> Self {
         use generated::encrypt_input::Value;
-        let value = match input {
-            EncryptInput::Bool(value) => Value::Ebool(*value),
-            EncryptInput::BoolBigInt(value) => Value::EboolBigint(value.to_string()),
-            EncryptInput::Uint8(value) => Value::Euint8(value.to_string()),
-            EncryptInput::Uint16(value) => Value::Euint16(value.to_string()),
-            EncryptInput::Uint32(value) => Value::Euint32(value.to_string()),
-            EncryptInput::Uint64(value) => Value::Euint64(value.to_string()),
-            EncryptInput::Uint128(value) => Value::Euint128(value.to_string()),
-            EncryptInput::Uint256(value) => Value::Euint256(value.to_string()),
+        let value = match *input {
+            EncryptInput::Bool(value) => Value::Ebool(value),
+            EncryptInput::Uint8(value) => Value::Euint8(value.into()),
+            EncryptInput::Uint16(value) => Value::Euint16(value.into()),
+            EncryptInput::Uint32(value) => Value::Euint32(value),
+            EncryptInput::Uint64(value) => Value::Euint64(value),
+            EncryptInput::Uint128(value) => Value::Euint128(value.to_be_bytes().to_vec()),
+            EncryptInput::Uint256(value) => Value::Euint256(value.to_be_bytes_vec()),
             EncryptInput::Address(value) => Value::Eaddress(value.to_vec()),
         };
         Self { value: Some(value) }

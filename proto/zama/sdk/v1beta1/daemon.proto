@@ -124,16 +124,26 @@ message EncryptedInput {
   bytes encrypted_value = 1;
   bytes contract_address = 2;
 }
+// One arm per FHE type, chosen from the encrypted value's type byte, plus untyped_zero. Wide integers are fixed-length big-endian.
 message ClearValue {
+  reserved 1, 3, 4, 5;
+  reserved "bigint_value", "string_value", "undefined_value", "number_value";
   oneof value {
-    // Base-10 integer string for values wider than the SDK number representation.
-    string bigint_value = 1;
     bool bool_value = 2;
-    string string_value = 3;
-    // Explicit SDK undefined differs from an absent or malformed result.
-    Empty undefined_value = 4;
-    // SDK euint8, euint16 and euint32 clear values.
-    uint32 number_value = 5;
+    // At most 255.
+    uint32 uint8_value = 6;
+    // At most 65535.
+    uint32 uint16_value = 7;
+    uint32 uint32_value = 8;
+    uint64 uint64_value = 9;
+    // 16 bytes.
+    bytes uint128_value = 10;
+    // 32 bytes.
+    bytes uint256_value = 11;
+    // 20 bytes.
+    bytes address_value = 12;
+    // The all-zero encrypted value has no FHE type; clients read it as the zero of any type.
+    Empty untyped_zero = 13;
   }
 }
 message ClearEntry {
@@ -285,10 +295,11 @@ message ContractWriteRequest {
   string function_name = 4;
   // Bigint arguments are base-10 strings interpreted through the ABI.
   string args_json = 5;
-  // Base-10 wei; omission keeps the SDK/wallet default, "0" is explicit.
-  optional string value = 6;
-  // Base-10 gas limit; omission lets the wallet estimate.
-  optional string gas = 7;
+  // 32-byte big-endian wei; omission keeps the SDK/wallet default, zero is explicit.
+  // Keep this field number: a client that skips an unknown field would sign without the value.
+  optional bytes value = 6;
+  // Omission lets the wallet estimate.
+  optional uint64 gas = 7;
 }
 message SignerReplyError {
   string operation_id = 1;
@@ -542,16 +553,19 @@ message ProviderBatchOptions {
   optional uint32 wait = 2;
 }
 message EncryptInput {
+  reserved 2, 7, 8;
+  reserved "ebool_bigint";
   oneof value {
     bool ebool = 1;
-    // Canonical signed decimal strings; the SDK validates each type's range.
-    string ebool_bigint = 2;
-    string euint8 = 3;
-    string euint16 = 4;
-    string euint32 = 5;
-    string euint64 = 6;
-    string euint128 = 7;
-    string euint256 = 8;
+    // The SDK validates the euint8 and euint16 ranges.
+    uint32 euint8 = 3;
+    uint32 euint16 = 4;
+    uint32 euint32 = 5;
+    uint64 euint64 = 6;
+    // 16 bytes, big-endian.
+    bytes euint128 = 10;
+    // 32 bytes, big-endian.
+    bytes euint256 = 11;
     // 20 bytes.
     bytes eaddress = 9;
   }
@@ -588,27 +602,33 @@ message PrepareTransactionRequest {
     RevokeDelegation revoke_delegation = 14;
   }
 }
-// Each override has independent presence; amounts are canonical base-10 strings.
+// Each override has independent presence.
 message PrepareOptions {
   optional uint64 nonce = 1;
-  optional string gas_limit = 2;
+  optional uint64 gas_limit = 2;
   // The fee pair is supplied together or not at all.
   PrepareFees fees = 3;
 }
+// 32-byte big-endian wei.
 message PrepareFees {
-  string max_fee_per_gas = 1;
-  string max_priority_fee_per_gas = 2;
+  reserved 1, 2;
+  bytes max_fee_per_gas = 3;
+  bytes max_priority_fee_per_gas = 4;
 }
 message ConfidentialTransfer {
+  reserved 3;
   bytes token = 1;
   bytes to = 2;
-  string amount = 3;
+  // 32 bytes, big-endian.
+  bytes amount = 4;
 }
 message ConfidentialTransferFrom {
+  reserved 4;
   bytes token = 1;
   bytes owner = 2;
   bytes to = 3;
-  string amount = 4;
+  // 32 bytes, big-endian.
+  bytes amount = 5;
 }
 message SetOperator {
   bytes token = 1;
@@ -617,9 +637,11 @@ message SetOperator {
   optional uint64 until = 3;
 }
 message Unwrap {
+  reserved 3;
   bytes token = 1;
   bytes to = 2;
-  string amount = 3;
+  // 32 bytes, big-endian.
+  bytes amount = 4;
 }
 message UnwrapAll {
   bytes token = 1;
@@ -631,19 +653,25 @@ message FinalizeUnwrap {
   bytes unwrap_request_id_or_amount = 2;
 }
 message ApproveUnderlying {
+  reserved 3;
   bytes underlying = 1;
   bytes spender = 2;
-  string amount = 3;
+  // 32 bytes, big-endian.
+  bytes amount = 4;
 }
 message Wrap {
+  reserved 3;
   bytes wrapper = 1;
   bytes to = 2;
-  string amount = 3;
+  // 32 bytes, big-endian.
+  bytes amount = 4;
 }
 message TransferAndCall {
+  reserved 3;
   bytes underlying = 1;
   bytes wrapper = 2;
-  string amount = 3;
+  // 32 bytes, big-endian.
+  bytes amount = 5;
   // Omission self-shields to the sender; present empty bytes reach the SDK unchanged.
   optional bytes recipient_data = 4;
 }

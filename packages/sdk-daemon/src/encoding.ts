@@ -1,13 +1,25 @@
-import { bytesToHex, getAddress, hexToBytes } from "viem";
+import {
+  bytesToBigInt,
+  bytesToHex,
+  getAddress,
+  hexToBytes,
+  isAddress,
+  maxUint64,
+  numberToHex,
+  zeroAddress,
+} from "viem";
 import {
   ConfigurationError,
   type FheChainAuth,
   type Address,
   type ClearValue as SdkClearValue,
   type EncryptedValue,
+  type FheTypeName,
+  isEncryptedValueZero,
   type TransactionResult,
   type WalletAccount as SdkWalletAccount,
 } from "@zama-fhe/sdk";
+import { fheTypeOfHandle } from "@zama-fhe/sdk/internal";
 import type {
   ChainAuth,
   ClearEntry,
@@ -87,40 +99,98 @@ export function revokeDelegationParams(value: RevokeDelegation): RevokeDelegatio
     delegateAddress: address(value.delegateAddress),
   };
 }
-export function clearValue(value: SdkClearValue | number): ClearValue {
-  switch (typeof value) {
-    case "bigint":
-      return { value: { $case: "bigintValue", bigintValue: value.toString() } };
-    case "number":
-      return {
-        value: { $case: "numberValue", numberValue: unsignedInteger(value, "Clear value") },
-      };
-    case "boolean":
+/** Encode a clear value as the type its handle carries, rejecting a value of any other shape. */
+export function clearValue(handle: EncryptedValue, value: SdkClearValue | number): ClearValue {
+  // Checked first: the zero handle's type byte reads as ebool.
+  if (isEncryptedValueZero(handle)) {
+    if (value !== zeroAddress && value !== false && value !== 0 && value !== 0n) {
+      throw new TypeError("The zero encrypted value has a non-zero clear value.");
+    }
+    return { value: { $case: "untypedZero", untypedZero: {} } };
+  }
+  const fheType = fheTypeOfHandle(handle);
+  switch (fheType) {
+    case "ebool":
+      if (typeof value !== "boolean") {
+        throw clearValueMismatch(fheType);
+      }
       return { value: { $case: "boolValue", boolValue: value } };
-    case "string":
-      return { value: { $case: "stringValue", stringValue: value } };
-    case "undefined":
-      return { value: { $case: "undefinedValue", undefinedValue: {} } };
+    case "euint8":
+      return { value: { $case: "uint8Value", uint8Value: clearNumber(value, fheType, 0xff) } };
+    case "euint16":
+      return { value: { $case: "uint16Value", uint16Value: clearNumber(value, fheType, 0xffff) } };
+    case "euint32":
+      return {
+        value: { $case: "uint32Value", uint32Value: clearNumber(value, fheType, 0xffff_ffff) },
+      };
+    case "euint64":
+      return {
+        value: { $case: "uint64Value", uint64Value: uint64(clearBigint(value, fheType), fheType) },
+      };
+    case "euint128":
+      return {
+        value: {
+          $case: "uint128Value",
+          uint128Value: uintBytes(clearBigint(value, fheType), 16, fheType),
+        },
+      };
+    case "euint256":
+      return {
+        value: {
+          $case: "uint256Value",
+          uint256Value: uintBytes(clearBigint(value, fheType), 32, fheType),
+        },
+      };
+    case "eaddress":
+      if (typeof value !== "string" || !isAddress(value, { strict: false })) {
+        throw clearValueMismatch(fheType);
+      }
+      return { value: { $case: "addressValue", addressValue: bytes(value) } };
     default:
-      throw new TypeError("Unsupported SDK clear value.");
+      fheType satisfies undefined;
+      throw new TypeError("Encrypted value has an unknown FHE type.");
   }
 }
-export function integer(value: string, name: string): bigint {
-  let parsed: bigint | undefined;
-  try {
-    parsed = BigInt(value);
-  } catch {
-    parsed = undefined;
+function clearValueMismatch(type: FheTypeName): TypeError {
+  return new TypeError(`Clear value does not match its encrypted value's type ${type}.`);
+}
+function clearNumber(value: SdkClearValue | number, type: FheTypeName, max: number): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > max) {
+    throw clearValueMismatch(type);
   }
-  if (parsed === undefined || parsed.toString() !== value) {
-    throw invalidArgument(`${name} must use canonical decimal encoding.`);
+  return value;
+}
+function clearBigint(value: SdkClearValue | number, type: FheTypeName): bigint {
+  if (typeof value !== "bigint") {
+    throw clearValueMismatch(type);
   }
-  return parsed;
+  return value;
+}
+/** Range-check a protobuf uint64 early: the generated encoder throws at serialization, failing the whole message. */
+export function uint64(value: bigint, name: string): bigint {
+  if (value < 0n || value > maxUint64) {
+    throw new RangeError(`${name} does not fit in an unsigned 64-bit integer.`);
+  }
+  return value;
+}
+/** Encode an unsigned integer as exactly `size` big-endian bytes. */
+export function uintBytes(value: bigint, size: 16 | 32, name: string): Buffer {
+  if (value < 0n || value >= 1n << BigInt(size * 8)) {
+    throw new RangeError(`${name} does not fit in an unsigned ${size * 8}-bit integer.`);
+  }
+  return bytes(numberToHex(value, { size }));
+}
+/** Decode an unsigned integer of exactly `size` big-endian bytes. */
+export function uintFromBytes(value: Uint8Array, size: 16 | 32, name: string): bigint {
+  if (value.length !== size) {
+    throw invalidArgument(`${name} must contain ${size} bytes.`);
+  }
+  return bytesToBigInt(value);
 }
 export function entries(values: Record<EncryptedValue, SdkClearValue>): ClearEntry[] {
   return Object.entries(values).map(([handle, value]) => ({
     encryptedValue: bytes(handle as EncryptedValue),
-    value: clearValue(value),
+    value: clearValue(handle as EncryptedValue, value),
   }));
 }
 export function json(value: unknown): string {

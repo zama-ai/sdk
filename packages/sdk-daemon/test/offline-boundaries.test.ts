@@ -3,7 +3,7 @@ import { status, type ServiceError } from "@grpc/grpc-js";
 import { RpcRateLimitError, type Address, type PrepareTransactionRequest } from "@zama-fhe/sdk";
 import { expect, test, vi } from "vitest";
 import { USER, TOKEN, DELEGATE } from "../../sdk/src/test-fixtures/constants.js";
-import { bytes } from "../src/encoding.js";
+import { bytes, uintBytes } from "../src/encoding.js";
 import { errorDetails } from "../src/errors.js";
 import { prepareTransaction } from "../src/offline.js";
 import type * as rpc from "../src/generated/zama/sdk/v1beta1/daemon.js";
@@ -185,7 +185,7 @@ test.each([undefined, Buffer.alloc(0), bytes(DELEGATE), Buffer.from([1])])(
           transferAndCall: {
             underlying: bytes(TOKEN),
             wrapper: bytes(DELEGATE),
-            amount: (2n ** 100n).toString(),
+            amount: uintBytes(2n ** 100n, 32, "Amount"),
             recipientData,
           },
         },
@@ -195,23 +195,21 @@ test.each([undefined, Buffer.alloc(0), bytes(DELEGATE), Buffer.from([1])])(
   },
 );
 
-test.each(["", " 1", "01", "1.2", "0x01", "+1", "-0"])(
-  "rejects malformed wire decimal %s",
-  async (amount) => {
-    const value = fixture(undefined);
-    try {
-      await expect(
-        prepareTransaction(value.sdk, {
-          ...base,
-          transaction: { $case: "wrap", wrap: { wrapper: bytes(TOKEN), to: bytes(USER), amount } },
-        }),
-      ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
-      expect(value.provider.prepareTransaction).not.toHaveBeenCalled();
-    } finally {
-      value.sdk.dispose();
-    }
-  },
-);
+test.each([0, 1, 31, 33])("rejects an amount of %i bytes", async (length) => {
+  const amount = Buffer.alloc(length);
+  const value = fixture(undefined);
+  try {
+    await expect(
+      prepareTransaction(value.sdk, {
+        ...base,
+        transaction: { $case: "wrap", wrap: { wrapper: bytes(TOKEN), to: bytes(USER), amount } },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+    expect(value.provider.prepareTransaction).not.toHaveBeenCalled();
+  } finally {
+    value.sdk.dispose();
+  }
+});
 
 test("missing transaction fails at the transport boundary", async () => {
   const value = fixture(undefined);

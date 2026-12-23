@@ -66,11 +66,11 @@ async fn preserves_context_options_typed_values_and_sdk_errors() {
             use clear_value::Value;
             response(DecryptValuesResponse {
                 values: [
-                    Value::BigintValue("340282366920938463463374607431768211457".into()),
+                    Value::Uint256Value(vec![0xff; 32]),
                     Value::BoolValue(false),
-                    Value::StringValue("0x1234".into()),
-                    Value::UndefinedValue(Empty {}),
-                    Value::NumberValue(4_294_967_295),
+                    Value::AddressValue(vec![9; 20]),
+                    Value::UntypedZero(Empty {}),
+                    Value::Uint32Value(4_294_967_295),
                 ]
                 .into_iter()
                 .enumerate()
@@ -159,22 +159,22 @@ async fn preserves_context_options_typed_values_and_sdk_errors() {
         .await
         .unwrap();
     let values = sdk.decryption().decrypt_values(&[], Some(1)).await.unwrap();
-    assert_eq!(
-        values[&B256::ZERO],
-        crate::ClearValue::BigInt("340282366920938463463374607431768211457".parse().unwrap())
-    );
+    assert_eq!(values[&B256::ZERO], crate::ClearValue::Uint256(U256::MAX));
     assert_eq!(
         values[&B256::repeat_byte(1)],
         crate::ClearValue::Bool(false)
     );
     assert_eq!(
         values[&B256::repeat_byte(2)],
-        crate::ClearValue::String("0x1234".into())
+        crate::ClearValue::Address(Address::repeat_byte(9))
     );
-    assert_eq!(values[&B256::repeat_byte(3)], crate::ClearValue::Undefined);
+    assert_eq!(
+        values[&B256::repeat_byte(3)],
+        crate::ClearValue::UntypedZero
+    );
     assert_eq!(
         values[&B256::repeat_byte(4)],
-        crate::ClearValue::Number(4_294_967_295)
+        crate::ClearValue::Uint32(4_294_967_295)
     );
     sdk.decryption()
         .delegated_decrypt_values(

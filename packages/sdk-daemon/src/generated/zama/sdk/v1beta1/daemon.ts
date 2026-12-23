@@ -887,19 +887,30 @@ export interface EncryptedInput {
   contractAddress: Buffer;
 }
 
+/** One arm per FHE type, chosen from the encrypted value's type byte, plus untyped_zero. Wide integers are fixed-length big-endian. */
 export interface ClearValue {
   value:
-    | //
-    /** Base-10 integer string for values wider than the SDK number representation. */
-    { $case: "bigintValue"; bigintValue: string }
     | { $case: "boolValue"; boolValue: boolean }
-    | { $case: "stringValue"; stringValue: string }
     | //
-    /** Explicit SDK undefined differs from an absent or malformed result. */
-    { $case: "undefinedValue"; undefinedValue: Empty }
+    /** At most 255. */
+    { $case: "uint8Value"; uint8Value: number }
     | //
-    /** SDK euint8, euint16 and euint32 clear values. */
-    { $case: "numberValue"; numberValue: number }
+    /** At most 65535. */
+    { $case: "uint16Value"; uint16Value: number }
+    | { $case: "uint32Value"; uint32Value: number }
+    | { $case: "uint64Value"; uint64Value: bigint }
+    | //
+    /** 16 bytes. */
+    { $case: "uint128Value"; uint128Value: Buffer }
+    | //
+    /** 32 bytes. */
+    { $case: "uint256Value"; uint256Value: Buffer }
+    | //
+    /** 20 bytes. */
+    { $case: "addressValue"; addressValue: Buffer }
+    | //
+    /** The all-zero encrypted value has no FHE type; clients read it as the zero of any type. */
+    { $case: "untypedZero"; untypedZero: Empty }
     | undefined;
 }
 
@@ -1083,12 +1094,15 @@ export interface ContractWriteRequest {
   functionName: string;
   /** Bigint arguments are base-10 strings interpreted through the ABI. */
   argsJson: string;
-  /** Base-10 wei; omission keeps the SDK/wallet default, "0" is explicit. */
+  /**
+   * 32-byte big-endian wei; omission keeps the SDK/wallet default, zero is explicit.
+   * Keep this field number: a client that skips an unknown field would sign without the value.
+   */
   value?:
-    | string
+    | Buffer
     | undefined;
-  /** Base-10 gas limit; omission lets the wallet estimate. */
-  gas?: string | undefined;
+  /** Omission lets the wallet estimate. */
+  gas?: bigint | undefined;
 }
 
 export interface SignerReplyError {
@@ -1396,14 +1410,17 @@ export interface EncryptInput {
   value:
     | { $case: "ebool"; ebool: boolean }
     | //
-    /** Canonical signed decimal strings; the SDK validates each type's range. */
-    { $case: "eboolBigint"; eboolBigint: string }
-    | { $case: "euint8"; euint8: string }
-    | { $case: "euint16"; euint16: string }
-    | { $case: "euint32"; euint32: string }
-    | { $case: "euint64"; euint64: string }
-    | { $case: "euint128"; euint128: string }
-    | { $case: "euint256"; euint256: string }
+    /** The SDK validates the euint8 and euint16 ranges. */
+    { $case: "euint8"; euint8: number }
+    | { $case: "euint16"; euint16: number }
+    | { $case: "euint32"; euint32: number }
+    | { $case: "euint64"; euint64: bigint }
+    | //
+    /** 16 bytes, big-endian. */
+    { $case: "euint128"; euint128: Buffer }
+    | //
+    /** 32 bytes, big-endian. */
+    { $case: "euint256"; euint256: Buffer }
     | //
     /** 20 bytes. */
     { $case: "eaddress"; eaddress: Buffer }
@@ -1447,32 +1464,35 @@ export interface PrepareTransactionRequest {
     | undefined;
 }
 
-/** Each override has independent presence; amounts are canonical base-10 strings. */
+/** Each override has independent presence. */
 export interface PrepareOptions {
   nonce?: bigint | undefined;
   gasLimit?:
-    | string
+    | bigint
     | undefined;
   /** The fee pair is supplied together or not at all. */
   fees: PrepareFees | undefined;
 }
 
+/** 32-byte big-endian wei. */
 export interface PrepareFees {
-  maxFeePerGas: string;
-  maxPriorityFeePerGas: string;
+  maxFeePerGas: Buffer;
+  maxPriorityFeePerGas: Buffer;
 }
 
 export interface ConfidentialTransfer {
   token: Buffer;
   to: Buffer;
-  amount: string;
+  /** 32 bytes, big-endian. */
+  amount: Buffer;
 }
 
 export interface ConfidentialTransferFrom {
   token: Buffer;
   owner: Buffer;
   to: Buffer;
-  amount: string;
+  /** 32 bytes, big-endian. */
+  amount: Buffer;
 }
 
 export interface SetOperator {
@@ -1485,7 +1505,8 @@ export interface SetOperator {
 export interface Unwrap {
   token: Buffer;
   to: Buffer;
-  amount: string;
+  /** 32 bytes, big-endian. */
+  amount: Buffer;
 }
 
 export interface UnwrapAll {
@@ -1502,19 +1523,22 @@ export interface FinalizeUnwrap {
 export interface ApproveUnderlying {
   underlying: Buffer;
   spender: Buffer;
-  amount: string;
+  /** 32 bytes, big-endian. */
+  amount: Buffer;
 }
 
 export interface Wrap {
   wrapper: Buffer;
   to: Buffer;
-  amount: string;
+  /** 32 bytes, big-endian. */
+  amount: Buffer;
 }
 
 export interface TransferAndCall {
   underlying: Buffer;
   wrapper: Buffer;
-  amount: string;
+  /** 32 bytes, big-endian. */
+  amount: Buffer;
   /** Omission self-shields to the sender; present empty bytes reach the SDK unchanged. */
   recipientData?: Buffer | undefined;
 }
@@ -2729,20 +2753,35 @@ function createBaseClearValue(): ClearValue {
 export const ClearValue: MessageFns<ClearValue> = {
   encode(message: ClearValue, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     switch (message.value?.$case) {
-      case "bigintValue":
-        writer.uint32(10).string(message.value.bigintValue);
-        break;
       case "boolValue":
         writer.uint32(16).bool(message.value.boolValue);
         break;
-      case "stringValue":
-        writer.uint32(26).string(message.value.stringValue);
+      case "uint8Value":
+        writer.uint32(48).uint32(message.value.uint8Value);
         break;
-      case "undefinedValue":
-        Empty.encode(message.value.undefinedValue, writer.uint32(34).fork()).join();
+      case "uint16Value":
+        writer.uint32(56).uint32(message.value.uint16Value);
         break;
-      case "numberValue":
-        writer.uint32(40).uint32(message.value.numberValue);
+      case "uint32Value":
+        writer.uint32(64).uint32(message.value.uint32Value);
+        break;
+      case "uint64Value":
+        if (BigInt.asUintN(64, message.value.uint64Value) !== message.value.uint64Value) {
+          throw new globalThis.Error("value provided for field message.value.uint64Value of type uint64 too large");
+        }
+        writer.uint32(72).uint64(message.value.uint64Value);
+        break;
+      case "uint128Value":
+        writer.uint32(82).bytes(message.value.uint128Value);
+        break;
+      case "uint256Value":
+        writer.uint32(90).bytes(message.value.uint256Value);
+        break;
+      case "addressValue":
+        writer.uint32(98).bytes(message.value.addressValue);
+        break;
+      case "untypedZero":
+        Empty.encode(message.value.untypedZero, writer.uint32(106).fork()).join();
         break;
     }
     return writer;
@@ -2761,14 +2800,6 @@ export const ClearValue: MessageFns<ClearValue> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.value = { $case: "bigintValue", bigintValue: reader.string() };
-            continue;
-          }
           case 2: {
             if (tag !== 16) {
               break;
@@ -2777,28 +2808,68 @@ export const ClearValue: MessageFns<ClearValue> = {
             message.value = { $case: "boolValue", boolValue: reader.bool() };
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
+          case 6: {
+            if (tag !== 48) {
               break;
             }
 
-            message.value = { $case: "stringValue", stringValue: reader.string() };
+            message.value = { $case: "uint8Value", uint8Value: reader.uint32() };
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
+          case 7: {
+            if (tag !== 56) {
               break;
             }
 
-            message.value = { $case: "undefinedValue", undefinedValue: Empty.decode(reader, reader.uint32()) };
+            message.value = { $case: "uint16Value", uint16Value: reader.uint32() };
             continue;
           }
-          case 5: {
-            if (tag !== 40) {
+          case 8: {
+            if (tag !== 64) {
               break;
             }
 
-            message.value = { $case: "numberValue", numberValue: reader.uint32() };
+            message.value = { $case: "uint32Value", uint32Value: reader.uint32() };
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.value = { $case: "uint64Value", uint64Value: reader.uint64() as bigint };
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.value = { $case: "uint128Value", uint128Value: Buffer.from(reader.bytes()) };
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.value = { $case: "uint256Value", uint256Value: Buffer.from(reader.bytes()) };
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.value = { $case: "addressValue", addressValue: Buffer.from(reader.bytes()) };
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.value = { $case: "untypedZero", untypedZero: Empty.decode(reader, reader.uint32()) };
             continue;
           }
         }
@@ -2815,42 +2886,66 @@ export const ClearValue: MessageFns<ClearValue> = {
 
   fromJSON(object: any): ClearValue {
     return {
-      value: isSet(object.bigintValue)
-        ? { $case: "bigintValue", bigintValue: globalThis.String(object.bigintValue) }
-        : isSet(object.bigint_value)
-        ? { $case: "bigintValue", bigintValue: globalThis.String(object.bigint_value) }
-        : isSet(object.boolValue)
+      value: isSet(object.boolValue)
         ? { $case: "boolValue", boolValue: globalThis.Boolean(object.boolValue) }
         : isSet(object.bool_value)
         ? { $case: "boolValue", boolValue: globalThis.Boolean(object.bool_value) }
-        : isSet(object.stringValue)
-        ? { $case: "stringValue", stringValue: globalThis.String(object.stringValue) }
-        : isSet(object.string_value)
-        ? { $case: "stringValue", stringValue: globalThis.String(object.string_value) }
-        : isSet(object.undefinedValue)
-        ? { $case: "undefinedValue", undefinedValue: Empty.fromJSON(object.undefinedValue) }
-        : isSet(object.undefined_value)
-        ? { $case: "undefinedValue", undefinedValue: Empty.fromJSON(object.undefined_value) }
-        : isSet(object.numberValue)
-        ? { $case: "numberValue", numberValue: globalThis.Number(object.numberValue) }
-        : isSet(object.number_value)
-        ? { $case: "numberValue", numberValue: globalThis.Number(object.number_value) }
+        : isSet(object.uint8Value)
+        ? { $case: "uint8Value", uint8Value: globalThis.Number(object.uint8Value) }
+        : isSet(object.uint8_value)
+        ? { $case: "uint8Value", uint8Value: globalThis.Number(object.uint8_value) }
+        : isSet(object.uint16Value)
+        ? { $case: "uint16Value", uint16Value: globalThis.Number(object.uint16Value) }
+        : isSet(object.uint16_value)
+        ? { $case: "uint16Value", uint16Value: globalThis.Number(object.uint16_value) }
+        : isSet(object.uint32Value)
+        ? { $case: "uint32Value", uint32Value: globalThis.Number(object.uint32Value) }
+        : isSet(object.uint32_value)
+        ? { $case: "uint32Value", uint32Value: globalThis.Number(object.uint32_value) }
+        : isSet(object.uint64Value)
+        ? { $case: "uint64Value", uint64Value: BigInt(object.uint64Value) }
+        : isSet(object.uint64_value)
+        ? { $case: "uint64Value", uint64Value: BigInt(object.uint64_value) }
+        : isSet(object.uint128Value)
+        ? { $case: "uint128Value", uint128Value: Buffer.from(bytesFromBase64(object.uint128Value)) }
+        : isSet(object.uint128_value)
+        ? { $case: "uint128Value", uint128Value: Buffer.from(bytesFromBase64(object.uint128_value)) }
+        : isSet(object.uint256Value)
+        ? { $case: "uint256Value", uint256Value: Buffer.from(bytesFromBase64(object.uint256Value)) }
+        : isSet(object.uint256_value)
+        ? { $case: "uint256Value", uint256Value: Buffer.from(bytesFromBase64(object.uint256_value)) }
+        : isSet(object.addressValue)
+        ? { $case: "addressValue", addressValue: Buffer.from(bytesFromBase64(object.addressValue)) }
+        : isSet(object.address_value)
+        ? { $case: "addressValue", addressValue: Buffer.from(bytesFromBase64(object.address_value)) }
+        : isSet(object.untypedZero)
+        ? { $case: "untypedZero", untypedZero: Empty.fromJSON(object.untypedZero) }
+        : isSet(object.untyped_zero)
+        ? { $case: "untypedZero", untypedZero: Empty.fromJSON(object.untyped_zero) }
         : undefined,
     };
   },
 
   toJSON(message: ClearValue): unknown {
     const obj: any = {};
-    if (message.value?.$case === "bigintValue") {
-      obj.bigintValue = message.value.bigintValue;
-    } else if (message.value?.$case === "boolValue") {
+    if (message.value?.$case === "boolValue") {
       obj.boolValue = message.value.boolValue;
-    } else if (message.value?.$case === "stringValue") {
-      obj.stringValue = message.value.stringValue;
-    } else if (message.value?.$case === "undefinedValue") {
-      obj.undefinedValue = Empty.toJSON(message.value.undefinedValue);
-    } else if (message.value?.$case === "numberValue") {
-      obj.numberValue = Math.round(message.value.numberValue);
+    } else if (message.value?.$case === "uint8Value") {
+      obj.uint8Value = Math.round(message.value.uint8Value);
+    } else if (message.value?.$case === "uint16Value") {
+      obj.uint16Value = Math.round(message.value.uint16Value);
+    } else if (message.value?.$case === "uint32Value") {
+      obj.uint32Value = Math.round(message.value.uint32Value);
+    } else if (message.value?.$case === "uint64Value") {
+      obj.uint64Value = message.value.uint64Value.toString();
+    } else if (message.value?.$case === "uint128Value") {
+      obj.uint128Value = base64FromBytes(message.value.uint128Value);
+    } else if (message.value?.$case === "uint256Value") {
+      obj.uint256Value = base64FromBytes(message.value.uint256Value);
+    } else if (message.value?.$case === "addressValue") {
+      obj.addressValue = base64FromBytes(message.value.addressValue);
+    } else if (message.value?.$case === "untypedZero") {
+      obj.untypedZero = Empty.toJSON(message.value.untypedZero);
     }
     return obj;
   },
@@ -2861,33 +2956,57 @@ export const ClearValue: MessageFns<ClearValue> = {
   fromPartial(object: DeepPartial<ClearValue>): ClearValue {
     const message = createBaseClearValue();
     switch (object.value?.$case) {
-      case "bigintValue": {
-        if (object.value?.bigintValue !== undefined && object.value?.bigintValue !== null) {
-          message.value = { $case: "bigintValue", bigintValue: object.value.bigintValue };
-        }
-        break;
-      }
       case "boolValue": {
         if (object.value?.boolValue !== undefined && object.value?.boolValue !== null) {
           message.value = { $case: "boolValue", boolValue: object.value.boolValue };
         }
         break;
       }
-      case "stringValue": {
-        if (object.value?.stringValue !== undefined && object.value?.stringValue !== null) {
-          message.value = { $case: "stringValue", stringValue: object.value.stringValue };
+      case "uint8Value": {
+        if (object.value?.uint8Value !== undefined && object.value?.uint8Value !== null) {
+          message.value = { $case: "uint8Value", uint8Value: object.value.uint8Value };
         }
         break;
       }
-      case "undefinedValue": {
-        if (object.value?.undefinedValue !== undefined && object.value?.undefinedValue !== null) {
-          message.value = { $case: "undefinedValue", undefinedValue: Empty.fromPartial(object.value.undefinedValue) };
+      case "uint16Value": {
+        if (object.value?.uint16Value !== undefined && object.value?.uint16Value !== null) {
+          message.value = { $case: "uint16Value", uint16Value: object.value.uint16Value };
         }
         break;
       }
-      case "numberValue": {
-        if (object.value?.numberValue !== undefined && object.value?.numberValue !== null) {
-          message.value = { $case: "numberValue", numberValue: object.value.numberValue };
+      case "uint32Value": {
+        if (object.value?.uint32Value !== undefined && object.value?.uint32Value !== null) {
+          message.value = { $case: "uint32Value", uint32Value: object.value.uint32Value };
+        }
+        break;
+      }
+      case "uint64Value": {
+        if (object.value?.uint64Value !== undefined && object.value?.uint64Value !== null) {
+          message.value = { $case: "uint64Value", uint64Value: BigInt(object.value.uint64Value) };
+        }
+        break;
+      }
+      case "uint128Value": {
+        if (object.value?.uint128Value !== undefined && object.value?.uint128Value !== null) {
+          message.value = { $case: "uint128Value", uint128Value: object.value.uint128Value };
+        }
+        break;
+      }
+      case "uint256Value": {
+        if (object.value?.uint256Value !== undefined && object.value?.uint256Value !== null) {
+          message.value = { $case: "uint256Value", uint256Value: object.value.uint256Value };
+        }
+        break;
+      }
+      case "addressValue": {
+        if (object.value?.addressValue !== undefined && object.value?.addressValue !== null) {
+          message.value = { $case: "addressValue", addressValue: object.value.addressValue };
+        }
+        break;
+      }
+      case "untypedZero": {
+        if (object.value?.untypedZero !== undefined && object.value?.untypedZero !== null) {
+          message.value = { $case: "untypedZero", untypedZero: Empty.fromPartial(object.value.untypedZero) };
         }
         break;
       }
@@ -5571,10 +5690,13 @@ export const ContractWriteRequest: MessageFns<ContractWriteRequest> = {
       writer.uint32(42).string(message.argsJson);
     }
     if (message.value !== undefined) {
-      writer.uint32(50).string(message.value);
+      writer.uint32(50).bytes(message.value);
     }
     if (message.gas !== undefined) {
-      writer.uint32(58).string(message.gas);
+      if (BigInt.asUintN(64, message.gas) !== message.gas) {
+        throw new globalThis.Error("value provided for field message.gas of type uint64 too large");
+      }
+      writer.uint32(56).uint64(message.gas);
     }
     return writer;
   },
@@ -5637,15 +5759,15 @@ export const ContractWriteRequest: MessageFns<ContractWriteRequest> = {
               break;
             }
 
-            message.value = reader.string();
+            message.value = Buffer.from(reader.bytes());
             continue;
           }
           case 7: {
-            if (tag !== 58) {
+            if (tag !== 56) {
               break;
             }
 
-            message.gas = reader.string();
+            message.gas = reader.uint64() as bigint;
             continue;
           }
         }
@@ -5679,8 +5801,8 @@ export const ContractWriteRequest: MessageFns<ContractWriteRequest> = {
         : isSet(object.args_json)
         ? globalThis.String(object.args_json)
         : "",
-      value: isSet(object.value) ? globalThis.String(object.value) : undefined,
-      gas: isSet(object.gas) ? globalThis.String(object.gas) : undefined,
+      value: isSet(object.value) ? Buffer.from(bytesFromBase64(object.value)) : undefined,
+      gas: isSet(object.gas) ? BigInt(object.gas) : undefined,
     };
   },
 
@@ -5702,10 +5824,10 @@ export const ContractWriteRequest: MessageFns<ContractWriteRequest> = {
       obj.argsJson = message.argsJson;
     }
     if (message.value !== undefined) {
-      obj.value = message.value;
+      obj.value = base64FromBytes(message.value);
     }
     if (message.gas !== undefined) {
-      obj.gas = message.gas;
+      obj.gas = message.gas.toString();
     }
     return obj;
   },
@@ -5721,7 +5843,7 @@ export const ContractWriteRequest: MessageFns<ContractWriteRequest> = {
     message.functionName = object.functionName ?? "";
     message.argsJson = object.argsJson ?? "";
     message.value = object.value ?? undefined;
-    message.gas = object.gas ?? undefined;
+    message.gas = (object.gas !== undefined && object.gas !== null) ? BigInt(object.gas) : undefined;
     return message;
   },
 };
@@ -10375,26 +10497,26 @@ export const EncryptInput: MessageFns<EncryptInput> = {
       case "ebool":
         writer.uint32(8).bool(message.value.ebool);
         break;
-      case "eboolBigint":
-        writer.uint32(18).string(message.value.eboolBigint);
-        break;
       case "euint8":
-        writer.uint32(26).string(message.value.euint8);
+        writer.uint32(24).uint32(message.value.euint8);
         break;
       case "euint16":
-        writer.uint32(34).string(message.value.euint16);
+        writer.uint32(32).uint32(message.value.euint16);
         break;
       case "euint32":
-        writer.uint32(42).string(message.value.euint32);
+        writer.uint32(40).uint32(message.value.euint32);
         break;
       case "euint64":
-        writer.uint32(50).string(message.value.euint64);
+        if (BigInt.asUintN(64, message.value.euint64) !== message.value.euint64) {
+          throw new globalThis.Error("value provided for field message.value.euint64 of type uint64 too large");
+        }
+        writer.uint32(48).uint64(message.value.euint64);
         break;
       case "euint128":
-        writer.uint32(58).string(message.value.euint128);
+        writer.uint32(82).bytes(message.value.euint128);
         break;
       case "euint256":
-        writer.uint32(66).string(message.value.euint256);
+        writer.uint32(90).bytes(message.value.euint256);
         break;
       case "eaddress":
         writer.uint32(74).bytes(message.value.eaddress);
@@ -10424,60 +10546,52 @@ export const EncryptInput: MessageFns<EncryptInput> = {
             message.value = { $case: "ebool", ebool: reader.bool() };
             continue;
           }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.value = { $case: "eboolBigint", eboolBigint: reader.string() };
-            continue;
-          }
           case 3: {
-            if (tag !== 26) {
+            if (tag !== 24) {
               break;
             }
 
-            message.value = { $case: "euint8", euint8: reader.string() };
+            message.value = { $case: "euint8", euint8: reader.uint32() };
             continue;
           }
           case 4: {
-            if (tag !== 34) {
+            if (tag !== 32) {
               break;
             }
 
-            message.value = { $case: "euint16", euint16: reader.string() };
+            message.value = { $case: "euint16", euint16: reader.uint32() };
             continue;
           }
           case 5: {
-            if (tag !== 42) {
+            if (tag !== 40) {
               break;
             }
 
-            message.value = { $case: "euint32", euint32: reader.string() };
+            message.value = { $case: "euint32", euint32: reader.uint32() };
             continue;
           }
           case 6: {
-            if (tag !== 50) {
+            if (tag !== 48) {
               break;
             }
 
-            message.value = { $case: "euint64", euint64: reader.string() };
+            message.value = { $case: "euint64", euint64: reader.uint64() as bigint };
             continue;
           }
-          case 7: {
-            if (tag !== 58) {
+          case 10: {
+            if (tag !== 82) {
               break;
             }
 
-            message.value = { $case: "euint128", euint128: reader.string() };
+            message.value = { $case: "euint128", euint128: Buffer.from(reader.bytes()) };
             continue;
           }
-          case 8: {
-            if (tag !== 66) {
+          case 11: {
+            if (tag !== 90) {
               break;
             }
 
-            message.value = { $case: "euint256", euint256: reader.string() };
+            message.value = { $case: "euint256", euint256: Buffer.from(reader.bytes()) };
             continue;
           }
           case 9: {
@@ -10504,22 +10618,18 @@ export const EncryptInput: MessageFns<EncryptInput> = {
     return {
       value: isSet(object.ebool)
         ? { $case: "ebool", ebool: globalThis.Boolean(object.ebool) }
-        : isSet(object.eboolBigint)
-        ? { $case: "eboolBigint", eboolBigint: globalThis.String(object.eboolBigint) }
-        : isSet(object.ebool_bigint)
-        ? { $case: "eboolBigint", eboolBigint: globalThis.String(object.ebool_bigint) }
         : isSet(object.euint8)
-        ? { $case: "euint8", euint8: globalThis.String(object.euint8) }
+        ? { $case: "euint8", euint8: globalThis.Number(object.euint8) }
         : isSet(object.euint16)
-        ? { $case: "euint16", euint16: globalThis.String(object.euint16) }
+        ? { $case: "euint16", euint16: globalThis.Number(object.euint16) }
         : isSet(object.euint32)
-        ? { $case: "euint32", euint32: globalThis.String(object.euint32) }
+        ? { $case: "euint32", euint32: globalThis.Number(object.euint32) }
         : isSet(object.euint64)
-        ? { $case: "euint64", euint64: globalThis.String(object.euint64) }
+        ? { $case: "euint64", euint64: BigInt(object.euint64) }
         : isSet(object.euint128)
-        ? { $case: "euint128", euint128: globalThis.String(object.euint128) }
+        ? { $case: "euint128", euint128: Buffer.from(bytesFromBase64(object.euint128)) }
         : isSet(object.euint256)
-        ? { $case: "euint256", euint256: globalThis.String(object.euint256) }
+        ? { $case: "euint256", euint256: Buffer.from(bytesFromBase64(object.euint256)) }
         : isSet(object.eaddress)
         ? { $case: "eaddress", eaddress: Buffer.from(bytesFromBase64(object.eaddress)) }
         : undefined,
@@ -10530,20 +10640,18 @@ export const EncryptInput: MessageFns<EncryptInput> = {
     const obj: any = {};
     if (message.value?.$case === "ebool") {
       obj.ebool = message.value.ebool;
-    } else if (message.value?.$case === "eboolBigint") {
-      obj.eboolBigint = message.value.eboolBigint;
     } else if (message.value?.$case === "euint8") {
-      obj.euint8 = message.value.euint8;
+      obj.euint8 = Math.round(message.value.euint8);
     } else if (message.value?.$case === "euint16") {
-      obj.euint16 = message.value.euint16;
+      obj.euint16 = Math.round(message.value.euint16);
     } else if (message.value?.$case === "euint32") {
-      obj.euint32 = message.value.euint32;
+      obj.euint32 = Math.round(message.value.euint32);
     } else if (message.value?.$case === "euint64") {
-      obj.euint64 = message.value.euint64;
+      obj.euint64 = message.value.euint64.toString();
     } else if (message.value?.$case === "euint128") {
-      obj.euint128 = message.value.euint128;
+      obj.euint128 = base64FromBytes(message.value.euint128);
     } else if (message.value?.$case === "euint256") {
-      obj.euint256 = message.value.euint256;
+      obj.euint256 = base64FromBytes(message.value.euint256);
     } else if (message.value?.$case === "eaddress") {
       obj.eaddress = base64FromBytes(message.value.eaddress);
     }
@@ -10559,12 +10667,6 @@ export const EncryptInput: MessageFns<EncryptInput> = {
       case "ebool": {
         if (object.value?.ebool !== undefined && object.value?.ebool !== null) {
           message.value = { $case: "ebool", ebool: object.value.ebool };
-        }
-        break;
-      }
-      case "eboolBigint": {
-        if (object.value?.eboolBigint !== undefined && object.value?.eboolBigint !== null) {
-          message.value = { $case: "eboolBigint", eboolBigint: object.value.eboolBigint };
         }
         break;
       }
@@ -10588,7 +10690,7 @@ export const EncryptInput: MessageFns<EncryptInput> = {
       }
       case "euint64": {
         if (object.value?.euint64 !== undefined && object.value?.euint64 !== null) {
-          message.value = { $case: "euint64", euint64: object.value.euint64 };
+          message.value = { $case: "euint64", euint64: BigInt(object.value.euint64) };
         }
         break;
       }
@@ -11296,7 +11398,10 @@ export const PrepareOptions: MessageFns<PrepareOptions> = {
       writer.uint32(8).uint64(message.nonce);
     }
     if (message.gasLimit !== undefined) {
-      writer.uint32(18).string(message.gasLimit);
+      if (BigInt.asUintN(64, message.gasLimit) !== message.gasLimit) {
+        throw new globalThis.Error("value provided for field message.gasLimit of type uint64 too large");
+      }
+      writer.uint32(16).uint64(message.gasLimit);
     }
     if (message.fees !== undefined) {
       PrepareFees.encode(message.fees, writer.uint32(26).fork()).join();
@@ -11326,11 +11431,11 @@ export const PrepareOptions: MessageFns<PrepareOptions> = {
             continue;
           }
           case 2: {
-            if (tag !== 18) {
+            if (tag !== 16) {
               break;
             }
 
-            message.gasLimit = reader.string();
+            message.gasLimit = reader.uint64() as bigint;
             continue;
           }
           case 3: {
@@ -11357,9 +11462,9 @@ export const PrepareOptions: MessageFns<PrepareOptions> = {
     return {
       nonce: isSet(object.nonce) ? BigInt(object.nonce) : undefined,
       gasLimit: isSet(object.gasLimit)
-        ? globalThis.String(object.gasLimit)
+        ? BigInt(object.gasLimit)
         : isSet(object.gas_limit)
-        ? globalThis.String(object.gas_limit)
+        ? BigInt(object.gas_limit)
         : undefined,
       fees: isSet(object.fees) ? PrepareFees.fromJSON(object.fees) : undefined,
     };
@@ -11371,7 +11476,7 @@ export const PrepareOptions: MessageFns<PrepareOptions> = {
       obj.nonce = message.nonce.toString();
     }
     if (message.gasLimit !== undefined) {
-      obj.gasLimit = message.gasLimit;
+      obj.gasLimit = message.gasLimit.toString();
     }
     if (message.fees !== undefined) {
       obj.fees = PrepareFees.toJSON(message.fees);
@@ -11385,7 +11490,9 @@ export const PrepareOptions: MessageFns<PrepareOptions> = {
   fromPartial(object: DeepPartial<PrepareOptions>): PrepareOptions {
     const message = createBasePrepareOptions();
     message.nonce = (object.nonce !== undefined && object.nonce !== null) ? BigInt(object.nonce) : undefined;
-    message.gasLimit = object.gasLimit ?? undefined;
+    message.gasLimit = (object.gasLimit !== undefined && object.gasLimit !== null)
+      ? BigInt(object.gasLimit)
+      : undefined;
     message.fees = (object.fees !== undefined && object.fees !== null)
       ? PrepareFees.fromPartial(object.fees)
       : undefined;
@@ -11394,16 +11501,16 @@ export const PrepareOptions: MessageFns<PrepareOptions> = {
 };
 
 function createBasePrepareFees(): PrepareFees {
-  return { maxFeePerGas: "", maxPriorityFeePerGas: "" };
+  return { maxFeePerGas: Buffer.alloc(0), maxPriorityFeePerGas: Buffer.alloc(0) };
 }
 
 export const PrepareFees: MessageFns<PrepareFees> = {
   encode(message: PrepareFees, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.maxFeePerGas !== "") {
-      writer.uint32(10).string(message.maxFeePerGas);
+    if (message.maxFeePerGas.length !== 0) {
+      writer.uint32(26).bytes(message.maxFeePerGas);
     }
-    if (message.maxPriorityFeePerGas !== "") {
-      writer.uint32(18).string(message.maxPriorityFeePerGas);
+    if (message.maxPriorityFeePerGas.length !== 0) {
+      writer.uint32(34).bytes(message.maxPriorityFeePerGas);
     }
     return writer;
   },
@@ -11421,20 +11528,20 @@ export const PrepareFees: MessageFns<PrepareFees> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
+          case 3: {
+            if (tag !== 26) {
               break;
             }
 
-            message.maxFeePerGas = reader.string();
+            message.maxFeePerGas = Buffer.from(reader.bytes());
             continue;
           }
-          case 2: {
-            if (tag !== 18) {
+          case 4: {
+            if (tag !== 34) {
               break;
             }
 
-            message.maxPriorityFeePerGas = reader.string();
+            message.maxPriorityFeePerGas = Buffer.from(reader.bytes());
             continue;
           }
         }
@@ -11452,25 +11559,25 @@ export const PrepareFees: MessageFns<PrepareFees> = {
   fromJSON(object: any): PrepareFees {
     return {
       maxFeePerGas: isSet(object.maxFeePerGas)
-        ? globalThis.String(object.maxFeePerGas)
+        ? Buffer.from(bytesFromBase64(object.maxFeePerGas))
         : isSet(object.max_fee_per_gas)
-        ? globalThis.String(object.max_fee_per_gas)
-        : "",
+        ? Buffer.from(bytesFromBase64(object.max_fee_per_gas))
+        : Buffer.alloc(0),
       maxPriorityFeePerGas: isSet(object.maxPriorityFeePerGas)
-        ? globalThis.String(object.maxPriorityFeePerGas)
+        ? Buffer.from(bytesFromBase64(object.maxPriorityFeePerGas))
         : isSet(object.max_priority_fee_per_gas)
-        ? globalThis.String(object.max_priority_fee_per_gas)
-        : "",
+        ? Buffer.from(bytesFromBase64(object.max_priority_fee_per_gas))
+        : Buffer.alloc(0),
     };
   },
 
   toJSON(message: PrepareFees): unknown {
     const obj: any = {};
-    if (message.maxFeePerGas !== "") {
-      obj.maxFeePerGas = message.maxFeePerGas;
+    if (message.maxFeePerGas.length !== 0) {
+      obj.maxFeePerGas = base64FromBytes(message.maxFeePerGas);
     }
-    if (message.maxPriorityFeePerGas !== "") {
-      obj.maxPriorityFeePerGas = message.maxPriorityFeePerGas;
+    if (message.maxPriorityFeePerGas.length !== 0) {
+      obj.maxPriorityFeePerGas = base64FromBytes(message.maxPriorityFeePerGas);
     }
     return obj;
   },
@@ -11480,14 +11587,14 @@ export const PrepareFees: MessageFns<PrepareFees> = {
   },
   fromPartial(object: DeepPartial<PrepareFees>): PrepareFees {
     const message = createBasePrepareFees();
-    message.maxFeePerGas = object.maxFeePerGas ?? "";
-    message.maxPriorityFeePerGas = object.maxPriorityFeePerGas ?? "";
+    message.maxFeePerGas = object.maxFeePerGas ?? Buffer.alloc(0);
+    message.maxPriorityFeePerGas = object.maxPriorityFeePerGas ?? Buffer.alloc(0);
     return message;
   },
 };
 
 function createBaseConfidentialTransfer(): ConfidentialTransfer {
-  return { token: Buffer.alloc(0), to: Buffer.alloc(0), amount: "" };
+  return { token: Buffer.alloc(0), to: Buffer.alloc(0), amount: Buffer.alloc(0) };
 }
 
 export const ConfidentialTransfer: MessageFns<ConfidentialTransfer> = {
@@ -11498,8 +11605,8 @@ export const ConfidentialTransfer: MessageFns<ConfidentialTransfer> = {
     if (message.to.length !== 0) {
       writer.uint32(18).bytes(message.to);
     }
-    if (message.amount !== "") {
-      writer.uint32(26).string(message.amount);
+    if (message.amount.length !== 0) {
+      writer.uint32(34).bytes(message.amount);
     }
     return writer;
   },
@@ -11533,12 +11640,12 @@ export const ConfidentialTransfer: MessageFns<ConfidentialTransfer> = {
             message.to = Buffer.from(reader.bytes());
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
+          case 4: {
+            if (tag !== 34) {
               break;
             }
 
-            message.amount = reader.string();
+            message.amount = Buffer.from(reader.bytes());
             continue;
           }
         }
@@ -11557,7 +11664,7 @@ export const ConfidentialTransfer: MessageFns<ConfidentialTransfer> = {
     return {
       token: isSet(object.token) ? Buffer.from(bytesFromBase64(object.token)) : Buffer.alloc(0),
       to: isSet(object.to) ? Buffer.from(bytesFromBase64(object.to)) : Buffer.alloc(0),
-      amount: isSet(object.amount) ? globalThis.String(object.amount) : "",
+      amount: isSet(object.amount) ? Buffer.from(bytesFromBase64(object.amount)) : Buffer.alloc(0),
     };
   },
 
@@ -11569,8 +11676,8 @@ export const ConfidentialTransfer: MessageFns<ConfidentialTransfer> = {
     if (message.to.length !== 0) {
       obj.to = base64FromBytes(message.to);
     }
-    if (message.amount !== "") {
-      obj.amount = message.amount;
+    if (message.amount.length !== 0) {
+      obj.amount = base64FromBytes(message.amount);
     }
     return obj;
   },
@@ -11582,13 +11689,13 @@ export const ConfidentialTransfer: MessageFns<ConfidentialTransfer> = {
     const message = createBaseConfidentialTransfer();
     message.token = object.token ?? Buffer.alloc(0);
     message.to = object.to ?? Buffer.alloc(0);
-    message.amount = object.amount ?? "";
+    message.amount = object.amount ?? Buffer.alloc(0);
     return message;
   },
 };
 
 function createBaseConfidentialTransferFrom(): ConfidentialTransferFrom {
-  return { token: Buffer.alloc(0), owner: Buffer.alloc(0), to: Buffer.alloc(0), amount: "" };
+  return { token: Buffer.alloc(0), owner: Buffer.alloc(0), to: Buffer.alloc(0), amount: Buffer.alloc(0) };
 }
 
 export const ConfidentialTransferFrom: MessageFns<ConfidentialTransferFrom> = {
@@ -11602,8 +11709,8 @@ export const ConfidentialTransferFrom: MessageFns<ConfidentialTransferFrom> = {
     if (message.to.length !== 0) {
       writer.uint32(26).bytes(message.to);
     }
-    if (message.amount !== "") {
-      writer.uint32(34).string(message.amount);
+    if (message.amount.length !== 0) {
+      writer.uint32(42).bytes(message.amount);
     }
     return writer;
   },
@@ -11645,12 +11752,12 @@ export const ConfidentialTransferFrom: MessageFns<ConfidentialTransferFrom> = {
             message.to = Buffer.from(reader.bytes());
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
+          case 5: {
+            if (tag !== 42) {
               break;
             }
 
-            message.amount = reader.string();
+            message.amount = Buffer.from(reader.bytes());
             continue;
           }
         }
@@ -11670,7 +11777,7 @@ export const ConfidentialTransferFrom: MessageFns<ConfidentialTransferFrom> = {
       token: isSet(object.token) ? Buffer.from(bytesFromBase64(object.token)) : Buffer.alloc(0),
       owner: isSet(object.owner) ? Buffer.from(bytesFromBase64(object.owner)) : Buffer.alloc(0),
       to: isSet(object.to) ? Buffer.from(bytesFromBase64(object.to)) : Buffer.alloc(0),
-      amount: isSet(object.amount) ? globalThis.String(object.amount) : "",
+      amount: isSet(object.amount) ? Buffer.from(bytesFromBase64(object.amount)) : Buffer.alloc(0),
     };
   },
 
@@ -11685,8 +11792,8 @@ export const ConfidentialTransferFrom: MessageFns<ConfidentialTransferFrom> = {
     if (message.to.length !== 0) {
       obj.to = base64FromBytes(message.to);
     }
-    if (message.amount !== "") {
-      obj.amount = message.amount;
+    if (message.amount.length !== 0) {
+      obj.amount = base64FromBytes(message.amount);
     }
     return obj;
   },
@@ -11699,7 +11806,7 @@ export const ConfidentialTransferFrom: MessageFns<ConfidentialTransferFrom> = {
     message.token = object.token ?? Buffer.alloc(0);
     message.owner = object.owner ?? Buffer.alloc(0);
     message.to = object.to ?? Buffer.alloc(0);
-    message.amount = object.amount ?? "";
+    message.amount = object.amount ?? Buffer.alloc(0);
     return message;
   },
 };
@@ -11809,7 +11916,7 @@ export const SetOperator: MessageFns<SetOperator> = {
 };
 
 function createBaseUnwrap(): Unwrap {
-  return { token: Buffer.alloc(0), to: Buffer.alloc(0), amount: "" };
+  return { token: Buffer.alloc(0), to: Buffer.alloc(0), amount: Buffer.alloc(0) };
 }
 
 export const Unwrap: MessageFns<Unwrap> = {
@@ -11820,8 +11927,8 @@ export const Unwrap: MessageFns<Unwrap> = {
     if (message.to.length !== 0) {
       writer.uint32(18).bytes(message.to);
     }
-    if (message.amount !== "") {
-      writer.uint32(26).string(message.amount);
+    if (message.amount.length !== 0) {
+      writer.uint32(34).bytes(message.amount);
     }
     return writer;
   },
@@ -11855,12 +11962,12 @@ export const Unwrap: MessageFns<Unwrap> = {
             message.to = Buffer.from(reader.bytes());
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
+          case 4: {
+            if (tag !== 34) {
               break;
             }
 
-            message.amount = reader.string();
+            message.amount = Buffer.from(reader.bytes());
             continue;
           }
         }
@@ -11879,7 +11986,7 @@ export const Unwrap: MessageFns<Unwrap> = {
     return {
       token: isSet(object.token) ? Buffer.from(bytesFromBase64(object.token)) : Buffer.alloc(0),
       to: isSet(object.to) ? Buffer.from(bytesFromBase64(object.to)) : Buffer.alloc(0),
-      amount: isSet(object.amount) ? globalThis.String(object.amount) : "",
+      amount: isSet(object.amount) ? Buffer.from(bytesFromBase64(object.amount)) : Buffer.alloc(0),
     };
   },
 
@@ -11891,8 +11998,8 @@ export const Unwrap: MessageFns<Unwrap> = {
     if (message.to.length !== 0) {
       obj.to = base64FromBytes(message.to);
     }
-    if (message.amount !== "") {
-      obj.amount = message.amount;
+    if (message.amount.length !== 0) {
+      obj.amount = base64FromBytes(message.amount);
     }
     return obj;
   },
@@ -11904,7 +12011,7 @@ export const Unwrap: MessageFns<Unwrap> = {
     const message = createBaseUnwrap();
     message.token = object.token ?? Buffer.alloc(0);
     message.to = object.to ?? Buffer.alloc(0);
-    message.amount = object.amount ?? "";
+    message.amount = object.amount ?? Buffer.alloc(0);
     return message;
   },
 };
@@ -12084,7 +12191,7 @@ export const FinalizeUnwrap: MessageFns<FinalizeUnwrap> = {
 };
 
 function createBaseApproveUnderlying(): ApproveUnderlying {
-  return { underlying: Buffer.alloc(0), spender: Buffer.alloc(0), amount: "" };
+  return { underlying: Buffer.alloc(0), spender: Buffer.alloc(0), amount: Buffer.alloc(0) };
 }
 
 export const ApproveUnderlying: MessageFns<ApproveUnderlying> = {
@@ -12095,8 +12202,8 @@ export const ApproveUnderlying: MessageFns<ApproveUnderlying> = {
     if (message.spender.length !== 0) {
       writer.uint32(18).bytes(message.spender);
     }
-    if (message.amount !== "") {
-      writer.uint32(26).string(message.amount);
+    if (message.amount.length !== 0) {
+      writer.uint32(34).bytes(message.amount);
     }
     return writer;
   },
@@ -12130,12 +12237,12 @@ export const ApproveUnderlying: MessageFns<ApproveUnderlying> = {
             message.spender = Buffer.from(reader.bytes());
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
+          case 4: {
+            if (tag !== 34) {
               break;
             }
 
-            message.amount = reader.string();
+            message.amount = Buffer.from(reader.bytes());
             continue;
           }
         }
@@ -12154,7 +12261,7 @@ export const ApproveUnderlying: MessageFns<ApproveUnderlying> = {
     return {
       underlying: isSet(object.underlying) ? Buffer.from(bytesFromBase64(object.underlying)) : Buffer.alloc(0),
       spender: isSet(object.spender) ? Buffer.from(bytesFromBase64(object.spender)) : Buffer.alloc(0),
-      amount: isSet(object.amount) ? globalThis.String(object.amount) : "",
+      amount: isSet(object.amount) ? Buffer.from(bytesFromBase64(object.amount)) : Buffer.alloc(0),
     };
   },
 
@@ -12166,8 +12273,8 @@ export const ApproveUnderlying: MessageFns<ApproveUnderlying> = {
     if (message.spender.length !== 0) {
       obj.spender = base64FromBytes(message.spender);
     }
-    if (message.amount !== "") {
-      obj.amount = message.amount;
+    if (message.amount.length !== 0) {
+      obj.amount = base64FromBytes(message.amount);
     }
     return obj;
   },
@@ -12179,13 +12286,13 @@ export const ApproveUnderlying: MessageFns<ApproveUnderlying> = {
     const message = createBaseApproveUnderlying();
     message.underlying = object.underlying ?? Buffer.alloc(0);
     message.spender = object.spender ?? Buffer.alloc(0);
-    message.amount = object.amount ?? "";
+    message.amount = object.amount ?? Buffer.alloc(0);
     return message;
   },
 };
 
 function createBaseWrap(): Wrap {
-  return { wrapper: Buffer.alloc(0), to: Buffer.alloc(0), amount: "" };
+  return { wrapper: Buffer.alloc(0), to: Buffer.alloc(0), amount: Buffer.alloc(0) };
 }
 
 export const Wrap: MessageFns<Wrap> = {
@@ -12196,8 +12303,8 @@ export const Wrap: MessageFns<Wrap> = {
     if (message.to.length !== 0) {
       writer.uint32(18).bytes(message.to);
     }
-    if (message.amount !== "") {
-      writer.uint32(26).string(message.amount);
+    if (message.amount.length !== 0) {
+      writer.uint32(34).bytes(message.amount);
     }
     return writer;
   },
@@ -12231,12 +12338,12 @@ export const Wrap: MessageFns<Wrap> = {
             message.to = Buffer.from(reader.bytes());
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
+          case 4: {
+            if (tag !== 34) {
               break;
             }
 
-            message.amount = reader.string();
+            message.amount = Buffer.from(reader.bytes());
             continue;
           }
         }
@@ -12255,7 +12362,7 @@ export const Wrap: MessageFns<Wrap> = {
     return {
       wrapper: isSet(object.wrapper) ? Buffer.from(bytesFromBase64(object.wrapper)) : Buffer.alloc(0),
       to: isSet(object.to) ? Buffer.from(bytesFromBase64(object.to)) : Buffer.alloc(0),
-      amount: isSet(object.amount) ? globalThis.String(object.amount) : "",
+      amount: isSet(object.amount) ? Buffer.from(bytesFromBase64(object.amount)) : Buffer.alloc(0),
     };
   },
 
@@ -12267,8 +12374,8 @@ export const Wrap: MessageFns<Wrap> = {
     if (message.to.length !== 0) {
       obj.to = base64FromBytes(message.to);
     }
-    if (message.amount !== "") {
-      obj.amount = message.amount;
+    if (message.amount.length !== 0) {
+      obj.amount = base64FromBytes(message.amount);
     }
     return obj;
   },
@@ -12280,13 +12387,13 @@ export const Wrap: MessageFns<Wrap> = {
     const message = createBaseWrap();
     message.wrapper = object.wrapper ?? Buffer.alloc(0);
     message.to = object.to ?? Buffer.alloc(0);
-    message.amount = object.amount ?? "";
+    message.amount = object.amount ?? Buffer.alloc(0);
     return message;
   },
 };
 
 function createBaseTransferAndCall(): TransferAndCall {
-  return { underlying: Buffer.alloc(0), wrapper: Buffer.alloc(0), amount: "", recipientData: undefined };
+  return { underlying: Buffer.alloc(0), wrapper: Buffer.alloc(0), amount: Buffer.alloc(0), recipientData: undefined };
 }
 
 export const TransferAndCall: MessageFns<TransferAndCall> = {
@@ -12297,8 +12404,8 @@ export const TransferAndCall: MessageFns<TransferAndCall> = {
     if (message.wrapper.length !== 0) {
       writer.uint32(18).bytes(message.wrapper);
     }
-    if (message.amount !== "") {
-      writer.uint32(26).string(message.amount);
+    if (message.amount.length !== 0) {
+      writer.uint32(42).bytes(message.amount);
     }
     if (message.recipientData !== undefined) {
       writer.uint32(34).bytes(message.recipientData);
@@ -12335,12 +12442,12 @@ export const TransferAndCall: MessageFns<TransferAndCall> = {
             message.wrapper = Buffer.from(reader.bytes());
             continue;
           }
-          case 3: {
-            if (tag !== 26) {
+          case 5: {
+            if (tag !== 42) {
               break;
             }
 
-            message.amount = reader.string();
+            message.amount = Buffer.from(reader.bytes());
             continue;
           }
           case 4: {
@@ -12367,7 +12474,7 @@ export const TransferAndCall: MessageFns<TransferAndCall> = {
     return {
       underlying: isSet(object.underlying) ? Buffer.from(bytesFromBase64(object.underlying)) : Buffer.alloc(0),
       wrapper: isSet(object.wrapper) ? Buffer.from(bytesFromBase64(object.wrapper)) : Buffer.alloc(0),
-      amount: isSet(object.amount) ? globalThis.String(object.amount) : "",
+      amount: isSet(object.amount) ? Buffer.from(bytesFromBase64(object.amount)) : Buffer.alloc(0),
       recipientData: isSet(object.recipientData)
         ? Buffer.from(bytesFromBase64(object.recipientData))
         : isSet(object.recipient_data)
@@ -12384,8 +12491,8 @@ export const TransferAndCall: MessageFns<TransferAndCall> = {
     if (message.wrapper.length !== 0) {
       obj.wrapper = base64FromBytes(message.wrapper);
     }
-    if (message.amount !== "") {
-      obj.amount = message.amount;
+    if (message.amount.length !== 0) {
+      obj.amount = base64FromBytes(message.amount);
     }
     if (message.recipientData !== undefined) {
       obj.recipientData = base64FromBytes(message.recipientData);
@@ -12400,7 +12507,7 @@ export const TransferAndCall: MessageFns<TransferAndCall> = {
     const message = createBaseTransferAndCall();
     message.underlying = object.underlying ?? Buffer.alloc(0);
     message.wrapper = object.wrapper ?? Buffer.alloc(0);
-    message.amount = object.amount ?? "";
+    message.amount = object.amount ?? Buffer.alloc(0);
     message.recipientData = object.recipientData ?? undefined;
     return message;
   },

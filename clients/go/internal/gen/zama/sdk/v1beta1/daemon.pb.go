@@ -1353,15 +1353,20 @@ func (x *EncryptedInput) GetContractAddress() []byte {
 	return nil
 }
 
+// One arm per FHE type, chosen from the encrypted value's type byte, plus untyped_zero. Wide integers are fixed-length big-endian.
 type ClearValue struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Value:
 	//
-	//	*ClearValue_BigintValue
 	//	*ClearValue_BoolValue
-	//	*ClearValue_StringValue
-	//	*ClearValue_UndefinedValue
-	//	*ClearValue_NumberValue
+	//	*ClearValue_Uint8Value
+	//	*ClearValue_Uint16Value
+	//	*ClearValue_Uint32Value
+	//	*ClearValue_Uint64Value
+	//	*ClearValue_Uint128Value
+	//	*ClearValue_Uint256Value
+	//	*ClearValue_AddressValue
+	//	*ClearValue_UntypedZero
 	Value         isClearValue_Value `protobuf_oneof:"value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1404,15 +1409,6 @@ func (x *ClearValue) GetValue() isClearValue_Value {
 	return nil
 }
 
-func (x *ClearValue) GetBigintValue() string {
-	if x != nil {
-		if x, ok := x.Value.(*ClearValue_BigintValue); ok {
-			return x.BigintValue
-		}
-	}
-	return ""
-}
-
 func (x *ClearValue) GetBoolValue() bool {
 	if x != nil {
 		if x, ok := x.Value.(*ClearValue_BoolValue); ok {
@@ -1422,69 +1418,141 @@ func (x *ClearValue) GetBoolValue() bool {
 	return false
 }
 
-func (x *ClearValue) GetStringValue() string {
+func (x *ClearValue) GetUint8Value() uint32 {
 	if x != nil {
-		if x, ok := x.Value.(*ClearValue_StringValue); ok {
-			return x.StringValue
+		if x, ok := x.Value.(*ClearValue_Uint8Value); ok {
+			return x.Uint8Value
 		}
 	}
-	return ""
+	return 0
 }
 
-func (x *ClearValue) GetUndefinedValue() *Empty {
+func (x *ClearValue) GetUint16Value() uint32 {
 	if x != nil {
-		if x, ok := x.Value.(*ClearValue_UndefinedValue); ok {
-			return x.UndefinedValue
+		if x, ok := x.Value.(*ClearValue_Uint16Value); ok {
+			return x.Uint16Value
+		}
+	}
+	return 0
+}
+
+func (x *ClearValue) GetUint32Value() uint32 {
+	if x != nil {
+		if x, ok := x.Value.(*ClearValue_Uint32Value); ok {
+			return x.Uint32Value
+		}
+	}
+	return 0
+}
+
+func (x *ClearValue) GetUint64Value() uint64 {
+	if x != nil {
+		if x, ok := x.Value.(*ClearValue_Uint64Value); ok {
+			return x.Uint64Value
+		}
+	}
+	return 0
+}
+
+func (x *ClearValue) GetUint128Value() []byte {
+	if x != nil {
+		if x, ok := x.Value.(*ClearValue_Uint128Value); ok {
+			return x.Uint128Value
 		}
 	}
 	return nil
 }
 
-func (x *ClearValue) GetNumberValue() uint32 {
+func (x *ClearValue) GetUint256Value() []byte {
 	if x != nil {
-		if x, ok := x.Value.(*ClearValue_NumberValue); ok {
-			return x.NumberValue
+		if x, ok := x.Value.(*ClearValue_Uint256Value); ok {
+			return x.Uint256Value
 		}
 	}
-	return 0
+	return nil
+}
+
+func (x *ClearValue) GetAddressValue() []byte {
+	if x != nil {
+		if x, ok := x.Value.(*ClearValue_AddressValue); ok {
+			return x.AddressValue
+		}
+	}
+	return nil
+}
+
+func (x *ClearValue) GetUntypedZero() *Empty {
+	if x != nil {
+		if x, ok := x.Value.(*ClearValue_UntypedZero); ok {
+			return x.UntypedZero
+		}
+	}
+	return nil
 }
 
 type isClearValue_Value interface {
 	isClearValue_Value()
 }
 
-type ClearValue_BigintValue struct {
-	// Base-10 integer string for values wider than the SDK number representation.
-	BigintValue string `protobuf:"bytes,1,opt,name=bigint_value,json=bigintValue,proto3,oneof"`
-}
-
 type ClearValue_BoolValue struct {
 	BoolValue bool `protobuf:"varint,2,opt,name=bool_value,json=boolValue,proto3,oneof"`
 }
 
-type ClearValue_StringValue struct {
-	StringValue string `protobuf:"bytes,3,opt,name=string_value,json=stringValue,proto3,oneof"`
+type ClearValue_Uint8Value struct {
+	// At most 255.
+	Uint8Value uint32 `protobuf:"varint,6,opt,name=uint8_value,json=uint8Value,proto3,oneof"`
 }
 
-type ClearValue_UndefinedValue struct {
-	// Explicit SDK undefined differs from an absent or malformed result.
-	UndefinedValue *Empty `protobuf:"bytes,4,opt,name=undefined_value,json=undefinedValue,proto3,oneof"`
+type ClearValue_Uint16Value struct {
+	// At most 65535.
+	Uint16Value uint32 `protobuf:"varint,7,opt,name=uint16_value,json=uint16Value,proto3,oneof"`
 }
 
-type ClearValue_NumberValue struct {
-	// SDK euint8, euint16 and euint32 clear values.
-	NumberValue uint32 `protobuf:"varint,5,opt,name=number_value,json=numberValue,proto3,oneof"`
+type ClearValue_Uint32Value struct {
+	Uint32Value uint32 `protobuf:"varint,8,opt,name=uint32_value,json=uint32Value,proto3,oneof"`
 }
 
-func (*ClearValue_BigintValue) isClearValue_Value() {}
+type ClearValue_Uint64Value struct {
+	Uint64Value uint64 `protobuf:"varint,9,opt,name=uint64_value,json=uint64Value,proto3,oneof"`
+}
+
+type ClearValue_Uint128Value struct {
+	// 16 bytes.
+	Uint128Value []byte `protobuf:"bytes,10,opt,name=uint128_value,json=uint128Value,proto3,oneof"`
+}
+
+type ClearValue_Uint256Value struct {
+	// 32 bytes.
+	Uint256Value []byte `protobuf:"bytes,11,opt,name=uint256_value,json=uint256Value,proto3,oneof"`
+}
+
+type ClearValue_AddressValue struct {
+	// 20 bytes.
+	AddressValue []byte `protobuf:"bytes,12,opt,name=address_value,json=addressValue,proto3,oneof"`
+}
+
+type ClearValue_UntypedZero struct {
+	// The all-zero encrypted value has no FHE type; clients read it as the zero of any type.
+	UntypedZero *Empty `protobuf:"bytes,13,opt,name=untyped_zero,json=untypedZero,proto3,oneof"`
+}
 
 func (*ClearValue_BoolValue) isClearValue_Value() {}
 
-func (*ClearValue_StringValue) isClearValue_Value() {}
+func (*ClearValue_Uint8Value) isClearValue_Value() {}
 
-func (*ClearValue_UndefinedValue) isClearValue_Value() {}
+func (*ClearValue_Uint16Value) isClearValue_Value() {}
 
-func (*ClearValue_NumberValue) isClearValue_Value() {}
+func (*ClearValue_Uint32Value) isClearValue_Value() {}
+
+func (*ClearValue_Uint64Value) isClearValue_Value() {}
+
+func (*ClearValue_Uint128Value) isClearValue_Value() {}
+
+func (*ClearValue_Uint256Value) isClearValue_Value() {}
+
+func (*ClearValue_AddressValue) isClearValue_Value() {}
+
+func (*ClearValue_UntypedZero) isClearValue_Value() {}
 
 type ClearEntry struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
@@ -3068,10 +3136,11 @@ type ContractWriteRequest struct {
 	FunctionName string                 `protobuf:"bytes,4,opt,name=function_name,json=functionName,proto3" json:"function_name,omitempty"`
 	// Bigint arguments are base-10 strings interpreted through the ABI.
 	ArgsJson string `protobuf:"bytes,5,opt,name=args_json,json=argsJson,proto3" json:"args_json,omitempty"`
-	// Base-10 wei; omission keeps the SDK/wallet default, "0" is explicit.
-	Value *string `protobuf:"bytes,6,opt,name=value,proto3,oneof" json:"value,omitempty"`
-	// Base-10 gas limit; omission lets the wallet estimate.
-	Gas           *string `protobuf:"bytes,7,opt,name=gas,proto3,oneof" json:"gas,omitempty"`
+	// 32-byte big-endian wei; omission keeps the SDK/wallet default, zero is explicit.
+	// Keep this field number: a client that skips an unknown field would sign without the value.
+	Value []byte `protobuf:"bytes,6,opt,name=value,proto3,oneof" json:"value,omitempty"`
+	// Omission lets the wallet estimate.
+	Gas           *uint64 `protobuf:"varint,7,opt,name=gas,proto3,oneof" json:"gas,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3141,18 +3210,18 @@ func (x *ContractWriteRequest) GetArgsJson() string {
 	return ""
 }
 
-func (x *ContractWriteRequest) GetValue() string {
-	if x != nil && x.Value != nil {
-		return *x.Value
+func (x *ContractWriteRequest) GetValue() []byte {
+	if x != nil {
+		return x.Value
 	}
-	return ""
+	return nil
 }
 
-func (x *ContractWriteRequest) GetGas() string {
+func (x *ContractWriteRequest) GetGas() uint64 {
 	if x != nil && x.Gas != nil {
 		return *x.Gas
 	}
-	return ""
+	return 0
 }
 
 type SignerReplyError struct {
@@ -5871,7 +5940,6 @@ type EncryptInput struct {
 	// Types that are valid to be assigned to Value:
 	//
 	//	*EncryptInput_Ebool
-	//	*EncryptInput_EboolBigint
 	//	*EncryptInput_Euint8
 	//	*EncryptInput_Euint16
 	//	*EncryptInput_Euint32
@@ -5930,67 +5998,58 @@ func (x *EncryptInput) GetEbool() bool {
 	return false
 }
 
-func (x *EncryptInput) GetEboolBigint() string {
-	if x != nil {
-		if x, ok := x.Value.(*EncryptInput_EboolBigint); ok {
-			return x.EboolBigint
-		}
-	}
-	return ""
-}
-
-func (x *EncryptInput) GetEuint8() string {
+func (x *EncryptInput) GetEuint8() uint32 {
 	if x != nil {
 		if x, ok := x.Value.(*EncryptInput_Euint8); ok {
 			return x.Euint8
 		}
 	}
-	return ""
+	return 0
 }
 
-func (x *EncryptInput) GetEuint16() string {
+func (x *EncryptInput) GetEuint16() uint32 {
 	if x != nil {
 		if x, ok := x.Value.(*EncryptInput_Euint16); ok {
 			return x.Euint16
 		}
 	}
-	return ""
+	return 0
 }
 
-func (x *EncryptInput) GetEuint32() string {
+func (x *EncryptInput) GetEuint32() uint32 {
 	if x != nil {
 		if x, ok := x.Value.(*EncryptInput_Euint32); ok {
 			return x.Euint32
 		}
 	}
-	return ""
+	return 0
 }
 
-func (x *EncryptInput) GetEuint64() string {
+func (x *EncryptInput) GetEuint64() uint64 {
 	if x != nil {
 		if x, ok := x.Value.(*EncryptInput_Euint64); ok {
 			return x.Euint64
 		}
 	}
-	return ""
+	return 0
 }
 
-func (x *EncryptInput) GetEuint128() string {
+func (x *EncryptInput) GetEuint128() []byte {
 	if x != nil {
 		if x, ok := x.Value.(*EncryptInput_Euint128); ok {
 			return x.Euint128
 		}
 	}
-	return ""
+	return nil
 }
 
-func (x *EncryptInput) GetEuint256() string {
+func (x *EncryptInput) GetEuint256() []byte {
 	if x != nil {
 		if x, ok := x.Value.(*EncryptInput_Euint256); ok {
 			return x.Euint256
 		}
 	}
-	return ""
+	return nil
 }
 
 func (x *EncryptInput) GetEaddress() []byte {
@@ -6010,33 +6069,31 @@ type EncryptInput_Ebool struct {
 	Ebool bool `protobuf:"varint,1,opt,name=ebool,proto3,oneof"`
 }
 
-type EncryptInput_EboolBigint struct {
-	// Canonical signed decimal strings; the SDK validates each type's range.
-	EboolBigint string `protobuf:"bytes,2,opt,name=ebool_bigint,json=eboolBigint,proto3,oneof"`
-}
-
 type EncryptInput_Euint8 struct {
-	Euint8 string `protobuf:"bytes,3,opt,name=euint8,proto3,oneof"`
+	// The SDK validates the euint8 and euint16 ranges.
+	Euint8 uint32 `protobuf:"varint,3,opt,name=euint8,proto3,oneof"`
 }
 
 type EncryptInput_Euint16 struct {
-	Euint16 string `protobuf:"bytes,4,opt,name=euint16,proto3,oneof"`
+	Euint16 uint32 `protobuf:"varint,4,opt,name=euint16,proto3,oneof"`
 }
 
 type EncryptInput_Euint32 struct {
-	Euint32 string `protobuf:"bytes,5,opt,name=euint32,proto3,oneof"`
+	Euint32 uint32 `protobuf:"varint,5,opt,name=euint32,proto3,oneof"`
 }
 
 type EncryptInput_Euint64 struct {
-	Euint64 string `protobuf:"bytes,6,opt,name=euint64,proto3,oneof"`
+	Euint64 uint64 `protobuf:"varint,6,opt,name=euint64,proto3,oneof"`
 }
 
 type EncryptInput_Euint128 struct {
-	Euint128 string `protobuf:"bytes,7,opt,name=euint128,proto3,oneof"`
+	// 16 bytes, big-endian.
+	Euint128 []byte `protobuf:"bytes,10,opt,name=euint128,proto3,oneof"`
 }
 
 type EncryptInput_Euint256 struct {
-	Euint256 string `protobuf:"bytes,8,opt,name=euint256,proto3,oneof"`
+	// 32 bytes, big-endian.
+	Euint256 []byte `protobuf:"bytes,11,opt,name=euint256,proto3,oneof"`
 }
 
 type EncryptInput_Eaddress struct {
@@ -6045,8 +6102,6 @@ type EncryptInput_Eaddress struct {
 }
 
 func (*EncryptInput_Ebool) isEncryptInput_Value() {}
-
-func (*EncryptInput_EboolBigint) isEncryptInput_Value() {}
 
 func (*EncryptInput_Euint8) isEncryptInput_Value() {}
 
@@ -6444,11 +6499,11 @@ func (*PrepareTransactionRequest_DelegateDecryption) isPrepareTransactionRequest
 
 func (*PrepareTransactionRequest_RevokeDelegation) isPrepareTransactionRequest_Transaction() {}
 
-// Each override has independent presence; amounts are canonical base-10 strings.
+// Each override has independent presence.
 type PrepareOptions struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Nonce    *uint64                `protobuf:"varint,1,opt,name=nonce,proto3,oneof" json:"nonce,omitempty"`
-	GasLimit *string                `protobuf:"bytes,2,opt,name=gas_limit,json=gasLimit,proto3,oneof" json:"gas_limit,omitempty"`
+	GasLimit *uint64                `protobuf:"varint,2,opt,name=gas_limit,json=gasLimit,proto3,oneof" json:"gas_limit,omitempty"`
 	// The fee pair is supplied together or not at all.
 	Fees          *PrepareFees `protobuf:"bytes,3,opt,name=fees,proto3" json:"fees,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -6492,11 +6547,11 @@ func (x *PrepareOptions) GetNonce() uint64 {
 	return 0
 }
 
-func (x *PrepareOptions) GetGasLimit() string {
+func (x *PrepareOptions) GetGasLimit() uint64 {
 	if x != nil && x.GasLimit != nil {
 		return *x.GasLimit
 	}
-	return ""
+	return 0
 }
 
 func (x *PrepareOptions) GetFees() *PrepareFees {
@@ -6506,10 +6561,11 @@ func (x *PrepareOptions) GetFees() *PrepareFees {
 	return nil
 }
 
+// 32-byte big-endian wei.
 type PrepareFees struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
-	MaxFeePerGas         string                 `protobuf:"bytes,1,opt,name=max_fee_per_gas,json=maxFeePerGas,proto3" json:"max_fee_per_gas,omitempty"`
-	MaxPriorityFeePerGas string                 `protobuf:"bytes,2,opt,name=max_priority_fee_per_gas,json=maxPriorityFeePerGas,proto3" json:"max_priority_fee_per_gas,omitempty"`
+	MaxFeePerGas         []byte                 `protobuf:"bytes,3,opt,name=max_fee_per_gas,json=maxFeePerGas,proto3" json:"max_fee_per_gas,omitempty"`
+	MaxPriorityFeePerGas []byte                 `protobuf:"bytes,4,opt,name=max_priority_fee_per_gas,json=maxPriorityFeePerGas,proto3" json:"max_priority_fee_per_gas,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -6544,25 +6600,26 @@ func (*PrepareFees) Descriptor() ([]byte, []int) {
 	return file_zama_sdk_v1beta1_daemon_proto_rawDescGZIP(), []int{85}
 }
 
-func (x *PrepareFees) GetMaxFeePerGas() string {
+func (x *PrepareFees) GetMaxFeePerGas() []byte {
 	if x != nil {
 		return x.MaxFeePerGas
 	}
-	return ""
+	return nil
 }
 
-func (x *PrepareFees) GetMaxPriorityFeePerGas() string {
+func (x *PrepareFees) GetMaxPriorityFeePerGas() []byte {
 	if x != nil {
 		return x.MaxPriorityFeePerGas
 	}
-	return ""
+	return nil
 }
 
 type ConfidentialTransfer struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         []byte                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	To            []byte                 `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
-	Amount        string                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Token []byte                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	To    []byte                 `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	// 32 bytes, big-endian.
+	Amount        []byte `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6611,19 +6668,20 @@ func (x *ConfidentialTransfer) GetTo() []byte {
 	return nil
 }
 
-func (x *ConfidentialTransfer) GetAmount() string {
+func (x *ConfidentialTransfer) GetAmount() []byte {
 	if x != nil {
 		return x.Amount
 	}
-	return ""
+	return nil
 }
 
 type ConfidentialTransferFrom struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         []byte                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	Owner         []byte                 `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
-	To            []byte                 `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
-	Amount        string                 `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Token []byte                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	Owner []byte                 `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	To    []byte                 `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
+	// 32 bytes, big-endian.
+	Amount        []byte `protobuf:"bytes,5,opt,name=amount,proto3" json:"amount,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6679,11 +6737,11 @@ func (x *ConfidentialTransferFrom) GetTo() []byte {
 	return nil
 }
 
-func (x *ConfidentialTransferFrom) GetAmount() string {
+func (x *ConfidentialTransferFrom) GetAmount() []byte {
 	if x != nil {
 		return x.Amount
 	}
-	return ""
+	return nil
 }
 
 type SetOperator struct {
@@ -6748,10 +6806,11 @@ func (x *SetOperator) GetUntil() uint64 {
 }
 
 type Unwrap struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         []byte                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	To            []byte                 `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
-	Amount        string                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Token []byte                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	To    []byte                 `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	// 32 bytes, big-endian.
+	Amount        []byte `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6800,11 +6859,11 @@ func (x *Unwrap) GetTo() []byte {
 	return nil
 }
 
-func (x *Unwrap) GetAmount() string {
+func (x *Unwrap) GetAmount() []byte {
 	if x != nil {
 		return x.Amount
 	}
-	return ""
+	return nil
 }
 
 type UnwrapAll struct {
@@ -6913,10 +6972,11 @@ func (x *FinalizeUnwrap) GetUnwrapRequestIdOrAmount() []byte {
 }
 
 type ApproveUnderlying struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Underlying    []byte                 `protobuf:"bytes,1,opt,name=underlying,proto3" json:"underlying,omitempty"`
-	Spender       []byte                 `protobuf:"bytes,2,opt,name=spender,proto3" json:"spender,omitempty"`
-	Amount        string                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Underlying []byte                 `protobuf:"bytes,1,opt,name=underlying,proto3" json:"underlying,omitempty"`
+	Spender    []byte                 `protobuf:"bytes,2,opt,name=spender,proto3" json:"spender,omitempty"`
+	// 32 bytes, big-endian.
+	Amount        []byte `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6965,18 +7025,19 @@ func (x *ApproveUnderlying) GetSpender() []byte {
 	return nil
 }
 
-func (x *ApproveUnderlying) GetAmount() string {
+func (x *ApproveUnderlying) GetAmount() []byte {
 	if x != nil {
 		return x.Amount
 	}
-	return ""
+	return nil
 }
 
 type Wrap struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Wrapper       []byte                 `protobuf:"bytes,1,opt,name=wrapper,proto3" json:"wrapper,omitempty"`
-	To            []byte                 `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
-	Amount        string                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Wrapper []byte                 `protobuf:"bytes,1,opt,name=wrapper,proto3" json:"wrapper,omitempty"`
+	To      []byte                 `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	// 32 bytes, big-endian.
+	Amount        []byte `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7025,18 +7086,19 @@ func (x *Wrap) GetTo() []byte {
 	return nil
 }
 
-func (x *Wrap) GetAmount() string {
+func (x *Wrap) GetAmount() []byte {
 	if x != nil {
 		return x.Amount
 	}
-	return ""
+	return nil
 }
 
 type TransferAndCall struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Underlying []byte                 `protobuf:"bytes,1,opt,name=underlying,proto3" json:"underlying,omitempty"`
 	Wrapper    []byte                 `protobuf:"bytes,2,opt,name=wrapper,proto3" json:"wrapper,omitempty"`
-	Amount     string                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	// 32 bytes, big-endian.
+	Amount []byte `protobuf:"bytes,5,opt,name=amount,proto3" json:"amount,omitempty"`
 	// Omission self-shields to the sender; present empty bytes reach the SDK unchanged.
 	RecipientData []byte `protobuf:"bytes,4,opt,name=recipient_data,json=recipientData,proto3,oneof" json:"recipient_data,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -7087,11 +7149,11 @@ func (x *TransferAndCall) GetWrapper() []byte {
 	return nil
 }
 
-func (x *TransferAndCall) GetAmount() string {
+func (x *TransferAndCall) GetAmount() []byte {
 	if x != nil {
 		return x.Amount
 	}
-	return ""
+	return nil
 }
 
 func (x *TransferAndCall) GetRecipientData() []byte {
@@ -8537,16 +8599,22 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"\toperation\x18\x01 \x01(\v2\x1b.zama.sdk.v1beta1.OperationR\toperation\"d\n" +
 	"\x0eEncryptedInput\x12'\n" +
 	"\x0fencrypted_value\x18\x01 \x01(\fR\x0eencryptedValue\x12)\n" +
-	"\x10contract_address\x18\x02 \x01(\fR\x0fcontractAddress\"\xe9\x01\n" +
+	"\x10contract_address\x18\x02 \x01(\fR\x0fcontractAddress\"\xce\x03\n" +
 	"\n" +
-	"ClearValue\x12#\n" +
-	"\fbigint_value\x18\x01 \x01(\tH\x00R\vbigintValue\x12\x1f\n" +
+	"ClearValue\x12\x1f\n" +
 	"\n" +
-	"bool_value\x18\x02 \x01(\bH\x00R\tboolValue\x12#\n" +
-	"\fstring_value\x18\x03 \x01(\tH\x00R\vstringValue\x12B\n" +
-	"\x0fundefined_value\x18\x04 \x01(\v2\x17.zama.sdk.v1beta1.EmptyH\x00R\x0eundefinedValue\x12#\n" +
-	"\fnumber_value\x18\x05 \x01(\rH\x00R\vnumberValueB\a\n" +
-	"\x05value\"i\n" +
+	"bool_value\x18\x02 \x01(\bH\x00R\tboolValue\x12!\n" +
+	"\vuint8_value\x18\x06 \x01(\rH\x00R\n" +
+	"uint8Value\x12#\n" +
+	"\fuint16_value\x18\a \x01(\rH\x00R\vuint16Value\x12#\n" +
+	"\fuint32_value\x18\b \x01(\rH\x00R\vuint32Value\x12#\n" +
+	"\fuint64_value\x18\t \x01(\x04H\x00R\vuint64Value\x12%\n" +
+	"\ruint128_value\x18\n" +
+	" \x01(\fH\x00R\fuint128Value\x12%\n" +
+	"\ruint256_value\x18\v \x01(\fH\x00R\fuint256Value\x12%\n" +
+	"\raddress_value\x18\f \x01(\fH\x00R\faddressValue\x12<\n" +
+	"\funtyped_zero\x18\r \x01(\v2\x17.zama.sdk.v1beta1.EmptyH\x00R\vuntypedZeroB\a\n" +
+	"\x05valueJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\fbigint_valueR\fstring_valueR\x0fundefined_valueR\fnumber_value\"i\n" +
 	"\n" +
 	"ClearEntry\x12'\n" +
 	"\x0fencrypted_value\x18\x01 \x01(\fR\x0eencryptedValue\x122\n" +
@@ -8664,8 +8732,8 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"\babi_json\x18\x03 \x01(\tR\aabiJson\x12#\n" +
 	"\rfunction_name\x18\x04 \x01(\tR\ffunctionName\x12\x1b\n" +
 	"\targs_json\x18\x05 \x01(\tR\bargsJson\x12\x19\n" +
-	"\x05value\x18\x06 \x01(\tH\x00R\x05value\x88\x01\x01\x12\x15\n" +
-	"\x03gas\x18\a \x01(\tH\x01R\x03gas\x88\x01\x01B\b\n" +
+	"\x05value\x18\x06 \x01(\fH\x00R\x05value\x88\x01\x01\x12\x15\n" +
+	"\x03gas\x18\a \x01(\x04H\x01R\x03gas\x88\x01\x01B\b\n" +
 	"\x06_valueB\x06\n" +
 	"\x04_gas\"\x84\x01\n" +
 	"\x10SignerReplyError\x12!\n" +
@@ -8892,18 +8960,18 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"batch_size\x18\x01 \x01(\rH\x00R\tbatchSize\x88\x01\x01\x12\x17\n" +
 	"\x04wait\x18\x02 \x01(\rH\x01R\x04wait\x88\x01\x01B\r\n" +
 	"\v_batch_sizeB\a\n" +
-	"\x05_wait\"\x9c\x02\n" +
+	"\x05_wait\"\x97\x02\n" +
 	"\fEncryptInput\x12\x16\n" +
-	"\x05ebool\x18\x01 \x01(\bH\x00R\x05ebool\x12#\n" +
-	"\febool_bigint\x18\x02 \x01(\tH\x00R\veboolBigint\x12\x18\n" +
-	"\x06euint8\x18\x03 \x01(\tH\x00R\x06euint8\x12\x1a\n" +
-	"\aeuint16\x18\x04 \x01(\tH\x00R\aeuint16\x12\x1a\n" +
-	"\aeuint32\x18\x05 \x01(\tH\x00R\aeuint32\x12\x1a\n" +
-	"\aeuint64\x18\x06 \x01(\tH\x00R\aeuint64\x12\x1c\n" +
-	"\beuint128\x18\a \x01(\tH\x00R\beuint128\x12\x1c\n" +
-	"\beuint256\x18\b \x01(\tH\x00R\beuint256\x12\x1c\n" +
+	"\x05ebool\x18\x01 \x01(\bH\x00R\x05ebool\x12\x18\n" +
+	"\x06euint8\x18\x03 \x01(\rH\x00R\x06euint8\x12\x1a\n" +
+	"\aeuint16\x18\x04 \x01(\rH\x00R\aeuint16\x12\x1a\n" +
+	"\aeuint32\x18\x05 \x01(\rH\x00R\aeuint32\x12\x1a\n" +
+	"\aeuint64\x18\x06 \x01(\x04H\x00R\aeuint64\x12\x1c\n" +
+	"\beuint128\x18\n" +
+	" \x01(\fH\x00R\beuint128\x12\x1c\n" +
+	"\beuint256\x18\v \x01(\fH\x00R\beuint256\x12\x1c\n" +
 	"\beaddress\x18\t \x01(\fH\x00R\beaddressB\a\n" +
-	"\x05value\"\x84\x02\n" +
+	"\x05valueJ\x04\b\x02\x10\x03J\x04\b\a\x10\bJ\x04\b\b\x10\tR\febool_bigint\"\x84\x02\n" +
 	"\x0eEncryptRequest\x129\n" +
 	"\toperation\x18\x01 \x01(\v2\x1b.zama.sdk.v1beta1.OperationR\toperation\x126\n" +
 	"\x06values\x18\x02 \x03(\v2\x1e.zama.sdk.v1beta1.EncryptInputR\x06values\x12)\n" +
@@ -8936,56 +9004,56 @@ const file_zama_sdk_v1beta1_daemon_proto_rawDesc = "" +
 	"\vtransaction\"\x98\x01\n" +
 	"\x0ePrepareOptions\x12\x19\n" +
 	"\x05nonce\x18\x01 \x01(\x04H\x00R\x05nonce\x88\x01\x01\x12 \n" +
-	"\tgas_limit\x18\x02 \x01(\tH\x01R\bgasLimit\x88\x01\x01\x121\n" +
+	"\tgas_limit\x18\x02 \x01(\x04H\x01R\bgasLimit\x88\x01\x01\x121\n" +
 	"\x04fees\x18\x03 \x01(\v2\x1d.zama.sdk.v1beta1.PrepareFeesR\x04feesB\b\n" +
 	"\x06_nonceB\f\n" +
 	"\n" +
-	"_gas_limit\"l\n" +
+	"_gas_limit\"x\n" +
 	"\vPrepareFees\x12%\n" +
-	"\x0fmax_fee_per_gas\x18\x01 \x01(\tR\fmaxFeePerGas\x126\n" +
-	"\x18max_priority_fee_per_gas\x18\x02 \x01(\tR\x14maxPriorityFeePerGas\"T\n" +
+	"\x0fmax_fee_per_gas\x18\x03 \x01(\fR\fmaxFeePerGas\x126\n" +
+	"\x18max_priority_fee_per_gas\x18\x04 \x01(\fR\x14maxPriorityFeePerGasJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03\"Z\n" +
 	"\x14ConfidentialTransfer\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\fR\x05token\x12\x0e\n" +
 	"\x02to\x18\x02 \x01(\fR\x02to\x12\x16\n" +
-	"\x06amount\x18\x03 \x01(\tR\x06amount\"n\n" +
+	"\x06amount\x18\x04 \x01(\fR\x06amountJ\x04\b\x03\x10\x04\"t\n" +
 	"\x18ConfidentialTransferFrom\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\fR\x05token\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\fR\x05owner\x12\x0e\n" +
 	"\x02to\x18\x03 \x01(\fR\x02to\x12\x16\n" +
-	"\x06amount\x18\x04 \x01(\tR\x06amount\"d\n" +
+	"\x06amount\x18\x05 \x01(\fR\x06amountJ\x04\b\x04\x10\x05\"d\n" +
 	"\vSetOperator\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\fR\x05token\x12\x1a\n" +
 	"\boperator\x18\x02 \x01(\fR\boperator\x12\x19\n" +
 	"\x05until\x18\x03 \x01(\x04H\x00R\x05until\x88\x01\x01B\b\n" +
-	"\x06_until\"F\n" +
+	"\x06_until\"L\n" +
 	"\x06Unwrap\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\fR\x05token\x12\x0e\n" +
 	"\x02to\x18\x02 \x01(\fR\x02to\x12\x16\n" +
-	"\x06amount\x18\x03 \x01(\tR\x06amount\"1\n" +
+	"\x06amount\x18\x04 \x01(\fR\x06amountJ\x04\b\x03\x10\x04\"1\n" +
 	"\tUnwrapAll\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\fR\x05token\x12\x0e\n" +
 	"\x02to\x18\x02 \x01(\fR\x02to\"h\n" +
 	"\x0eFinalizeUnwrap\x12\x18\n" +
 	"\awrapper\x18\x01 \x01(\fR\awrapper\x12<\n" +
-	"\x1bunwrap_request_id_or_amount\x18\x02 \x01(\fR\x17unwrapRequestIdOrAmount\"e\n" +
+	"\x1bunwrap_request_id_or_amount\x18\x02 \x01(\fR\x17unwrapRequestIdOrAmount\"k\n" +
 	"\x11ApproveUnderlying\x12\x1e\n" +
 	"\n" +
 	"underlying\x18\x01 \x01(\fR\n" +
 	"underlying\x12\x18\n" +
 	"\aspender\x18\x02 \x01(\fR\aspender\x12\x16\n" +
-	"\x06amount\x18\x03 \x01(\tR\x06amount\"H\n" +
+	"\x06amount\x18\x04 \x01(\fR\x06amountJ\x04\b\x03\x10\x04\"N\n" +
 	"\x04Wrap\x12\x18\n" +
 	"\awrapper\x18\x01 \x01(\fR\awrapper\x12\x0e\n" +
 	"\x02to\x18\x02 \x01(\fR\x02to\x12\x16\n" +
-	"\x06amount\x18\x03 \x01(\tR\x06amount\"\xa2\x01\n" +
+	"\x06amount\x18\x04 \x01(\fR\x06amountJ\x04\b\x03\x10\x04\"\xa8\x01\n" +
 	"\x0fTransferAndCall\x12\x1e\n" +
 	"\n" +
 	"underlying\x18\x01 \x01(\fR\n" +
 	"underlying\x12\x18\n" +
 	"\awrapper\x18\x02 \x01(\fR\awrapper\x12\x16\n" +
-	"\x06amount\x18\x03 \x01(\tR\x06amount\x12*\n" +
+	"\x06amount\x18\x05 \x01(\fR\x06amount\x12*\n" +
 	"\x0erecipient_data\x18\x04 \x01(\fH\x00R\rrecipientData\x88\x01\x01B\x11\n" +
-	"\x0f_recipient_data\"\xb4\x01\n" +
+	"\x0f_recipient_dataJ\x04\b\x03\x10\x04\"\xb4\x01\n" +
 	"\x12DelegateDecryption\x12)\n" +
 	"\x10contract_address\x18\x01 \x01(\fR\x0fcontractAddress\x12)\n" +
 	"\x10delegate_address\x18\x02 \x01(\fR\x0fdelegateAddress\x121\n" +
@@ -9392,7 +9460,7 @@ var file_zama_sdk_v1beta1_daemon_proto_depIdxs = []int32{
 	15,  // 5: zama.sdk.v1beta1.CreateContextRequest.transport_key_pair_derivation_secret:type_name -> zama.sdk.v1beta1.DerivationSecret
 	13,  // 6: zama.sdk.v1beta1.UpdateAccountRequest.account:type_name -> zama.sdk.v1beta1.WalletAccount
 	19,  // 7: zama.sdk.v1beta1.OperationRequest.operation:type_name -> zama.sdk.v1beta1.Operation
-	10,  // 8: zama.sdk.v1beta1.ClearValue.undefined_value:type_name -> zama.sdk.v1beta1.Empty
+	10,  // 8: zama.sdk.v1beta1.ClearValue.untyped_zero:type_name -> zama.sdk.v1beta1.Empty
 	22,  // 9: zama.sdk.v1beta1.ClearEntry.value:type_name -> zama.sdk.v1beta1.ClearValue
 	19,  // 10: zama.sdk.v1beta1.DecryptValuesRequest.operation:type_name -> zama.sdk.v1beta1.Operation
 	21,  // 11: zama.sdk.v1beta1.DecryptValuesRequest.inputs:type_name -> zama.sdk.v1beta1.EncryptedInput
@@ -9586,11 +9654,15 @@ func file_zama_sdk_v1beta1_daemon_proto_init() {
 		(*DerivationSecret_Bytes)(nil),
 	}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[12].OneofWrappers = []any{
-		(*ClearValue_BigintValue)(nil),
 		(*ClearValue_BoolValue)(nil),
-		(*ClearValue_StringValue)(nil),
-		(*ClearValue_UndefinedValue)(nil),
-		(*ClearValue_NumberValue)(nil),
+		(*ClearValue_Uint8Value)(nil),
+		(*ClearValue_Uint16Value)(nil),
+		(*ClearValue_Uint32Value)(nil),
+		(*ClearValue_Uint64Value)(nil),
+		(*ClearValue_Uint128Value)(nil),
+		(*ClearValue_Uint256Value)(nil),
+		(*ClearValue_AddressValue)(nil),
+		(*ClearValue_UntypedZero)(nil),
 	}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[14].OneofWrappers = []any{}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[16].OneofWrappers = []any{}
@@ -9671,7 +9743,6 @@ func file_zama_sdk_v1beta1_daemon_proto_init() {
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[79].OneofWrappers = []any{}
 	file_zama_sdk_v1beta1_daemon_proto_msgTypes[80].OneofWrappers = []any{
 		(*EncryptInput_Ebool)(nil),
-		(*EncryptInput_EboolBigint)(nil),
 		(*EncryptInput_Euint8)(nil),
 		(*EncryptInput_Euint16)(nil),
 		(*EncryptInput_Euint32)(nil),

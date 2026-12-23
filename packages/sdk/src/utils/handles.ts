@@ -50,7 +50,7 @@ function fheTypeIdOfHandle(encryptedValue: EncryptedValue): number | undefined {
 const HANDLE_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 
 /** The FHE type encoded in a handle, or `undefined` for an unknown type byte or a value that is not a 32-byte handle. */
-function fheTypeOfHandle(encryptedValue: EncryptedValue): FheTypeName | undefined {
+export function fheTypeOfHandle(encryptedValue: EncryptedValue): FheTypeName | undefined {
   if (!HANDLE_PATTERN.test(encryptedValue)) {
     return undefined;
   }

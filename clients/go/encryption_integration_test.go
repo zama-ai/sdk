@@ -37,19 +37,17 @@ func TestEncryptionSDKIntegration(t *testing.T) {
 	user := common.HexToAddress("0x2222222222222222222222222222222222222222")
 	contract := common.HexToAddress("0x1111111111111111111111111111111111111111")
 	large := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
-	forty2 := big.NewInt(42)
 	params := EncryptParams{
 		Values: []EncryptInput{
 			Euint256(large),
 			Ebool(false),
-			EboolBigInt(big.NewInt(1)),
+			Ebool(true),
 			Eaddress(user),
-			Euint8(big.NewInt(-1)),
-			Euint8(forty2),
-			Euint16(forty2),
-			Euint32(forty2),
-			Euint64(forty2),
-			Euint128(forty2),
+			Euint8(42),
+			Euint16(42),
+			Euint32(42),
+			Euint64(42),
+			Euint128(big.NewInt(42)),
 		},
 		ContractAddress: contract,
 		UserAddress:     user,
@@ -84,12 +82,6 @@ func TestEncryptionSDKIntegration(t *testing.T) {
 	if !errors.As(err, &details) || details.Code != "RELAYER_REQUEST_FAILED" || !details.Retryable || details.RetryAfterSeconds == nil || *details.RetryAfterSeconds != 7 || status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("structured SDK failure changed: %v", err)
 	}
-	invalid := EncryptParams{Values: []EncryptInput{Euint8(big.NewInt(-1))}, ContractAddress: contract, UserAddress: user}
-	invalidInput := encryptionContext(ctx, t, client, "invalid-input")
-	_, err = invalidInput.Encrypt(ctx, invalid, EncryptOptions{})
-	if !errors.As(err, &details) || details.Code != "ENCRYPTION_FAILED" || details.Retryable {
-		t.Fatalf("canonical SDK validation error changed: %v", err)
-	}
 	cancelled := encryptionContext(ctx, t, client, "cancelled")
 	cancelCtx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancel()
@@ -101,9 +93,6 @@ func TestEncryptionSDKIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := rateLimited.Close(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err := invalidInput.Close(ctx); err != nil {
 		t.Fatal(err)
 	}
 }

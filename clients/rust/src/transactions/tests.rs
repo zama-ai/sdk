@@ -1,14 +1,14 @@
 use super::*;
 
-fn write(value: Option<&str>, gas: Option<&str>) -> generated::ContractWriteRequest {
+fn write(value: Option<Vec<u8>>, gas: Option<u64>) -> generated::ContractWriteRequest {
     generated::ContractWriteRequest {
         address: vec![2; 20],
         data: vec![0; 4],
         abi_json: "[]".into(),
         function_name: "call".into(),
         args_json: "[]".into(),
-        value: value.map(Into::into),
-        gas: gas.map(Into::into),
+        value,
+        gas,
     }
 }
 
@@ -24,7 +24,7 @@ fn decode_write(write: generated::ContractWriteRequest) -> Result<ContractWriteR
     )
 }
 
-fn decode(value: Option<&str>, gas: Option<&str>) -> Result<ContractWriteRequest, SdkError> {
+fn decode(value: Option<Vec<u8>>, gas: Option<u64>) -> Result<ContractWriteRequest, SdkError> {
     decode_write(write(value, gas))
 }
 
@@ -64,12 +64,13 @@ fn rejects_malformed_write_fields() {
 }
 
 #[test]
-fn decodes_canonical_quantities_at_their_bounds() {
-    let max = U256::MAX.to_string();
-    let request = decode(Some(&max), Some("18446744073709551615")).unwrap();
+fn decodes_quantities_at_their_bounds_and_keeps_absence_apart_from_zero() {
+    let request = decode(Some(vec![0xff; 32]), Some(u64::MAX)).unwrap();
     assert_eq!(request.value, Some(U256::MAX));
     assert_eq!(request.gas, Some(u64::MAX));
-    let request = decode(Some("0"), Some("0")).unwrap();
+    let request = decode(Some(B256::with_last_byte(1).to_vec()), None).unwrap();
+    assert_eq!(request.value, Some(U256::from(1)));
+    let request = decode(Some(vec![0; 32]), Some(0)).unwrap();
     assert_eq!(request.value, Some(U256::ZERO));
     assert_eq!(request.gas, Some(0));
     let request = decode(None, None).unwrap();
@@ -77,27 +78,10 @@ fn decodes_canonical_quantities_at_their_bounds() {
 }
 
 #[test]
-fn rejects_negative_noncanonical_and_overflowing_quantities() {
-    let over_u256 =
-        "115792089237316195423570985008687907853269984665640564039457584007913129639936";
-    for (value, gas, detail) in [
-        (Some("-1"), None, "invalid canonical transaction value"),
-        (None, Some("-1"), "invalid canonical transaction gas"),
-        (Some("+1"), None, "invalid canonical transaction value"),
-        (Some(""), None, "invalid canonical transaction value"),
-        (Some("0x1"), None, "invalid canonical transaction value"),
-        (Some(" 1"), None, "invalid canonical transaction value"),
-        (Some("01"), None, "invalid canonical transaction value"),
-        (None, Some("00"), "invalid canonical transaction gas"),
-        (Some(over_u256), None, "transaction value must fit uint256"),
-        (
-            None,
-            Some("18446744073709551616"),
-            "transaction gas must fit uint64",
-        ),
-    ] {
-        let error = decode(value, gas).unwrap_err();
+fn rejects_a_transaction_value_of_the_wrong_length() {
+    for length in [0, 31, 33] {
+        let error = decode(Some(vec![0; length]), None).unwrap_err();
         assert_eq!(error.code, "SIGNING_FAILED");
-        assert_eq!(error.message, detail);
+        assert_eq!(error.message, "invalid transaction value length");
     }
 }

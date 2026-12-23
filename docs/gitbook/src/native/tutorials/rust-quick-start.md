@@ -100,7 +100,7 @@ async fn main() -> Result<()> {
         .with_timeout(Duration::from_secs(120));
     let sdk = client.sdk(SdkConfig::new(11155111, rpc_url)).build().await?;
 
-    let inputs = [EncryptInput::Uint64(1000.into())];
+    let inputs = [EncryptInput::Uint64(1000)];
     let result = sdk
         .encrypt(
             EncryptParams {

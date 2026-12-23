@@ -5,3 +5,4 @@ export { tagTelemetryAdapter } from "../telemetry";
 export { subscribeWalletAccountChanges } from "./wallet-events";
 export { toViemTypedData } from "../viem/typed-data";
 export { waitForReceiptUnlessReplaced } from "../viem/wait-for-receipt";
+export { fheTypeOfHandle } from "../utils/handles";

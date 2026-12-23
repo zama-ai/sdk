@@ -280,13 +280,12 @@ const { data } = useConfidentialBalance(
 import (
 	"context"
 	"errors"
-	"math/big"
 	"time"
 
 	zama "github.com/zama-ai/sdk/clients/go/v4"
 )
 
-func decryptWithRetry(ctx context.Context, fn func(context.Context) (*big.Int, error), maxAttempts int) (*big.Int, error) {
+func decryptWithRetry(ctx context.Context, fn func(context.Context) (uint64, error), maxAttempts int) (uint64, error) {
 	for attempt := 1; ; attempt++ {
 		value, err := fn(ctx)
 		if err == nil {
@@ -294,7 +293,7 @@ func decryptWithRetry(ctx context.Context, fn func(context.Context) (*big.Int, e
 		}
 		var sdkErr *zama.SDKError
 		if !errors.As(err, &sdkErr) || !sdkErr.Retryable || attempt >= maxAttempts {
-			return nil, err // terminal, or out of attempts -- surface it
+			return 0, err // terminal, or out of attempts -- surface it
 		}
 		delay := time.Duration(attempt*2) * time.Second // backoff when the server gives no hint
 		if sdkErr.RetryAfterSeconds != nil {
@@ -302,7 +301,7 @@ func decryptWithRetry(ctx context.Context, fn func(context.Context) (*big.Int, e
 		}
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return 0, ctx.Err()
 		case <-time.After(delay):
 		}
 	}
@@ -316,12 +315,12 @@ Never repeat a write on `Retryable` alone: when `zama.IsOutcomeUnknown(err)` is 
 
 ```rust
 use std::{future::Future, time::Duration};
-use zama_sdk::{BigInt, Result};
+use zama_sdk::Result;
 
-async fn decrypt_with_retry<F, Fut>(mut fetch: F, max_attempts: u32) -> Result<BigInt>
+async fn decrypt_with_retry<F, Fut>(mut fetch: F, max_attempts: u32) -> Result<u64>
 where
     F: FnMut() -> Fut,
-    Fut: Future<Output = Result<BigInt>>,
+    Fut: Future<Output = Result<u64>>,
 {
     let mut attempt = 1;
     loop {

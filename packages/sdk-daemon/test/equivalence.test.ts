@@ -19,16 +19,19 @@ import {
   type EIP712TypedData,
   type Hex,
 } from "@zama-fhe/sdk";
-import { bytesToHex, hexToBytes } from "viem";
+import { bytesToHex, getAddress, hexToBytes } from "viem";
 import { expect, test, vi } from "vitest";
 
 import {
   USER,
   TOKEN,
+  DELEGATOR,
   TEST_SIGNATURE,
   VALID_ENCRYPTED_VALUE,
+  encryptedValueOfType,
 } from "../../sdk/src/test-fixtures/constants.js";
 
+import { bytes } from "../src/encoding.js";
 import type {
   ClearEntry,
   DelegatedBatchDecryptValuesResponse,
@@ -147,7 +150,7 @@ test("signerless public decryption preserves proof and values; private decryptio
   const remote = await harness(false);
   for (const value of [direct, ...remote.fixtures]) {
     vi.mocked(value.relayer.decryptPublicValuesWithSignatures).mockResolvedValue({
-      clearValues: [{ type: "uint256", value: 2n ** 200n }],
+      clearValues: [{ type: "uint64", value: 2n ** 60n }],
       checkSignaturesArgs: {
         handlesList: [VALID_ENCRYPTED_VALUE],
         abiEncodedCleartexts: "0x1234",
@@ -335,22 +338,28 @@ test("delegated decryption and batch preserve delegator, requester and SDK value
 });
 
 test.each([
+  { type: "uint8", value: 255 },
+  { type: "uint16", value: 65535 },
   { type: "uint32", value: 4294967295 },
+  { type: "uint64", value: 2n ** 64n - 1n },
+  { type: "uint128", value: 2n ** 128n - 1n },
+  { type: "uint256", value: 2n ** 256n - 1n },
   { type: "bool", value: false },
-  { type: "address", value: USER },
-])("public $type values retain their SDK type over protobuf", async (clear) => {
+  { type: "address", value: getAddress(USER) },
+] as const)("public $type values retain their SDK type over protobuf", async (clear) => {
+  const handle = encryptedValueOfType(`e${clear.type}`);
   const direct = fixture(undefined);
   const remote = await harness(false);
   for (const value of [direct, ...remote.fixtures]) {
     vi.mocked(value.relayer.decryptPublicValues).mockResolvedValue([clear] as never);
   }
   try {
-    const expected = await direct.sdk.decryption.decryptPublicValues([VALID_ENCRYPTED_VALUE]);
+    const expected = await direct.sdk.decryption.decryptPublicValues([handle]);
     const actual = await new Promise<ClearEntry[]>((resolve, reject) =>
       remote.client.decryptPublicValues(
         {
           operation: remote.operation(),
-          encryptedValues: [Buffer.from(hexToBytes(VALID_ENCRYPTED_VALUE))],
+          encryptedValues: [Buffer.from(hexToBytes(handle))],
           timeoutMs: undefined,
         },
         (error, result) => (error ? reject(error) : resolve(result.values)),
@@ -359,6 +368,42 @@ test.each([
     expect(decode(actual)).toEqual(expected);
   } finally {
     direct.sdk.dispose();
+    await remote.close();
+  }
+});
+
+test("a batch reports an unencodable value on its own item and keeps the others", async () => {
+  const remote = await harness();
+  const unknownType = `0x${"ab".repeat(32)}` as const;
+  const zero = Buffer.alloc(32);
+  for (const item of remote.fixtures) {
+    vi.mocked(item.provider.readContract).mockResolvedValue((1n << 64n) - 1n);
+  }
+  const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  try {
+    const response = await new Promise<DelegatedBatchDecryptValuesResponse>((resolve, reject) =>
+      remote.client.delegatedBatchDecryptValues(
+        {
+          operation: remote.operation(),
+          inputs: [bytes(unknownType), bytes(VALID_ENCRYPTED_VALUE), zero].map(
+            (encryptedValue) => ({ encryptedValue, contractAddress: bytes(TOKEN) }),
+          ),
+          delegatorAddress: bytes(DELEGATOR),
+          accountAddress: undefined,
+          maxConcurrency: undefined,
+          waitForPropagation: false,
+        },
+        (error, result) => (error ? reject(error) : resolve(result)),
+      ),
+    );
+    expect(response.items.map((item) => item.result)).toEqual([
+      { $case: "error", error: expect.objectContaining({ code: "INTERNAL" }) },
+      { $case: "value", value: { value: { $case: "uint64Value", uint64Value: 1000n } } },
+      { $case: "value", value: { value: { $case: "untypedZero", untypedZero: {} } } },
+    ]);
+    expect(stderr.mock.calls).toEqual([["[zama-daemon] INTERNAL TypeError (details omitted)\n"]]);
+  } finally {
+    stderr.mockRestore();
     await remote.close();
   }
 });
@@ -381,7 +426,7 @@ test("expired credentials are renewed by the SDK rather than an example flag", a
         ),
       );
       expect(hasRemote).toBe(false);
-      const freshHandle = `0x${"03".repeat(32)}` as Hex;
+      const freshHandle = encryptedValueOfType("euint64", "03");
       const expected = await direct.sdk.decryption.decryptValues([
         { encryptedValue: freshHandle, contractAddress: TOKEN },
       ]);

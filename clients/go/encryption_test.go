@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"math"
 	"math/big"
+	"slices"
 	"testing"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestEncryptWire(t *testing.T) {
@@ -31,12 +34,26 @@ func TestEncryptWire(t *testing.T) {
 		return &pb.CreateContextResponse{ContextId: "encrypt"}, nil
 	})
 	sdk := unsignedSDK(t, client)
-	large := new(big.Int).Lsh(big.NewInt(1), 255)
+	maxU128 := maxUint(128)
+	maxU256 := maxUint(256)
 	params := EncryptParams{ContractAddress: common.HexToAddress("0x1111111111111111111111111111111111111111"), UserAddress: common.HexToAddress("0x2222222222222222222222222222222222222222")}
 	params.Values = []EncryptInput{
-		Euint8(large), Euint16(large), Euint32(large), Euint64(large), Euint128(large), Euint256(large),
-		Ebool(false), Ebool(true), EboolBigInt(big.NewInt(0)), EboolBigInt(big.NewInt(1)),
-		Eaddress(params.UserAddress), Euint8(big.NewInt(-1)),
+		Ebool(false), Ebool(true), Eaddress(params.UserAddress),
+		Euint8(math.MaxUint8), Euint16(math.MaxUint16), Euint32(math.MaxUint32), Euint64(math.MaxUint64),
+		Euint128(maxU128), Euint256(maxU256), Euint128(big.NewInt(1)), Euint256(new(big.Int)),
+	}
+	want := []*pb.EncryptInput{
+		{Value: &pb.EncryptInput_Ebool{Ebool: false}},
+		{Value: &pb.EncryptInput_Ebool{Ebool: true}},
+		{Value: &pb.EncryptInput_Eaddress{Eaddress: params.UserAddress.Bytes()}},
+		{Value: &pb.EncryptInput_Euint8{Euint8: math.MaxUint8}},
+		{Value: &pb.EncryptInput_Euint16{Euint16: math.MaxUint16}},
+		{Value: &pb.EncryptInput_Euint32{Euint32: math.MaxUint32}},
+		{Value: &pb.EncryptInput_Euint64{Euint64: math.MaxUint64}},
+		{Value: &pb.EncryptInput_Euint128{Euint128: bytes.Repeat([]byte{0xff}, 16)}},
+		{Value: &pb.EncryptInput_Euint256{Euint256: bytes.Repeat([]byte{0xff}, 32)}},
+		{Value: &pb.EncryptInput_Euint128{Euint128: append(make([]byte, 15), 1)}},
+		{Value: &pb.EncryptInput_Euint256{Euint256: make([]byte, 32)}},
 	}
 	result, err := sdk.Encrypt(testContext(t), params, EncryptOptions{})
 	if err != nil {
@@ -46,17 +63,8 @@ func TestEncryptWire(t *testing.T) {
 	if req.TimeoutMs != nil || req.Operation.ContextId != "encrypt" || req.Operation.OperationId == "" || !bytes.Equal(req.ContractAddress, params.ContractAddress.Bytes()) || !bytes.Equal(req.UserAddress, params.UserAddress.Bytes()) {
 		t.Fatalf("parameters lost: %v", req)
 	}
-	integers := []string{req.Values[0].GetEuint8(), req.Values[1].GetEuint16(), req.Values[2].GetEuint32(), req.Values[3].GetEuint64(), req.Values[4].GetEuint128(), req.Values[5].GetEuint256()}
-	for _, value := range integers {
-		if value != large.String() {
-			t.Fatal("integer lost precision/type")
-		}
-	}
-	if _, ok := req.Values[6].Value.(*pb.EncryptInput_Ebool); !ok || req.Values[6].GetEbool() || !req.Values[7].GetEbool() {
-		t.Fatal("boolean representation lost")
-	}
-	if req.Values[8].GetEboolBigint() != "0" || req.Values[9].GetEboolBigint() != "1" || req.Values[11].GetEuint8() != "-1" || !bytes.Equal(req.Values[10].GetEaddress(), params.UserAddress.Bytes()) {
-		t.Fatal("input representation lost")
+	if !slices.EqualFunc(req.Values, want, func(a, b *pb.EncryptInput) bool { return proto.Equal(a, b) }) {
+		t.Fatalf("input representation lost: %v", req.Values)
 	}
 	if len(result.EncryptedValues) != len(params.Values) || result.EncryptedValues[0] != common.BytesToHash(handle) || !bytes.Equal(result.InputProof, []byte{0, 255, 1}) {
 		t.Fatal("result changed")
@@ -140,21 +148,25 @@ func TestEncryptRejectsHandleCountMismatch(t *testing.T) {
 	}
 }
 
-func TestEncryptRejectsAbsentInputs(t *testing.T) {
-	for _, absent := range []struct {
+func TestEncryptRejectsInvalidInputs(t *testing.T) {
+	for _, invalid := range []struct {
 		name    string
 		input   EncryptInput
 		message string
 	}{
 		{"zero value", EncryptInput{}, "encryption input 1: missing value"},
-		{"nil integer", Euint64(nil), "encryption input 1: euint64 value is nil"},
-		{"nil boolean integer", EboolBigInt(nil), "encryption input 1: ebool value is nil"},
+		{"nil euint128", Euint128(nil), "encryption input 1: euint128 value is required"},
+		{"nil euint256", Euint256(nil), "encryption input 1: euint256 value is required"},
+		{"negative euint128", Euint128(big.NewInt(-1)), "encryption input 1: euint128 value must fit uint128"},
+		{"negative euint256", Euint256(big.NewInt(-1)), "encryption input 1: euint256 value must fit uint256"},
+		{"euint128 overflow", Euint128(new(big.Int).Lsh(big.NewInt(1), 128)), "encryption input 1: euint128 value must fit uint128"},
+		{"euint256 overflow", Euint256(new(big.Int).Lsh(big.NewInt(1), 256)), "encryption input 1: euint256 value must fit uint256"},
 	} {
-		t.Run(absent.name, func(t *testing.T) {
-			params := EncryptParams{Values: []EncryptInput{Ebool(true), absent.input}}
+		t.Run(invalid.name, func(t *testing.T) {
+			params := EncryptParams{Values: []EncryptInput{Ebool(true), invalid.input}}
 			_, err := (&SDKContext{}).Encrypt(context.Background(), params, EncryptOptions{})
-			if err == nil || err.Error() != absent.message {
-				t.Fatalf("absent input accepted: %v", err)
+			if err == nil || err.Error() != invalid.message {
+				t.Fatalf("invalid input accepted or misreported: %v", err)
 			}
 		})
 	}

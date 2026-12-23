@@ -1,7 +1,7 @@
 import { Metadata, status, type ServiceError } from "@grpc/grpc-js";
 import { randomUUID } from "node:crypto";
 import type { Hex, PrepareTransactionRequest } from "@zama-fhe/sdk";
-import { bytesToHex, hexToBytes } from "viem";
+import { bytesToHex, hexToBytes, numberToHex } from "viem";
 import { expect, test, vi } from "vitest";
 
 import { ACL, DELEGATE, TOKEN, USER, WRAPPER } from "../../sdk/src/test-fixtures/constants.js";
@@ -18,6 +18,7 @@ type Case = {
 };
 
 const wireBytes = (value: string) => Buffer.from(hexToBytes(value as Hex));
+const word = (value: bigint) => wireBytes(numberToHex(value, { size: 32 }));
 const from = wireBytes(USER);
 const farFuture = new Date("2099-01-01T00:00:00.000Z");
 
@@ -28,7 +29,7 @@ const cases: Case[] = [
     request: { kind: "ConfidentialTransfer", from: USER, token: TOKEN, to: ACL, amount: 7n },
     transaction: {
       $case: "confidentialTransfer",
-      confidentialTransfer: { token: wireBytes(TOKEN), to: wireBytes(ACL), amount: "7" },
+      confidentialTransfer: { token: wireBytes(TOKEN), to: wireBytes(ACL), amount: word(7n) },
     },
   },
   {
@@ -48,7 +49,7 @@ const cases: Case[] = [
         token: wireBytes(TOKEN),
         owner: wireBytes(ACL),
         to: wireBytes(DELEGATE),
-        amount: "8",
+        amount: word(8n),
       },
     },
   },
@@ -67,7 +68,7 @@ const cases: Case[] = [
     request: { kind: "Unwrap", from: USER, token: WRAPPER, to: ACL, amount: 9n },
     transaction: {
       $case: "unwrap",
-      unwrap: { token: wireBytes(WRAPPER), to: wireBytes(ACL), amount: "9" },
+      unwrap: { token: wireBytes(WRAPPER), to: wireBytes(ACL), amount: word(9n) },
     },
   },
   {
@@ -129,7 +130,7 @@ const cases: Case[] = [
       approveUnderlying: {
         underlying: wireBytes(TOKEN),
         spender: wireBytes(WRAPPER),
-        amount: "10",
+        amount: word(10n),
       },
     },
   },
@@ -139,7 +140,7 @@ const cases: Case[] = [
     request: { kind: "Wrap", from: USER, wrapper: WRAPPER, to: ACL, amount: 11n },
     transaction: {
       $case: "wrap",
-      wrap: { wrapper: wireBytes(WRAPPER), to: wireBytes(ACL), amount: "11" },
+      wrap: { wrapper: wireBytes(WRAPPER), to: wireBytes(ACL), amount: word(11n) },
     },
   },
   {
@@ -158,7 +159,7 @@ const cases: Case[] = [
       transferAndCall: {
         underlying: wireBytes(TOKEN),
         wrapper: wireBytes(WRAPPER),
-        amount: "12",
+        amount: word(12n),
         recipientData: wireBytes("0x" + "34".repeat(20)),
       },
     },
@@ -200,8 +201,8 @@ const cases: Case[] = [
 
 const options: rpc.PrepareOptions = {
   nonce: 0n,
-  gasLimit: "0",
-  fees: { maxFeePerGas: "0", maxPriorityFeePerGas: "0" },
+  gasLimit: 0n,
+  fees: { maxFeePerGas: word(2n), maxPriorityFeePerGas: word(1n) },
 };
 
 async function harness(signerEnabled = false) {
@@ -255,7 +256,7 @@ test.each(cases)("offline prepare equivalence: $name", async (item) => {
     const expected = await direct.sdk.offline.prepare(item.request, {
       nonce: 0,
       gasLimit: 0n,
-      fees: { maxFeePerGas: 0n, maxPriorityFeePerGas: 0n },
+      fees: { maxFeePerGas: 2n, maxPriorityFeePerGas: 1n },
     });
     const actual = await prepare(remote, item.transaction, options);
     expect([expected.kind, actual.kind]).toEqual([item.request.kind, item.wireKind]);
@@ -333,7 +334,7 @@ test("offline prepare rejects SDK-invalid recipient data consistently", async ()
     transferAndCall: {
       underlying: wireBytes(TOKEN),
       wrapper: wireBytes(WRAPPER),
-      amount: "1",
+      amount: word(1n),
       recipientData: Buffer.from([1]),
     },
   };

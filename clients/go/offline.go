@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"math/big"
-	"strconv"
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
@@ -62,31 +61,17 @@ type PreparedTransaction struct {
 	UnsignedTx []byte
 }
 
-// decimal rejects nil so a missing value never reaches the wire as an empty string.
-func decimal(name string, value *big.Int) (string, error) {
-	if value == nil {
-		return "", errors.New(name + " is required")
-	}
-	if value.Sign() < 0 || value.BitLen() > 256 {
-		return "", errors.New(name + " must fit uint256")
-	}
-	return value.String(), nil
-}
 func prepareOptionsWire(options *PrepareOptions) (*pb.PrepareOptions, error) {
 	if options == nil {
 		return nil, nil
 	}
-	result := &pb.PrepareOptions{Nonce: options.Nonce}
-	if options.GasLimit != nil {
-		value := strconv.FormatUint(*options.GasLimit, 10)
-		result.GasLimit = &value
-	}
+	result := &pb.PrepareOptions{Nonce: options.Nonce, GasLimit: options.GasLimit}
 	if options.Fees != nil {
-		maxFee, err := decimal("max fee per gas", options.Fees.MaxFeePerGas)
+		maxFee, err := bigEndian("max fee per gas", options.Fees.MaxFeePerGas, 32)
 		if err != nil {
 			return nil, err
 		}
-		priority, err := decimal("max priority fee per gas", options.Fees.MaxPriorityFeePerGas)
+		priority, err := bigEndian("max priority fee per gas", options.Fees.MaxPriorityFeePerGas, 32)
 		if err != nil {
 			return nil, err
 		}
@@ -133,7 +118,7 @@ type ConfidentialTransferRequest struct {
 }
 
 func (r ConfidentialTransferRequest) prepareWire() (*pb.PrepareTransactionRequest, error) {
-	amount, err := decimal("amount", r.Amount)
+	amount, err := bigEndian("amount", r.Amount, 32)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +134,7 @@ type ConfidentialTransferFromRequest struct {
 }
 
 func (r ConfidentialTransferFromRequest) prepareWire() (*pb.PrepareTransactionRequest, error) {
-	amount, err := decimal("amount", r.Amount)
+	amount, err := bigEndian("amount", r.Amount, 32)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +164,7 @@ type UnwrapRequest struct {
 }
 
 func (r UnwrapRequest) prepareWire() (*pb.PrepareTransactionRequest, error) {
-	amount, err := decimal("amount", r.Amount)
+	amount, err := bigEndian("amount", r.Amount, 32)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +199,7 @@ type ApproveUnderlyingRequest struct {
 }
 
 func (r ApproveUnderlyingRequest) prepareWire() (*pb.PrepareTransactionRequest, error) {
-	amount, err := decimal("amount", r.Amount)
+	amount, err := bigEndian("amount", r.Amount, 32)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +214,7 @@ type WrapRequest struct {
 }
 
 func (r WrapRequest) prepareWire() (*pb.PrepareTransactionRequest, error) {
-	amount, err := decimal("amount", r.Amount)
+	amount, err := bigEndian("amount", r.Amount, 32)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +231,7 @@ type TransferAndCallRequest struct {
 }
 
 func (r TransferAndCallRequest) prepareWire() (*pb.PrepareTransactionRequest, error) {
-	amount, err := decimal("amount", r.Amount)
+	amount, err := bigEndian("amount", r.Amount, 32)
 	if err != nil {
 		return nil, err
 	}

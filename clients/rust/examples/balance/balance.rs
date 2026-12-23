@@ -1,7 +1,7 @@
 use alloy_provider::Provider;
 use alloy_sol_types::sol;
-use anyhow::Result;
-use zama_sdk::{Address, ClearValue, EncryptedInput, Sdk};
+use anyhow::{Context, Result};
+use zama_sdk::{Address, EncryptedInput, Sdk};
 
 sol! {
     #[sol(rpc)]
@@ -34,9 +34,9 @@ pub async fn show_balance(
             None,
         )
         .await?;
-    match values.get(&encrypted) {
-        Some(ClearValue::BigInt(balance)) => println!("Decrypted balance: {balance}"),
-        _ => anyhow::bail!("unexpected decrypted balance type"),
-    }
+    let value = *values
+        .get(&encrypted)
+        .context("missing decrypted balance")?;
+    println!("Decrypted balance: {}", u64::try_from(value)?);
     Ok(())
 }

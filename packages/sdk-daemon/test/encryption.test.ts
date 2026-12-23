@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Metadata, status, type ServiceError } from "@grpc/grpc-js";
 import type { EncryptInput, EncryptParams, EncryptResult } from "@zama-fhe/sdk";
-import { bytesToHex, getAddress } from "viem";
+import { bytesToHex, getAddress, numberToHex } from "viem";
 import { expect, test, vi } from "vitest";
 import { createEncryptionValidationBackend } from "../../sdk/src/test-fixtures/encryption.js";
 import { bytes } from "../src/encoding.js";
@@ -30,28 +30,28 @@ const inputs: EncryptInput[] = [
   })),
   { type: "ebool", value: false },
   { type: "ebool", value: true },
-  { type: "ebool", value: 0n },
-  { type: "ebool", value: 1n },
   { type: "eaddress", value: userAddress },
 ];
 function wire(input: EncryptInput): WireInput {
   switch (input.type) {
     case "ebool":
-      return typeof input.value === "boolean"
-        ? { value: { $case: "ebool", ebool: input.value } }
-        : { value: { $case: "eboolBigint", eboolBigint: input.value.toString() } };
+      return { value: { $case: "ebool", ebool: Boolean(input.value) } };
     case "euint8":
-      return { value: { $case: "euint8", euint8: input.value.toString() } };
+      return { value: { $case: "euint8", euint8: Number(input.value) } };
     case "euint16":
-      return { value: { $case: "euint16", euint16: input.value.toString() } };
+      return { value: { $case: "euint16", euint16: Number(input.value) } };
     case "euint32":
-      return { value: { $case: "euint32", euint32: input.value.toString() } };
+      return { value: { $case: "euint32", euint32: Number(input.value) } };
     case "euint64":
-      return { value: { $case: "euint64", euint64: input.value.toString() } };
+      return { value: { $case: "euint64", euint64: input.value } };
     case "euint128":
-      return { value: { $case: "euint128", euint128: input.value.toString() } };
+      return {
+        value: { $case: "euint128", euint128: bytes(numberToHex(input.value, { size: 16 })) },
+      };
     case "euint256":
-      return { value: { $case: "euint256", euint256: input.value.toString() } };
+      return {
+        value: { $case: "euint256", euint256: bytes(numberToHex(input.value, { size: 32 })) },
+      };
     case "eaddress":
     default:
       return { value: { $case: "eaddress", eaddress: bytes(input.value) } };
@@ -156,8 +156,8 @@ test("empty inputs and out-of-range integers reach SDK unchanged", async () => {
     for (const values of [
       [],
       [
-        { type: "euint8", value: -1n },
         { type: "euint8", value: 256n },
+        { type: "euint16", value: 65536n },
       ] satisfies EncryptInput[],
     ]) {
       const result = await remote.encrypt(remote.request(values));
@@ -289,14 +289,16 @@ test.each(["cancel", "deadline", "close"])("%s aborts SDK encryption", async (mo
   }
 });
 
-test.each(["", "01", "-0", "1.5", "0x10", "+1", " 1"])(
-  "rejects malformed decimal %j at the wire boundary",
-  (euint64) => {
-    expect(() => encryptInput({ value: { $case: "euint64", euint64 } })).toThrow(
-      "canonical decimal",
-    );
-  },
-);
+test.each([0, 15, 17, 32])("rejects a euint128 input of %i bytes", (length) => {
+  expect(() =>
+    encryptInput({ value: { $case: "euint128", euint128: Buffer.alloc(length) } }),
+  ).toThrow("16 bytes");
+});
+test.each([0, 16, 31, 33])("rejects a euint256 input of %i bytes", (length) => {
+  expect(() =>
+    encryptInput({ value: { $case: "euint256", euint256: Buffer.alloc(length) } }),
+  ).toThrow("32 bytes");
+});
 test("rejects untyped values and invalid address lengths", async () => {
   expect(() => encryptInput({ value: undefined })).toThrow("requires a typed value");
   for (const length of [0, 19, 21]) {
@@ -326,11 +328,8 @@ test("canonical backend numeric rejection errors match direct SDK errors", async
   const remote = await harness("invalid-input");
   try {
     for (const values of [
-      [{ type: "euint8", value: -1n }],
       [{ type: "euint8", value: 256n }],
-      [{ type: "euint256", value: 1n << 256n }],
-      [{ type: "ebool", value: -1n }],
-      [{ type: "ebool", value: 2n }],
+      [{ type: "euint16", value: 65536n }],
     ] as EncryptInput[][]) {
       const params = { values, contractAddress, userAddress };
       const backendError = await validate(params).catch((error: Error) => error);

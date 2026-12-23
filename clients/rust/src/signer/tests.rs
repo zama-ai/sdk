@@ -22,7 +22,7 @@ fn write_action(operation: &str, id: &str) -> generated::SignerAction {
             abi_json: "[]".into(),
             function_name: "transfer".into(),
             args_json: "[\"9007199254740993\"]".into(),
-            value: Some("0".into()),
+            value: Some(vec![0; 32]),
             gas: None,
         })),
     }
@@ -51,7 +51,7 @@ fn write_payload_preserves_presence_and_reports_malformed_payloads() {
     assert_eq!(request.gas, None);
     assert_eq!(request.args[0], "9007199254740993");
     let mut malformed = action.clone();
-    write_payload(&mut malformed).gas = Some("01".into());
+    write_payload(&mut malformed).value = Some(vec![0; 31]);
     assert_eq!(
         CallbackRequest::decode(malformed).unwrap_err().code,
         "SIGNING_FAILED"

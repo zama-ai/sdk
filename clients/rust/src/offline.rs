@@ -197,10 +197,10 @@ impl From<PrepareOptions> for generated::PrepareOptions {
     fn from(value: PrepareOptions) -> Self {
         Self {
             nonce: value.nonce,
-            gas_limit: value.gas_limit.map(|n| n.to_string()),
+            gas_limit: value.gas_limit,
             fees: value.fees.map(|fees| generated::PrepareFees {
-                max_fee_per_gas: fees.max_fee_per_gas.to_string(),
-                max_priority_fee_per_gas: fees.max_priority_fee_per_gas.to_string(),
+                max_fee_per_gas: fees.max_fee_per_gas.to_be_bytes_vec(),
+                max_priority_fee_per_gas: fees.max_priority_fee_per_gas.to_be_bytes_vec(),
             }),
         }
     }
@@ -213,7 +213,7 @@ impl From<Transaction> for generated::prepare_transaction_request::Transaction {
                 Self::ConfidentialTransfer(generated::ConfidentialTransfer {
                     token: token.to_vec(),
                     to: to.to_vec(),
-                    amount: amount.to_string(),
+                    amount: amount.to_be_bytes_vec(),
                 })
             }
             Transaction::ConfidentialTransferFrom {
@@ -225,7 +225,7 @@ impl From<Transaction> for generated::prepare_transaction_request::Transaction {
                 token: token.to_vec(),
                 owner: owner.to_vec(),
                 to: to.to_vec(),
-                amount: amount.to_string(),
+                amount: amount.to_be_bytes_vec(),
             }),
             Transaction::SetOperator {
                 token,
@@ -239,7 +239,7 @@ impl From<Transaction> for generated::prepare_transaction_request::Transaction {
             Transaction::Unwrap { token, to, amount } => Self::Unwrap(generated::Unwrap {
                 token: token.to_vec(),
                 to: to.to_vec(),
-                amount: amount.to_string(),
+                amount: amount.to_be_bytes_vec(),
             }),
             Transaction::UnwrapAll { token, to } => Self::UnwrapAll(generated::UnwrapAll {
                 token: token.to_vec(),
@@ -259,7 +259,7 @@ impl From<Transaction> for generated::prepare_transaction_request::Transaction {
             } => Self::ApproveUnderlying(generated::ApproveUnderlying {
                 underlying: underlying.to_vec(),
                 spender: spender.to_vec(),
-                amount: amount.to_string(),
+                amount: amount.to_be_bytes_vec(),
             }),
             Transaction::Wrap {
                 wrapper,
@@ -268,7 +268,7 @@ impl From<Transaction> for generated::prepare_transaction_request::Transaction {
             } => Self::Wrap(generated::Wrap {
                 wrapper: wrapper.to_vec(),
                 to: to.to_vec(),
-                amount: amount.to_string(),
+                amount: amount.to_be_bytes_vec(),
             }),
             Transaction::TransferAndCall {
                 underlying,
@@ -278,7 +278,7 @@ impl From<Transaction> for generated::prepare_transaction_request::Transaction {
             } => Self::TransferAndCall(generated::TransferAndCall {
                 underlying: underlying.to_vec(),
                 wrapper: wrapper.to_vec(),
-                amount: amount.to_string(),
+                amount: amount.to_be_bytes_vec(),
                 recipient_data,
             }),
             Transaction::DelegateDecryption {

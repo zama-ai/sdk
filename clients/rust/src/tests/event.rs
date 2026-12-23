@@ -283,9 +283,7 @@ fn lifecycle_payload_preserves_clear_values_and_errors() {
         result: vec![ClearEntry {
             encrypted_value: vec![2; 32],
             value: Some(generated::ClearValue {
-                value: Some(clear_value::Value::BigintValue(
-                    "123456789012345678901234567890".into(),
-                )),
+                value: Some(clear_value::Value::Uint64Value(u64::MAX)),
             }),
         }],
         error: Some(generated::SdkError {
@@ -310,7 +308,7 @@ fn lifecycle_payload_preserves_clear_values_and_errors() {
     assert_eq!(event.duration_ms, Some(2.5));
     assert_eq!(
         event.result[&B256::repeat_byte(2)],
-        crate::ClearValue::BigInt("123456789012345678901234567890".parse().unwrap())
+        crate::ClearValue::Uint64(u64::MAX)
     );
     assert_eq!(event.error.unwrap().retry_after_seconds, Some(1));
     assert_eq!(event.sdk_operation_id.as_deref(), Some("sdk-op"));

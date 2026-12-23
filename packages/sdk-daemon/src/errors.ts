@@ -57,6 +57,10 @@ export function errorDetails(error: unknown): SdkError {
     retryAfterSeconds: undefined,
   };
 }
+/** Report an unclassified error by class name, which tells an operator what failed without its message. */
+export function reportInternal(error: unknown): void {
+  reportCode("INTERNAL", error instanceof Error ? error.constructor.name : typeof error);
+}
 export function serviceError(error: unknown): ServiceError {
   const details = errorDetails(error);
   const metadata = new Metadata();
@@ -71,8 +75,7 @@ export function serviceError(error: unknown): ServiceError {
   } else if (error instanceof ZamaError) {
     code = status.FAILED_PRECONDITION;
   } else {
-    // The class name tells an operator what failed without exposing the message.
-    reportCode("INTERNAL", error instanceof Error ? error.constructor.name : typeof error);
+    reportInternal(error);
     code = status.INTERNAL;
   }
   return Object.assign(new Error(details.message), { code, details: details.message, metadata });

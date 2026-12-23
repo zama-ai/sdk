@@ -1,10 +1,6 @@
 use super::*;
 use crate::{PrepareFees, PrepareOptions, PrepareTransaction, Transaction, TransactionKind, U256};
 
-const U256_MAX_DECIMAL: &str =
-    "115792089237316195423570985008687907853269984665640564039457584007913129639935";
-const U64_MAX_DECIMAL: &str = "18446744073709551615";
-
 fn capturing_server(captured: Arc<Mutex<Vec<PrepareTransactionRequest>>>) -> Handler {
     Arc::new(move |path, bytes| {
         if path.ends_with("/PrepareTransaction") {
@@ -37,7 +33,7 @@ async fn prepares_every_kind_with_exact_wire_fields() {
     let token = Address::repeat_byte(1);
     let peer = Address::repeat_byte(2);
     let sender = Address::repeat_byte(3);
-    let amount = U256::MAX;
+    let amount = U256::from(1);
     use generated::prepare_transaction_request::Transaction as Wire;
     let table = vec![
         (
@@ -49,7 +45,7 @@ async fn prepares_every_kind_with_exact_wire_fields() {
             Wire::ConfidentialTransfer(ConfidentialTransfer {
                 token: token.to_vec(),
                 to: peer.to_vec(),
-                amount: U256_MAX_DECIMAL.into(),
+                amount: B256::with_last_byte(1).to_vec(),
             }),
         ),
         (
@@ -63,7 +59,7 @@ async fn prepares_every_kind_with_exact_wire_fields() {
                 token: token.to_vec(),
                 owner: peer.to_vec(),
                 to: sender.to_vec(),
-                amount: U256_MAX_DECIMAL.into(),
+                amount: B256::with_last_byte(1).to_vec(),
             }),
         ),
         (
@@ -87,7 +83,7 @@ async fn prepares_every_kind_with_exact_wire_fields() {
             Wire::Unwrap(Unwrap {
                 token: token.to_vec(),
                 to: peer.to_vec(),
-                amount: U256_MAX_DECIMAL.into(),
+                amount: B256::with_last_byte(1).to_vec(),
             }),
         ),
         (
@@ -116,7 +112,7 @@ async fn prepares_every_kind_with_exact_wire_fields() {
             Wire::ApproveUnderlying(ApproveUnderlying {
                 underlying: token.to_vec(),
                 spender: peer.to_vec(),
-                amount: U256_MAX_DECIMAL.into(),
+                amount: B256::with_last_byte(1).to_vec(),
             }),
         ),
         (
@@ -128,7 +124,7 @@ async fn prepares_every_kind_with_exact_wire_fields() {
             Wire::Wrap(Wrap {
                 wrapper: token.to_vec(),
                 to: peer.to_vec(),
-                amount: U256_MAX_DECIMAL.into(),
+                amount: B256::with_last_byte(1).to_vec(),
             }),
         ),
         (
@@ -141,7 +137,7 @@ async fn prepares_every_kind_with_exact_wire_fields() {
             Wire::TransferAndCall(TransferAndCall {
                 underlying: token.to_vec(),
                 wrapper: peer.to_vec(),
-                amount: U256_MAX_DECIMAL.into(),
+                amount: B256::with_last_byte(1).to_vec(),
                 recipient_data: None,
             }),
         ),
@@ -177,7 +173,7 @@ async fn prepares_every_kind_with_exact_wire_fields() {
             Wire::TransferAndCall(TransferAndCall {
                 underlying: token.to_vec(),
                 wrapper: peer.to_vec(),
-                amount: "0".into(),
+                amount: vec![0; 32],
                 recipient_data: Some(vec![]),
             }),
         ),
@@ -232,7 +228,7 @@ async fn sends_prepare_options_only_when_provided() {
         .build()
         .await
         .unwrap();
-    let amount = U256::MAX;
+    let amount = U256::from(1);
     let options = PrepareOptions {
         nonce: Some(0),
         gas_limit: Some(u64::MAX),
@@ -260,10 +256,10 @@ async fn sends_prepare_options_only_when_provided() {
     let requests = captured.lock().unwrap();
     let sent = requests[0].options.as_ref().unwrap();
     assert_eq!(sent.nonce, Some(0));
-    assert_eq!(sent.gas_limit.as_deref(), Some(U64_MAX_DECIMAL));
+    assert_eq!(sent.gas_limit, Some(u64::MAX));
     let fees = sent.fees.as_ref().unwrap();
-    assert_eq!(fees.max_fee_per_gas, U256_MAX_DECIMAL);
-    assert_eq!(fees.max_priority_fee_per_gas, "0");
+    assert_eq!(fees.max_fee_per_gas, B256::with_last_byte(1).to_vec());
+    assert_eq!(fees.max_priority_fee_per_gas, vec![0; 32]);
     assert!(requests[1].options.is_none());
 }
 

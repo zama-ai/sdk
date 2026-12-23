@@ -24,9 +24,13 @@ func showBalance(ctx context.Context, provider *ethclient.Client, sdk *zama.SDKC
 		return err
 	}
 	balance, ok := values[encrypted]
-	if !ok || balance.Kind != zama.ClearBigInt {
-		return errors.New("decryption returned no integer balance")
+	if !ok {
+		return errors.New("decryption returned no balance")
 	}
-	_, err = fmt.Fprintf(output, "Decrypted balance: %s\n", balance.Integer)
+	amount, err := balance.Uint64()
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(output, "Decrypted balance: %d\n", amount)
 	return err
 }

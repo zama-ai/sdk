@@ -121,7 +121,11 @@ func indexTransfers(ctx context.Context, sdk *zama.SDKContext, eth *ethclient.Cl
 	for _, log := range logs {
 		from := common.BytesToAddress(log.Topics[1].Bytes())
 		to := common.BytesToAddress(log.Topics[2].Bytes())
-		fmt.Printf("%s → %s: %s\n", from, to, cleartext[log.Topics[3]].Integer)
+		amount, err := cleartext[log.Topics[3]].Uint64()
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%s → %s: %d\n", from, to, amount)
 	}
 	return nil
 }
@@ -136,7 +140,7 @@ Add `alloy-rpc-types-eth` and `alloy-sol-types` alongside `alloy-provider`, usin
 use alloy_provider::Provider;
 use alloy_rpc_types_eth::Filter;
 use alloy_sol_types::{SolEvent, sol};
-use zama_sdk::{Address, ClearValue, EncryptedInput, Sdk};
+use zama_sdk::{Address, EncryptedInput, Sdk};
 
 sol! {
     event ConfidentialTransfer(address indexed from, address indexed to, bytes32 indexed amount);
@@ -175,9 +179,8 @@ pub async fn index_transfers(sdk: &Sdk, provider: &impl Provider) -> anyhow::Res
     let cleartext = sdk.decryption().decrypt_values(&inputs, None).await?;
 
     for transfer in &transfers {
-        if let Some(ClearValue::BigInt(amount)) = cleartext.get(&transfer.amount) {
-            println!("{} → {}: {amount}", transfer.from, transfer.to);
-        }
+        let amount = u64::try_from(cleartext[&transfer.amount])?;
+        println!("{} → {}: {amount}", transfer.from, transfer.to);
     }
     Ok(())
 }
@@ -307,7 +310,10 @@ if err != nil {
 }
 
 // cleartext maps each encrypted value back to its clear-text amount.
-amount := cleartext[logs[0].Topics[3]].Integer // 500
+amount, err := cleartext[logs[0].Topics[3]].Uint64() // 500
+if err != nil {
+	return err
+}
 ```
 
 {% endtab %}
@@ -325,11 +331,13 @@ let inputs: Vec<_> = transfers
 let cleartext = sdk.decryption().decrypt_values(&inputs, None).await?;
 
 // cleartext maps each encrypted value back to its clear-text amount.
-let amount = cleartext.get(&transfers[0].amount); // Some(ClearValue::BigInt(500))
+let amount = u64::try_from(cleartext[&transfers[0].amount])?; // 500
 ```
 
 {% endtab %}
 {% endtabs %}
+
+Go and Rust return typed values: see [Read decrypted values in Go and Rust](encrypt-decrypt.md#read-decrypted-values-in-go-and-rust).
 
 `decryptValues` accepts many inputs at once and groups them by contract address — so decrypting a page of transfers costs one round-trip per token, not one per transfer. A group only splits into more than one relayer request if its values would otherwise exceed the relayer's per-request size budget (see [Automatic chunking for large decrypt batches](../changelog/v3-4.md#automatic-chunking-for-large-decrypt-batches)). Results are cached per signer and contract, so re-decrypting an encrypted value you have already seen returns instantly without hitting the relayer.
 

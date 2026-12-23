@@ -3,7 +3,6 @@ package zama
 import (
 	"context"
 	"errors"
-	"math/big"
 
 	"github.com/ethereum/go-ethereum/common"
 	pb "github.com/zama-ai/sdk/clients/go/v4/internal/gen/zama/sdk/v1beta1"
@@ -13,24 +12,6 @@ import (
 type EncryptedInput struct {
 	EncryptedValue  common.Hash
 	ContractAddress common.Address
-}
-type ClearValueKind uint8
-
-const (
-	ClearUnknown ClearValueKind = iota
-	ClearBigInt
-	ClearBool
-	ClearString
-	ClearUndefined
-	ClearNumber
-)
-
-type ClearValue struct {
-	Kind    ClearValueKind
-	Integer *big.Int
-	Boolean bool
-	Text    string
-	Number  uint32
 }
 type DecryptOptions struct{ TimeoutMS *uint32 }
 type DelegatedDecryptOptions struct {
@@ -69,29 +50,6 @@ func optionalAddress(address *common.Address) []byte {
 		return nil
 	}
 	return address.Bytes()
-}
-func clearValue(value *pb.ClearValue) (ClearValue, error) {
-	if value == nil {
-		return ClearValue{}, errors.New("missing clear value")
-	}
-	switch v := value.Value.(type) {
-	case *pb.ClearValue_BigintValue:
-		n, ok := new(big.Int).SetString(v.BigintValue, 10)
-		if !ok || n.String() != v.BigintValue {
-			return ClearValue{}, errors.New("invalid bigint encoding")
-		}
-		return ClearValue{Kind: ClearBigInt, Integer: n}, nil
-	case *pb.ClearValue_BoolValue:
-		return ClearValue{Kind: ClearBool, Boolean: v.BoolValue}, nil
-	case *pb.ClearValue_StringValue:
-		return ClearValue{Kind: ClearString, Text: v.StringValue}, nil
-	case *pb.ClearValue_NumberValue:
-		return ClearValue{Kind: ClearNumber, Number: v.NumberValue}, nil
-	case *pb.ClearValue_UndefinedValue:
-		return ClearValue{Kind: ClearUndefined}, nil
-	default:
-		return ClearValue{}, errors.New("unknown clear value type")
-	}
 }
 func clearEntries(entries []*pb.ClearEntry) (map[common.Hash]ClearValue, error) {
 	values := make(map[common.Hash]ClearValue, len(entries))
