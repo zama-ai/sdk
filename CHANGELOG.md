@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.11.0-beta.2](https://github.com/zama-ai/sdk/compare/v3.11.0-beta.1...v3.11.0-beta.2) (2026-12-23)
+
+### Features
+
+- **sdk:** add a staking client and hooks ([#1150](https://github.com/zama-ai/sdk/issues/1150)) ([0912eae]())
+- **sdk:** report when an asynchronous vault releases a dispatched batch ([#1149](https://github.com/zama-ai/sdk/issues/1149)) ([c10f4a1]())
+
 ## [3.11.0-beta.1](https://github.com/zama-ai/sdk/compare/v3.10.0...v3.11.0-beta.1) (2026-12-22)
 
 ### Features
