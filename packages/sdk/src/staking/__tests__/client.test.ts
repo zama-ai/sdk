@@ -20,10 +20,16 @@ const BETA = defineStakingPool({
   chainId: 1,
   batchers: { stake: UNSTAKE, unstake: STAKE },
 });
-const POOLS = defineStakingPoolGroup({ id: "pools", pools: [ALPHA, BETA] });
+const GAMMA = defineStakingPool({
+  id: "gamma",
+  chainId: 1,
+  batchers: { stake: TOKEN, unstake: STAKE },
+});
+const POOLS = defineStakingPoolGroup({ id: "pools", pools: [ALPHA, BETA, GAMMA] });
 
 const ALPHA_VAULT = { id: "alpha", chainId: 1, batchers: { deposit: STAKE, redeem: [UNSTAKE] } };
 const BETA_VAULT = { id: "beta", chainId: 1, batchers: { deposit: UNSTAKE, redeem: STAKE } };
+const GAMMA_VAULT = { id: "gamma", chainId: 1, batchers: { deposit: TOKEN, redeem: STAKE } };
 
 const REF = { chainId: 1, batcher: STAKE, batchId: 4n } as const;
 const BASE = {
@@ -60,7 +66,7 @@ describe("joins", () => {
       .mockResolvedValue({ batches: [], txHashes: [] });
     await createStakingClient(sdk).stake(POOLS, { poolId: "beta", amount: 5n });
     expect(send).toHaveBeenCalledWith(
-      { id: "pools", vaults: [ALPHA_VAULT, BETA_VAULT] },
+      { id: "pools", vaults: [ALPHA_VAULT, BETA_VAULT, GAMMA_VAULT] },
       { vaultId: "beta", amount: 5n },
       undefined,
     );
@@ -112,7 +118,7 @@ describe("joins", () => {
       ],
     });
     expect(build).toHaveBeenCalledWith(
-      { id: "pools", vaults: [ALPHA_VAULT, BETA_VAULT] },
+      { id: "pools", vaults: [ALPHA_VAULT, BETA_VAULT, GAMMA_VAULT] },
       { vaultId: "alpha", account: ACCOUNT, amount: 5n },
       options,
     );
