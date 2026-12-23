@@ -118,7 +118,7 @@ export interface Call {
 // Warning: (ae-forgotten-export) The symbol "TransactionResult" needs to be exported by the entry point index.d.ts
 //
 // @public
-export function claimMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.claim"], BatchRef & {
+export function claimMutationOptions(client: Pick<VaultClient, "claim">): MutationFactoryOptions<readonly ["zama.vault.claim"], BatchRef & {
     readonly account?: Address;
 }, TransactionResult>;
 
@@ -143,10 +143,10 @@ export interface DispatchedTimes {
 }
 
 // @public
-export function dispatchMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.dispatch"], BatcherRef, TransactionResult>;
+export function dispatchMutationOptions(client: Pick<VaultClient, "dispatch">): MutationFactoryOptions<readonly ["zama.vault.dispatch"], BatcherRef, TransactionResult>;
 
 // @public
-export function finalizeMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.finalize"], BatchRef, TransactionResult>;
+export function finalizeMutationOptions(client: Pick<VaultClient, "finalize">): MutationFactoryOptions<readonly ["zama.vault.finalize"], BatchRef, TransactionResult>;
 
 // @public
 export interface GroupJoinInput<TVaultId extends string = string> extends JoinInput {
@@ -253,7 +253,7 @@ export interface PreparedJoin {
 }
 
 // @public
-export function quitMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.quit"], BatchRef, TransactionResult>;
+export function quitMutationOptions(client: Pick<VaultClient, "quit">): MutationFactoryOptions<readonly ["zama.vault.quit"], BatchRef, TransactionResult>;
 
 // @public
 export function redeemMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.redeem"], JoinVariables, JoinOutcome>;

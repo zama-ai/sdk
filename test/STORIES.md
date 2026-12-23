@@ -192,6 +192,13 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-VAULT-4 [gap]: Given a canceled batch, when anyone sends a recover for an account, then that account's deposit is paid back to it, and a second recover pays zero.
 - S-VAULT-5 [gap]: Given a dispatched batch whose vault has a cooldown, when it is finalized before its callback deadline, then it stays dispatched, shows the release time and does not list `finalize`; after that time, `finalize` settles the batch, even past that deadline.
 
+## S-STAKE: confidential staking
+
+- S-STAKE-1 [gap]: Given a staking pool, when the user stakes, the batch settles and it is claimed, then they receive the staked token.
+- S-STAKE-2 [gap]: Given an unstake batch in its cooldown, when it is read, then its status is `cooldown` with the release time; after that time it settles, and a claim pays the original token.
+- S-STAKE-3 [gap]: Given a pool group, when the user stakes into one pool, then that pool's batch gets the amount and every other open pool's batch gets an encrypted zero.
+- S-STAKE-4 [gap]: Given a queued or canceled batch, when its depositor quits, then the amount is paid back.
+
 ## S-NODE: non-browser runtimes
 
 - S-NODE-1 [covered]: Given a Node app with the SDK on anvil, when it shields and reads, then it works.

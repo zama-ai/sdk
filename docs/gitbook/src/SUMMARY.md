@@ -64,6 +64,11 @@
 - [Handle wallet prompts, batchers and custom sending](guides/vaults/advanced.md)
 - [Building a vault UI](guides/vaults/building-a-ui.md)
 
+## Staking
+
+- [Staking overview](guides/staking/overview.md)
+- [Stake and unstake](guides/staking/stake-and-unstake.md)
+
 ## Go & Rust guide
 
 - [Go & Rust overview](native/README.md)
@@ -86,6 +91,7 @@
   - [WrappedToken](reference/sdk/WrappedToken.md)
   - [WrappersRegistry](reference/sdk/WrappersRegistry.md)
   - [VaultClient](reference/sdk/VaultClient.md)
+  - [StakingClient](reference/sdk/StakingClient.md)
   - [web() transport](reference/sdk/RelayerWeb.md)
   - [node() transport](reference/sdk/RelayerNode.md)
   - [cleartext() transport](reference/sdk/RelayerCleartext.md)
@@ -163,6 +169,7 @@
   - [useQuit](reference/react/useQuit.md)
   - [useDispatch](reference/react/useDispatch.md)
   - [useFinalize](reference/react/useFinalize.md)
+  - [Staking hooks](reference/react/staking-hooks.md)
   - [Query keys](reference/react/query-keys.md)
 
 - [Go client](native/reference/go-client.md)

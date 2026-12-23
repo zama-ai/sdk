@@ -590,6 +590,30 @@
       "include_in_llms_full": true
     },
     {
+      "id": "doc:guides/staking/overview",
+      "title": "Staking overview",
+      "source_path": "docs/gitbook/src/guides/staking/overview.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/overview.md",
+      "source_type": "official-doc",
+      "category": "guides",
+      "logical_path": "guides/staking/overview",
+      "description": "How confidential staking works from the SDK. Pools, batches, the cooldown of an unstake, and which pool to offer.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
+      "id": "doc:guides/staking/stake-and-unstake",
+      "title": "Stake and unstake",
+      "source_path": "docs/gitbook/src/guides/staking/stake-and-unstake.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md",
+      "source_type": "official-doc",
+      "category": "guides",
+      "logical_path": "guides/staking/stake-and-unstake",
+      "description": "Define a staking pool, stake or unstake a confidential token with the Zama SDK, and follow each batch through its cooldown to the payout.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
       "id": "doc:native/README",
       "title": "Go & Rust overview",
       "source_path": "docs/gitbook/src/native/README.md",
@@ -790,6 +814,18 @@
       "category": "reference-sdk",
       "logical_path": "reference/sdk/VaultClient",
       "description": "Reference for defineVault, defineVaultGroup, createVaultClient and the VaultClient methods and types.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
+      "id": "doc:reference/sdk/StakingClient",
+      "title": "StakingClient",
+      "source_path": "docs/gitbook/src/reference/sdk/StakingClient.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md",
+      "source_type": "official-doc",
+      "category": "reference-sdk",
+      "logical_path": "reference/sdk/StakingClient",
+      "description": "Reference for defineStakingPool, defineStakingPoolGroup, createStakingClient and the StakingClient methods and types.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },
@@ -1714,6 +1750,18 @@
       "category": "reference-react",
       "logical_path": "reference/react/useFinalize",
       "description": "Mutation hook that settles a dispatched vault batch.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
+      "id": "doc:reference/react/staking-hooks",
+      "title": "Staking hooks",
+      "source_path": "docs/gitbook/src/reference/react/staking-hooks.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/staking-hooks.md",
+      "source_type": "official-doc",
+      "category": "reference-react",
+      "logical_path": "reference/react/staking-hooks",
+      "description": "React hooks that stake and unstake a confidential token and follow each batch.",
       "include_in_llms_txt": true,
       "include_in_llms_full": true
     },

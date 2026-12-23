@@ -63,6 +63,9 @@
       "vaults": [
         "./dist/esm/vaults/index.d.ts"
       ],
+      "staking": [
+        "./dist/esm/staking/index.d.ts"
+      ],
       "internal": [
         "./dist/esm/internal/index.d.ts"
       ]
@@ -177,6 +180,18 @@
       },
       "default": "./dist/esm/vaults/index.js"
     },
+    "./staking": {
+      "@zama-fhe/source": "./src/staking/index.ts",
+      "import": {
+        "types": "./dist/esm/staking/index.d.ts",
+        "default": "./dist/esm/staking/index.js"
+      },
+      "require": {
+        "types": "./dist/esm/staking/index.d.ts",
+        "default": "./dist/cjs/staking/index.cjs"
+      },
+      "default": "./dist/esm/staking/index.js"
+    },
     "./encrypt.worker.js": "./dist/esm/encrypt.worker.js",
     "./package.json": {
       "default": "./package.json"
@@ -201,8 +216,8 @@
     "build": "rm -rf dist && rolldown --config rolldown.config.ts",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
-    "api-report": "api-extractor run --local -c api-extractor.json && api-extractor run --local -c api-extractor.web.json && api-extractor run --local -c api-extractor.viem.json && api-extractor run --local -c api-extractor.ethers.json && api-extractor run --local -c api-extractor.node.json && api-extractor run --local -c api-extractor.query.json && api-extractor run --local -c api-extractor.vaults.json",
-    "api-report:check": "api-extractor run -c api-extractor.json && api-extractor run -c api-extractor.web.json && api-extractor run -c api-extractor.viem.json && api-extractor run -c api-extractor.ethers.json && api-extractor run -c api-extractor.node.json && api-extractor run -c api-extractor.query.json && api-extractor run -c api-extractor.vaults.json"
+    "api-report": "api-extractor run --local -c api-extractor.json && api-extractor run --local -c api-extractor.web.json && api-extractor run --local -c api-extractor.viem.json && api-extractor run --local -c api-extractor.ethers.json && api-extractor run --local -c api-extractor.node.json && api-extractor run --local -c api-extractor.query.json && api-extractor run --local -c api-extractor.vaults.json && api-extractor run --local -c api-extractor.staking.json",
+    "api-report:check": "api-extractor run -c api-extractor.json && api-extractor run -c api-extractor.web.json && api-extractor run -c api-extractor.viem.json && api-extractor run -c api-extractor.ethers.json && api-extractor run -c api-extractor.node.json && api-extractor run -c api-extractor.query.json && api-extractor run -c api-extractor.vaults.json && api-extractor run -c api-extractor.staking.json"
   },
   "dependencies": {
     "@fhevm/sdk": "0.13.9",

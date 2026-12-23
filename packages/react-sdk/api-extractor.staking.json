@@ -1,0 +1,9 @@
+{
+  "extends": "../../api-extractor.base.json",
+  "mainEntryPointFilePath": "<projectFolder>/dist/staking/index.d.ts",
+  "apiReport": {
+    "enabled": true,
+    "reportFileName": "react-sdk-staking.api.md",
+    "reportFolder": "<projectFolder>/etc/"
+  }
+}
