@@ -145,7 +145,8 @@ export interface PreparedFinalize extends BatchRef {
 /** An operation that can be sent for a batch. */
 export type BatchAction = "claim" | "quit" | "dispatch" | "finalize";
 
-interface BatchBase extends BatchRef {
+/** What a batch has in every state. */
+export interface BatchBase extends BatchRef {
   /** The time the batch opened, in chain seconds. */
   readonly createdAt: bigint;
   /** The time from which anyone may dispatch it, in chain seconds, fixed when it opened. */
@@ -162,7 +163,8 @@ interface BatchBase extends BatchRef {
   readonly nextChangeAt: bigint | null;
 }
 
-interface DispatchedTimes {
+/** What a batch has once it was dispatched. */
+export interface DispatchedTimes {
   /** When it was dispatched, in chain seconds. */
   readonly dispatchedAt: bigint;
   /**

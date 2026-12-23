@@ -27,9 +27,6 @@ export interface AsyncRequest {
     readonly releasesAt: bigint | null;
 }
 
-// Warning: (ae-forgotten-export) The symbol "BatchBase" needs to be exported by the entry point index.d.ts
-// Warning: (ae-forgotten-export) The symbol "DispatchedTimes" needs to be exported by the entry point index.d.ts
-//
 // @public
 export type Batch = (BatchBase & {
     readonly state: "pending";
@@ -55,6 +52,18 @@ export type Batch = (BatchBase & {
 
 // @public
 export type BatchAction = "claim" | "quit" | "dispatch" | "finalize";
+
+// @public
+export interface BatchBase extends BatchRef {
+    readonly actions: readonly BatchAction[];
+    readonly createdAt: bigint;
+    // Warning: (ae-forgotten-export) The symbol "EncryptedValue" needs to be exported by the entry point index.d.ts
+    readonly deposit: EncryptedValue | null;
+    readonly dispatchableAt: bigint;
+    readonly nextChangeAt: bigint | null;
+    readonly observedAt: bigint;
+    readonly paused: boolean;
+}
 
 // @public
 export interface BatcherEntry {
@@ -126,6 +135,12 @@ export function defineVaultGroup<const TGroupId extends string, const TVaultId e
 
 // @public
 export function depositMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.deposit"], JoinVariables, JoinOutcome>;
+
+// @public
+export interface DispatchedTimes {
+    readonly cancelsAt: bigint;
+    readonly dispatchedAt: bigint;
+}
 
 // @public
 export function dispatchMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.dispatch"], BatcherRef, TransactionResult>;
