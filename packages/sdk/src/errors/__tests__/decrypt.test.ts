@@ -135,9 +135,6 @@ describe("wrapDecryptError", () => {
     });
 
     test("on the delegated path a not-entitled message maps to transient DelegationNotPropagatedError, not terminal NotEntitled", () => {
-      // A delegated ACL denial is *transient* under RPC lag / a just-landed
-      // delegation, so it must be retryable, mirroring the delegated-500
-      // handling, rather than terminal NotEntitledError.
       const relayerError = new Error(
         `User 0xDelegator is not authorized to decrypt handle 0x${"12".repeat(32)}!`,
       );

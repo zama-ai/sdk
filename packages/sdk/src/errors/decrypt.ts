@@ -112,8 +112,9 @@ export function wrapDecryptError(
   // (`checkDelegation`), an L1 read with no staleness tolerance: it fails
   // *transiently* when the delegation has just landed or the consumer's RPC
   // serves a lagging block. Terminal `NotEntitledError` ("never retry") would be
-  // the wrong signal for that propagation window, so (mirroring the delegated-500
-  // branch below) surface the retryable `DelegationNotPropagatedError` instead.
+  // the wrong signal for that propagation window, so surface the retryable
+  // `DelegationNotPropagatedError` instead. The "not authorized" match is
+  // defensive: `@fhevm/sdk` does not emit it on this path today.
   if (
     ctx.isDelegated &&
     error instanceof Error &&

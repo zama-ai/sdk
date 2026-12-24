@@ -852,11 +852,7 @@ describe("DecryptionService", () => {
       delegateAddress,
     }) => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
-      // The relayer's ACL gate throws a message-only Error; after the worker
-      // boundary only the message survives. On the delegated path that verdict
-      // is transient under propagation lag, so it is surfaced as the retryable
-      // DelegationNotPropagatedError, not the terminal NotEntitledError used for a
-      // direct signer denial.
+      // After the worker boundary only the message survives.
       vi.mocked(relayer.decryptValues).mockRejectedValue(
         new Error(`User ${delegatorAddress} is not authorized to decrypt handle ${HANDLE_A}!`),
       );

@@ -194,9 +194,9 @@ export function isNotEntitledMessage(message: string): boolean {
 /**
  * `@fhevm/sdk`'s delegated-decrypt gate (`checkDelegation`) throws `Delegate <a> is
  * not delegated by <b> to user decrypt handle <h> on contract <c>!` when the
- * delegation read fails, which is transient while a recent delegation propagates or
- * the RPC node lags. Matching it lets {@link wrapDecryptError} surface the retryable
- * DelegationNotPropagatedError.
+ * ACL reports no delegation for a handle, which can be transient while a recent
+ * delegation propagates or the RPC node lags. Matching it lets {@link wrapDecryptError}
+ * surface the retryable DelegationNotPropagatedError.
  *
  * The `error.test.ts` drift guard reads the installed `@fhevm/sdk` source and
  * fails loudly if the message is reworded.
