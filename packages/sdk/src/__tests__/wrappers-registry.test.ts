@@ -5,6 +5,7 @@ import { mainnet, sepolia } from "../chains";
 import { onTestFinished } from "vitest";
 import { describe, expect, test, vi } from "../test-fixtures";
 import { mockRegistry } from "../test-fixtures/registry";
+import type { GenericProvider } from "../types";
 import { WrappersRegistry } from "../wrappers-registry";
 
 const CUSTOM_REGISTRY = "0x5e5E5e5e5E5e5E5E5e5E5E5e5e5E5E5E5e5E5E5e" as Address;
@@ -405,6 +406,118 @@ describe("WrappersRegistry", () => {
           confidential: { name: "Confidential USDC", symbol: "cUSDC", decimals: 6 },
         },
       ]);
+    });
+  });
+
+  describe("listPairs with metadata", () => {
+    const metadataReads = new Set(["name", "symbol", "decimals", "totalSupply"]);
+    const metadataOf = (pair: (typeof pairs)[number], i: number) => ({
+      ...pair,
+      underlying: { name: `Token ${i}`, symbol: `T${i}`, decimals: 18, totalSupply: BigInt(i) },
+      confidential: { name: `Confidential ${i}`, symbol: `cT${i}`, decimals: 6 },
+    });
+    const failedMetadata = {
+      metadataFailed: true,
+      underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
+      confidential: { name: "Unknown", symbol: "???", decimals: 0 },
+    };
+
+    /**
+     * Answers the metadata reads of `pairs` on top of a v1 registry that lists them, and
+     * reverts every read on `reverting`. Returns a `multicall` that answers the same reads,
+     * and the most `readContract` metadata reads that were in flight at once.
+     */
+    function mockTokens(provider: GenericProvider, reverting?: Address) {
+      mockRegistry(provider, 1, listedPairs, { chainId: LOCAL_CHAIN });
+      const registryReads = vi.mocked(provider.readContract).getMockImplementation()!;
+      const answer = (config: any) => {
+        const i = pairs.findIndex(
+          (pair) =>
+            pair.tokenAddress === config.address ||
+            pair.confidentialTokenAddress === config.address,
+        );
+        if (config.address === reverting) {
+          throw new Error("execution reverted");
+        }
+        const pair = pairs[i]!;
+        const side = config.address === pair.tokenAddress ? "underlying" : "confidential";
+        return (metadataOf(pair, i)[side] as Record<string, unknown>)[config.functionName];
+      };
+      const inFlight = { now: 0, max: 0 };
+      vi.mocked(provider.readContract).mockImplementation(async (config: any) => {
+        if (!metadataReads.has(config.functionName)) {
+          return registryReads(config);
+        }
+        inFlight.max = Math.max(inFlight.max, ++inFlight.now);
+        await Promise.resolve();
+        inFlight.now--;
+        return answer(config);
+      });
+      const multicall = vi.fn(async ({ calls }: { calls: readonly unknown[] }) =>
+        calls.map(answer),
+      ) as unknown as NonNullable<GenericProvider["multicall"]>;
+      return { multicall, inFlight };
+    }
+
+    function chainRegistry(provider: GenericProvider) {
+      return new WrappersRegistry({
+        provider,
+        registryAddresses: { [LOCAL_CHAIN]: CUSTOM_REGISTRY },
+      });
+    }
+
+    test("reads the metadata of a page in one multicall", async ({ provider }) => {
+      const { multicall } = mockTokens(provider);
+      provider.multicall = multicall;
+
+      const result = await chainRegistry(provider).listPairs({ metadata: true });
+
+      expect(result.items).toEqual(pairs.map((pair, i) => valid(metadataOf(pair, i))));
+      expect(multicall).toHaveBeenCalledTimes(1);
+      const reads = vi.mocked(provider.readContract).mock.calls.map(([c]) => c.functionName);
+      expect(reads.filter((name) => metadataReads.has(name))).toEqual([]);
+    });
+
+    test("marks only the pair whose metadata read reverts as failed", async ({ provider }) => {
+      const { multicall } = mockTokens(provider, pairs[2]!.confidentialTokenAddress);
+      provider.multicall = multicall;
+
+      const result = await chainRegistry(provider).listPairs({ metadata: true });
+
+      expect(result.items).toEqual(
+        pairs.map((pair, i) =>
+          valid(i === 2 ? { ...pair, ...failedMetadata } : metadataOf(pair, i)),
+        ),
+      );
+    });
+
+    test("reads a few pairs at a time without multicall", async ({ provider }) => {
+      const { inFlight } = mockTokens(provider, pairs[2]!.tokenAddress);
+
+      const result = await chainRegistry(provider).listPairs({ metadata: true });
+
+      expect(result.items).toEqual(
+        pairs.map((pair, i) =>
+          valid(i === 2 ? { ...pair, ...failedMetadata } : metadataOf(pair, i)),
+        ),
+      );
+      expect(inFlight.max).toBeLessThan(pairs.length * 7);
+    });
+
+    test("reads only the pairs that are not cached", async ({ provider }) => {
+      const { multicall } = mockTokens(provider);
+      provider.multicall = multicall;
+      const registry = chainRegistry(provider);
+      await registry.listPairs({ metadata: true, pageSize: 2 });
+      vi.mocked(multicall).mockClear();
+
+      const result = await registry.listPairs({ metadata: true, pageSize: 3 });
+
+      expect(result.items).toEqual(pairs.slice(0, 3).map((pair, i) => valid(metadataOf(pair, i))));
+      expect(vi.mocked(multicall).mock.calls.map(([{ calls }]) => calls.length)).toEqual([7]);
+
+      await registry.listPairs({ metadata: true, pageSize: 3 });
+      expect(multicall).toHaveBeenCalledTimes(1);
     });
   });
 

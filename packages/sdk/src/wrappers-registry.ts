@@ -20,7 +20,10 @@ import { TokenListReadFailedError } from "./errors/registry";
 import { mainnet, polygon, sepolia, hoodi, bscTestnet, chains } from "./chains";
 import { checksummedAddress, nonNegativeSeconds } from "./schemas/primitives";
 import { readTokenList } from "./token-list";
+import { pLimit } from "./utils/concurrency";
 import { isContractCallError } from "./utils/error";
+import { readContracts } from "./utils/multicall";
+import type { MulticallReturnType } from "./types";
 import type { GenericProvider } from "./types/provider";
 import { parseSchema } from "./validation";
 
@@ -104,6 +107,9 @@ export interface ListPairsOptions {
 /** Shorter TTL for negative lookups (5 minutes) so newly registered tokens are discoverable quickly. */
 const NEGATIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 
+/** Pairs whose metadata is read at once when a page cannot be read in one multicall. */
+const METADATA_CONCURRENCY = 4;
+
 /** Cache entry with expiry timestamp. */
 interface CacheEntry<T> {
   data: T;
@@ -124,6 +130,28 @@ interface ChainRegistry {
 }
 
 type PairMetadata = Omit<TokenWrapperPairWithMetadata, keyof TokenWrapperPair>;
+
+function failedMetadata() {
+  return {
+    metadataFailed: true,
+    underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
+    confidential: { name: "Unknown", symbol: "???", decimals: 0 },
+  };
+}
+
+function metadataCalls(pair: TokenWrapperPair) {
+  return [
+    nameContract(pair.tokenAddress),
+    symbolContract(pair.tokenAddress),
+    decimalsContract(pair.tokenAddress),
+    erc20TotalSupplyContract(pair.tokenAddress),
+    nameContract(pair.confidentialTokenAddress),
+    symbolContract(pair.confidentialTokenAddress),
+    decimalsContract(pair.confidentialTokenAddress),
+  ] as const;
+}
+
+type MetadataResults = MulticallReturnType<ReturnType<typeof metadataCalls>>;
 
 // Cached pairs leave the class as copies, so a caller that changes one does not change the cache.
 function copyPairs(pairs: readonly TokenWrapperPair[]): TokenWrapperPair[] {
@@ -436,9 +464,7 @@ export class WrappersRegistry {
     }
 
     const chainId = await this.provider.getChainId();
-    const metadataItems = await Promise.all(
-      items.map((pair) => this.#cachedPairWithMetadata(chainId, pair)),
-    );
+    const metadataItems = await this.#pairsWithMetadata(chainId, items);
     return { items: metadataItems, total, page, pageSize };
   }
 
@@ -473,46 +499,86 @@ export class WrappersRegistry {
     return { items, total };
   }
 
-  /** A pair whose metadata cannot be read gets placeholder metadata with `metadataFailed: true`. */
-  async #cachedPairWithMetadata(
+  /**
+   * Adds metadata to `pairs`, reading only the pairs that are not cached. A pair whose
+   * metadata cannot be read gets placeholder metadata with `metadataFailed: true`.
+   */
+  async #pairsWithMetadata(
     chainId: number,
-    pair: TokenWrapperPair,
-  ): Promise<TokenWrapperPairWithMetadata> {
-    const cacheKey = `metadata:${chainId}:${pair.tokenAddress}:${pair.confidentialTokenAddress}`;
-    let metadata = this.#getCached<PairMetadata>(cacheKey);
-    if (metadata === undefined) {
-      try {
-        metadata = this.#setCached(cacheKey, await this.#readMetadata(pair));
-      } catch {
-        metadata = this.#setCached(
-          cacheKey,
-          {
-            metadataFailed: true as const,
-            underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
-            confidential: { name: "Unknown", symbol: "???", decimals: 0 },
-          },
-          NEGATIVE_CACHE_TTL_MS,
-        );
+    pairs: readonly TokenWrapperPair[],
+  ): Promise<TokenWrapperPairWithMetadata[]> {
+    const entries = pairs.map((pair) => {
+      const key = `metadata:${chainId}:${pair.tokenAddress}:${pair.confidentialTokenAddress}`;
+      return { pair, key, cached: this.#getCached<PairMetadata>(key) };
+    });
+    const missing = entries.flatMap(({ pair, cached }) => (cached === undefined ? [pair] : []));
+    const read = missing.length > 0 ? await this.#readMetadata(chainId, missing) : [];
+
+    let next = 0;
+    return entries.map(({ pair, key, cached }) => {
+      if (cached !== undefined) {
+        return { ...pair, ...cached };
       }
-    }
-    return { ...pair, ...metadata };
+      const metadata = read[next++];
+      return {
+        ...pair,
+        ...this.#setCached(
+          key,
+          metadata ?? failedMetadata(),
+          metadata === undefined ? NEGATIVE_CACHE_TTL_MS : undefined,
+        ),
+      };
+    });
   }
 
-  async #readMetadata(pair: TokenWrapperPair): Promise<PairMetadata> {
-    const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = await Promise.all([
-      this.provider.readContract(nameContract(pair.tokenAddress)),
-      this.provider.readContract(symbolContract(pair.tokenAddress)),
-      this.provider.readContract(decimalsContract(pair.tokenAddress)),
-      this.provider.readContract(erc20TotalSupplyContract(pair.tokenAddress)),
-      this.provider.readContract(nameContract(pair.confidentialTokenAddress)),
-      this.provider.readContract(symbolContract(pair.confidentialTokenAddress)),
-      this.provider.readContract(decimalsContract(pair.confidentialTokenAddress)),
-    ]);
+  /**
+   * Reads the metadata of `pairs` in one multicall. A multicall rejects when one read
+   * reverts, so the pairs are then read one by one. `undefined` for a pair that fails alone.
+   */
+  async #readMetadata(
+    chainId: number,
+    pairs: readonly TokenWrapperPair[],
+  ): Promise<(PairMetadata | undefined)[]> {
+    if (this.provider.multicall !== undefined && pairs.length > 1) {
+      try {
+        return await this.#readPairsMetadata(chainId, pairs);
+      } catch {
+        // Read each pair alone below.
+      }
+    }
+    return pLimit(
+      pairs.map((pair) => async () => {
+        try {
+          const [metadata] = await this.#readPairsMetadata(chainId, [pair]);
+          return metadata;
+        } catch {
+          return undefined;
+        }
+      }),
+      METADATA_CONCURRENCY,
+    );
+  }
 
-    return {
-      underlying: { name: uName, symbol: uSymbol, decimals: uDecimals, totalSupply: uTotalSupply },
-      confidential: { name: cName, symbol: cSymbol, decimals: cDecimals },
-    };
+  async #readPairsMetadata(
+    chainId: number,
+    pairs: readonly TokenWrapperPair[],
+  ): Promise<PairMetadata[]> {
+    const results = await readContracts(this.provider, pairs.flatMap(metadataCalls), chainId);
+    return pairs.map((_, i) => {
+      const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = results.slice(
+        i * 7,
+        (i + 1) * 7,
+      ) as MetadataResults;
+      return {
+        underlying: {
+          name: uName,
+          symbol: uSymbol,
+          decimals: uDecimals,
+          totalSupply: uTotalSupply,
+        },
+        confidential: { name: cName, symbol: cSymbol, decimals: cDecimals },
+      };
+    });
   }
 
   // ---------------------------------------------------------------------------
