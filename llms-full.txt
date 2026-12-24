@@ -11316,7 +11316,7 @@ For a custom wallet:
 
 Wallet callbacks can run concurrently. Each built-in adapter instance sends one write at a time, so its concurrent writes do not reuse a nonce, and a stalled broadcast delays the next write by up to the broadcast timeout. A custom wallet must coordinate nonces across concurrent writes itself.
 
-Report a rejection or failure as an SDK error. Report a revert detected before broadcast with Go `ExecutionRevertError` or Rust `SdkError::execution_reverted`; the operation then fails with `TRANSACTION_REVERTED`, or with `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`, `HCU_CARRIED_DEPTH_EXCEEDED`, `HCU_CALLER_NOT_ALLOWLISTED`, `HCU_BLOCK_LIMIT_EXCEEDED`, or `HCU_TRANSACTION_LIMIT_EXCEEDED` when the revert is one of the protocol's FHE compute (HCU) limits.
+Report a rejection or failure as an SDK error. Report a revert detected before broadcast with Go `ExecutionRevertError` or Rust `SdkError::execution_reverted`; the operation then fails with `TRANSACTION_REVERTED`, or with `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`, `HCU_CARRIED_DEPTH_EXCEEDED`, `HCU_CALLER_NOT_ALLOWLISTED`, `HCU_BLOCK_LIMIT_EXCEEDED`, or `HCU_TRANSACTION_LIMIT_EXCEEDED` when the revert comes from the protocol's FHE compute (HCU) limits or allowlist.
 
 If a write ends without a clear result, follow [Resolve uncertain transaction outcomes](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/native/guides/uncertain-transaction-outcomes.md).
 
@@ -11706,20 +11706,20 @@ Check your application's transaction records before repeating an SDK write that 
 
 Record every transaction hash in your wallet's write path, together with the account, chain, nonce, and operation.
 
-| Result                                                                                 | Next action                                                                  |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `SIGNING_REJECTED`                                                                     | Request another wallet action only after user approval                       |
-| `SIGNING_FAILED` or `CHAIN_MISMATCH` before broadcast                                  | Correct the wallet or provider configuration                                 |
-| `TRANSACTION_REVERTED`                                                                 | Inspect the revert and fix its cause before submitting another write         |
-| `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`                                                       | Wait for the suggested delay if present, then simulate again                 |
-| `HCU_CARRIED_DEPTH_EXCEEDED`                                                           | Wait for the suggested delay if present, then simulate again                 |
-| `HCU_CALLER_NOT_ALLOWLISTED`                                                           | Nothing was sent; do not retry until the contract is on the allowlist        |
-| `HCU_BLOCK_LIMIT_EXCEEDED`                                                             | Nothing was sent; submit again in a later block                              |
-| `HCU_TRANSACTION_LIMIT_EXCEEDED`                                                       | Nothing was sent; split the work into smaller transactions                   |
-| `TRANSACTION_REPLACED`                                                                 | The wallet cancelled or replaced the write; it never ran                     |
-| `TRANSACTION_OUTCOME_UNKNOWN`                                                          | Reconcile the recorded hash and account transactions before submitting again |
-| Transport failure or cancellation after the wallet received the write                  | Treat the outcome as uncertain, whatever the error code                      |
-| Cancellation, deadline, account change, or context close before the wallet received it | The operation fails with `CANCELLED`; nothing was sent                       |
+| Result                                                                                 | Next action                                                                    |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `SIGNING_REJECTED`                                                                     | Request another wallet action only after user approval                         |
+| `SIGNING_FAILED` or `CHAIN_MISMATCH` before broadcast                                  | Correct the wallet or provider configuration                                   |
+| `TRANSACTION_REVERTED`                                                                 | Inspect the revert and fix its cause before submitting another write           |
+| `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`                                                       | Nothing was sent; wait for the suggested delay if present, then simulate again |
+| `HCU_CARRIED_DEPTH_EXCEEDED`                                                           | Nothing was sent; wait for the suggested delay if present, then simulate again |
+| `HCU_CALLER_NOT_ALLOWLISTED`                                                           | Nothing was sent; do not retry until the contract is on the allowlist          |
+| `HCU_BLOCK_LIMIT_EXCEEDED`                                                             | Nothing was sent; submit again in a later block                                |
+| `HCU_TRANSACTION_LIMIT_EXCEEDED`                                                       | Nothing was sent; split the work into smaller transactions                     |
+| `TRANSACTION_REPLACED`                                                                 | The wallet cancelled or replaced the write; it never ran                       |
+| `TRANSACTION_OUTCOME_UNKNOWN`                                                          | Reconcile the recorded hash and account transactions before submitting again   |
+| Transport failure or cancellation after the wallet received the write                  | Treat the outcome as uncertain, whatever the error code                        |
+| Cancellation, deadline, account change, or context close before the wallet received it | The operation fails with `CANCELLED`; nothing was sent                         |
 
 `TRANSACTION_OUTCOME_UNKNOWN` also covers a transaction whose receipt the SDK could not read. Even when no hash reached the daemon, it covers a closed signer channel, an invalid wallet reply, and a cancellation after the wallet received the write.
 
@@ -15144,7 +15144,7 @@ These errors can be retried with backoff: `RpcRateLimitError`, `RelayerRequestFa
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                  |
 | `GlobalHcuRateLimitExceededError`         | `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`         | The global FHE compute budget needs time to recover (retryable)                                                                           |
-| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value, such as a balance, still has too much FHE compute (HCU) queued behind it (retryable)                                  |
+| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value, such as a balance, depends on too much pending FHE compute (HCU) (retryable)                                          |
 | `HcuCallerNotAllowlistedError`            | `HCU_CALLER_NOT_ALLOWLISTED`             | The contract is not on the protocol's active FHE compute allowlist                                                                        |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
@@ -15432,7 +15432,7 @@ matchZamaError(error, { TRANSACTION_REPLACED: () => showNotice("Transaction canc
 
 The shared FHE compute budget recovers over time. If the provider returns the full revert data, `retryAfterSeconds(error)` gives the estimated wait in seconds for the operation that failed. Otherwise, use your own backoff.
 
-Simulate the whole transaction again after waiting. Other transactions can use the freed capacity, and a later operation in your transaction may need more.
+**How to handle:** Wait, then simulate the whole transaction again. Other transactions can use the freed capacity, and a later operation in your transaction may need more.
 
 If the transaction reverts after broadcast, the failed receipt alone gives no reason. The SDK reports `TransactionRevertedError` without a retry hint.
 
@@ -15440,7 +15440,7 @@ If the transaction reverts after broadcast, the failed receipt alone gives no re
 
 **Code:** `HCU_CARRIED_DEPTH_EXCEEDED`
 
-Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much of that work can queue behind one value across transactions. The transaction builds on a value that is over the limit.
+Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much pending work one value can depend on across transactions. A value in this transaction, usually the new balance, is over the limit.
 
 ```ts
 matchZamaError(error, {
@@ -16863,7 +16863,7 @@ Returns a `PreparedTransaction`. All three fields are JSON-safe, so the object c
 - [`DecryptionFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#decryptionfailederror) - fallback for an unclassified public-decryption failure (`FinalizeUnwrap`); classified failures preserve their specific [SDK error](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md)
 - [`DelegationExpirationTooSoonError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#delegationexpirationtoosoonerror) / [`DelegationSelfNotAllowedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#delegationselfnotallowederror) / [`DelegationDelegateEqualsContractError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#delegationdelegateequalscontracterror) - delegation guards (`DelegateDecryption`)
 - [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror) - gas estimation reverted, for example when `Wrap` is prepared before its approval mines
-- [`GlobalHcuRateLimitExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#globalhcuratelimitexceedederror) / [`HcuCarriedDepthExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcucarrieddepthexceedederror) / [`HcuCallerNotAllowlistedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcucallernotallowlistederror) / [`HcuBlockLimitExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcublocklimitexceedederror) / [`HcuTransactionLimitExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcutransactionlimitexceedederror) - gas estimation hit the protocol's FHE compute (HCU) limits
+- [`GlobalHcuRateLimitExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#globalhcuratelimitexceedederror) / [`HcuCarriedDepthExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcucarrieddepthexceedederror) / [`HcuCallerNotAllowlistedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcucallernotallowlistederror) / [`HcuBlockLimitExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcublocklimitexceedederror) / [`HcuTransactionLimitExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcutransactionlimitexceedederror) - gas estimation hit the protocol's FHE compute (HCU) limits or allowlist
 
 ### preparePermit
 

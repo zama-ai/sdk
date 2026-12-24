@@ -34,9 +34,9 @@ export const ZamaErrorCode = {
   TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN",
   /** The transaction was cancelled or replaced by another at the same nonce, so it never ran. */
   TransactionReplaced: "TRANSACTION_REPLACED",
-  /** The global FHE compute budget (HCU) needs time to recover. */
+  /** The global FHE compute budget (HCU) is spent. Retryable: it recovers over time. */
   GlobalHcuRateLimitExceeded: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED",
-  /** An encrypted value still has too much FHE compute (HCU) queued behind it. Retryable: the queue drains over time. */
+  /** An encrypted value depends on too much pending FHE compute (HCU). Retryable: the pending compute drains over time. */
   HcuCarriedDepthExceeded: "HCU_CARRIED_DEPTH_EXCEEDED",
   /** The contract is not on the protocol's active FHE compute allowlist. */
   HcuCallerNotAllowlisted: "HCU_CALLER_NOT_ALLOWLISTED",

@@ -138,7 +138,7 @@ These errors can be retried with backoff: `RpcRateLimitError`, `RelayerRequestFa
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                  |
 | `GlobalHcuRateLimitExceededError`         | `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`         | The global FHE compute budget needs time to recover (retryable)                                                                           |
-| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value, such as a balance, still has too much FHE compute (HCU) queued behind it (retryable)                                  |
+| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value, such as a balance, depends on too much pending FHE compute (HCU) (retryable)                                          |
 | `HcuCallerNotAllowlistedError`            | `HCU_CALLER_NOT_ALLOWLISTED`             | The contract is not on the protocol's active FHE compute allowlist                                                                        |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
@@ -426,7 +426,7 @@ matchZamaError(error, { TRANSACTION_REPLACED: () => showNotice("Transaction canc
 
 The shared FHE compute budget recovers over time. If the provider returns the full revert data, `retryAfterSeconds(error)` gives the estimated wait in seconds for the operation that failed. Otherwise, use your own backoff.
 
-Simulate the whole transaction again after waiting. Other transactions can use the freed capacity, and a later operation in your transaction may need more.
+**How to handle:** Wait, then simulate the whole transaction again. Other transactions can use the freed capacity, and a later operation in your transaction may need more.
 
 If the transaction reverts after broadcast, the failed receipt alone gives no reason. The SDK reports `TransactionRevertedError` without a retry hint.
 
@@ -434,7 +434,7 @@ If the transaction reverts after broadcast, the failed receipt alone gives no re
 
 **Code:** `HCU_CARRIED_DEPTH_EXCEEDED`
 
-Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much of that work can queue behind one value across transactions. The transaction builds on a value that is over the limit.
+Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much pending work one value can depend on across transactions. A value in this transaction, usually the new balance, is over the limit.
 
 ```ts
 matchZamaError(error, {

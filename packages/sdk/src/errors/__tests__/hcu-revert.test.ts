@@ -62,16 +62,22 @@ describe("matchHcuRevert", () => {
     expect(retryAfterSeconds(mapped)).toBeUndefined();
   });
 
-  test("a contract address starting with the global selector cannot make a transaction limit retryable", () => {
-    const address = globalLimit(1n).slice(0, 42);
-    const error = {
-      message: `Execution reverted in wrap on ${address}: unrecognized error ${TX_LIMIT}`,
-      cause: { raw: TX_LIMIT },
-    };
-    const mapped = matchHcuRevert(error, "wrap");
-    expect(mapped).toBeInstanceOf(HcuTransactionLimitExceededError);
-    expect(isRetryable(mapped)).toBe(false);
-  });
+  test.each([
+    ["address", 42],
+    ["hash", 66],
+  ])(
+    "a %s starting with the global selector cannot make a transaction limit retryable",
+    (_, length) => {
+      const value = globalLimit(1n).slice(0, length);
+      const error = {
+        message: `Execution reverted in wrap on ${value}: unrecognized error ${TX_LIMIT}`,
+        cause: { raw: TX_LIMIT },
+      };
+      const mapped = matchHcuRevert(error, "wrap");
+      expect(mapped).toBeInstanceOf(HcuTransactionLimitExceededError);
+      expect(isRetryable(mapped)).toBe(false);
+    },
+  );
 
   test("maps viem's undecodable revert (raw + signature on a nested cause)", () => {
     // No SDK ABI carries HCULimit's errors, so viem cannot decode an errorName.
@@ -125,6 +131,16 @@ describe("matchHcuRevert", () => {
   });
 
   test.each([
+    {
+      name: "GlobalHCURateLimitExceeded",
+      selector: "0x571a520e",
+      ErrorClass: GlobalHcuRateLimitExceededError,
+    },
+    {
+      name: "HCUCarriedDepthExceeded",
+      selector: "0x8e17ecdc",
+      ErrorClass: HcuCarriedDepthExceededError,
+    },
     {
       name: "HCUBlockLimitExceeded",
       selector: BLOCK_LIMIT,

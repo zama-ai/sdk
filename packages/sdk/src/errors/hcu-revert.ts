@@ -22,11 +22,11 @@ const HCU_WAIT_REVERTS = [
     name: "HCUCarriedDepthExceeded",
     secondsIndex: 1,
     ErrorClass: HcuCarriedDepthExceededError,
-    message: "An encrypted value still has too much FHE compute (HCU depth) queued behind it.",
+    message: "An encrypted value depends on too much pending FHE compute (HCU depth).",
   },
 ] as const;
 
-/** HCULimit reverts without a wait. */
+/** HCULimit reverts that carry no wait time. */
 const HCU_REVERTS = [
   {
     selector: "0x1a59b854",

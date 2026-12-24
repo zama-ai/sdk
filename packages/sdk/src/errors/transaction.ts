@@ -49,7 +49,7 @@ export class TransactionReplacedError extends ZamaError {
   }
 }
 
-/** The global HCU meter has too little capacity left for this operation. */
+/** The protocol's global FHE compute budget (HCU) has too little left for this operation. It recovers over time. */
 export class GlobalHcuRateLimitExceededError extends ZamaError {
   /** Seconds before simulating again, if supplied. Other transactions can use the freed capacity. */
   readonly retryAfter: number | undefined;
@@ -61,7 +61,7 @@ export class GlobalHcuRateLimitExceededError extends ZamaError {
   }
 }
 
-/** An encrypted value the transaction builds on still has too much FHE compute (HCU) queued behind it. */
+/** An encrypted value in the transaction depends on too much FHE compute (HCU) that is still pending. */
 export class HcuCarriedDepthExceededError extends ZamaError {
   /** Seconds before simulating again, if supplied. More work on the same value makes the wait longer. */
   readonly retryAfter: number | undefined;
