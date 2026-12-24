@@ -185,15 +185,13 @@ test("delegated decrypts ignore the account and match the canonical SDK cache", 
     vi.mocked(direct.provider.readContract).mockResolvedValue((1n << 64n) - 1n);
     vi.mocked(context.provider.readContract).mockResolvedValue((1n << 64n) - 1n);
     for (const requester of [undefined, C, undefined]) {
-      const expected = await direct.sdk.decryption.delegatedDecryptValues(inputs, B, requester, {
+      const expected = await direct.sdk.decryption.delegatedDecryptValues(inputs, B, {
         waitForPropagation: false,
       });
       expect(await context.delegated(B, requester)).toEqual(expected);
     }
     expect(await context.delegated(B, Buffer.from([1, 2, 3]))).toEqual(
-      await direct.sdk.decryption.delegatedDecryptValues(inputs, B, undefined, {
-        waitForPropagation: false,
-      }),
+      await direct.sdk.decryption.delegatedDecryptValues(inputs, B, { waitForPropagation: false }),
     );
     expect(context.relayer.decryptValues).toHaveBeenCalledTimes(1);
     expect(direct.relayer.decryptValues).toHaveBeenCalledTimes(1);

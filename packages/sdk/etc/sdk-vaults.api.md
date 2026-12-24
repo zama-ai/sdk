@@ -49,12 +49,6 @@ export interface BatcherEntry {
     readonly lastBatchId?: bigint;
 }
 
-// @public @deprecated
-export interface BatcherHistory {
-    readonly latest: Address;
-    readonly retired: readonly RetiredBatcher[];
-}
-
 // @public
 export type BatcherRef = Pick<BatchRef, "chainId" | "batcher">;
 
@@ -230,11 +224,6 @@ export function quitMutationOptions(client: VaultClient): MutationFactoryOptions
 // @public
 export function redeemMutationOptions(client: VaultClient): MutationFactoryOptions<readonly ["zama.vault.redeem"], JoinVariables, JoinOutcome>;
 
-// @public @deprecated
-export type RetiredBatcher = BatcherEntry & {
-    readonly lastBatchId: bigint;
-};
-
 // @public
 export interface SendJoinOptions {
     readonly onJoinSubmitted?: (txHash: Hex) => void;
@@ -243,7 +232,7 @@ export interface SendJoinOptions {
 
 // @public
 export interface Vault<TVaultId extends string = string> {
-    readonly batchers: Readonly<Record<JoinDirection, Batchers | BatcherHistory>>;
+    readonly batchers: Readonly<Record<JoinDirection, Batchers>>;
     readonly chainId: number;
     readonly id: TVaultId;
 }

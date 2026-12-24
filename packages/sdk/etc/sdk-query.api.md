@@ -281,12 +281,9 @@ export class Decryption {
     delegatedBatchDecryptValues<T extends FheTypeName | undefined = undefined>(input: {
         encryptedInputs: DecryptInput[];
         delegatorAddress: Address;
-        accountAddress?: Address;
         maxConcurrency?: number;
     } & DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<BatchDecryptResult<T>>;
     delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(encryptedInputs: DecryptInput[], delegatorAddress: Address, options?: DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
-    // @deprecated
-    delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(encryptedInputs: DecryptInput[], delegatorAddress: Address, accountAddress: Address | undefined, options?: DelegatedDecryptOptions & DecryptTypeOptions<T>): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
 }
 
 // @public

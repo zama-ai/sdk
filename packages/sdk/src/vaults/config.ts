@@ -19,27 +19,6 @@ export interface BatcherEntry {
 /** The batchers of one vault direction: an address, or a list of addresses and {@link BatcherEntry} objects. A join or read throws on an empty list. */
 export type Batchers = Address | readonly (Address | BatcherEntry)[];
 
-/**
- * A batcher that took joins while its `currentBatchId` was at most `lastBatchId`.
- *
- * @deprecated List the batchers as {@link Batchers} instead, a retired one as `{ address, lastBatchId }`.
- */
-export type RetiredBatcher = BatcherEntry & { readonly lastBatchId: bigint };
-
-/**
- * Every batcher a vault has had in one direction. Read as the list
- * `[...retired, latest]`, so `latest` takes joins as soon as it is open, even
- * before a retired batcher reaches its `lastBatchId`.
- *
- * @deprecated List the batchers as {@link Batchers} instead.
- */
-export interface BatcherHistory {
-  /** Oldest first. */
-  readonly retired: readonly RetiredBatcher[];
-  /** The newest batcher. */
-  readonly latest: Address;
-}
-
 /** One vault: its chain and the batchers each direction joins. */
 export interface Vault<TVaultId extends string = string> {
   /** Names the vault in errors and query keys, and is what a group join passes as `vaultId`. */
@@ -50,7 +29,7 @@ export interface Vault<TVaultId extends string = string> {
    * The batchers each direction joins. A join reaches the open batch that is
    * dispatched next; paused and closed batchers take none.
    */
-  readonly batchers: Readonly<Record<JoinDirection, Batchers | BatcherHistory>>;
+  readonly batchers: Readonly<Record<JoinDirection, Batchers>>;
 }
 
 /** Vaults that take deposits in one confidential asset, joined together. */
@@ -159,8 +138,7 @@ export function scopeOf(target: Vault | VaultGroup): {
 }
 
 /**
- * Every batcher of `vault` in `direction`, checksummed, in declared order. A
- * history lists its retired batchers, then `latest`.
+ * Every batcher of `vault` in `direction`, checksummed, in declared order.
  *
  * @internal
  * @throws if no batcher is listed, or an address or a `lastBatchId` is invalid. {@link ConfigurationError}
@@ -179,27 +157,14 @@ export function batchersOf(
   return [first, ...rest];
 }
 
-function listOf(
-  declared: Batchers | BatcherHistory,
-  where: string,
-): readonly (Address | BatcherEntry)[] {
+function listOf(declared: Batchers, where: string): readonly (Address | BatcherEntry)[] {
   if (typeof declared === "string") {
     return [declared];
   }
   if (isArray(declared)) {
     return declared;
   }
-  if (!("latest" in declared)) {
-    throw new ConfigurationError(`${where} must be an address or a list`);
-  }
-  // Without its lastBatchId, a retired batcher would read as live and keep taking joins.
-  const unbounded = declared.retired.find((entry) => entry.lastBatchId === undefined);
-  if (unbounded !== undefined) {
-    throw new ConfigurationError(
-      `${where} ${unbounded.address} has an invalid lastBatchId: undefined`,
-    );
-  }
-  return [...declared.retired, declared.latest];
+  throw new ConfigurationError(`${where} must be an address or a list`);
 }
 
 // `Array.isArray` does not narrow a readonly array out of a union.

@@ -69,7 +69,7 @@ Ties go to the lowest batcher address, so every client picks the same batch. The
 Never remove a batcher from the list, even once its batches settled. Every batcher of a vault direction must serve the same ERC-4626 vault with the same asset and share token.
 {% endhint %}
 
-The earlier `BatcherHistory` form (`{ retired, latest }`) is deprecated. It still works, and reads as the list `[...retired, latest]`. So `latest` now takes joins as soon as it is open, even before a retired batcher reaches its `lastBatchId`.
+v4 removes the earlier `BatcherHistory` form (`{ retired, latest }`). Write it as the list `[...retired, latest]`. See [Migrate from v3 to v4](../migrate-v3-to-v4.md#batcherhistory-and-retiredbatcher).
 
 ## Bundling wallets
 

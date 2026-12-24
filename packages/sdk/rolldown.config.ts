@@ -127,7 +127,6 @@ const entryPoints = {
   index: "src/index.ts",
   "internal/index": "src/internal/index.ts",
   "chains/index": "src/chains/index.ts",
-  "cleartext/index": "src/cleartext/index.ts",
   "query/index": "src/query/index.ts",
   "web/index": "src/web/index.ts",
   "node/index": "src/node/index.ts",
