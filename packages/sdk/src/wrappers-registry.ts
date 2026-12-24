@@ -107,7 +107,7 @@ export interface ListPairsOptions {
 /** Shorter TTL for negative lookups (5 minutes) so newly registered tokens are discoverable quickly. */
 const NEGATIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 
-/** Pairs whose metadata is read at once when a page cannot be read in one multicall. */
+/** Most pairs whose metadata is read at once when a page is not read in one multicall. */
 const METADATA_CONCURRENCY = 4;
 
 /** Cache entry with expiry timestamp. */
@@ -512,7 +512,7 @@ export class WrappersRegistry {
       return { pair, key, cached: this.#getCached<PairMetadata>(key) };
     });
     const missing = entries.flatMap(({ pair, cached }) => (cached === undefined ? [pair] : []));
-    const read = missing.length > 0 ? await this.#readMetadata(chainId, missing) : [];
+    const read = missing.length > 0 ? await this.#readMetadata(missing) : [];
 
     let next = 0;
     return entries.map(({ pair, key, cached }) => {
@@ -532,24 +532,20 @@ export class WrappersRegistry {
   }
 
   /**
-   * Reads the metadata of `pairs` in one multicall. A multicall rejects when one read
-   * reverts, so the pairs are then read one by one. `undefined` for a pair that fails alone.
+   * Reads the metadata of `pairs`, in one multicall when the provider supports it. A multicall
+   * rejects when one read reverts, so on failure each pair is read on its own, and a pair whose
+   * read fails gets `undefined`.
    */
-  async #readMetadata(
-    chainId: number,
-    pairs: readonly TokenWrapperPair[],
-  ): Promise<(PairMetadata | undefined)[]> {
+  async #readMetadata(pairs: readonly TokenWrapperPair[]): Promise<(PairMetadata | undefined)[]> {
     if (this.provider.multicall !== undefined && pairs.length > 1) {
       try {
-        return await this.#readPairsMetadata(chainId, pairs);
-      } catch {
-        // Read each pair alone below.
-      }
+        return await this.#readPairsMetadata(pairs);
+      } catch {}
     }
     return pLimit(
       pairs.map((pair) => async () => {
         try {
-          const [metadata] = await this.#readPairsMetadata(chainId, [pair]);
+          const [metadata] = await this.#readPairsMetadata([pair]);
           return metadata;
         } catch {
           return undefined;
@@ -559,15 +555,16 @@ export class WrappersRegistry {
     );
   }
 
-  async #readPairsMetadata(
-    chainId: number,
-    pairs: readonly TokenWrapperPair[],
-  ): Promise<PairMetadata[]> {
-    const results = await readContracts(this.provider, pairs.flatMap(metadataCalls), chainId);
-    return pairs.map((_, i) => {
+  async #readPairsMetadata(pairs: readonly TokenWrapperPair[]): Promise<PairMetadata[]> {
+    const calls = pairs.map(metadataCalls);
+    const results = await readContracts(this.provider, calls.flat());
+    let offset = 0;
+    return calls.map((pairCalls) => {
+      const start = offset;
+      offset += pairCalls.length;
       const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = results.slice(
-        i * 7,
-        (i + 1) * 7,
+        start,
+        offset,
       ) as MetadataResults;
       return {
         underlying: {

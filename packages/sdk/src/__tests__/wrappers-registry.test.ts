@@ -489,6 +489,7 @@ describe("WrappersRegistry", () => {
           valid(i === 2 ? { ...pair, ...failedMetadata } : metadataOf(pair, i)),
         ),
       );
+      expect(multicall).toHaveBeenCalledTimes(1 + pairs.length);
     });
 
     test("reads a few pairs at a time without multicall", async ({ provider }) => {
@@ -508,13 +509,19 @@ describe("WrappersRegistry", () => {
       const { multicall } = mockTokens(provider);
       provider.multicall = multicall;
       const registry = chainRegistry(provider);
-      await registry.listPairs({ metadata: true, pageSize: 2 });
+      await registry.listPairs({ metadata: true, page: 2, pageSize: 1 });
       vi.mocked(multicall).mockClear();
 
       const result = await registry.listPairs({ metadata: true, pageSize: 3 });
 
       expect(result.items).toEqual(pairs.slice(0, 3).map((pair, i) => valid(metadataOf(pair, i))));
-      expect(vi.mocked(multicall).mock.calls.map(([{ calls }]) => calls.length)).toEqual([7]);
+      expect(multicall).toHaveBeenCalledTimes(1);
+      const read = vi.mocked(multicall).mock.calls[0]![0].calls.map((call: any) => call.address);
+      expect(new Set(read)).toEqual(
+        new Set(
+          [0, 2].flatMap((i) => [pairs[i]!.tokenAddress, pairs[i]!.confidentialTokenAddress]),
+        ),
+      );
 
       await registry.listPairs({ metadata: true, pageSize: 3 });
       expect(multicall).toHaveBeenCalledTimes(1);
