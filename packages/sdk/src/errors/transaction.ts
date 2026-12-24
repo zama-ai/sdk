@@ -49,6 +49,38 @@ export class TransactionReplacedError extends ZamaError {
   }
 }
 
+/** The protocol's global FHE compute budget (HCU) has too little left for this operation. It recovers over time. */
+export class GlobalHcuRateLimitExceededError extends ZamaError {
+  /** Seconds before simulating again, if supplied. Other transactions can use the freed capacity. */
+  readonly retryAfter: number | undefined;
+
+  constructor(message: string, options?: ErrorOptions & { retryAfter?: number }) {
+    super(ZamaErrorCode.GlobalHcuRateLimitExceeded, message, options);
+    this.name = "GlobalHcuRateLimitExceededError";
+    this.retryAfter = options?.retryAfter;
+  }
+}
+
+/** Carried depth limit: an encrypted value depends on too much unfinished FHE compute (HCU) from earlier transactions. */
+export class HcuCarriedDepthExceededError extends ZamaError {
+  /** Seconds before simulating again, if supplied. More work on the same value makes the wait longer. */
+  readonly retryAfter: number | undefined;
+
+  constructor(message: string, options?: ErrorOptions & { retryAfter?: number }) {
+    super(ZamaErrorCode.HcuCarriedDepthExceeded, message, options);
+    this.name = "HcuCarriedDepthExceededError";
+    this.retryAfter = options?.retryAfter;
+  }
+}
+
+/** The protocol's allowlist is active and does not include the contract that requested the FHE compute. */
+export class HcuCallerNotAllowlistedError extends ZamaError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(ZamaErrorCode.HcuCallerNotAllowlisted, message, options);
+    this.name = "HcuCallerNotAllowlistedError";
+  }
+}
+
 /**
  * The transaction needs more FHE compute (HCU) than the current block has
  * left. The budget resets every block, so a retry in the next block can succeed.

@@ -1402,6 +1402,9 @@ export const ZamaErrorCode: {
     readonly TransactionReverted: "TRANSACTION_REVERTED";
     readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
     readonly TransactionReplaced: "TRANSACTION_REPLACED";
+    readonly GlobalHcuRateLimitExceeded: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED";
+    readonly HcuCarriedDepthExceeded: "HCU_CARRIED_DEPTH_EXCEEDED";
+    readonly HcuCallerNotAllowlisted: "HCU_CALLER_NOT_ALLOWLISTED";
     readonly HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED";
     readonly HcuTransactionLimitExceeded: "HCU_TRANSACTION_LIMIT_EXCEEDED";
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";
