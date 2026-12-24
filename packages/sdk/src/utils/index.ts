@@ -3,6 +3,7 @@ export {
   isContractCallError,
   isRpcRateLimitError,
   isNotEntitledMessage,
+  isNotDelegatedMessage,
   isInvalidTransportKeyPairMessage,
   parseHandleFromMessage,
   extractRetryAfter,

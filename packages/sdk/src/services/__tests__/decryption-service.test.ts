@@ -854,8 +854,7 @@ describe("DecryptionService", () => {
       vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
       // The relayer's ACL gate throws a message-only Error; after the worker
       // boundary only the message survives. On the delegated path that verdict
-      // comes from the *delegator's* `persistAllowed` L1 read, which is false
-      // transiently under propagation lag, so it is surfaced as the retryable
+      // is transient under propagation lag, so it is surfaced as the retryable
       // DelegationNotPropagatedError, not the terminal NotEntitledError used for a
       // direct signer denial.
       vi.mocked(relayer.decryptValues).mockRejectedValue(
@@ -904,6 +903,38 @@ describe("DecryptionService", () => {
 
         await expect(promise).resolves.toEqual({ [HANDLE_A]: 7n });
         expect(relayer.decryptValues).toHaveBeenCalledTimes(3);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    test("delegatedDecryptValues retries a delegation-check denial and resolves once the delegation syncs", async ({
+      decryptionService,
+      provider,
+      relayer,
+      delegatorAddress,
+      delegateAddress,
+    }) => {
+      vi.useFakeTimers();
+      try {
+        vi.mocked(provider.readContract).mockResolvedValue(MAX_UINT64);
+        vi.mocked(relayer.decryptValues)
+          .mockRejectedValueOnce(
+            new Error(
+              `Delegate ${delegateAddress} is not delegated by ${delegatorAddress} to user decrypt handle ${HANDLE_A} on contract ${CONTRACT_A}!`,
+            ),
+          )
+          .mockResolvedValueOnce([{ type: "uint64", value: 7n } as TypedValue]);
+
+        const promise = decryptionService.delegatedDecryptValues(
+          handles([[HANDLE_A, CONTRACT_A]]),
+          delegatorAddress,
+          delegateAddress,
+        );
+        await vi.advanceTimersByTimeAsync(2_000);
+
+        await expect(promise).resolves.toEqual({ [HANDLE_A]: 7n });
+        expect(relayer.decryptValues).toHaveBeenCalledTimes(2);
       } finally {
         vi.useRealTimers();
       }
