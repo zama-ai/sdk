@@ -12,7 +12,7 @@ function buildMockQueryContext<TQueryKey extends readonly unknown[]>(queryKey: T
   };
 }
 
-/** Mounts the options on a fresh client, lets any fetch start, and returns the observer's result. */
+/** Subscribes for one macrotask, so any fetch the options trigger has started. */
 async function observeQuery<TData, TQueryKey extends readonly unknown[]>(
   options: QueryFactoryOptions<TData, Error, TData, TQueryKey>,
 ): Promise<QueryObserverResult<TData>> {
