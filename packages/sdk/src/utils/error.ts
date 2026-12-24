@@ -221,15 +221,21 @@ export const INVALID_KMS_CONTEXT_SELECTOR = "0x77ddbe81";
 /** Revert-data fields across clients: viem's `raw`/`signature`, ethers' `data`. */
 const REVERT_DATA_KEYS = ["data", "raw", "signature"] as const;
 
-/** A wrapper can carry just the selector while its cause has the full uint256 argument. */
-export function findRevertUint256(error: unknown, selector: string): bigint | undefined {
+/**
+ * Read the last argument, at `index`, of a revert whose arguments are all static.
+ * A wrapper can carry just the selector while its cause has the full arguments.
+ */
+export function findRevertUint256(
+  error: unknown,
+  selector: string,
+  index: number,
+): bigint | undefined {
+  const fullData = new RegExp(`^${selector}[0-9a-f]{${64 * (index + 1)}}$`, "i");
   const matches = (value: unknown): value is string =>
-    typeof value === "string" &&
-    value.toLowerCase().startsWith(selector) &&
-    /^0x[0-9a-f]{72}$/i.test(value);
+    typeof value === "string" && fullData.test(value);
   const node = findInErrorChain(error, (n) => REVERT_DATA_KEYS.some((key) => matches(n[key])));
   const data = node && REVERT_DATA_KEYS.map((key) => node[key]).find(matches);
-  return data ? BigInt(`0x${data.slice(10)}`) : undefined;
+  return data ? BigInt(`0x${data.slice(-64)}`) : undefined;
 }
 
 function nodeHasRevert(node: Record<string, unknown>, selector: string, name: string): boolean {
@@ -243,8 +249,10 @@ function nodeHasRevert(node: Record<string, unknown>, selector: string, name: st
   // carrying the data fields above.
   if (typeof node.message === "string") {
     const msg = node.message.toLowerCase();
-    // A target address or transaction hash can start with the same four bytes.
-    return msg.includes(name) || new RegExp(`\\b${selector}(?:[0-9a-f]{64})*\\b`).test(msg);
+    // Skip a 20-byte address or 32-byte hash that starts with the same four bytes.
+    return (
+      msg.includes(name) || new RegExp(`${selector}(?!(?:[0-9a-f]{32}|[0-9a-f]{56})\\b)`).test(msg)
+    );
   }
   return false;
 }

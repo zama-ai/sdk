@@ -12,6 +12,8 @@ export {
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
   GlobalHcuRateLimitExceededError,
+  HcuCarriedDepthExceededError,
+  HcuCallerNotAllowlistedError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
 } from "./transaction";

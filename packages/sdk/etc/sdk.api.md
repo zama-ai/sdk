@@ -8197,7 +8197,10 @@ export interface ErrorForCode {
     [ZamaErrorCode.EncryptedValueTypeMismatch]: EncryptedValueTypeMismatchError;
     [ZamaErrorCode.EncryptionFailed]: EncryptionFailedError;
     [ZamaErrorCode.ERC20ReadFailed]: ERC20ReadFailedError;
+    [ZamaErrorCode.GlobalHcuRateLimitExceeded]: GlobalHcuRateLimitExceededError;
     [ZamaErrorCode.HcuBlockLimitExceeded]: HcuBlockLimitExceededError;
+    [ZamaErrorCode.HcuCallerNotAllowlisted]: HcuCallerNotAllowlistedError;
+    [ZamaErrorCode.HcuCarriedDepthExceeded]: HcuCarriedDepthExceededError;
     [ZamaErrorCode.HcuTransactionLimitExceeded]: HcuTransactionLimitExceededError;
     [ZamaErrorCode.InsufficientAllowance]: InsufficientAllowanceError;
     [ZamaErrorCode.InsufficientConfidentialBalance]: InsufficientConfidentialBalanceError;
@@ -9796,6 +9799,14 @@ export function getDelegationExpiryContract(aclAddress: Address, delegatorAddres
 };
 
 // @public
+export class GlobalHcuRateLimitExceededError extends ZamaError {
+    constructor(message: string, options?: ErrorOptions & {
+        retryAfter?: number;
+    });
+    readonly retryAfter: number | undefined;
+}
+
+// @public
 export const hardhat: Readonly<{
     readonly id: 31337;
     readonly gatewayChainId: 100733346448153;
@@ -9815,6 +9826,19 @@ export const hardhat: Readonly<{
 // @public
 export class HcuBlockLimitExceededError extends ZamaError {
     constructor(message: string, options?: ErrorOptions);
+}
+
+// @public
+export class HcuCallerNotAllowlistedError extends ZamaError {
+    constructor(message: string, options?: ErrorOptions);
+}
+
+// @public
+export class HcuCarriedDepthExceededError extends ZamaError {
+    constructor(message: string, options?: ErrorOptions & {
+        retryAfter?: number;
+    });
+    readonly retryAfter: number | undefined;
 }
 
 // @public
@@ -23910,6 +23934,9 @@ export const ZamaErrorCode: {
     readonly TransactionReverted: "TRANSACTION_REVERTED";
     readonly TransactionOutcomeUnknown: "TRANSACTION_OUTCOME_UNKNOWN";
     readonly TransactionReplaced: "TRANSACTION_REPLACED";
+    readonly GlobalHcuRateLimitExceeded: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED";
+    readonly HcuCarriedDepthExceeded: "HCU_CARRIED_DEPTH_EXCEEDED";
+    readonly HcuCallerNotAllowlisted: "HCU_CALLER_NOT_ALLOWLISTED";
     readonly HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED";
     readonly HcuTransactionLimitExceeded: "HCU_TRANSACTION_LIMIT_EXCEEDED";
     readonly TransportKeyPairExpired: "KEYPAIR_EXPIRED";

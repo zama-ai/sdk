@@ -179,7 +179,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-ERR-8 [gap]: Given no wallet connected, when a write hook runs, then `WalletNotConnectedError`/`SignerRequiredError`.
 - S-ERR-9 [covered]: Given the wallet is on a different chain than the token, when a write runs, then `ChainMismatchError`.
 - S-ERR-10 [gap]: Given the KMS has not produced the decryption yet, when the SDK polls, then it waits and resolves, or fails with `DecryptionFailedError` after the deadline.
-- S-ERR-11 [gap]: Given an FHE operation over the HCU limit, the transaction limit is terminal, the block limit is retryable, and the global rate limit suggests when to simulate again if the provider returns the full revert.
+- S-ERR-11 [gap]: Given an FHE operation over the HCU limit, the transaction limit is terminal, the block limit is retryable, and the global rate limit and the carried depth limit suggest when to simulate again if the provider returns the full revert.
 - S-ERR-13 [gap]: Given a permit whose KMS context is no longer current, when the automatic new signature and retry also fail, then `RevokedKmsContextError`.
 
 ## S-OFFLINE: offline signing

@@ -139,6 +139,8 @@ export {
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
   GlobalHcuRateLimitExceededError,
+  HcuCarriedDepthExceededError,
+  HcuCallerNotAllowlistedError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   TransportKeyPairChangedError,

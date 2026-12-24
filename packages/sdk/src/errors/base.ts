@@ -36,6 +36,10 @@ export const ZamaErrorCode = {
   TransactionReplaced: "TRANSACTION_REPLACED",
   /** The global FHE compute budget (HCU) needs time to recover. */
   GlobalHcuRateLimitExceeded: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED",
+  /** An encrypted value still has too much FHE compute (HCU) queued behind it. Retryable: the queue drains over time. */
+  HcuCarriedDepthExceeded: "HCU_CARRIED_DEPTH_EXCEEDED",
+  /** The contract is not on the protocol's active FHE compute allowlist. */
+  HcuCallerNotAllowlisted: "HCU_CALLER_NOT_ALLOWLISTED",
   /** The block's FHE compute budget (HCU) is spent. Retryable: it resets every block. */
   HcuBlockLimitExceeded: "HCU_BLOCK_LIMIT_EXCEEDED",
   /** The transaction needs more FHE compute (HCU) than one transaction may use. */
@@ -156,6 +160,8 @@ const RETRYABLE_BY_CODE: Complete<Record<ZamaErrorCode, boolean>> = {
   [ZamaErrorCode.TransactionOutcomeUnknown]: false, // the transaction may be mined; a retry could submit it twice
   [ZamaErrorCode.TransactionReplaced]: false, // the sender chose to cancel or replace it
   [ZamaErrorCode.GlobalHcuRateLimitExceeded]: true,
+  [ZamaErrorCode.HcuCarriedDepthExceeded]: true,
+  [ZamaErrorCode.HcuCallerNotAllowlisted]: false, // only a protocol operator can add the contract
   [ZamaErrorCode.HcuBlockLimitExceeded]: true, // the block budget resets every block
   [ZamaErrorCode.HcuTransactionLimitExceeded]: false, // the same transaction costs the same HCU on every retry
   [ZamaErrorCode.TransportKeyPairExpired]: false,
@@ -261,7 +267,7 @@ export function isRetryable(error: unknown): error is ZamaError & { retryable: t
 }
 
 /**
- * The retry delay in seconds suggested by the relayer, RPC provider or global HCU meter.
+ * The retry delay in seconds suggested by the relayer, RPC provider or HCU limits.
  * `undefined` when the error isn't retryable, or is retryable but carries no
  * suggested delay (e.g. {@link DelegationNotPropagatedError}: retry that
  * with your own backoff).

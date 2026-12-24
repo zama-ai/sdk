@@ -3,6 +3,8 @@ import { describe, expect, test } from "../../test-fixtures";
 import {
   GlobalHcuRateLimitExceededError,
   HcuBlockLimitExceededError,
+  HcuCallerNotAllowlistedError,
+  HcuCarriedDepthExceededError,
   HcuTransactionLimitExceededError,
   isRetryable,
   retryAfterSeconds,
@@ -12,6 +14,7 @@ import { matchHcuRevert } from "../hcu-revert";
 const BLOCK_LIMIT = "0xad251174";
 const TX_LIMIT = "0x77e3c293";
 const DEPTH_LIMIT = "0xfc344870";
+const NOT_ALLOWLISTED = "0x1a59b854";
 
 const globalLimit = (seconds: bigint) =>
   encodeErrorResult({
@@ -19,15 +22,24 @@ const globalLimit = (seconds: bigint) =>
     args: [seconds],
   });
 
+const carriedDepth = (seconds: bigint) =>
+  encodeErrorResult({
+    abi: parseAbi(["error HCUCarriedDepthExceeded(address account, uint256 retryAfterSeconds)"]),
+    args: ["0xffffffffffffffffffffffffffffffffffffffff", seconds],
+  });
+
 describe("matchHcuRevert", () => {
-  test("uses the contract's delay in seconds even when the outer error only has a selector", () => {
-    const raw = globalLimit(13n);
+  test.each([
+    { raw: globalLimit(13n), ErrorClass: GlobalHcuRateLimitExceededError },
+    { raw: carriedDepth(13n), ErrorClass: HcuCarriedDepthExceededError },
+  ])("uses the delay of $ErrorClass.name even when the outer error only has a selector", (c) => {
+    const { raw, ErrorClass } = c;
     const error = {
       message: `execution reverted: ${raw.slice(0, 10)}`,
       info: { error: { data: raw } },
     };
     const mapped = matchHcuRevert(error, "wrap");
-    expect(mapped).toBeInstanceOf(GlobalHcuRateLimitExceededError);
+    expect(mapped).toBeInstanceOf(ErrorClass);
     expect(mapped?.cause).toBe(error);
     expect(mapped?.message).toContain("13 s");
     expect(isRetryable(mapped)).toBe(true);
@@ -40,6 +52,10 @@ describe("matchHcuRevert", () => {
     { data: globalLimit(13n).slice(0, -2) },
     { signature: globalLimit(13n).slice(0, 10) },
     { message: "GlobalHCURateLimitExceeded" },
+    { message: `execution reverted: ${globalLimit(13n).slice(0, 18)}...` },
+    { data: carriedDepth(0n) },
+    { data: carriedDepth(13n).slice(0, 74) },
+    { message: "HCUCarriedDepthExceeded" },
   ])("keeps the error retryable without inventing a delay for %o", (error) => {
     const mapped = matchHcuRevert(error, "wrap");
     expect(isRetryable(mapped)).toBe(true);
@@ -92,6 +108,16 @@ describe("matchHcuRevert", () => {
     expect(total?.message).not.toContain("depth");
   });
 
+  test("a contract outside the allowlist is terminal", () => {
+    const data = encodeErrorResult({
+      abi: parseAbi(["error CallerNotAllowlisted(address caller)"]),
+      args: ["0xffffffffffffffffffffffffffffffffffffffff"],
+    });
+    const mapped = matchHcuRevert({ data }, "wrap");
+    expect(mapped).toBeInstanceOf(HcuCallerNotAllowlistedError);
+    expect(isRetryable(mapped)).toBe(false);
+  });
+
   test("names the failing operation in the message", () => {
     expect(matchHcuRevert(new Error(BLOCK_LIMIT), "approve")?.message).toContain(
       "Transaction failed during approve",
@@ -113,6 +139,11 @@ describe("matchHcuRevert", () => {
       name: "HCUTransactionDepthLimitExceeded",
       selector: DEPTH_LIMIT,
       ErrorClass: HcuTransactionLimitExceededError,
+    },
+    {
+      name: "CallerNotAllowlisted",
+      selector: NOT_ALLOWLISTED,
+      ErrorClass: HcuCallerNotAllowlistedError,
     },
   ])(
     "maps $name from its selector, uppercase selector, or name",

@@ -13,6 +13,7 @@ import {
   DelegationSelfNotAllowedError,
   GlobalHcuRateLimitExceededError,
   HcuBlockLimitExceededError,
+  HcuCarriedDepthExceededError,
   revokeDelegationContract,
   SignerNotConfiguredError,
   SigningRejectedError,
@@ -716,6 +717,15 @@ test.each([
     ErrorClass: GlobalHcuRateLimitExceededError,
     code: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED",
     delay: ["13"],
+  },
+  {
+    raw: encodeErrorResult({
+      abi: parseAbi(["error HCUCarriedDepthExceeded(address account, uint256 retryAfterSeconds)"]),
+      args: [TOKEN, 7n],
+    }),
+    ErrorClass: HcuCarriedDepthExceededError,
+    code: "HCU_CARRIED_DEPTH_EXCEEDED",
+    delay: ["7"],
   },
 ])("preserves $code and its retry hint", async ({ raw, ErrorClass, code, delay }) => {
   const env = await setup();

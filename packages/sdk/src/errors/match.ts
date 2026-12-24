@@ -54,6 +54,8 @@ import type { SigningFailedError, SigningRejectedError } from "./signing";
 import type {
   GlobalHcuRateLimitExceededError,
   HcuBlockLimitExceededError,
+  HcuCallerNotAllowlistedError,
+  HcuCarriedDepthExceededError,
   HcuTransactionLimitExceededError,
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
@@ -93,6 +95,10 @@ export interface ErrorForCode {
   [ZamaErrorCode.TransactionReplaced]: TransactionReplacedError;
   /** Thrown for {@link ZamaErrorCode.GlobalHcuRateLimitExceeded}. */
   [ZamaErrorCode.GlobalHcuRateLimitExceeded]: GlobalHcuRateLimitExceededError;
+  /** Thrown for {@link ZamaErrorCode.HcuCarriedDepthExceeded}. */
+  [ZamaErrorCode.HcuCarriedDepthExceeded]: HcuCarriedDepthExceededError;
+  /** Thrown for {@link ZamaErrorCode.HcuCallerNotAllowlisted}. */
+  [ZamaErrorCode.HcuCallerNotAllowlisted]: HcuCallerNotAllowlistedError;
   /** Thrown for {@link ZamaErrorCode.HcuBlockLimitExceeded}. */
   [ZamaErrorCode.HcuBlockLimitExceeded]: HcuBlockLimitExceededError;
   /** Thrown for {@link ZamaErrorCode.HcuTransactionLimitExceeded}. */

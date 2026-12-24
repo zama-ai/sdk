@@ -23,6 +23,8 @@ import {
   TransactionOutcomeUnknownError,
   TransactionReplacedError,
   GlobalHcuRateLimitExceededError,
+  HcuCarriedDepthExceededError,
+  HcuCallerNotAllowlistedError,
   HcuBlockLimitExceededError,
   HcuTransactionLimitExceededError,
   UnshieldAlreadyFinalizedError,
@@ -120,7 +122,7 @@ try {
 | `isRetryable`       | `(error: unknown) => error is ZamaError & { retryable: true }` | `true` only for a `ZamaError` instance whose `.retryable` is `true`; `false` for anything else, including non-SDK errors.                                   |
 | `retryAfterSeconds` | `(error: unknown) => number \| undefined`                      | Reads the error's own `retryAfter` field when the error is retryable and carries one. For retryable errors without a suggested delay, use your own backoff. |
 
-These errors can be retried with backoff: `RpcRateLimitError`, `RelayerRequestFailedError` (only on an HTTP 429 or an `@fhevm/sdk` relayer timeout), `DelegationNotPropagatedError`, `DelegationCooldownError`, `WalletAccountNotReadyError`, `GlobalHcuRateLimitExceededError`, `HcuBlockLimitExceededError`, and `UnwrapNotMinedError`. `VaultBatcherReadFailedError` is retryable for some instances: see [VaultBatcherReadFailedError](#vaultbatcherreadfailederror). See [Retry transient failures](../../guides/handle-errors.md#8-retry-transient-failures) for the full guide, including React Query integration.
+These errors can be retried with backoff: `RpcRateLimitError`, `RelayerRequestFailedError` (only on an HTTP 429 or an `@fhevm/sdk` relayer timeout), `DelegationNotPropagatedError`, `DelegationCooldownError`, `WalletAccountNotReadyError`, `GlobalHcuRateLimitExceededError`, `HcuCarriedDepthExceededError`, `HcuBlockLimitExceededError`, and `UnwrapNotMinedError`. `VaultBatcherReadFailedError` is retryable for some instances: see [VaultBatcherReadFailedError](#vaultbatcherreadfailederror). See [Retry transient failures](../../guides/handle-errors.md#8-retry-transient-failures) for the full guide, including React Query integration.
 
 ## Error summary
 
@@ -136,6 +138,8 @@ These errors can be retried with backoff: `RpcRateLimitError`, `RelayerRequestFa
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                  |
 | `GlobalHcuRateLimitExceededError`         | `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`         | The global FHE compute budget needs time to recover (retryable)                                                                           |
+| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value, such as a balance, still has too much FHE compute (HCU) queued behind it (retryable)                                  |
+| `HcuCallerNotAllowlistedError`            | `HCU_CALLER_NOT_ALLOWLISTED`             | The contract is not on the protocol's active FHE compute allowlist                                                                        |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
 | `UnshieldAlreadyFinalizedError`           | `UNSHIELD_ALREADY_FINALIZED`             | The unwrap request was already finalized (by another tab or account, or by an earlier attempt): funds delivered, nothing left to finalize |
@@ -361,7 +365,7 @@ A transaction that the sender cancelled or replaced throws `TransactionReplacedE
 
 A transaction the user rejects in the wallet throws [`SigningRejectedError`](#signingrejectederror) instead.
 
-**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. When the provider identifies an FHE compute limit before broadcast, the SDK throws `GlobalHcuRateLimitExceededError`, `HcuBlockLimitExceededError`, or `HcuTransactionLimitExceededError`.
+**How to handle:** Inspect the revert reason. Common causes: insufficient balance or an expired operator approval. Finalizing an already-finalized unwrap through `unshield()`, `unshieldAll()`, `resumeUnshield()` or `finalizeUnwrap()` throws the more specific `UnshieldAlreadyFinalizedError` instead. `finalizeUnwrap()` still throws the finalize's own error, usually `TransactionRevertedError`, when it cannot confirm the id belongs to this wrapper: an id from another wrapper, or a failed ACL read. When the provider identifies an FHE compute limit before broadcast, the SDK throws `GlobalHcuRateLimitExceededError`, `HcuCarriedDepthExceededError`, `HcuCallerNotAllowlistedError`, `HcuBlockLimitExceededError`, or `HcuTransactionLimitExceededError`.
 
 ### InvalidationTimestampTooLowError
 
@@ -425,6 +429,28 @@ The shared FHE compute budget recovers over time. If the provider returns the fu
 Simulate the whole transaction again after waiting. Other transactions can use the freed capacity, and a later operation in your transaction may need more.
 
 If the transaction reverts after broadcast, the failed receipt alone gives no reason. The SDK reports `TransactionRevertedError` without a retry hint.
+
+### HcuCarriedDepthExceededError
+
+**Code:** `HCU_CARRIED_DEPTH_EXCEEDED`
+
+Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much of that work can queue behind one value across transactions. The transaction builds on a value that is over the limit.
+
+```ts
+matchZamaError(error, {
+  HCU_CARRIED_DEPTH_EXCEEDED: () => showError("This balance is busy. Try again shortly."),
+});
+```
+
+**How to handle:** Wait, then simulate the whole transaction again. If the provider returns the full revert data, `retryAfterSeconds(error)` gives the estimated wait in seconds. Otherwise, use your own backoff. More transactions on the same value make the wait longer; transactions on other values may still go through.
+
+### HcuCallerNotAllowlistedError
+
+**Code:** `HCU_CALLER_NOT_ALLOWLISTED`
+
+The protocol can restrict FHE compute to an allowlist of contracts. The allowlist is active, and a contract in the transaction is not on it.
+
+**How to handle:** Do not retry until the contract is on the allowlist.
 
 ### HcuBlockLimitExceededError
 
