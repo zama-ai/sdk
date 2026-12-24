@@ -55,7 +55,7 @@ An address, or a list of addresses and `BatcherEntry` objects. A list must not b
 
 A join reaches the open batch that is dispatched next among the batchers that are not paused or closed. See [Several batchers](../../guides/vaults/advanced.md#several-batchers).
 
-v4 removes `BatcherHistory` (`{ retired, latest }`): write the list `[...retired, latest]`. Any other shape throws `ConfigurationError`.
+v4 removes `BatcherHistory` (`{ retired, latest }`): write the list `[...retired, latest]`. A join or read of a vault with any other shape throws `ConfigurationError`.
 
 ## defineVaultGroup
 

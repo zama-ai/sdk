@@ -1964,11 +1964,11 @@ await sdk.decryption.delegatedBatchDecryptValues({
 });
 ```
 
-`Token.decryptBalanceAs` and `useDecryptBalanceAs` keep their `accountAddress`: it names the account whose balance is read.
+`Token.decryptBalanceAs`, `Token.batchDecryptBalancesAs` and their hooks `useDecryptBalanceAs` and `useBatchDecryptBalancesAs` keep their `accountAddress`: it names the account whose balance is read.
 
 ### `BatcherHistory` and `RetiredBatcher`
 
-A vault's `batchers` takes only `Batchers`: an address, or a list of addresses and `BatcherEntry` objects. A `BatcherHistory` read as the list `[...retired, latest]`, so write that list. Any other shape throws `ConfigurationError`.
+A vault's `batchers` takes only `Batchers`: an address, or a list of addresses and `BatcherEntry` objects. 3.x read a `BatcherHistory` as the list `[...retired, latest]`, so write that list. A join or read of a vault with any other shape throws `ConfigurationError`.
 
 ```ts
 // Before (3.x)
@@ -2003,7 +2003,7 @@ After applying the steps:
    rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3|EboolBigInt|BoolBigInt|Clear(BigInt|Number|String|Undefined)\b|ClearValue::(BigInt|Number|String|Undefined)\b|zama_sdk::BigInt|@zama-fhe/sdk/cleartext|BatcherHistory|RetiredBatcher|accountAddress'
    ```
 
-   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries) `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`), and `accountAddress` (only remove it from `delegatedDecryptValues` and `delegatedBatchDecryptValues` calls; `decryptBalanceAs` keeps it).
+   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries), `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`), and `accountAddress` (only remove it from `delegatedDecryptValues` and `delegatedBatchDecryptValues` calls; `decryptBalanceAs` and `batchDecryptBalancesAs` keep it).
 
 3. Audit every `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` caller to ensure failed tokens are handled via `errors` rather than `catch` / `isError`.
 4. Audit every Node.js runtime config (`.nvmrc`, `engines.node`, Dockerfiles, CI workflows) for Node.js 26+.
@@ -2904,6 +2904,14 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 **Breaking: `useDecryptPublicValues` returns cached clear values only.** Its `data` is now `Record<EncryptedValue, ClearValue>`. Use the new [`useDecryptPublicValuesWithProof`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDecryptPublicValuesWithProof.md) when you need the decryption proof. `@zama-fhe/sdk/query` adds `decryptPublicValuesWithProofMutationOptions`, and telemetry reports `decryptPublicValuesWithProof` as `decrypt-public-values-with-proof`.
 
 **Decryption calls accept the FHE type you expect.** Pass a `type` option (for example, `"euint64"`) to `decryptValues`, `delegatedDecryptValues`, `delegatedBatchDecryptValues`, `decryptPublicValues`, or to `useDecryptValues`, `useDelegatedDecryptValues`, or `useDecryptPublicValues`. The result is then typed: `boolean` for `ebool`, `number` for `euint8` to `euint32`, `bigint` for `euint64` to `euint256`, and `Address` for `eaddress`. If an encrypted value has a different type, the call throws the new [`EncryptedValueTypeMismatchError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror) (`ENCRYPTED_VALUE_TYPE_MISMATCH`) before any relayer call; batch calls report the error on that item. Calls without `type` return the same types as before. Not yet supported in Go or Rust. See [Expected FHE type](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/ZamaSDK.md#expected-fhe-type).
+
+## Removed deprecated APIs
+
+**Breaking: the `@zama-fhe/sdk/cleartext` subpath is removed.** Import `cleartext` and `CleartextRelayerConfig` from `@zama-fhe/sdk`.
+
+**Breaking: `accountAddress` is removed from delegated decryption.** `sdk.decryption.delegatedDecryptValues` no longer accepts the 4-argument `(encryptedInputs, delegatorAddress, accountAddress, options)` form, and `delegatedBatchDecryptValues` no longer accepts `accountAddress`. Both were ignored. `Token.decryptBalanceAs` and `Token.batchDecryptBalancesAs` keep theirs.
+
+**Breaking: `BatcherHistory` and `RetiredBatcher` are removed from `@zama-fhe/sdk/vaults`.** Write `{ retired, latest }` as the list `[...retired, latest]`, and a retired batcher as a `BatcherEntry` with `lastBatchId`. A join or read of a vault with any other shape throws `ConfigurationError`. See [Migrate from v3 to v4](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/migrate-v3-to-v4.md#step-8-removed-deprecated-apis).
 
 ## Relayer
 
@@ -13568,7 +13576,7 @@ An address, or a list of addresses and `BatcherEntry` objects. A list must not b
 
 A join reaches the open batch that is dispatched next among the batchers that are not paused or closed. See [Several batchers](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/vaults/advanced.md#several-batchers).
 
-v4 removes `BatcherHistory` (`{ retired, latest }`): write the list `[...retired, latest]`. Any other shape throws `ConfigurationError`.
+v4 removes `BatcherHistory` (`{ retired, latest }`): write the list `[...retired, latest]`. A join or read of a vault with any other shape throws `ConfigurationError`.
 
 ## defineVaultGroup
 

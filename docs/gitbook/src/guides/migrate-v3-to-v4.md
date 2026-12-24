@@ -1,6 +1,6 @@
 ---
 title: Migrate from v3 to v4
-description: Step-by-step guide to upgrade an app from @zama-fhe/sdk 3.x to 4.x, covering Node.js 26, protocol v0.14 chains, V2 permits, wrappers registry, public and batch decryption, errors, and Go/Rust clients.
+description: Step-by-step guide to upgrade an app from @zama-fhe/sdk 3.x to 4.x, covering Node.js 26, protocol v0.14 chains, V2 permits, wrappers registry, public and batch decryption, errors, Go/Rust clients, and removed deprecated APIs.
 ---
 
 # Migrate from v3 to v4
@@ -442,11 +442,11 @@ await sdk.decryption.delegatedBatchDecryptValues({
 });
 ```
 
-`Token.decryptBalanceAs` and `useDecryptBalanceAs` keep their `accountAddress`: it names the account whose balance is read.
+`Token.decryptBalanceAs`, `Token.batchDecryptBalancesAs` and their hooks `useDecryptBalanceAs` and `useBatchDecryptBalancesAs` keep their `accountAddress`: it names the account whose balance is read.
 
 ### `BatcherHistory` and `RetiredBatcher`
 
-A vault's `batchers` takes only `Batchers`: an address, or a list of addresses and `BatcherEntry` objects. A `BatcherHistory` read as the list `[...retired, latest]`, so write that list. Any other shape throws `ConfigurationError`.
+A vault's `batchers` takes only `Batchers`: an address, or a list of addresses and `BatcherEntry` objects. 3.x read a `BatcherHistory` as the list `[...retired, latest]`, so write that list. A join or read of a vault with any other shape throws `ConfigurationError`.
 
 ```ts
 // Before (3.x)
@@ -481,7 +481,7 @@ After applying the steps:
    rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3|EboolBigInt|BoolBigInt|Clear(BigInt|Number|String|Undefined)\b|ClearValue::(BigInt|Number|String|Undefined)\b|zama_sdk::BigInt|@zama-fhe/sdk/cleartext|BatcherHistory|RetiredBatcher|accountAddress'
    ```
 
-   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries) `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`), and `accountAddress` (only remove it from `delegatedDecryptValues` and `delegatedBatchDecryptValues` calls; `decryptBalanceAs` keeps it).
+   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries), `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`), and `accountAddress` (only remove it from `delegatedDecryptValues` and `delegatedBatchDecryptValues` calls; `decryptBalanceAs` and `batchDecryptBalancesAs` keep it).
 
 3. Audit every `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` caller to ensure failed tokens are handled via `errors` rather than `catch` / `isError`.
 4. Audit every Node.js runtime config (`.nvmrc`, `engines.node`, Dockerfiles, CI workflows) for Node.js 26+.

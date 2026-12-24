@@ -161,15 +161,10 @@ function listOf(declared: Batchers, where: string): readonly (Address | BatcherE
   if (typeof declared === "string") {
     return [declared];
   }
-  if (isArray(declared)) {
+  if (Array.isArray(declared)) {
     return declared;
   }
   throw new ConfigurationError(`${where} must be an address or a list`);
-}
-
-// `Array.isArray` does not narrow a readonly array out of a union.
-function isArray(value: unknown): value is readonly (Address | BatcherEntry)[] {
-  return Array.isArray(value);
 }
 
 function entryOf(batcher: Address | BatcherEntry, where: string): BatcherEntry {
