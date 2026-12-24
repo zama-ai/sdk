@@ -36,7 +36,7 @@ export const ZamaErrorCode = {
   TransactionReplaced: "TRANSACTION_REPLACED",
   /** The global FHE compute budget (HCU) is spent. Retryable: it recovers over time. */
   GlobalHcuRateLimitExceeded: "GLOBAL_HCU_RATE_LIMIT_EXCEEDED",
-  /** An encrypted value depends on too much pending FHE compute (HCU). Retryable: the pending compute drains over time. */
+  /** An encrypted value depends on too much unfinished FHE compute (HCU) from earlier transactions. Retryable: it drains over time. */
   HcuCarriedDepthExceeded: "HCU_CARRIED_DEPTH_EXCEEDED",
   /** The contract is not on the protocol's active FHE compute allowlist. */
   HcuCallerNotAllowlisted: "HCU_CALLER_NOT_ALLOWLISTED",

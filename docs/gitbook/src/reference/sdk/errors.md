@@ -138,7 +138,7 @@ These errors can be retried with backoff: `RpcRateLimitError`, `RelayerRequestFa
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                  |
 | `GlobalHcuRateLimitExceededError`         | `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`         | The global FHE compute budget needs time to recover (retryable)                                                                           |
-| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value, such as a balance, depends on too much pending FHE compute (HCU) (retryable)                                          |
+| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value depends on too much unfinished FHE compute (HCU) from earlier transactions (retryable)                                 |
 | `HcuCallerNotAllowlistedError`            | `HCU_CALLER_NOT_ALLOWLISTED`             | The contract is not on the protocol's active FHE compute allowlist                                                                        |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
@@ -434,11 +434,15 @@ If the transaction reverts after broadcast, the failed receipt alone gives no re
 
 **Code:** `HCU_CARRIED_DEPTH_EXCEEDED`
 
-Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much pending work one value can depend on across transactions. A value in this transaction, usually the new balance, is over the limit.
+Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much unfinished computation one value can depend on across transactions, called its carried depth. A value in this transaction is over the limit. The error does not say which one: in a transfer, it can be the recipient's balance.
 
 ```ts
 matchZamaError(error, {
-  HCU_CARRIED_DEPTH_EXCEEDED: () => showError("This balance is busy. Try again shortly."),
+  HCU_CARRIED_DEPTH_EXCEEDED: (e) => {
+    const seconds = retryAfterSeconds(e);
+    const when = seconds ? `in about ${seconds} seconds` : "shortly";
+    showError(`Earlier transactions are still being computed. Try again ${when}.`);
+  },
 });
 ```
 

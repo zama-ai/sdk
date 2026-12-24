@@ -61,7 +61,7 @@ export class GlobalHcuRateLimitExceededError extends ZamaError {
   }
 }
 
-/** An encrypted value in the transaction depends on too much FHE compute (HCU) that is still pending. */
+/** Carried depth limit: an encrypted value depends on too much unfinished FHE compute (HCU) from earlier transactions. */
 export class HcuCarriedDepthExceededError extends ZamaError {
   /** Seconds before simulating again, if supplied. More work on the same value makes the wait longer. */
   readonly retryAfter: number | undefined;

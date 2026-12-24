@@ -22,7 +22,8 @@ const HCU_WAIT_REVERTS = [
     name: "HCUCarriedDepthExceeded",
     secondsIndex: 1,
     ErrorClass: HcuCarriedDepthExceededError,
-    message: "An encrypted value depends on too much pending FHE compute (HCU depth).",
+    message:
+      "An encrypted value depends on too much unfinished FHE compute (HCU depth) from earlier transactions.",
   },
 ] as const;
 

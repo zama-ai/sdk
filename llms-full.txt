@@ -2817,7 +2817,7 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 **Breaking: `NoCiphertextError`, its `NO_CIPHERTEXT` code, and `ZamaErrorCode.NoCiphertext` are removed.** The relayer returns HTTP 400 when it rejects a request, never for a missing ciphertext. A 400 now throws [`RelayerRequestFailedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#relayerrequestfailederror) with `statusCode: 400` (still non-retryable), and the daemon reports it as `RELAYER_REQUEST_FAILED`. If you match `NO_CIPHERTEXT`, match `RELAYER_REQUEST_FAILED` instead. In TypeScript, check `statusCode` to distinguish a 400; daemon clients do not receive an HTTP status, only `retryable: false`.
 
-**Protocol v1.0 HCU limits.** On chains with a time-based FHE compute budget, a busy network can now return [`GlobalHcuRateLimitExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#globalhcuratelimitexceedederror) (`GLOBAL_HCU_RATE_LIMIT_EXCEEDED`), and a busy balance can return [`HcuCarriedDepthExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcucarrieddepthexceedederror) (`HCU_CARRIED_DEPTH_EXCEEDED`). Use `retryAfterSeconds(error)` to decide when to simulate again. A contract outside the protocol's allowlist returns [`HcuCallerNotAllowlistedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcucallernotallowlistederror) (`HCU_CALLER_NOT_ALLOWLISTED`), which is not retryable. Chains with a per-block budget still return `HcuBlockLimitExceededError` (`HCU_BLOCK_LIMIT_EXCEEDED`).
+**Protocol v1.0 HCU limits.** On chains with a time-based FHE compute budget, an operation that exceeds the remaining budget can now return [`GlobalHcuRateLimitExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#globalhcuratelimitexceedederror) (`GLOBAL_HCU_RATE_LIMIT_EXCEEDED`), and an operation on an encrypted value that depends on too much unfinished computation from earlier transactions can return [`HcuCarriedDepthExceededError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcucarrieddepthexceedederror) (`HCU_CARRIED_DEPTH_EXCEEDED`). Use `retryAfterSeconds(error)` to decide when to simulate again. A contract outside the protocol's allowlist returns [`HcuCallerNotAllowlistedError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#hcucallernotallowlistederror) (`HCU_CALLER_NOT_ALLOWLISTED`), which is not retryable. Chains with a per-block budget still return `HcuBlockLimitExceededError` (`HCU_BLOCK_LIMIT_EXCEEDED`).
 
 ## Decryption
 
@@ -15144,7 +15144,7 @@ These errors can be retried with backoff: `RpcRateLimitError`, `RelayerRequestFa
 | `TransactionOutcomeUnknownError`          | `TRANSACTION_OUTCOME_UNKNOWN`            | The transaction was sent, but its receipt could not be read. It may have been mined. Carries `txHash`                                     |
 | `TransactionReplacedError`                | `TRANSACTION_REPLACED`                   | The sender cancelled the transaction or replaced it with a different one, so it never ran. Carries `txHash` and `reason`                  |
 | `GlobalHcuRateLimitExceededError`         | `GLOBAL_HCU_RATE_LIMIT_EXCEEDED`         | The global FHE compute budget needs time to recover (retryable)                                                                           |
-| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value, such as a balance, depends on too much pending FHE compute (HCU) (retryable)                                          |
+| `HcuCarriedDepthExceededError`            | `HCU_CARRIED_DEPTH_EXCEEDED`             | An encrypted value depends on too much unfinished FHE compute (HCU) from earlier transactions (retryable)                                 |
 | `HcuCallerNotAllowlistedError`            | `HCU_CALLER_NOT_ALLOWLISTED`             | The contract is not on the protocol's active FHE compute allowlist                                                                        |
 | `HcuBlockLimitExceededError`              | `HCU_BLOCK_LIMIT_EXCEEDED`               | Gas estimation found too little FHE compute (HCU) left in the block; retry in the next block (retryable)                                  |
 | `HcuTransactionLimitExceededError`        | `HCU_TRANSACTION_LIMIT_EXCEEDED`         | The transaction needs more FHE compute (HCU), in total or in one sequential chain, than one transaction may use                           |
@@ -15440,11 +15440,15 @@ If the transaction reverts after broadcast, the failed receipt alone gives no re
 
 **Code:** `HCU_CARRIED_DEPTH_EXCEEDED`
 
-Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much pending work one value can depend on across transactions. A value in this transaction, usually the new balance, is over the limit.
+Each operation on an encrypted value, such as a balance, waits for the earlier ones to be computed. The protocol limits how much unfinished computation one value can depend on across transactions, called its carried depth. A value in this transaction is over the limit. The error does not say which one: in a transfer, it can be the recipient's balance.
 
 ```ts
 matchZamaError(error, {
-  HCU_CARRIED_DEPTH_EXCEEDED: () => showError("This balance is busy. Try again shortly."),
+  HCU_CARRIED_DEPTH_EXCEEDED: (e) => {
+    const seconds = retryAfterSeconds(e);
+    const when = seconds ? `in about ${seconds} seconds` : "shortly";
+    showError(`Earlier transactions are still being computed. Try again ${when}.`);
+  },
 });
 ```
 
