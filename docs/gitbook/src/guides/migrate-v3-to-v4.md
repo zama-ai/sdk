@@ -153,6 +153,7 @@ pnpm add @zama-fhe/sdk@^4 @zama-fhe/react-sdk@^4
 | Go kinds `ClearBigInt`, `ClearNumber`, `ClearString`, `ClearUndefined`                    | `ClearUint8` to `ClearUint256`, `ClearAddress`, `ClearUntypedZero`                                                   | [7 · Native][s7] |
 | Rust `ClearValue::{BigInt, Number, String, Undefined}`                                    | `ClearValue::{Uint8, …, Uint256, Address, UntypedZero}`, read with `TryFrom`                                         | [7 · Native][s7] |
 | Encrypt inputs from `*big.Int` (Go) or `BigInt` (Rust)                                    | Native integers; `EboolBigInt`, `BoolBigInt` and `zama_sdk::BigInt` are removed                                      | [7 · Native][s7] |
+| `AccountAddress` (Go) / `account_address` (Rust) in the delegated decryption options      | **Removed**: drop it (it was ignored)                                                                                | [7 · Native][s7] |
 | Error code `NO_CIPHERTEXT`                                                                | `RELAYER_REQUEST_FAILED` (with `retryable: false`)                                                                   | [6 · Errors][s6] |
 
 ## Step 1: Chains and protocol presets
@@ -197,6 +198,17 @@ Stored V1 permits still decrypt until they expire, and `registerPermit` still ac
 ### Offline signing services and `PreparedPermit` / `Permission`
 
 `PreparedPermit` and `Permission` are now discriminated unions of V1 and V2 shapes. Narrow on `version` before reading version-specific fields.
+
+```ts
+// Before (3.x)
+const seconds = permission.durationDays * 86_400;
+
+// After (4.x)
+const seconds =
+  permission.version === 2 ? permission.durationSeconds : permission.durationDays * 86_400;
+```
+
+`PreparePermitRequest.contracts` can now also be `"wildcard"`. If your code reads it back as a list, check `contracts === WILDCARD_PERMIT` first.
 
 If you run an offline signing service that inspects or validates the EIP-712 typed data before signing, update it for V2:
 
@@ -403,7 +415,8 @@ Daemon clients (Go/Rust) receive error code `RELAYER_REQUEST_FAILED` with `retry
 5. **Decrypted values:** `ClearValue` keeps the FHE type. Read each value as its exact type: a `euint64` with `value.Uint64()` in Go or `u64::try_from(value)` in Rust. Any other type returns an error, including a wider integer type.
    - A balance that was never written is an untyped zero, which reads as the zero of any type. Call the accessor or `try_from` instead of checking only for `ClearUint64` or `ClearValue::Uint64`. See [Read decrypted values in Go and Rust](encrypt-decrypt.md#read-decrypted-values-in-go-and-rust).
 6. **Encrypt inputs:** pass native integers, such as `zama.Euint64(1000)` in Go or `EncryptInput::Uint64(1000)` in Rust. Only `Euint128` and `Euint256` still take `*big.Int` in Go; Rust takes `u128` and `U256`. Replace `EboolBigInt` and `BoolBigInt` with a `bool`.
-7. **Errors:** replace any `NO_CIPHERTEXT` match with `RELAYER_REQUEST_FAILED`.
+7. **Delegated decryption:** remove `AccountAddress` from `DelegatedDecryptOptions` and `DelegatedBatchOptions` (Go), and `account_address` from `DelegatedOptions` and `DelegatedBatchOptions` (Rust). The SDK ignored them.
+8. **Errors:** replace any `NO_CIPHERTEXT` match with `RELAYER_REQUEST_FAILED`.
 
 ## Step 8: Removed deprecated APIs
 
@@ -478,7 +491,7 @@ After applying the steps:
 2. Check that no `TODO(zama-v4)` markers remain (if you ran the codemod) and sweep for removed 3.x symbols:
 
    ```bash
-   rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3|EboolBigInt|BoolBigInt|Clear(BigInt|Number|String|Undefined)\b|ClearValue::(BigInt|Number|String|Undefined)\b|zama_sdk::BigInt|@zama-fhe/sdk/cleartext|BatcherHistory|RetiredBatcher|accountAddress'
+   rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3|EboolBigInt|BoolBigInt|Clear(BigInt|Number|String|Undefined)\b|ClearValue::(BigInt|Number|String|Undefined)\b|zama_sdk::BigInt|@zama-fhe/sdk/cleartext|BatcherHistory|RetiredBatcher|accountAddress|AccountAddress|account_address'
    ```
 
    Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries), `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`), and `accountAddress` (only remove it from `delegatedDecryptValues` and `delegatedBatchDecryptValues` calls; `decryptBalanceAs` and `batchDecryptBalancesAs` keep it).

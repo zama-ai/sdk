@@ -6,14 +6,10 @@ use crate::{
 pub struct Decryption(pub(crate) Sdk);
 #[derive(Clone, Copy, Debug, Default)]
 pub struct DelegatedOptions {
-    #[deprecated(note = "ignored; leave unset")]
-    pub account_address: Option<Address>,
     pub wait_for_propagation: Option<bool>,
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub struct DelegatedBatchOptions {
-    #[deprecated(note = "ignored; leave unset")]
-    pub account_address: Option<Address>,
     pub wait_for_propagation: Option<bool>,
     /// Omission retains the SDK default; zero means unlimited concurrency.
     pub max_concurrency: Option<u32>,
@@ -61,7 +57,6 @@ impl Decryption {
                 inputs: inputs.iter().copied().map(Into::into).collect(),
                 delegator_address: delegator.to_vec(),
                 wait_for_propagation: options.wait_for_propagation,
-                ..Default::default()
             }
         )
         .await?;
@@ -122,7 +117,6 @@ impl Decryption {
                 delegator_address: delegator.to_vec(),
                 max_concurrency: options.max_concurrency,
                 wait_for_propagation: options.wait_for_propagation,
-                ..Default::default()
             }
         )
         .await?;

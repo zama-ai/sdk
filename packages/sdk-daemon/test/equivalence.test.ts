@@ -279,7 +279,6 @@ test("delegated decryption and batch preserve delegator, requester and SDK value
   const direct = fixture(local);
   const remote = await harness();
   const delegator = "0x4444444444444444444444444444444444444444";
-  const account = "0x5555555555555555555555555555555555555555";
   for (const item of [direct, ...remote.fixtures]) {
     vi.mocked(item.provider.readContract).mockResolvedValue((1n << 64n) - 1n);
   }
@@ -293,7 +292,6 @@ test("delegated decryption and batch preserve delegator, requester and SDK value
       operation: remote.operation(),
       inputs: remote.inputs,
       delegatorAddress: Buffer.from(hexToBytes(delegator)),
-      accountAddress: Buffer.from(hexToBytes(account)),
       waitForPropagation: false,
     };
     const actual = await new Promise<ClearEntry[]>((resolve, reject) =>
@@ -387,7 +385,6 @@ test("a batch reports an unencodable value on its own item and keeps the others"
             (encryptedValue) => ({ encryptedValue, contractAddress: bytes(TOKEN) }),
           ),
           delegatorAddress: bytes(DELEGATOR),
-          accountAddress: undefined,
           maxConcurrency: undefined,
           waitForPropagation: false,
         },
@@ -508,7 +505,6 @@ function delegatedBatch(
           contractAddress: Buffer.from(hexToBytes(input.contractAddress)),
         })),
         delegatorAddress: Buffer.from(hexToBytes("0x4444444444444444444444444444444444444444")),
-        accountAddress: undefined,
         waitForPropagation: false,
         maxConcurrency: 1,
       },
@@ -634,7 +630,6 @@ test.each([undefined, 0, 2])(
             operation: remote.operation(),
             inputs: [],
             delegatorAddress: Buffer.alloc(20, 1),
-            accountAddress: undefined,
             maxConcurrency,
             waitForPropagation: undefined,
           },

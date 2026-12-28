@@ -99,15 +99,13 @@ async function harness() {
               (error) => (error ? reject(error) : resolve()),
             ),
           ),
-        delegated: (delegator: Address, account?: Address | Buffer) =>
+        delegated: (delegator: Address) =>
           new Promise<ReturnType<typeof values>>((resolve, reject) =>
             client.delegatedDecryptValues(
               {
                 operation: operation(),
                 inputs: encodedInputs,
                 delegatorAddress: bytes(delegator),
-                accountAddress:
-                  account === undefined || Buffer.isBuffer(account) ? account : bytes(account),
                 waitForPropagation: false,
               },
               (error, result) => (error ? reject(error) : resolve(values(result.values))),
@@ -176,7 +174,7 @@ test("multiple SDK contexts isolate signer identity and preserve account-change 
   }
 });
 
-test("delegated decrypts ignore the account and match the canonical SDK cache", async () => {
+test("repeated delegated decrypts match the canonical SDK cache", async () => {
   const signer = new Signer(A);
   const direct = fixture(signer, storage());
   const remote = await harness();
@@ -184,15 +182,12 @@ test("delegated decrypts ignore the account and match the canonical SDK cache", 
     const context = await remote.open(A);
     vi.mocked(direct.provider.readContract).mockResolvedValue((1n << 64n) - 1n);
     vi.mocked(context.provider.readContract).mockResolvedValue((1n << 64n) - 1n);
-    for (const requester of [undefined, C, undefined]) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       const expected = await direct.sdk.decryption.delegatedDecryptValues(inputs, B, {
         waitForPropagation: false,
       });
-      expect(await context.delegated(B, requester)).toEqual(expected);
+      expect(await context.delegated(B)).toEqual(expected);
     }
-    expect(await context.delegated(B, Buffer.from([1, 2, 3]))).toEqual(
-      await direct.sdk.decryption.delegatedDecryptValues(inputs, B, { waitForPropagation: false }),
-    );
     expect(context.relayer.decryptValues).toHaveBeenCalledTimes(1);
     expect(direct.relayer.decryptValues).toHaveBeenCalledTimes(1);
     expect(context.signatures).toEqual(signer.signatures);

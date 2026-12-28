@@ -113,6 +113,8 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 **Breaking: encrypt inputs take native integers.** `Euint8` to `Euint64` take `uint8` to `uint64` in Go, and the matching Rust variants take `u8` to `u64`. `Euint128` and `Euint256` still take `*big.Int` in Go. Rust takes `u128` for `Uint128` and `U256` for `Uint256`. `EboolBigInt` and `BoolBigInt` are removed, so pass a `bool`. Rust no longer re-exports `BigInt`.
 
+**Breaking: the ignored account address is removed from delegated decryption.** Remove `AccountAddress` from `DelegatedDecryptOptions` and `DelegatedBatchOptions` in Go, and `account_address` from `DelegatedOptions` and `DelegatedBatchOptions` in Rust. It had no effect, so results do not change.
+
 Upgrade the client and daemon image together: the wire format of decrypted values, encrypt inputs, and transaction amounts and gas has changed.
 
 **Breaking: the Go module path ends in `/v4`.** Replace `github.com/zama-ai/sdk/clients/go/v3` with `github.com/zama-ai/sdk/clients/go/v4` in your imports and `go.mod`.

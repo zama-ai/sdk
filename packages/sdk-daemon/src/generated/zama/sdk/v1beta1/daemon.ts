@@ -934,12 +934,6 @@ export interface DelegatedDecryptValuesRequest {
   operation: Operation | undefined;
   inputs: EncryptedInput[];
   delegatorAddress: Buffer;
-  /**
-   * Deprecated and ignored; leave unset. Kept for wire compatibility.
-   *
-   * @deprecated
-   */
-  accountAddress?: Buffer | undefined;
   waitForPropagation?: boolean | undefined;
 }
 
@@ -964,14 +958,6 @@ export interface DelegatedBatchDecryptValuesRequest {
   operation: Operation | undefined;
   inputs: EncryptedInput[];
   delegatorAddress: Buffer;
-  /**
-   * Deprecated and ignored; leave unset. Kept for wire compatibility.
-   *
-   * @deprecated
-   */
-  accountAddress?:
-    | Buffer
-    | undefined;
   /** Omission uses the SDK default; zero explicitly selects unlimited concurrency. */
   maxConcurrency?: number | undefined;
   waitForPropagation?: boolean | undefined;
@@ -3283,13 +3269,7 @@ export const DecryptValuesResponse: MessageFns<DecryptValuesResponse> = {
 };
 
 function createBaseDelegatedDecryptValuesRequest(): DelegatedDecryptValuesRequest {
-  return {
-    operation: undefined,
-    inputs: [],
-    delegatorAddress: Buffer.alloc(0),
-    accountAddress: undefined,
-    waitForPropagation: undefined,
-  };
+  return { operation: undefined, inputs: [], delegatorAddress: Buffer.alloc(0), waitForPropagation: undefined };
 }
 
 export const DelegatedDecryptValuesRequest: MessageFns<DelegatedDecryptValuesRequest> = {
@@ -3302,9 +3282,6 @@ export const DelegatedDecryptValuesRequest: MessageFns<DelegatedDecryptValuesReq
     }
     if (message.delegatorAddress.length !== 0) {
       writer.uint32(26).bytes(message.delegatorAddress);
-    }
-    if (message.accountAddress !== undefined) {
-      writer.uint32(34).bytes(message.accountAddress);
     }
     if (message.waitForPropagation !== undefined) {
       writer.uint32(40).bool(message.waitForPropagation);
@@ -3349,14 +3326,6 @@ export const DelegatedDecryptValuesRequest: MessageFns<DelegatedDecryptValuesReq
             message.delegatorAddress = Buffer.from(reader.bytes());
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.accountAddress = Buffer.from(reader.bytes());
-            continue;
-          }
           case 5: {
             if (tag !== 40) {
               break;
@@ -3386,11 +3355,6 @@ export const DelegatedDecryptValuesRequest: MessageFns<DelegatedDecryptValuesReq
         : isSet(object.delegator_address)
         ? Buffer.from(bytesFromBase64(object.delegator_address))
         : Buffer.alloc(0),
-      accountAddress: isSet(object.accountAddress)
-        ? Buffer.from(bytesFromBase64(object.accountAddress))
-        : isSet(object.account_address)
-        ? Buffer.from(bytesFromBase64(object.account_address))
-        : undefined,
       waitForPropagation: isSet(object.waitForPropagation)
         ? globalThis.Boolean(object.waitForPropagation)
         : isSet(object.wait_for_propagation)
@@ -3410,9 +3374,6 @@ export const DelegatedDecryptValuesRequest: MessageFns<DelegatedDecryptValuesReq
     if (message.delegatorAddress.length !== 0) {
       obj.delegatorAddress = base64FromBytes(message.delegatorAddress);
     }
-    if (message.accountAddress !== undefined) {
-      obj.accountAddress = base64FromBytes(message.accountAddress);
-    }
     if (message.waitForPropagation !== undefined) {
       obj.waitForPropagation = message.waitForPropagation;
     }
@@ -3429,7 +3390,6 @@ export const DelegatedDecryptValuesRequest: MessageFns<DelegatedDecryptValuesReq
       : undefined;
     message.inputs = object.inputs?.map((e) => EncryptedInput.fromPartial(e)) || [];
     message.delegatorAddress = object.delegatorAddress ?? Buffer.alloc(0);
-    message.accountAddress = object.accountAddress ?? undefined;
     message.waitForPropagation = object.waitForPropagation ?? undefined;
     return message;
   },
@@ -3729,7 +3689,6 @@ function createBaseDelegatedBatchDecryptValuesRequest(): DelegatedBatchDecryptVa
     operation: undefined,
     inputs: [],
     delegatorAddress: Buffer.alloc(0),
-    accountAddress: undefined,
     maxConcurrency: undefined,
     waitForPropagation: undefined,
   };
@@ -3745,9 +3704,6 @@ export const DelegatedBatchDecryptValuesRequest: MessageFns<DelegatedBatchDecryp
     }
     if (message.delegatorAddress.length !== 0) {
       writer.uint32(26).bytes(message.delegatorAddress);
-    }
-    if (message.accountAddress !== undefined) {
-      writer.uint32(34).bytes(message.accountAddress);
     }
     if (message.maxConcurrency !== undefined) {
       writer.uint32(40).uint32(message.maxConcurrency);
@@ -3795,14 +3751,6 @@ export const DelegatedBatchDecryptValuesRequest: MessageFns<DelegatedBatchDecryp
             message.delegatorAddress = Buffer.from(reader.bytes());
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.accountAddress = Buffer.from(reader.bytes());
-            continue;
-          }
           case 5: {
             if (tag !== 40) {
               break;
@@ -3840,11 +3788,6 @@ export const DelegatedBatchDecryptValuesRequest: MessageFns<DelegatedBatchDecryp
         : isSet(object.delegator_address)
         ? Buffer.from(bytesFromBase64(object.delegator_address))
         : Buffer.alloc(0),
-      accountAddress: isSet(object.accountAddress)
-        ? Buffer.from(bytesFromBase64(object.accountAddress))
-        : isSet(object.account_address)
-        ? Buffer.from(bytesFromBase64(object.account_address))
-        : undefined,
       maxConcurrency: isSet(object.maxConcurrency)
         ? globalThis.Number(object.maxConcurrency)
         : isSet(object.max_concurrency)
@@ -3869,9 +3812,6 @@ export const DelegatedBatchDecryptValuesRequest: MessageFns<DelegatedBatchDecryp
     if (message.delegatorAddress.length !== 0) {
       obj.delegatorAddress = base64FromBytes(message.delegatorAddress);
     }
-    if (message.accountAddress !== undefined) {
-      obj.accountAddress = base64FromBytes(message.accountAddress);
-    }
     if (message.maxConcurrency !== undefined) {
       obj.maxConcurrency = Math.round(message.maxConcurrency);
     }
@@ -3891,7 +3831,6 @@ export const DelegatedBatchDecryptValuesRequest: MessageFns<DelegatedBatchDecryp
       : undefined;
     message.inputs = object.inputs?.map((e) => EncryptedInput.fromPartial(e)) || [];
     message.delegatorAddress = object.delegatorAddress ?? Buffer.alloc(0);
-    message.accountAddress = object.accountAddress ?? undefined;
     message.maxConcurrency = object.maxConcurrency ?? undefined;
     message.waitForPropagation = object.waitForPropagation ?? undefined;
     return message;
