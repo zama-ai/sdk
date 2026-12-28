@@ -62,7 +62,7 @@ jobs:
       revision: ${{ steps.resolve.outputs.revision }}
     steps:
       - name: Checkout tag
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Fully-qualified refs/tags/ — fails if it's a branch, no ambiguity
           # with a same-named branch. fetch-depth: 0 also fetches main/beta/
@@ -128,7 +128,7 @@ jobs:
     steps:
       # The verified commit, not the tag, which can still move.
       - name: Checkout release commit
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.verify-tag.outputs.revision }}
           persist-credentials: false
@@ -136,7 +136,7 @@ jobs:
       # Local actions resolve against the checkout above, i.e. the old tag. Take install-deps
       # from the workflow's own commit so an old tag cannot bring back an unpinned installer.
       - name: Checkout workflow actions
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: .workflow
           sparse-checkout: .github/actions
@@ -255,7 +255,7 @@ jobs:
       revision: ${{ steps.release.outputs.revision }}
     steps:
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -329,7 +329,7 @@ jobs:
       TITLE: "chore(no-release): bump examples to SDK ${{ needs.release.outputs.version }}"
     steps:
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref_name }}
           persist-credentials: false
@@ -401,7 +401,7 @@ jobs:
     steps:
       # The release commit, not the tag: the commit is what the revision label names, and the tag can still move.
       - name: Checkout release commit
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.REVISION }}
           persist-credentials: false
@@ -482,7 +482,7 @@ jobs:
       # The branch tip, not the release commit: a CVE disclosed after the Daemon CI gate is risk-accepted on the
       # branch and picked up by re-running this job, and tags cut before the file existed can still be republished.
       - name: Checkout the branch's risk acceptances
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
           path: branch-tip
@@ -504,7 +504,7 @@ jobs:
           version: v0.76.0
 
       - name: Generate the SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.DAEMON_IMAGE }}@${{ steps.image.outputs.digest }}
           format: spdx-json
@@ -537,7 +537,7 @@ jobs:
           touch "${RUNNER_TEMP}/digests/${DIGEST#sha256:}"
 
       - name: Upload digest
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: daemon-digest-${{ matrix.arch }}
           path: ${{ runner.temp }}/digests/*
@@ -667,7 +667,7 @@ jobs:
       id-token: write # crates.io Trusted Publishing
     steps:
       - name: Checkout release commit
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.REVISION }}
           persist-credentials: false
@@ -694,7 +694,7 @@ jobs:
       - name: Authenticate to crates.io
         id: auth
         if: steps.published.outputs.published == 'false'
-        uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18 # v1.0.5
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
 
       - name: Publish to crates.io
         if: steps.published.outputs.published == 'false'
@@ -720,7 +720,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout release commit
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.REVISION }}
           persist-credentials: false
