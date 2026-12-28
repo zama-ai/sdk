@@ -25,4 +25,19 @@ describe("tokenMetadataQueryOptions", () => {
       functionName: "name",
     });
   });
+
+  test("stays idle and reads nothing from the chain when disabled", async ({
+    sdk,
+    provider,
+    observeQuery,
+  }) => {
+    const result = await observeQuery(
+      tokenMetadataQueryOptions(sdk, "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a", {
+        query: { enabled: false },
+      }),
+    );
+
+    expect(result).toMatchObject({ status: "pending", fetchStatus: "idle" });
+    expect(provider.readContract).not.toHaveBeenCalled();
+  });
 });
