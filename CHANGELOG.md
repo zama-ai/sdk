@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.0.0-alpha.26](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.25...v4.0.0-alpha.26) (2026-12-28)
+
+### ⚠ BREAKING CHANGES
+
+* **sdk:** remove the cleartext subpath, accountAddress and BatcherHistory ([#1165](https://github.com/zama-ai/sdk/issues/1165))
+
+### Features
+
+* **sdk:** remove the cleartext subpath, accountAddress and BatcherHistory ([#1165](https://github.com/zama-ai/sdk/issues/1165)) ([7a4a22e](https://github.com/zama-ai/sdk/commit/7a4a22e00ffaa27d0d17013631d0e822e9a13ebf))
+
 ## [4.0.0-alpha.25](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.24...v4.0.0-alpha.25) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES
