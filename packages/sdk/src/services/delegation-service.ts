@@ -229,7 +229,10 @@ export class DelegationService {
     return this.#combineStatus(contractExpiry, wildcardExpiry, now);
   }
 
-  /** The status of a contract, from its own expiry and the delegate's wildcard expiry. */
+  /**
+   * Active if either expiry is active. Otherwise the later expiry wins, so an expired grant
+   * reads as expired rather than not found.
+   */
   #combineStatus(
     contractExpiry: bigint,
     wildcardExpiry: bigint,
@@ -367,11 +370,7 @@ export class DelegationService {
       : undefined;
 
     for (const [index, contract] of contracts.entries()) {
-      const status = this.#combineStatus(
-        expiries[index] ?? 0n,
-        contract === WILDCARD_CONTRACT ? 0n : wildcardExpiry,
-        now,
-      );
+      const status = this.#combineStatus(expiries[index] ?? 0n, wildcardExpiry, now);
       const error = this.#inactiveError(status, contract, normalizedDelegator, normalizedDelegate);
       if (error) {
         inactive.set(contract, error);

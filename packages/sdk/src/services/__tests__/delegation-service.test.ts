@@ -166,7 +166,7 @@ describe("DelegationService", () => {
     vi.mocked(provider.getBlockTimestamp).mockResolvedValue(20n);
 
     const inactive = await delegationService.findInactiveDelegations(
-      [activeContract, missingContract, expiredContract, futureContract],
+      [activeContract, missingContract, expiredContract.toLowerCase() as Address, futureContract],
       delegatorAddress,
       delegateAddress,
     );
@@ -210,6 +210,32 @@ describe("DelegationService", () => {
     );
 
     expect(inactive.size).toBe(0);
+  });
+
+  test("findInactiveDelegations reads no block timestamp when no expiry is finite", async ({
+    delegationService,
+    provider,
+    delegatorAddress,
+    delegateAddress,
+  }) => {
+    const missingContract = getAddress("0x2222222222222222222222222222222222222222") as Address;
+    mockExpiryReads(
+      provider,
+      new Map<Address, bigint>([
+        [CONTRACT, MAX_UINT64],
+        [missingContract, 0n],
+        [WILDCARD_CONTRACT, 0n],
+      ]),
+    );
+
+    const inactive = await delegationService.findInactiveDelegations(
+      [CONTRACT, missingContract],
+      delegatorAddress,
+      delegateAddress,
+    );
+
+    expect([...inactive.keys()]).toEqual([missingContract]);
+    expect(provider.getBlockTimestamp).not.toHaveBeenCalled();
   });
 
   test("findInactiveDelegations rejects with the error of a failed read", async ({

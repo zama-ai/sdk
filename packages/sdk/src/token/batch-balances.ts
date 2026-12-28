@@ -215,7 +215,9 @@ export async function batchDecryptBalancesAs(
 /**
  * Reads the encrypted balance of each token, in one multicall when the provider supports it.
  * A multicall rejects when one read reverts, so on failure each token is read on its own,
- * unless the RPC is throttling: then every token gets the error.
+ * unless the RPC is rate limiting: then the error is recorded in `errors` for every token.
+ *
+ * @throws if a read fails with an error that would fail every token. {@link isFatalBatchError}
  */
 async function readBalanceHandlesBatch(
   sdk: ZamaSDK,

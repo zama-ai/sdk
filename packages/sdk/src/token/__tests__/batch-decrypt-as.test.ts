@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { Token } from "../token";
 import { MAX_UINT64 } from "../../contracts/constants";
+import { ConfigurationError } from "../../errors";
 import { getAddress, type Address } from "viem";
 import type { EncryptedValue } from "../../relayer/types";
 import type { GenericProvider, ReadContractConfig } from "../../types";
@@ -415,6 +416,27 @@ describe("Token.batchDecryptBalancesAs", () => {
     for (const [error] of onError.mock.calls) {
       expect(error).toMatchObject({ code: "DECRYPTION_FAILED", cause: rateLimit });
     }
+  });
+
+  test("rejects with a fatal multicall error without reading balances one by one", async ({
+    createMockSigner,
+    createMockProvider,
+    createSDK,
+  }) => {
+    const provider = createMockProvider();
+    const fatal = new ConfigurationError("provider misconfigured");
+    provider.multicall = vi.fn().mockRejectedValue(fatal);
+    const sdk = createSDK({ signer: createMockSigner(DELEGATE), provider });
+    const decrypt = stubDelegatedBatchDecrypt(sdk, {});
+
+    await expect(
+      Token.batchDecryptBalancesAs(
+        [TOKEN_A, TOKEN_B].map((address) => new Token(sdk, address)),
+        { delegatorAddress: DELEGATOR, onError: () => 0n },
+      ),
+    ).rejects.toBe(fatal);
+    expect(provider.readContract).not.toHaveBeenCalled();
+    expect(decrypt).not.toHaveBeenCalled();
   });
 
   test("returns the same balances without multicall", async ({
