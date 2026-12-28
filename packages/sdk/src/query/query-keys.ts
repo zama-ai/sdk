@@ -87,6 +87,7 @@ export const zamaQueryKeys = {
     all: ["zama.confidentialIsOperator"] as const,
     token: (tokenAddress?: Address) => {
       const t = normalizeAddress(tokenAddress);
+      // Annotated so the declaration keeps `{ ...?: undefined }` instead of collapsing the empty branch to `{}`.
       const params: { tokenAddress: Address } | { tokenAddress?: undefined } = t
         ? { tokenAddress: t }
         : {};
@@ -135,6 +136,7 @@ export const zamaQueryKeys = {
     all: ["zama.delegationStatus"] as const,
     contract: (contractAddress?: Address) => {
       const t = normalizeAddress(contractAddress);
+      // Annotated so the declaration keeps `{ ...?: undefined }` instead of collapsing the empty branch to `{}`.
       const params: { contractAddress: Address } | { contractAddress?: undefined } = t
         ? { contractAddress: t }
         : {};
