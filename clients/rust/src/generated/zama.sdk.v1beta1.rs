@@ -176,10 +176,6 @@ pub struct DelegatedDecryptValuesRequest {
     pub inputs: ::prost::alloc::vec::Vec<EncryptedInput>,
     #[prost(bytes = "vec", tag = "3")]
     pub delegator_address: ::prost::alloc::vec::Vec<u8>,
-    /// Deprecated and ignored; leave unset. Kept for wire compatibility.
-    #[deprecated]
-    #[prost(bytes = "vec", optional, tag = "4")]
-    pub account_address: ::core::option::Option<::prost::alloc::vec::Vec<u8>>,
     #[prost(bool, optional, tag = "5")]
     pub wait_for_propagation: ::core::option::Option<bool>,
 }
@@ -219,10 +215,6 @@ pub struct DelegatedBatchDecryptValuesRequest {
     pub inputs: ::prost::alloc::vec::Vec<EncryptedInput>,
     #[prost(bytes = "vec", tag = "3")]
     pub delegator_address: ::prost::alloc::vec::Vec<u8>,
-    /// Deprecated and ignored; leave unset. Kept for wire compatibility.
-    #[deprecated]
-    #[prost(bytes = "vec", optional, tag = "4")]
-    pub account_address: ::core::option::Option<::prost::alloc::vec::Vec<u8>>,
     /// Omission uses the SDK default; zero explicitly selects unlimited concurrency.
     #[prost(uint32, optional, tag = "5")]
     pub max_concurrency: ::core::option::Option<u32>,

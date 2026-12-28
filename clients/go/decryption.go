@@ -15,13 +15,9 @@ type EncryptedInput struct {
 }
 type DecryptOptions struct{ TimeoutMS *uint32 }
 type DelegatedDecryptOptions struct {
-	// Deprecated: ignored; leave unset.
-	AccountAddress     *common.Address
 	WaitForPropagation *bool
 }
 type DelegatedBatchOptions struct {
-	// Deprecated: ignored; leave unset.
-	AccountAddress     *common.Address
 	WaitForPropagation *bool
 	// MaxConcurrency uses the SDK default when nil; zero means unlimited.
 	MaxConcurrency *uint32

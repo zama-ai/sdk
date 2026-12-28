@@ -182,7 +182,6 @@ async fn preserves_context_options_typed_values_and_sdk_errors() {
             Address::repeat_byte(3),
             DelegatedOptions {
                 wait_for_propagation: Some(false),
-                ..Default::default()
             },
         )
         .await
