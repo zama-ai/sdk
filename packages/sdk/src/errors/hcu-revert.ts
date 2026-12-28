@@ -1,9 +1,40 @@
-import { hasRevert } from "../utils/error";
+import { findRevertUint256, hasRevert } from "../utils/error";
 import type { ZamaError } from "./base";
-import { HcuBlockLimitExceededError, HcuTransactionLimitExceededError } from "./transaction";
+import {
+  GlobalHcuRateLimitExceededError,
+  HcuBlockLimitExceededError,
+  HcuCallerNotAllowlistedError,
+  HcuCarriedDepthExceededError,
+  HcuTransactionLimitExceededError,
+} from "./transaction";
 
-/** The `HCULimit` host contract's reverts, each with the 4-byte selector of its Solidity signature. */
+/** HCULimit reverts whose last argument is the number of seconds to wait. */
+const HCU_WAIT_REVERTS = [
+  {
+    selector: "0x571a520e",
+    name: "GlobalHCURateLimitExceeded",
+    secondsIndex: 0,
+    ErrorClass: GlobalHcuRateLimitExceededError,
+    message: "Global HCU rate limit reached.",
+  },
+  {
+    selector: "0x8e17ecdc",
+    name: "HCUCarriedDepthExceeded",
+    secondsIndex: 1,
+    ErrorClass: HcuCarriedDepthExceededError,
+    message:
+      "An encrypted value depends on too much unfinished FHE compute (HCU depth) from earlier transactions.",
+  },
+] as const;
+
+/** HCULimit reverts that carry no wait time. */
 const HCU_REVERTS = [
+  {
+    selector: "0x1a59b854",
+    name: "CallerNotAllowlisted",
+    ErrorClass: HcuCallerNotAllowlistedError,
+    message: "The contract is not on the protocol's FHE compute allowlist.",
+  },
   {
     selector: "0xad251174",
     name: "HCUBlockLimitExceeded",
@@ -32,6 +63,17 @@ const HCU_REVERTS = [
  * @internal
  */
 export function matchHcuRevert(error: unknown, operation: string): ZamaError | null {
+  const wait = HCU_WAIT_REVERTS.find((revert) => hasRevert(error, revert.selector, revert.name));
+  if (wait) {
+    const seconds = Number(findRevertUint256(error, wait.selector, wait.secondsIndex));
+    const retryAfter = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined;
+    const when = retryAfter ? `in about ${retryAfter} s` : "later";
+    return new wait.ErrorClass(
+      `Transaction failed during ${operation}: ${wait.message} Simulate again ${when}.`,
+      { cause: error, retryAfter },
+    );
+  }
+
   const match = HCU_REVERTS.find((revert) => hasRevert(error, revert.selector, revert.name));
   return match
     ? new match.ErrorClass(`Transaction failed during ${operation}: ${match.message}`, {
