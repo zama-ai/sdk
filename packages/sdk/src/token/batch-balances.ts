@@ -1,11 +1,14 @@
 import { type Address, getAddress } from "viem";
+import { confidentialBalanceOfContract } from "../contracts";
 import { ConfigurationError, DecryptionFailedError, isFatalBatchError, ZamaError } from "../errors";
 import type { EncryptedValue } from "../relayer/types";
 import { toError } from "../utils";
 import { requireAlignedWalletAccount } from "../utils/alignment";
 import { assertBigint } from "../utils/assertions";
 import { pLimit } from "../utils/concurrency";
+import { hasStructuredRpcRateLimitSignal } from "../utils/error";
 import { isEncryptedValueZero } from "../utils/handles";
+import { readContracts } from "../utils/multicall";
 import type { ZamaSDK } from "../zama-sdk";
 import type { BatchBalancesResult, BatchDecryptAsOptions, Token } from "./token";
 
@@ -125,7 +128,7 @@ export async function batchDecryptBalancesAs(
   }
   const resolvedEncryptedValues =
     options.encryptedValues ??
-    (await readBalanceHandlesBatch(tokens, normalizedAccount, errors, maxConcurrency));
+    (await readBalanceHandlesBatch(sdk, tokens, normalizedAccount, errors, maxConcurrency));
 
   const decryptRequests: Array<{ token: Token; encryptedValue: EncryptedValue }> = [];
   for (const [index, token] of tokens.entries()) {
@@ -209,12 +212,37 @@ export async function batchDecryptBalancesAs(
   );
 }
 
+/**
+ * Reads the encrypted balance of each token, in one multicall when the provider supports it.
+ * A multicall rejects when one read reverts, so on failure each token is read on its own,
+ * unless the RPC is throttling: then every token gets the error.
+ */
 async function readBalanceHandlesBatch(
+  sdk: ZamaSDK,
   tokens: Token[],
   accountAddress: Address,
   errors: Map<Address, ZamaError>,
   maxConcurrency: number,
 ): Promise<Array<EncryptedValue | undefined>> {
+  if (sdk.provider.multicall !== undefined && tokens.length > 1) {
+    try {
+      return await readContracts(
+        sdk.provider,
+        tokens.map((token) => confidentialBalanceOfContract(token.address, accountAddress)),
+      );
+    } catch (error) {
+      if (isFatalBatchError(error)) {
+        throw error;
+      }
+      if (hasStructuredRpcRateLimitSignal(error)) {
+        for (const token of tokens) {
+          errors.set(token.address, toBatchReadError(error));
+        }
+        return [];
+      }
+    }
+  }
+
   // `pLimit` cannot cancel calls that already started. The shared flag stops
   // the queued tokens from re-hitting an endpoint that already failed for
   // the whole batch.
@@ -257,14 +285,15 @@ async function readBalanceHandlesBatch(
       encryptedValues[index] = outcome.value;
       continue;
     }
-    errors.set(
-      token.address,
-      outcome.reason instanceof ZamaError
-        ? outcome.reason
-        : new DecryptionFailedError(toError(outcome.reason).message, { cause: outcome.reason }),
-    );
+    errors.set(token.address, toBatchReadError(outcome.reason));
   }
   return encryptedValues;
+}
+
+function toBatchReadError(reason: unknown): ZamaError {
+  return reason instanceof ZamaError
+    ? reason
+    : new DecryptionFailedError(toError(reason).message, { cause: reason });
 }
 
 /** Verify all tokens share the same SDK instance and return it. */

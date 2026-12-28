@@ -1,17 +1,44 @@
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { Token } from "../token";
 import { MAX_UINT64 } from "../../contracts/constants";
-import type { Address } from "viem";
+import { getAddress, type Address } from "viem";
 import type { EncryptedValue } from "../../relayer/types";
+import type { GenericProvider, ReadContractConfig } from "../../types";
 import type { ZamaSDK } from "../../zama-sdk";
 import type { TypedValue } from "@fhevm/sdk/types";
 
 const TOKEN_A = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
 const TOKEN_B = "0x7A7a7A7a7a7a7a7A7a7a7a7A7a7A7A7A7A7A7a7A" as Address;
+const TOKEN_C = getAddress("0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e");
 const DELEGATOR = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" as Address;
 const DELEGATE = "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" as Address;
 const HANDLE_A = ("0x" + "a1".repeat(32)) as EncryptedValue;
 const HANDLE_B = ("0x" + "b2".repeat(32)) as EncryptedValue;
+const HANDLE_C = ("0x" + "c3".repeat(32)) as EncryptedValue;
+
+/**
+ * Answers `confidentialBalanceOf` with the handle of each token, or rejects with its error.
+ * The returned `multicall` answers the same reads and rejects as a whole when one rejects.
+ */
+function mockBalanceReads(
+  provider: GenericProvider,
+  balances: Record<Address, EncryptedValue | Error>,
+) {
+  const read = async (call: ReadContractConfig) => {
+    const balance = balances[call.address];
+    if (call.functionName !== "confidentialBalanceOf" || balance === undefined) {
+      throw new Error(`Unexpected read ${call.functionName} on ${call.address}`);
+    }
+    if (balance instanceof Error) {
+      throw balance;
+    }
+    return balance;
+  };
+  vi.mocked(provider.readContract).mockImplementation(read as GenericProvider["readContract"]);
+  return vi.fn(async ({ calls }: { calls: readonly ReadContractConfig[] }) =>
+    Promise.all(calls.map(read)),
+  ) as unknown as NonNullable<GenericProvider["multicall"]>;
+}
 
 /**
  * Swap out the SDK's delegated batch decrypt call so these tests can focus on
@@ -60,9 +87,8 @@ describe("Token.batchDecryptBalancesAs", () => {
       .mockResolvedValueOnce(HANDLE_A) // confidentialBalanceOf(tokenA)
       .mockResolvedValueOnce(HANDLE_B) // confidentialBalanceOf(tokenB)
       .mockResolvedValueOnce(MAX_UINT64) // getDelegationExpiry(tokenA) → permanent
-      .mockResolvedValueOnce(0n) // getDelegationExpiry(tokenA, wildcard) → unused, tokenA already active
       .mockResolvedValueOnce(MAX_UINT64) // getDelegationExpiry(tokenB) → permanent
-      .mockResolvedValueOnce(0n); // getDelegationExpiry(tokenB, wildcard) → unused, tokenB already active
+      .mockResolvedValueOnce(0n); // getDelegationExpiry(wildcard) → none
     vi.mocked(relayer.decryptValues)
       .mockResolvedValueOnce([{ type: "uint64", value: 100n } as TypedValue])
       .mockResolvedValueOnce([{ type: "uint64", value: 200n } as TypedValue]);
@@ -300,5 +326,119 @@ describe("Token.batchDecryptBalancesAs", () => {
     const balances = await Token.batchDecryptBalancesAs([token], { delegatorAddress: DELEGATOR });
 
     expect(balances.get(TOKEN_A)).toBe(99n);
+  });
+
+  test("reads every balance in one multicall and decrypts each for its token", async ({
+    createMockSigner,
+    createMockProvider,
+    createSDK,
+  }) => {
+    const provider = createMockProvider();
+    provider.multicall = mockBalanceReads(provider, {
+      [TOKEN_A]: HANDLE_A,
+      [TOKEN_B]: HANDLE_B,
+      [TOKEN_C]: HANDLE_C,
+    });
+    const sdk = createSDK({ signer: createMockSigner(DELEGATE), provider });
+    stubDelegatedBatchDecrypt(sdk, { [HANDLE_A]: 1n, [HANDLE_B]: 2n, [HANDLE_C]: 3n });
+
+    const balances = await Token.batchDecryptBalancesAs(
+      [TOKEN_A, TOKEN_B, TOKEN_C].map((address) => new Token(sdk, address)),
+      { delegatorAddress: DELEGATOR },
+    );
+
+    expect(balances).toEqual(
+      new Map([
+        [TOKEN_A, 1n],
+        [TOKEN_B, 2n],
+        [TOKEN_C, 3n],
+      ]),
+    );
+    expect(provider.multicall).toHaveBeenCalledOnce();
+    expect(provider.readContract).not.toHaveBeenCalled();
+  });
+
+  test("reads each balance on its own when the multicall fails, and reports only the token that reverts", async ({
+    createMockSigner,
+    createMockProvider,
+    createSDK,
+  }) => {
+    const provider = createMockProvider();
+    provider.multicall = mockBalanceReads(provider, {
+      [TOKEN_A]: HANDLE_A,
+      [TOKEN_B]: new Error("execution reverted"),
+      [TOKEN_C]: HANDLE_C,
+    });
+    const sdk = createSDK({ signer: createMockSigner(DELEGATE), provider });
+    stubDelegatedBatchDecrypt(sdk, { [HANDLE_A]: 1n, [HANDLE_C]: 3n });
+    const onError = vi.fn().mockReturnValue(-1n);
+
+    const balances = await Token.batchDecryptBalancesAs(
+      [TOKEN_A, TOKEN_B, TOKEN_C].map((address) => new Token(sdk, address)),
+      { delegatorAddress: DELEGATOR, onError },
+    );
+
+    expect(balances).toEqual(
+      new Map([
+        [TOKEN_A, 1n],
+        [TOKEN_C, 3n],
+        [TOKEN_B, -1n],
+      ]),
+    );
+    expect(onError).toHaveBeenCalledOnce();
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "execution reverted" }),
+      TOKEN_B,
+    );
+  });
+
+  test("reports the rate limit for every token without reading balances one by one", async ({
+    createMockSigner,
+    createMockProvider,
+    createSDK,
+  }) => {
+    const provider = createMockProvider();
+    const rateLimit = Object.assign(new Error("limit exceeded"), { code: -32005 });
+    provider.multicall = vi.fn().mockRejectedValue(rateLimit);
+    const sdk = createSDK({ signer: createMockSigner(DELEGATE), provider });
+    const decrypt = stubDelegatedBatchDecrypt(sdk, {});
+    const onError = vi.fn().mockReturnValue(0n);
+
+    await Token.batchDecryptBalancesAs(
+      [TOKEN_A, TOKEN_B, TOKEN_C].map((address) => new Token(sdk, address)),
+      { delegatorAddress: DELEGATOR, onError },
+    );
+
+    expect(provider.readContract).not.toHaveBeenCalled();
+    expect(decrypt).not.toHaveBeenCalled();
+    expect(onError.mock.calls.map(([, address]) => address)).toEqual([TOKEN_A, TOKEN_B, TOKEN_C]);
+    for (const [error] of onError.mock.calls) {
+      expect(error).toMatchObject({ code: "DECRYPTION_FAILED", cause: rateLimit });
+    }
+  });
+
+  test("returns the same balances without multicall", async ({
+    createMockSigner,
+    createMockProvider,
+    createSDK,
+  }) => {
+    const provider = createMockProvider();
+    mockBalanceReads(provider, { [TOKEN_A]: HANDLE_A, [TOKEN_B]: HANDLE_B, [TOKEN_C]: HANDLE_C });
+    const sdk = createSDK({ signer: createMockSigner(DELEGATE), provider });
+    stubDelegatedBatchDecrypt(sdk, { [HANDLE_A]: 1n, [HANDLE_B]: 2n, [HANDLE_C]: 3n });
+
+    const balances = await Token.batchDecryptBalancesAs(
+      [TOKEN_A, TOKEN_B, TOKEN_C].map((address) => new Token(sdk, address)),
+      { delegatorAddress: DELEGATOR },
+    );
+
+    expect(balances).toEqual(
+      new Map([
+        [TOKEN_A, 1n],
+        [TOKEN_B, 2n],
+        [TOKEN_C, 3n],
+      ]),
+    );
+    expect(provider.readContract).toHaveBeenCalledTimes(3);
   });
 });
