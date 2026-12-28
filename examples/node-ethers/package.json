@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@zama-fhe/sdk": "^3.10.0",
-    "ethers": "^6.17.0"
+    "ethers": "^6.18.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
