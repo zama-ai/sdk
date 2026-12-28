@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.11.0-beta.4](https://github.com/zama-ai/sdk/compare/v3.11.0-beta.3...v3.11.0-beta.4) (2026-12-28)
+
+### Bug Fixes
+
+- **sdk:** batch balance and delegation reads in batchDecryptBalancesAs ([#1167](https://github.com/zama-ai/sdk/issues/1167)) ([1f2d510]())
+
 ## [3.11.0-beta.3](https://github.com/zama-ai/sdk/compare/v3.11.0-beta.2...v3.11.0-beta.3) (2026-12-28)
 
 ### Bug Fixes
