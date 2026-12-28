@@ -584,12 +584,26 @@ describe("CredentialService.grantPermit wildcard", () => {
     expect(granted.permissions[0]?.contractAddresses).toEqual([]);
   });
 
+  test("hasPermit(WILDCARD_PERMIT) is true only while a wildcard permit is stored", async ({
+    credentialService,
+  }) => {
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+    await credentialService.grantPermit([A], { signer: USER });
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+    await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(true);
+    await credentialService.revokePermits([A]);
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+  });
+
   test("a delegated wildcard grant does not satisfy direct-decrypt coverage", async ({
     credentialService,
   }) => {
     await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER, delegator: DELEGATOR });
     expect(await credentialService.hasPermit([A])).toBe(false);
     expect(await credentialService.hasPermit([A], DELEGATOR)).toBe(true);
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT, DELEGATOR)).toBe(true);
   });
 
   test("revoking a specific contract also drops a wildcard permit covering it", async ({

@@ -130,6 +130,10 @@ export type {
 } from "../credentials/types";
 export type { ChecksummedAddress } from "../schemas/primitives";
 export { hasPermitQueryOptions, type HasPermitQueryConfig } from "./has-permit";
+export {
+  hasDelegationPermitQueryOptions,
+  type HasDelegationPermitQueryConfig,
+} from "./has-delegation-permit";
 export { revokePermitsMutationOptions } from "./revoke-permits";
 export { clearCredentialsMutationOptions } from "./clear-credentials";
 export {

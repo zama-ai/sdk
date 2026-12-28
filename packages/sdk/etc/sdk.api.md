@@ -13008,8 +13008,8 @@ export class Permits {
     clear(): Promise<void>;
     grantDelegationPermit(delegator: Address, contracts: Address[] | WildcardPermit): Promise<void>;
     grantPermit(contracts: Address[] | WildcardPermit): Promise<void>;
-    hasDelegationPermit(delegator: Address, contracts: Address[]): Promise<boolean>;
-    hasPermit(contracts: Address[]): Promise<boolean>;
+    hasDelegationPermit(delegator: Address, contracts: Address[] | WildcardPermit): Promise<boolean>;
+    hasPermit(contracts: Address[] | WildcardPermit): Promise<boolean>;
     invalidateDecryptionSignatures(timestamp?: Date): Promise<TransactionResult>;
     registerPermit(prepared: PreparedPermit, signature: Hex): Promise<void>;
     revokePermits(contracts?: Address[]): Promise<void>;

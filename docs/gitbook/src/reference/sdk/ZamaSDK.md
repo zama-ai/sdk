@@ -349,15 +349,21 @@ const b = await sdk.decryption.decryptValues([{ encryptedValue: h2, contractAddr
 
 ### permits.hasPermit
 
-`(contractAddresses: Address[]) => Promise<boolean>`
+`(contractAddresses: Address[] | WildcardPermit) => Promise<boolean>`
 
-Checks whether the current signer already has stored permits covering every requested contract address. The SDK checks each stored permit's signature locally and removes the ones that are expired or fail the check. The first check initializes the FHE backend. It does not prompt the wallet. It returns `false` when the SDK has no signer, no usable permit covers the addresses, or the transport key pair is invalid. The SDK evicts an invalid key pair, so the next grant generates a new one. It rejects with a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) when the check cannot run, and then removes nothing.
+Checks whether the current signer already has stored permits covering every requested contract address. Pass `WILDCARD_PERMIT` instead of a list to check whether a usable [wildcard permit](../../concepts/permit-model.md#wildcard-v2-permits) is stored: contract-scoped permits never satisfy it, however many contracts they cover. The SDK checks each stored permit's signature locally and removes the ones that are expired or fail the check. The first check initializes the FHE backend. It does not prompt the wallet. It returns `false` when the SDK has no signer, no usable permit covers the addresses, or the transport key pair is invalid. The SDK evicts an invalid key pair, so the next grant generates a new one. It rejects with a [`PermitCheckUnavailableError`](errors.md#permitcheckunavailableerror) when the check cannot run, and then removes nothing.
 
 ```ts
 const hasPermit = await sdk.permits.hasPermit([cUSDT, cDAI]);
 if (!hasPermit) {
   showAuthorizeButton();
 }
+```
+
+```ts
+import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
+
+const hasWildcard = await sdk.permits.hasPermit(WILDCARD_PERMIT);
 ```
 
 Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and skips the wallet prompt when a covering permit exists.
@@ -374,12 +380,13 @@ await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
 
 ### permits.hasDelegationPermit
 
-`(delegator: Address, contractAddresses: Address[]) => Promise<boolean>`
+`(delegator: Address, contractAddresses: Address[] | WildcardPermit) => Promise<boolean>`
 
-Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract. It runs the same check as `permits.hasPermit`: it returns `false` for an invalid transport key pair, which it evicts, and rejects with the same errors.
+Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract. Pass `WILDCARD_PERMIT` to check for a usable wildcard delegation permit for `delegator`. It runs the same check as `permits.hasPermit`: it returns `false` for an invalid transport key pair, which it evicts, and rejects with the same errors. It checks only the stored permit, not the on-chain delegation.
 
 ```ts
 const ready = await sdk.permits.hasDelegationPermit(delegator, [cUSDT]);
+const readyForAll = await sdk.permits.hasDelegationPermit(delegator, WILDCARD_PERMIT);
 ```
 
 ### permits.registerPermit

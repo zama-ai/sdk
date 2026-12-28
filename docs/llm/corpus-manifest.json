@@ -1286,6 +1286,18 @@
       "include_in_llms_full": true
     },
     {
+      "id": "doc:reference/react/useHasDelegationPermit",
+      "title": "useHasDelegationPermit",
+      "source_path": "docs/gitbook/src/reference/react/useHasDelegationPermit.md",
+      "source_url": "https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useHasDelegationPermit.md",
+      "source_type": "official-doc",
+      "category": "reference-react",
+      "logical_path": "reference/react/useHasDelegationPermit",
+      "description": "Query hook that checks whether stored delegation permits from a delegator cover the requested contract addresses.",
+      "include_in_llms_txt": true,
+      "include_in_llms_full": true
+    },
+    {
       "id": "doc:reference/react/useRevokePermits",
       "title": "useRevokePermits",
       "source_path": "docs/gitbook/src/reference/react/useRevokePermits.md",

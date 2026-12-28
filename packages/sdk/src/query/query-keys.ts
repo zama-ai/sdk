@@ -1,5 +1,6 @@
 import { getAddress } from "viem";
 import type { Address, Hex } from "viem";
+import { WILDCARD_PERMIT, type WildcardPermit } from "../credentials/utils";
 import type { FheTypeName } from "../relayer/types";
 import type { WalletAccount } from "../types";
 
@@ -11,6 +12,12 @@ const walletAccountKey = (walletAccount?: WalletAccount) =>
   walletAccount
     ? { walletAddress: getAddress(walletAccount.address), walletChainId: walletAccount.chainId }
     : {};
+const permitContractsKey = (
+  contractAddresses: Address[] | WildcardPermit,
+): Address[] | WildcardPermit =>
+  contractAddresses === WILDCARD_PERMIT
+    ? WILDCARD_PERMIT
+    : normalizeAddresses(contractAddresses).sort();
 // The return type keeps the declaration from spelling out the union, whose member order varies between builds.
 const fheTypeKey = (type?: FheTypeName): { fheType?: FheTypeName } =>
   type === undefined ? {} : { fheType: type };
@@ -122,12 +129,26 @@ export const zamaQueryKeys = {
 
   hasPermit: {
     all: ["zama.hasPermit"] as const,
-    scope: (contractAddresses: Address[], walletAccount?: WalletAccount) =>
+    scope: (contractAddresses: Address[] | WildcardPermit, walletAccount?: WalletAccount) =>
       [
         "zama.hasPermit",
         {
           ...walletAccountKey(walletAccount),
-          contractAddresses: normalizeAddresses(contractAddresses).sort(),
+          contractAddresses: permitContractsKey(contractAddresses),
+        },
+      ] as const,
+    delegationScope: (
+      contractAddresses: Address[] | WildcardPermit,
+      delegatorAddress?: Address,
+      walletAccount?: WalletAccount,
+    ) =>
+      [
+        "zama.hasPermit",
+        {
+          ...walletAccountKey(walletAccount),
+          contractAddresses: permitContractsKey(contractAddresses),
+          // `null`, not omitted, so the key never matches a `scope` key.
+          delegatorAddress: normalizeAddress(delegatorAddress) ?? null,
         },
       ] as const,
   },

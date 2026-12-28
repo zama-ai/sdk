@@ -75,12 +75,20 @@ function GatedDecrypt({
 
 ### contractAddresses
 
-`Address[]`: **required**
+`Address[] | WildcardPermit`: **required**
 
 Contract addresses to check credentials against. Returns `true` only when stored permits cover **all** specified addresses.
 
 ```tsx
 const { data: hasPermit } = useHasPermit({ contractAddresses: ["0xContractA", "0xContractB"] });
+```
+
+Pass `WILDCARD_PERMIT` instead of a list to check whether a usable [wildcard permit](../../concepts/permit-model.md#wildcard-v2-permits) is stored. Contract-scoped permits never satisfy it, however many contracts they cover.
+
+```tsx
+import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
+
+const { data: hasWildcard } = useHasPermit({ contractAddresses: WILDCARD_PERMIT });
 ```
 
 An empty list is a no-op: the query is disabled and `data` stays `undefined`, so you can call the hook unconditionally even when there is nothing to check yet.
@@ -114,5 +122,6 @@ The query errors with [`PermitCheckUnavailableError`](../sdk/errors.md#permitche
 
 - [Avoid blind-sign wallet popups](../../guides/encrypt-decrypt.md#gating-useconfidentialbalance) -- gating balance queries to avoid blind-sign popups
 - [`useGrantPermit`](./useGrantPermit.md) -- pre-authorize contracts with one wallet signature
+- [`useHasDelegationPermit`](./useHasDelegationPermit.md) -- the same check for a delegation permit
 - [`useRevokePermits`](./useRevokePermits.md) -- revoke permits
 - [Permit Model](../../concepts/permit-model.md) -- permit lifecycle and TTL configuration

@@ -199,11 +199,14 @@ export class Permits {
    * stored transport key pair. A rejected key pair is evicted, so the next grant generates a
    * new one.
    *
+   * @param contracts - Contract addresses to check, or {@link WILDCARD_PERMIT} to ask whether a
+   *   usable wildcard permit is stored. Contract-scoped permits never satisfy
+   *   {@link WILDCARD_PERMIT}, however many contracts they cover.
    * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
    *   {@link PermitCheckUnavailableError}
    * @throws if the backing storage fails.
    */
-  async hasPermit(contracts: Address[]): Promise<boolean> {
+  async hasPermit(contracts: Address[] | WildcardPermit): Promise<boolean> {
     if (!this.#credentialService) {
       return false;
     }
@@ -214,14 +217,22 @@ export class Permits {
    * Same check as {@link hasPermit}, for a delegation permit. Reports no permit when the stored
    * keypair fails to unwrap or the FHE backend rejects it, in which case it is evicted.
    *
+   * Checks only the stored permit, not the on-chain delegation: a `true` result does not mean
+   * `delegator` still delegates to the connected signer.
+   *
    * @param delegator - The address that delegated decryption rights to the connected signer.
-   * @param contracts - Contract addresses to check.
-   * @returns `true` if stored delegation permits for `delegator` cover all requested contracts.
+   * @param contracts - Contract addresses to check, or {@link WILDCARD_PERMIT} to ask whether a
+   *   usable wildcard delegation permit for `delegator` is stored.
+   * @returns `true` if stored delegation permits for `delegator` cover all requested contracts,
+   *   or, for {@link WILDCARD_PERMIT}, if one of them is a wildcard permit.
    * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
    *   {@link PermitCheckUnavailableError}
    * @throws if the backing storage fails.
    */
-  async hasDelegationPermit(delegator: Address, contracts: Address[]): Promise<boolean> {
+  async hasDelegationPermit(
+    delegator: Address,
+    contracts: Address[] | WildcardPermit,
+  ): Promise<boolean> {
     if (!this.#credentialService) {
       return false;
     }

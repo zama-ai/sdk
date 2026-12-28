@@ -338,6 +338,10 @@ export class CredentialService {
   /**
    * Do stored permits cover `contracts`? No wallet prompt.
    *
+   * Pass {@link WILDCARD_PERMIT} instead of an address list to ask whether a usable
+   * wildcard permit is stored. Contract-scoped permits never satisfy it, however
+   * many contracts they cover.
+   *
    * @remarks
    * The FHE backend checks each stored permit's signature. The first check initializes the
    * backend, which reads the chain's protocol context and loads the decryption WASM module;
@@ -348,15 +352,20 @@ export class CredentialService {
    * `grantPermit()` still surfaces that `KeyWrappingError`.
    *
    * @returns `true` if usable stored permits cover all requested contracts (vacuously
-   *   true for an empty list); `false` if no keypair exists, it fails to unwrap, the FHE
+   *   true for an empty list), or, for {@link WILDCARD_PERMIT}, if a usable wildcard
+   *   permit is stored; `false` if no signer is configured, if no keypair exists, it fails to unwrap, the FHE
    *   backend rejects it (it is then evicted), or coverage is incomplete.
    * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
    *   {@link PermitCheckUnavailableError}
    * @throws if the backing storage read fails for a reason unrelated to `derivationSecret`
    *   wrapping.
    */
-  async hasPermit(contracts: readonly Address[], delegator?: Address): Promise<boolean> {
-    if (contracts.length === 0) {
+  async hasPermit(
+    contracts: readonly Address[] | WildcardPermit,
+    delegator?: Address,
+  ): Promise<boolean> {
+    const isWildcard = contracts === WILDCARD_PERMIT;
+    if (!isWildcard && contracts.length === 0) {
       return true;
     }
     const account = this.#signer?.walletAccount.getSnapshot();
@@ -389,6 +398,9 @@ export class CredentialService {
         return false;
       }
       throw error;
+    }
+    if (isWildcard) {
+      return usable.some(isWildcardPermission);
     }
     return uncoveredContracts(usable, normalizeAddresses(contracts)).length === 0;
   }

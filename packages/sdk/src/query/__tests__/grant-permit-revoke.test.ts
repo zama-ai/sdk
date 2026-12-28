@@ -1,8 +1,11 @@
 import { describe, expect, test, vi } from "../../test-fixtures";
 
 import type { Address } from "viem";
+import { WILDCARD_PERMIT } from "../../credentials/utils";
 import { grantPermitMutationOptions } from "../grant-permit";
+import { hasDelegationPermitQueryOptions } from "../has-delegation-permit";
 import { hasPermitQueryOptions } from "../has-permit";
+import { zamaQueryKeys } from "../query-keys";
 import { revokePermitsMutationOptions } from "../revoke-permits";
 
 describe("grantPermitMutationOptions", () => {
@@ -90,5 +93,111 @@ describe("hasPermitQueryOptions", () => {
       walletChainId: walletAccount!.chainId,
       contractAddresses: ["0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B"],
     });
+  });
+
+  test("WILDCARD_PERMIT is enabled, keyed apart from an empty list, and passed to hasPermit", async ({
+    sdk,
+    signer,
+  }) => {
+    const walletAccount = signer.walletAccount.getSnapshot();
+    const hasPermitSpy = vi.spyOn(sdk.permits, "hasPermit").mockResolvedValue(true);
+
+    const wildcard = hasPermitQueryOptions(
+      sdk,
+      { contractAddresses: WILDCARD_PERMIT },
+      { walletAccount },
+    );
+    const empty = hasPermitQueryOptions(sdk, { contractAddresses: [] }, { walletAccount });
+
+    expect(wildcard.enabled).toBe(true);
+    expect(wildcard.queryKey).not.toEqual(empty.queryKey);
+    await wildcard.queryFn({ queryKey: wildcard.queryKey } as Parameters<
+      typeof wildcard.queryFn
+    >[0]);
+    expect(hasPermitSpy).toHaveBeenCalledWith(WILDCARD_PERMIT);
+  });
+});
+
+describe("hasDelegationPermitQueryOptions", () => {
+  const CONTRACT = "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B" as Address;
+  const DELEGATOR = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC" as Address;
+
+  test("is disabled without a delegator, without a wallet account, or for an empty list", ({
+    sdk,
+    signer,
+  }) => {
+    const walletAccount = signer.walletAccount.getSnapshot();
+
+    expect(
+      hasDelegationPermitQueryOptions(sdk, { contractAddresses: [CONTRACT] }, { walletAccount })
+        .enabled,
+    ).toBe(false);
+    expect(
+      hasDelegationPermitQueryOptions(sdk, {
+        contractAddresses: [CONTRACT],
+        delegatorAddress: DELEGATOR,
+      }).enabled,
+    ).toBe(false);
+    expect(
+      hasDelegationPermitQueryOptions(
+        sdk,
+        { contractAddresses: [], delegatorAddress: DELEGATOR },
+        { walletAccount },
+      ).enabled,
+    ).toBe(false);
+  });
+
+  test("is enabled for a contract list and for WILDCARD_PERMIT", ({ sdk, signer }) => {
+    const walletAccount = signer.walletAccount.getSnapshot();
+
+    const cases: (Address[] | typeof WILDCARD_PERMIT)[] = [[CONTRACT], WILDCARD_PERMIT];
+    for (const contractAddresses of cases) {
+      const options = hasDelegationPermitQueryOptions(
+        sdk,
+        { contractAddresses, delegatorAddress: DELEGATOR },
+        { walletAccount },
+      );
+      expect(options.enabled).toBe(true);
+    }
+  });
+
+  test("its key is under zama.hasPermit and never equals the direct scope key", ({
+    sdk,
+    signer,
+  }) => {
+    const walletAccount = signer.walletAccount.getSnapshot();
+    const scopeKey = zamaQueryKeys.hasPermit.scope([CONTRACT], walletAccount);
+
+    const withDelegator = hasDelegationPermitQueryOptions(
+      sdk,
+      { contractAddresses: [CONTRACT], delegatorAddress: DELEGATOR },
+      { walletAccount },
+    );
+    const withoutDelegator = hasDelegationPermitQueryOptions(
+      sdk,
+      { contractAddresses: [CONTRACT] },
+      { walletAccount },
+    );
+
+    expect(withDelegator.queryKey[0]).toBe(zamaQueryKeys.hasPermit.all[0]);
+    expect(withDelegator.queryKey).not.toEqual(scopeKey);
+    expect(withoutDelegator.queryKey).not.toEqual(scopeKey);
+  });
+
+  test("calls sdk.permits.hasDelegationPermit with the delegator and contracts", async ({
+    sdk,
+    signer,
+  }) => {
+    const walletAccount = signer.walletAccount.getSnapshot();
+    const spy = vi.spyOn(sdk.permits, "hasDelegationPermit").mockResolvedValue(true);
+    const options = hasDelegationPermitQueryOptions(
+      sdk,
+      { contractAddresses: [CONTRACT], delegatorAddress: DELEGATOR },
+      { walletAccount },
+    );
+
+    await options.queryFn({ queryKey: options.queryKey } as Parameters<typeof options.queryFn>[0]);
+
+    expect(spy).toHaveBeenCalledWith(DELEGATOR, [CONTRACT]);
   });
 });

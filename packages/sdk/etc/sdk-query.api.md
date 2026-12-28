@@ -580,11 +580,21 @@ export interface GenericStorage {
 export function grantPermitMutationOptions(sdk: ZamaSDK): MutationFactoryOptions<readonly ["zama.grantPermit"], Address[] | WildcardPermit, void>;
 
 // @public
+export interface HasDelegationPermitQueryConfig {
+    contractAddresses: Address[] | WildcardPermit;
+    delegatorAddress?: Address;
+    query?: Record<string, unknown>;
+}
+
+// @public
+export function hasDelegationPermitQueryOptions(sdk: ZamaSDK, config: HasDelegationPermitQueryConfig, signerContext?: SignerQueryContext): QueryFactoryOptions<boolean, Error, boolean, ReturnType<typeof zamaQueryKeys.hasPermit.delegationScope>>;
+
+// @public
 export function hashFn(queryKey: readonly unknown[]): string;
 
 // @public
 export interface HasPermitQueryConfig {
-    contractAddresses: Address[];
+    contractAddresses: Address[] | WildcardPermit;
     query?: Record<string, unknown>;
 }
 
@@ -734,8 +744,8 @@ export class Permits {
     clear(): Promise<void>;
     grantDelegationPermit(delegator: Address, contracts: Address[] | WildcardPermit): Promise<void>;
     grantPermit(contracts: Address[] | WildcardPermit): Promise<void>;
-    hasDelegationPermit(delegator: Address, contracts: Address[]): Promise<boolean>;
-    hasPermit(contracts: Address[]): Promise<boolean>;
+    hasDelegationPermit(delegator: Address, contracts: Address[] | WildcardPermit): Promise<boolean>;
+    hasPermit(contracts: Address[] | WildcardPermit): Promise<boolean>;
     invalidateDecryptionSignatures(timestamp?: Date): Promise<TransactionResult>;
     registerPermit(prepared: PreparedPermit, signature: Hex): Promise<void>;
     revokePermits(contracts?: Address[]): Promise<void>;
@@ -1537,14 +1547,25 @@ export const zamaQueryKeys: {
     };
     readonly hasPermit: {
         readonly all: readonly ["zama.hasPermit"];
-        readonly scope: (contractAddresses: Address[], walletAccount?: WalletAccount) => readonly ["zama.hasPermit", {
+        readonly scope: (contractAddresses: Address[] | WildcardPermit, walletAccount?: WalletAccount) => readonly ["zama.hasPermit", {
             readonly walletAddress: `0x${string}`;
             readonly walletChainId: number;
-            readonly contractAddresses: `0x${string}`[];
+            readonly contractAddresses: "wildcard" | `0x${string}`[];
         } | {
             readonly walletAddress?: undefined;
             readonly walletChainId?: undefined;
-            readonly contractAddresses: `0x${string}`[];
+            readonly contractAddresses: "wildcard" | `0x${string}`[];
+        }];
+        readonly delegationScope: (contractAddresses: Address[] | WildcardPermit, delegatorAddress?: Address, walletAccount?: WalletAccount) => readonly ["zama.hasPermit", {
+            readonly walletAddress: `0x${string}`;
+            readonly walletChainId: number;
+            readonly contractAddresses: "wildcard" | `0x${string}`[];
+            readonly delegatorAddress: `0x${string}` | null;
+        } | {
+            readonly walletAddress?: undefined;
+            readonly walletChainId?: undefined;
+            readonly contractAddresses: "wildcard" | `0x${string}`[];
+            readonly delegatorAddress: `0x${string}` | null;
         }];
     };
     readonly delegationStatus: {

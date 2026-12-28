@@ -12520,15 +12520,21 @@ const b = await sdk.decryption.decryptValues([{ encryptedValue: h2, contractAddr
 
 ### permits.hasPermit
 
-`(contractAddresses: Address[]) => Promise<boolean>`
+`(contractAddresses: Address[] | WildcardPermit) => Promise<boolean>`
 
-Checks whether the current signer already has stored permits covering every requested contract address. The SDK checks each stored permit's signature locally and removes the ones that are expired or fail the check. The first check initializes the FHE backend. It does not prompt the wallet. It returns `false` when the SDK has no signer, no usable permit covers the addresses, or the transport key pair is invalid. The SDK evicts an invalid key pair, so the next grant generates a new one. It rejects with a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run, and then removes nothing.
+Checks whether the current signer already has stored permits covering every requested contract address. Pass `WILDCARD_PERMIT` instead of a list to check whether a usable [wildcard permit](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) is stored: contract-scoped permits never satisfy it, however many contracts they cover. The SDK checks each stored permit's signature locally and removes the ones that are expired or fail the check. The first check initializes the FHE backend. It does not prompt the wallet. It returns `false` when the SDK has no signer, no usable permit covers the addresses, or the transport key pair is invalid. The SDK evicts an invalid key pair, so the next grant generates a new one. It rejects with a [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) when the check cannot run, and then removes nothing.
 
 ```ts
 const hasPermit = await sdk.permits.hasPermit([cUSDT, cDAI]);
 if (!hasPermit) {
   showAuthorizeButton();
 }
+```
+
+```ts
+import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
+
+const hasWildcard = await sdk.permits.hasPermit(WILDCARD_PERMIT);
 ```
 
 Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and skips the wallet prompt when a covering permit exists.
@@ -12545,12 +12551,13 @@ await sdk.permits.grantDelegationPermit(delegator, [cUSDT]);
 
 ### permits.hasDelegationPermit
 
-`(delegator: Address, contractAddresses: Address[]) => Promise<boolean>`
+`(delegator: Address, contractAddresses: Address[] | WildcardPermit) => Promise<boolean>`
 
-Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract. It runs the same check as `permits.hasPermit`: it returns `false` for an invalid transport key pair, which it evicts, and rejects with the same errors.
+Checks whether the current signer has stored delegated-decryption permits for `delegator` and every requested contract. Pass `WILDCARD_PERMIT` to check for a usable wildcard delegation permit for `delegator`. It runs the same check as `permits.hasPermit`: it returns `false` for an invalid transport key pair, which it evicts, and rejects with the same errors. It checks only the stored permit, not the on-chain delegation.
 
 ```ts
 const ready = await sdk.permits.hasDelegationPermit(delegator, [cUSDT]);
+const readyForAll = await sdk.permits.hasDelegationPermit(delegator, WILDCARD_PERMIT);
 ```
 
 ### permits.registerPermit
@@ -21113,12 +21120,20 @@ function GatedDecrypt({
 
 ### contractAddresses
 
-`Address[]`: **required**
+`Address[] | WildcardPermit`: **required**
 
 Contract addresses to check credentials against. Returns `true` only when stored permits cover **all** specified addresses.
 
 ```tsx
 const { data: hasPermit } = useHasPermit({ contractAddresses: ["0xContractA", "0xContractB"] });
+```
+
+Pass `WILDCARD_PERMIT` instead of a list to check whether a usable [wildcard permit](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) is stored. Contract-scoped permits never satisfy it, however many contracts they cover.
+
+```tsx
+import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
+
+const { data: hasWildcard } = useHasPermit({ contractAddresses: WILDCARD_PERMIT });
 ```
 
 An empty list is a no-op: the query is disabled and `data` stays `undefined`, so you can call the hook unconditionally even when there is nothing to check yet.
@@ -21206,7 +21221,168 @@ The current status of the query. Prefer the boolean flags above for conditional 
 
 - [Avoid blind-sign wallet popups](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/guides/encrypt-decrypt.md#gating-useconfidentialbalance) -- gating balance queries to avoid blind-sign popups
 - [`useGrantPermit`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useGrantPermit.md) -- pre-authorize contracts with one wallet signature
+- [`useHasDelegationPermit`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useHasDelegationPermit.md) -- the same check for a delegation permit
 - [`useRevokePermits`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useRevokePermits.md) -- revoke permits
+- [Permit Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md) -- permit lifecycle and TTL configuration
+
+## useHasDelegationPermit
+
+- source_type: official-doc
+- source_path: docs/gitbook/src/reference/react/useHasDelegationPermit.md
+- source_url: https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useHasDelegationPermit.md
+- logical_path: reference/react/useHasDelegationPermit
+
+# useHasDelegationPermit
+
+Query hook that checks whether stored delegation permits from a delegator cover the requested contract addresses.
+
+Returns `true` if delegated decrypt operations for `delegatorAddress` can proceed without a wallet prompt, and `false` when no usable delegation permit covers the addresses. The query errors when the stored permits could not be checked.
+
+
+> [!INFO]
+> This hook checks only the stored permit, not the on-chain delegation. Use [`useDelegationStatus`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDelegationStatus.md) to check that `delegatorAddress` still delegates to the connected wallet.
+
+
+## Import
+
+```ts
+import { useHasDelegationPermit } from "@zama-fhe/react-sdk";
+```
+
+## Usage
+
+
+### Tab: DelegateGuard.tsx
+
+```tsx
+import { useHasDelegationPermit } from "@zama-fhe/react-sdk";
+
+function DelegateGuard({ delegator, token }: { delegator: `0x${string}`; token: `0x${string}` }) {
+  const { data: hasPermit, isLoading } = useHasDelegationPermit({
+    contractAddresses: [token],
+    delegatorAddress: delegator,
+  });
+
+  if (isLoading) return <span>Checking permits...</span>;
+  if (!hasPermit) return <span>Sign a delegation permit to decrypt</span>;
+  return <span>Delegation permit active</span>;
+}
+```
+
+
+## Parameters
+
+### contractAddresses
+
+`Address[] | WildcardPermit`: **required**
+
+Contract addresses to check credentials against. Returns `true` only when stored delegation permits for `delegatorAddress` cover **all** specified addresses.
+
+```tsx
+const { data: hasPermit } = useHasDelegationPermit({
+  contractAddresses: ["0xContractA", "0xContractB"],
+  delegatorAddress: "0xDelegator",
+});
+```
+
+Pass `WILDCARD_PERMIT` instead of a list to check whether a usable [wildcard](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md#wildcard-v2-permits) delegation permit for `delegatorAddress` is stored. Contract-scoped permits never satisfy it, and neither does a direct (non-delegated) wildcard permit.
+
+```tsx
+import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
+
+const { data: hasWildcard } = useHasDelegationPermit({
+  contractAddresses: WILDCARD_PERMIT,
+  delegatorAddress: "0xDelegator",
+});
+```
+
+An empty list is a no-op: the query is disabled and `data` stays `undefined`.
+
+### delegatorAddress
+
+`Address | undefined`: **optional**
+
+The address that delegated decryption rights to the connected wallet. The query is disabled while it is `undefined`, so you can call the hook before the delegator is known.
+
+## options
+
+`Omit<UseQueryOptions<boolean>, "queryKey" | "queryFn">`: **optional**
+
+Standard React Query options forwarded to the underlying query. Pass `{ enabled: false }` to mount the hook in an idle state.
+
+## Return Type
+
+```ts
+// Returns UseQueryResult<boolean, Error>
+```
+
+`data` is a `boolean`:
+
+- `true` -- stored delegation permits for `delegatorAddress` cover all specified addresses.
+- `false` -- no usable stored delegation permit covers the addresses: none was signed, it expired (`permitTTL`), it failed the signature check, or the transport key pair is invalid. The SDK evicts an invalid key pair.
+
+The query errors with [`PermitCheckUnavailableError`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/sdk/errors.md#permitcheckunavailableerror) instead of returning `false` when the FHE backend could not check the stored permits. Nothing was removed: show the error and `refetch()` later.
+
+### `data`
+
+**Type:** `TData | undefined`
+
+The last successfully resolved data for the query.
+
+### `error`
+
+**Type:** `Error | null`
+
+The error object if the query failed, otherwise `null`.
+
+### `isLoading`
+
+**Type:** `boolean`
+
+`true` on the first fetch when there is no cached data. Equivalent to `isPending && isFetching`.
+
+### `isPending`
+
+**Type:** `boolean`
+
+`true` when there is no cached data and no query attempt has finished yet.
+
+### `isSuccess`
+
+**Type:** `boolean`
+
+`true` when the query has received a successful response.
+
+### `isError`
+
+**Type:** `boolean`
+
+`true` when the query encountered an error.
+
+### `isFetching`
+
+**Type:** `boolean`
+
+`true` whenever the query is fetching, including background re-fetches. Use this for subtle loading indicators that do not replace content.
+
+### `refetch`
+
+**Type:** `() => Promise<QueryObserverResult>`
+
+Manually trigger a re-fetch. Returns a promise that resolves with the query result.
+
+### `status`
+
+**Type:** `"pending" | "error" | "success"`
+
+The current status of the query. Prefer the boolean flags above for conditional rendering.
+
+
+## Related
+
+- [`useHasPermit`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useHasPermit.md) -- the same check for a direct permit
+- [`useDelegationStatus`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDelegationStatus.md) -- check the on-chain delegation
+- [`useDelegatedDecryptValues`](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/reference/react/useDelegatedDecryptValues.md) -- decrypt on behalf of a delegator
 - [Permit Model](https://raw.githubusercontent.com/zama-ai/sdk/alpha/docs/gitbook/src/concepts/permit-model.md) -- permit lifecycle and TTL configuration
 
 ## useRevokePermits
@@ -27149,6 +27325,12 @@ A wildcard permit covers every contract the signer is allowed to decrypt from, p
 A contract list also signs a V2 permit. `WILDCARD_PERMIT` changes only the scope: the permit covers every contract instead of the listed addresses. On a chain that isn't on protocol v0.14+ yet, both fail with `UnifiedPermitNotSupportedError`.
 
 V1 permits that an earlier SDK version stored still decrypt until they expire.
+
+To check whether a usable wildcard permit is stored, pass the same sentinel to `hasPermit` (or `hasDelegationPermit` for a delegation permit). Contract-scoped permits never satisfy this check, however many contracts they cover; an expired or revoked wildcard permit doesn't either. Checking an address list instead still reports `true` when a wildcard permit covers it.
+
+```ts
+const hasWildcard = await sdk.permits.hasPermit(WILDCARD_PERMIT);
+```
 
 A few things a wildcard permit does **not** change:
 
