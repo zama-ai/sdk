@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.0.0-alpha.27](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.26...v4.0.0-alpha.27) (2026-12-28)
+
+### ⚠ BREAKING CHANGES
+
+* **daemon:** remove the ignored account address from delegated decryption ([#1166](https://github.com/zama-ai/sdk/issues/1166))
+
+### Features
+
+* **daemon:** remove the ignored account address from delegated decryption ([#1166](https://github.com/zama-ai/sdk/issues/1166)) ([e71acce](https://github.com/zama-ai/sdk/commit/e71accead515365d4059c5f00fa90d8135b2d430))
+
 ## [4.0.0-alpha.26](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.25...v4.0.0-alpha.26) (2026-12-28)
 
 ### ⚠ BREAKING CHANGES
