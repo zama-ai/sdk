@@ -1,76 +1,60 @@
 # Contract Versions
 
-## confidential-wrapper
+`script/Deploy.s.sol` deploys the confidential wrapper and its registry to the
+local anvil chain for the SDK tests. Both come from the
+[`zama-ai/protocol-apps`](https://github.com/zama-ai/protocol-apps) tag
+`v3.2.0`, imported through the Soldeer dependency `protocol-apps`. Keep the
+pin on the release that is live on mainnet and Sepolia.
 
-Source: `zama-ai/protocol-apps` @ `71611c624ddc` (no release tags exist —
-`main` is the deployment), imported through the Soldeer dependency alias
-`protocol-apps-wrapper`.
+The other Soldeer dependencies (`@fhevm-solidity`, OpenZeppelin contracts and
+upgradeable contracts, OpenZeppelin confidential contracts, `forge-std`,
+`@encrypted-types`) use the versions in the release's
+`contracts/wrapper/foundry.toml` default profile. The compiler settings differ
+from upstream, so the local bytecode differs from mainnet while the ABI and
+behavior match.
 
-This pin matches `ConfidentialWrapperV3`, which is the version live on both
-mainnet and Sepolia.
+## Bump protocol-apps
 
-Includes:
+When protocol-apps tags a new release:
 
-- `contracts/confidential-wrapper/contracts/ConfidentialWrapper.sol` (V1 base)
-- `contracts/confidential-wrapper/contracts/upgrades/ConfidentialWrapperV2.sol`
-- `contracts/confidential-wrapper/contracts/upgrades/ConfidentialWrapperV3.sol`
-- `contracts/confidential-wrapper/contracts/extensions/ERC7984ERC20WrapperUpgradeable.sol`
-- `contracts/confidential-wrapper/contracts/interfaces/IERC7984ERC20Wrapper.sol`
-- `contracts/confidential-wrapper/contracts/token/ERC7984Upgradeable.sol`
-- `contracts/confidential-wrapper/contracts/fhevm/ZamaEthereumConfigUpgradeable.sol`
+1. In `foundry.toml`, set the `protocol-apps` version and tag, and align the
+   other dependencies with the release's `contracts/wrapper/foundry.toml`.
+2. In `remappings.txt`, update each versioned directory name, such as
+   `dependencies/protocol-apps-3.2.0/`. Soldeer does not rewrite this file.
+3. In `soldeer.lock`, delete the entries of the dependencies you changed.
+   Soldeer keeps a locked version even when `foundry.toml` changes.
+4. Run `pnpm contracts:update`.
+5. In `soldeer.lock`, replace the `protocol-apps` entry's `rev`, which Soldeer
+   writes as the tag name, with the commit the tag points to:
 
-### V1 base / V2 properties (inherited by V3)
+   ```bash
+   git ls-remote https://github.com/zama-ai/protocol-apps 'refs/tags/<tag>^{}'
+   ```
 
-- `finalizeUnwrap` first param: `bytes32 unwrapRequestId`
-- `unwrap()` returns `bytes32 unwrapRequestId`
-- Events `UnwrapRequested` and `UnwrapFinalized` include `bytes32 indexed unwrapRequestId`
-- Functions `unwrapAmount(bytes32)` and `unwrapRequester(bytes32)` available
-- `wrap()` and `onTransferReceived()` emit `Wrap(address indexed to, uint256 roundedAmount, euint64 encryptedWrappedAmount)`
-- ERC-165 interfaceId: `0x1f1c62b2`
-- Plaintext supply accessor named `inferredTotalSupply()`
+   `<tag>` is the release tag, such as `v3.2.0`.
 
-### V3 denylist surface (added in protocol-apps#175)
+6. Run `pnpm contracts:build` and `pnpm abi:build`, then `pnpm abi:check` and
+   `pnpm api-report`.
+7. Run `test/playwright/start-anvil.sh 8545`, stop it after it prints
+   `Anvil ready on port 8545`, then check that the deploy left the addresses
+   unchanged:
 
-Owner-controlled denylist preventing blocked addresses from participating in
-confidential transfers, wraps, and unwraps.
+   ```bash
+   git diff --exit-code contracts/deployments.json
+   ```
 
-Functions:
+## Confidential wrapper
 
-- `reinitializeV3(address[] blockedUsers, bytes4 underlyingDenyListSelector, bool hasUnderlyingDenyListSelector_)` — seeds the denylist on upgrade from V2
-- `blockUser(address user)` — owner only
-- `unblockUser(address user)` — owner only
-- `isBlocked(address user) → bool`
-- `getUnderlyingDenyListSelector() → (bool isSet, bytes4 selector)`
+Source: `contracts/wrapper/src/wrapper/ConfidentialWrapper.sol`. The SDK's
+wrapper ABI, `packages/sdk/src/abi/confidential-wrapper.abi.ts`, is generated
+from its artifact.
 
-Events:
+The deploy script initializes each proxy with one `initialize` call: an empty
+denylist, no underlying denylist selector, no observers, and no pauser
+(`address(0)`, which disables pausing). The ERC-165 interface ID of
+`IERC7984ERC20Wrapper` is `0x1f1c62b2`.
 
-- `UserBlocked(address indexed user)`
-- `UserUnblocked(address indexed user)`
+## Confidential token wrappers registry
 
-Errors:
-
-- `BlockedUser(address user)`
-- `UserAlreadyBlocked(address user)`
-- `UserAlreadyUnblocked(address user)`
-- `UnderlyingDenyListCallFailed()`
-- `InvalidUnderlyingDenyListResponse()`
-- `UnderlyingDenyListedAddress(address user)`
-
-The test harness (`script/Deploy.s.sol`) deploys `ConfidentialWrapperV3` as the
-implementation and calls `reinitializeV3([], bytes4(0), false)` on each proxy,
-so SDK tests touching the denylist surface have something to run against.
-
-## confidential-token-wrappers-registry
-
-Source: `zama-ai/protocol-apps` @ `0647c5fd9e41`, imported through
-the Soldeer dependency alias `protocol-apps-registry`.
-
-Includes:
-
-- `contracts/confidential-token-wrappers-registry/contracts/ConfidentialTokenWrappersRegistry.sol`
-
-UUPS + Ownable2Step upgradeable registry. Public API:
-
-- `registerConfidentialToken(tokenAddress, confidentialTokenAddress)`
-- `revokeConfidentialToken(cToken)`
-- `initialize(address initialOwner)` (UUPS proxy initializer)
+Source: `contracts/registry/src/registry/ConfidentialTokenWrappersRegistry.sol`.
+The deploy script initializes it with the deployer as owner.

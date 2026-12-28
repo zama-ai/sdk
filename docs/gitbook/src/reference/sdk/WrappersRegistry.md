@@ -124,7 +124,7 @@ How pairs are sourced:
 - **Errors:** if the list could not be read and the enumeration fails too (which happens on an upgraded registry), `listPairs` throws `TokenListReadFailedError`. On a chain without a list, it throws the enumeration's own error.
 
 {% hint style="info" %}
-The default token lists are served from `https://raw.githubusercontent.com`. If your app sets a Content Security Policy, allow `https://raw.githubusercontent.com` in `connect-src`.
+The default token lists are served from `https://registry.zama.org`. If your app sets a Content Security Policy, allow `https://registry.zama.org` in `connect-src`.
 {% endhint %}
 
 ```ts

@@ -38,7 +38,7 @@ import { isEncryptedValueZero } from "../utils/handles";
 import { type CheckedSender, submitTransaction } from "../utils/submit-transaction";
 import type { ZamaSDK } from "../zama-sdk";
 import { scopeOf, type Vault, type VaultGroup, type VaultIdOf } from "./config";
-import { readBatchState, readNextBatches, waitsOnPrevious } from "./next-batch";
+import { readAsyncRequest, readBatchState, readNextBatches, waitsOnPrevious } from "./next-batch";
 import {
   batchCallbackDeadlineContract,
   batchCreatedAtContract,
@@ -281,8 +281,12 @@ export class VaultClient {
 
   /**
    * Build the settlement of a dispatched batch with its publicly decrypted
-   * amount. Permissionless. Past the batch's callback deadline the same call
-   * cancels it instead.
+   * amount. Permissionless. The same call can cancel the batch instead: when
+   * its total is zero, when the vault gives its funds back, or when those funds
+   * have not gone to the vault by `cancelsAt`. When the vault settles
+   * asynchronously, the first call places its request and leaves the batch
+   * dispatched; send another once the vault has released the request, at
+   * `releasesAt` at the earliest.
    *
    * @throws if the batch is not dispatched. {@link VaultBatchNotDispatchedError}
    * @throws if the provider is not on the batch's chain while a wallet is connected. {@link ChainMismatchError}
@@ -506,6 +510,13 @@ export class VaultClient {
     ]);
     const dispatchableAt = createdAt + minAge;
     const cancelsAt = dispatchedAt + deadline;
+    const asyncRequest =
+      state === "dispatched"
+        ? await readAsyncRequest(this.#sdk.provider, chainId, batcher, batchId)
+        : null;
+    const releasesAt = asyncRequest?.releasesAt ?? null;
+    // Before the vault releases the request, finalizing changes nothing and costs gas.
+    const cooldown = releasesAt !== null && releasesAt > now ? { releasesAt } : null;
     // A literal zero handle means the account never joined this batch.
     const member = deposit !== null && !isEncryptedValueZero(deposit);
     const actions = (
@@ -513,10 +524,10 @@ export class VaultClient {
         ["claim", member && state === "finalized"],
         ["quit", member && (state === "pending" || state === "canceled")],
         ["dispatch", state === "pending" && !paused && !blocked && dispatchableAt <= now],
-        ["finalize", state === "dispatched"],
+        ["finalize", state === "dispatched" && cooldown === null],
       ] as const
     ).flatMap(([action, allowed]): BatchAction[] => (allowed ? [action] : []));
-    const edge = state === "pending" ? dispatchableAt : state === "dispatched" ? cancelsAt : null;
+    const ifAhead = (time: bigint) => (time > now ? time : null);
     const base = {
       chainId,
       batcher,
@@ -527,15 +538,30 @@ export class VaultClient {
       deposit,
       actions,
       observedAt: now,
-      nextChangeAt: edge !== null && edge > now ? edge : null,
+      nextChangeAt: null,
     };
+    const times = { dispatchedAt, cancelsAt };
     switch (state) {
       case "pending":
-        return { ...base, state };
+        return { ...base, state, nextChangeAt: ifAhead(dispatchableAt) };
+      case "dispatched": {
+        if (cooldown !== null) {
+          return {
+            ...base,
+            ...times,
+            state,
+            phase: "cooldown",
+            asyncRequest: cooldown,
+            nextChangeAt: cooldown.releasesAt,
+          };
+        }
+        const nextChangeAt = asyncRequest === null ? ifAhead(cancelsAt) : null;
+        return { ...base, ...times, state, phase: "processing", asyncRequest, nextChangeAt };
+      }
       case "finalized":
-        return { ...base, state, dispatchedAt, cancelsAt, exchangeRate: { rate, decimals } };
+        return { ...base, ...times, state, exchangeRate: { rate, decimals } };
       default:
-        return { ...base, state, dispatchedAt, cancelsAt };
+        return { ...base, ...times, state };
     }
   }
 

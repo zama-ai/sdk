@@ -7,4 +7,4 @@ publish = false
 [dependencies]
 prost-build = "=0.14.6"
 protoc-bin-vendored = "=3.3.0"
-tonic-prost-build = "=0.14.10"
+tonic-prost-build = "=0.14.11"

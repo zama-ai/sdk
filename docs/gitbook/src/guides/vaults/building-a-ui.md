@@ -45,12 +45,12 @@ Two errors need their own handling:
 
 Show one entry per join, for the vault the user chose, and read that leg's batch with [`useBatch`](../../reference/react/useBatch.md). Pass the account, so the batch lists `claim` and `quit`. Keep every leg's batch anyway: a cancel must quit them all.
 
-| `state`      | What the user sees                     | What the user can do                         | Hook                                                        |
-| ------------ | -------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
-| `pending`    | Queued, with when it can be dispatched | Cancel, to get the amount back               | [`useQuit`](../../reference/react/useQuit.md), on every leg |
-| `dispatched` | Processing                             | Wait. If it stays too long, settle it        | [`useFinalize`](../../reference/react/useFinalize.md)       |
-| `finalized`  | Ready                                  | Wait for the keeper's claim, or claim now    | [`useClaim`](../../reference/react/useClaim.md)             |
-| `canceled`   | Did not go through                     | Wait for the keeper's refund, or get it back | [`useQuit`](../../reference/react/useQuit.md), on every leg |
+| `state`      | What the user sees                        | What the user can do                         | Hook                                                        |
+| ------------ | ----------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| `pending`    | Queued, with when it can be dispatched    | Cancel, to get the amount back               | [`useQuit`](../../reference/react/useQuit.md), on every leg |
+| `dispatched` | Processing, or when the vault releases it | Wait. If it stays too long, finish it        | [`useFinalize`](../../reference/react/useFinalize.md)       |
+| `finalized`  | Ready                                     | Wait for the keeper's claim, or claim now    | [`useClaim`](../../reference/react/useClaim.md)             |
+| `canceled`   | Did not go through                        | Wait for the keeper's refund, or get it back | [`useQuit`](../../reference/react/useQuit.md), on every leg |
 
 Offer an action only when `batch.actions` includes it. Switch on `batch.state` exhaustively, so TypeScript flags a state your UI forgets. In the component below, `legs` are the stored `batches` of the join, and `chosen` is the one the user picked:
 
@@ -93,7 +93,15 @@ function DepositRow({ chosen, legs, account }: DepositRowProps) {
         />
       );
     case "dispatched":
-      return <Row label="Processing" />;
+      return (
+        <Row
+          label={
+            batch.phase === "cooldown"
+              ? `Processing, released ${formatCountdown(batch.asyncRequest.releasesAt)} at the earliest`
+              : "Processing"
+          }
+        />
+      );
     case "finalized":
       return (
         <Row
@@ -124,11 +132,15 @@ function DepositRow({ chosen, legs, account }: DepositRowProps) {
 
 `dispatchableAt` is the earliest time anyone may dispatch the batch, not a promise: word it as "at the earliest". After it, a keeper normally dispatches. You can offer [`useDispatch`](../../reference/react/useDispatch.md) as a fallback once `actions` includes `dispatch`.
 
+A batch also waits for the previous batch of its batcher to settle, which can take days when the vault has a cooldown. Until then it stays `pending` without a `dispatch` action, even once `dispatchableAt` has passed: show it as queued.
+
 ### Dispatched
 
 A keeper normally settles the batch. If it stays dispatched longer than your app expects, offer `useFinalize`. The delay is yours to pick: the SDK does not decide when a keeper is late.
 
-Past `cancelsAt`, the same `finalize` call **cancels** the batch instead of settling it, so label the button "Cancel and get it back" rather than "Settle". The exception is a redeem batcher whose vault settles redemptions asynchronously: once it has placed its request, `finalize` keeps settling.
+`finalize` can also **cancel** the batch, usually only after `cancelsAt`. The batch does not say in advance whether it will settle or cancel, so use a neutral label, such as "Finish this batch". Then read the batch again: the user can claim it, quit it to get the deposit back, or wait if the vault started a cooldown.
+
+Some vaults settle asynchronously, for example an unstake with a cooldown of several days. While `phase` is `"cooldown"`, show `asyncRequest.releasesAt` and offer nothing: `finalize` is not in `actions`. After that time, `phase` is `"processing"` and a keeper normally settles the batch. A vault that gives no release time never shows a cooldown.
 
 ### Finalized and canceled
 
@@ -148,7 +160,7 @@ A keeper normally pays the user, so the user often does nothing. `claim` or `qui
 - [ ] Every `state` has a view, enforced by an exhaustive `switch`.
 - [ ] Actions are offered only when `actions` includes them.
 - [ ] A cancel quits every leg of the join.
-- [ ] A dispatched batch offers `finalize` after a delay you choose, and says when that cancels.
+- [ ] A dispatched batch offers `finalize` after a delay you choose, only when `actions` includes it, with a neutral label, and says that it may settle or cancel.
 - [ ] A finalized or canceled entry is refetched, and leaves the list once its deposit decrypts to zero.
 
 ## Next steps

@@ -4,7 +4,8 @@
     "path": [
       "packages/sdk/dist/esm/**/*.js",
       "!packages/sdk/dist/esm/encrypt.worker.js",
-      "!packages/sdk/dist/esm/vaults/**/*.js"
+      "!packages/sdk/dist/esm/vaults/**/*.js",
+      "!packages/sdk/dist/esm/staking/**/*.js"
     ],
     "limit": "66 KB"
   },
@@ -14,8 +15,17 @@
     "limit": "8 KB"
   },
   {
+    "name": "@zama-fhe/sdk/staking (ESM, separate subpath)",
+    "path": "packages/sdk/dist/esm/staking/**/*.js",
+    "limit": "1.5 KB"
+  },
+  {
     "name": "@zama-fhe/sdk (CJS)",
-    "path": ["packages/sdk/dist/cjs/**/*.cjs", "!packages/sdk/dist/cjs/vaults/**/*.cjs"],
+    "path": [
+      "packages/sdk/dist/cjs/**/*.cjs",
+      "!packages/sdk/dist/cjs/vaults/**/*.cjs",
+      "!packages/sdk/dist/cjs/staking/**/*.cjs"
+    ],
     "limit": "57 KB"
   },
   {
@@ -24,18 +34,32 @@
     "limit": "8 KB"
   },
   {
+    "name": "@zama-fhe/sdk/staking (CJS, separate subpath)",
+    "path": "packages/sdk/dist/cjs/staking/**/*.cjs",
+    "limit": "1.5 KB"
+  },
+  {
     "name": "@zama-fhe/sdk (encrypt worker, self-contained, lazy-loaded)",
     "path": "packages/sdk/dist/esm/encrypt.worker.js",
     "limit": "3.5 MB"
   },
   {
     "name": "@zama-fhe/react-sdk (all JS)",
-    "path": ["packages/react-sdk/dist/**/*.js", "!packages/react-sdk/dist/vaults/**/*.js"],
+    "path": [
+      "packages/react-sdk/dist/**/*.js",
+      "!packages/react-sdk/dist/vaults/**/*.js",
+      "!packages/react-sdk/dist/staking/**/*.js"
+    ],
     "limit": "5.5 KB"
   },
   {
     "name": "@zama-fhe/react-sdk/vaults (separate subpath)",
     "path": "packages/react-sdk/dist/vaults/**/*.js",
     "limit": "1.5 KB"
+  },
+  {
+    "name": "@zama-fhe/react-sdk/staking (separate subpath)",
+    "path": "packages/react-sdk/dist/staking/**/*.js",
+    "limit": "1 KB"
   }
 ]

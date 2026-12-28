@@ -5,3 +5,5 @@ safe-chain:
   npm:
     minimumPackageAgeExclusions:
       - "@fhevm/sdk"
+      - "@zama-fhe/sdk"
+      - "@zama-fhe/react-sdk"
