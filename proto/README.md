@@ -64,7 +64,7 @@ The SDK's inherited account-change credential/cache cleanup is asynchronous and 
 | `GetDelegationExpiry`          | `sdk.delegations.getExpiry`                   |
 | `GetDelegationStatus`          | `sdk.delegations.getStatus`                   |
 
-Private decryption retains SDK credential acquisition, caching, zero-value behavior and errors. Delegated calls preserve explicit delegator and optional account parameters. Public decryption returns clear values, calling the relayer only for values the SDK has not cached. Public decryption with proof always calls the relayer and also returns the ABI-encoded values and the decryption proof. Delegated batch results preserve input order, per-entry values or structured SDK errors, and fatal whole-call errors. Empty-input behavior, concurrency and propagation settings retain SDK semantics.
+Private decryption retains SDK credential acquisition, caching, zero-value behavior and errors. Delegated calls preserve the explicit delegator. Public decryption returns clear values, calling the relayer only for values the SDK has not cached. Public decryption with proof always calls the relayer and also returns the ABI-encoded values and the decryption proof. Delegated batch results preserve input order, per-entry values or structured SDK errors, and fatal whole-call errors. Empty-input behavior, concurrency and propagation settings retain SDK semantics.
 
 Offline permit preparation accepts an explicit signer and optional delegator, independently of a connected wallet. The SDK validates permit scope, duration, signature, chain, expiry and transport-key consistency. Preparation returns an opaque `prepared_permit` byte envelope and separate `typed_data_json` to sign. Registration takes the unchanged envelope and signature; applications do not parse the envelope or supply protocol extra-data constants.
 
@@ -124,7 +124,7 @@ Addresses are 20 raw bytes; encrypted values are 32 raw bytes.
 
 The all-zero encrypted value has no FHE type, so the daemon sends `untyped_zero`, which clients read as the zero of any type. A non-zero clear value for it, a value that does not match its type byte, or a type byte the daemon does not know fails the call. In a delegated batch the failure becomes that item's error. In a decryption event it terminates the event channel with `EVENT_ENCODING_FAILED`.
 
-Optional scalar presence is significant. Configuration durations, timeouts, concurrency and retry delays use unsigned integers. Timeouts are milliseconds; permit durations are days; retry delays are seconds. Omitted values retain SDK defaults, and an explicit zero timeout is a zero-millisecond budget, not "no timeout". Maximum concurrency uses positive values for a limit and zero for unlimited concurrency. Explicit false propagation settings reach the SDK unchanged. Missing delegated account uses the SDK's delegator default.
+Optional scalar presence is significant. Configuration durations, timeouts, concurrency and retry delays use unsigned integers. Timeouts are milliseconds; permit durations are days; retry delays are seconds. Omitted values retain SDK defaults, and an explicit zero timeout is a zero-millisecond budget, not "no timeout". Maximum concurrency uses positive values for a limit and zero for unlimited concurrency. Explicit false propagation settings reach the SDK unchanged.
 
 `RevokePermits.contracts` is a message wrapper: absent means no argument; present with zero addresses means an explicit empty array. Go preserves this as a nil versus non-nil empty slice. Rust uses `Option`.
 

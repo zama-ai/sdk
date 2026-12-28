@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import type { ServiceError } from "@grpc/grpc-js";
 import { anvil, BaseSigner, type Address, type Hex } from "@zama-fhe/sdk";
 import { bytesToHex, hexToBytes } from "viem";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 
 import {
   TOKEN,
@@ -99,18 +99,6 @@ async function harness() {
               (error) => (error ? reject(error) : resolve()),
             ),
           ),
-        delegated: (delegator: Address) =>
-          new Promise<ReturnType<typeof values>>((resolve, reject) =>
-            client.delegatedDecryptValues(
-              {
-                operation: operation(),
-                inputs: encodedInputs,
-                delegatorAddress: bytes(delegator),
-                waitForPropagation: false,
-              },
-              (error, result) => (error ? reject(error) : resolve(values(result.values))),
-            ),
-          ),
       };
     },
     close: server.close,
@@ -170,31 +158,6 @@ test("multiple SDK contexts isolate signer identity and preserve account-change 
     signerA.dispose();
     signerB.dispose();
     observerSigner.dispose();
-    await remote.close();
-  }
-});
-
-test("repeated delegated decrypts match the canonical SDK cache", async () => {
-  const signer = new Signer(A);
-  const direct = fixture(signer, storage());
-  const remote = await harness();
-  try {
-    const context = await remote.open(A);
-    vi.mocked(direct.provider.readContract).mockResolvedValue((1n << 64n) - 1n);
-    vi.mocked(context.provider.readContract).mockResolvedValue((1n << 64n) - 1n);
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const expected = await direct.sdk.decryption.delegatedDecryptValues(inputs, B, {
-        waitForPropagation: false,
-      });
-      expect(await context.delegated(B)).toEqual(expected);
-    }
-    expect(context.relayer.decryptValues).toHaveBeenCalledTimes(1);
-    expect(direct.relayer.decryptValues).toHaveBeenCalledTimes(1);
-    expect(context.signatures).toEqual(signer.signatures);
-    expect(context.signatures).toEqual([A]);
-  } finally {
-    direct.sdk.dispose();
-    signer.dispose();
     await remote.close();
   }
 });

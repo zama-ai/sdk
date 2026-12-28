@@ -208,7 +208,7 @@ const seconds =
   permission.version === 2 ? permission.durationSeconds : permission.durationDays * 86_400;
 ```
 
-`PreparePermitRequest.contracts` can now also be `"wildcard"`. If your code reads it back as a list, check `contracts === WILDCARD_PERMIT` first.
+`PreparePermitRequest.contracts` can now also be `"wildcard"`. If your code reads it back as a list, check `contracts === WILDCARD_PERMIT` first. On a V2 `Permission`, an empty `contractAddresses` means every contract, not none.
 
 If you run an offline signing service that inspects or validates the EIP-712 typed data before signing, update it for V2:
 
@@ -494,7 +494,7 @@ After applying the steps:
    rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3|EboolBigInt|BoolBigInt|Clear(BigInt|Number|String|Undefined)\b|ClearValue::(BigInt|Number|String|Undefined)\b|zama_sdk::BigInt|@zama-fhe/sdk/cleartext|BatcherHistory|RetiredBatcher|accountAddress|AccountAddress|account_address'
    ```
 
-   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries), `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`), and `accountAddress` (only remove it from `delegatedDecryptValues` and `delegatedBatchDecryptValues` calls; `decryptBalanceAs` and `batchDecryptBalancesAs` keep it).
+   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries), `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`), and `accountAddress` (only remove it from `delegatedDecryptValues` and `delegatedBatchDecryptValues` calls; `decryptBalanceAs` and `batchDecryptBalancesAs` keep it). For `AccountAddress` (Go) and `account_address` (Rust), only remove the field from the delegated decryption options in [Step 7][s7].
 
 3. Audit every `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` caller to ensure failed tokens are handled via `errors` rather than `catch` / `isError`.
 4. Audit every Node.js runtime config (`.nvmrc`, `engines.node`, Dockerfiles, CI workflows) for Node.js 26+.
