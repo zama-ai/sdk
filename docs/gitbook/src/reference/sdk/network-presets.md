@@ -87,7 +87,7 @@ The SDK reads the host chain through two RPCs. The provider you pass to `createC
 That default works for a quick test. For a backend, production traffic, or a delegation flow, set `network` to your own RPC, usually the same one your provider uses:
 
 - A shared public RPC can rate-limit the ACL check, which then throws [`RpcRateLimitError`](errors.md#rpcratelimiterror).
-- An RPC that lags behind the chain can miss a recent delegation grant, and delegated decryption fails until it catches up.
+- An RPC that lags behind the chain can miss a recent delegation grant, and delegated decryption throws [`DelegationNotPropagatedError`](errors.md#delegationnotpropagatederror) until it catches up.
 
 ```ts
 import { sepolia, type FheChain } from "@zama-fhe/sdk/chains";

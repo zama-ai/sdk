@@ -135,10 +135,6 @@ describe("wrapDecryptError", () => {
     });
 
     test("on the delegated path a not-entitled message maps to transient DelegationNotPropagatedError, not terminal NotEntitled", () => {
-      // The delegated "not entitled" verdict comes from the delegator's
-      // `persistAllowed` L1 read, which returns false *transiently* under RPC lag
-      // / a just-landed delegation, so it must be retryable, mirroring the
-      // delegated-500 handling, rather than terminal NotEntitledError.
       const relayerError = new Error(
         `User 0xDelegator is not authorized to decrypt handle 0x${"12".repeat(32)}!`,
       );
@@ -149,6 +145,19 @@ describe("wrapDecryptError", () => {
       });
       expect(wrapped).toBeInstanceOf(DelegationNotPropagatedError);
       expect(wrapped).not.toBeInstanceOf(NotEntitledError);
+      expect(wrapped.cause).toBe(relayerError);
+    });
+
+    test("on the delegated path @fhevm/sdk's delegation-check denial maps to DelegationNotPropagatedError", () => {
+      const relayerError = new Error(
+        `Delegate 0xDelegate is not delegated by 0xDelegator to user decrypt handle 0x${"12".repeat(32)} on contract 0xContract!`,
+      );
+      const wrapped = wrapDecryptError(relayerError, "fallback", {
+        isDelegated: true,
+        contractAddress: "0xContract",
+        account: "0xDelegator",
+      });
+      expect(wrapped).toBeInstanceOf(DelegationNotPropagatedError);
       expect(wrapped.cause).toBe(relayerError);
     });
 

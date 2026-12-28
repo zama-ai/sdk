@@ -17,6 +17,7 @@ import {
   extractRetryAfter,
   hasStructuredRpcRateLimitSignal,
   isInvalidTransportKeyPairMessage,
+  isNotDelegatedMessage,
   isNotEntitledMessage,
   isRelayerError,
   isRelayerTimeoutError,
@@ -107,29 +108,33 @@ export function wrapDecryptError(
     );
   }
 
-  // Actor not entitled (ACL). The relayer throws a message-only Error; the handle
-  // is parseable from it and the contract/account come from the request context
-  // the caller holds.
+  // On the delegated path the ACL denial comes from the delegation check
+  // (`checkDelegation`), an L1 read with no staleness tolerance: it fails
+  // *transiently* when the delegation has just landed or the consumer's RPC
+  // serves a lagging block. Terminal `NotEntitledError` ("never retry") would be
+  // the wrong signal for that propagation window, so surface the retryable
+  // `DelegationNotPropagatedError` instead. The "not authorized" match is
+  // defensive: `@fhevm/sdk` does not emit it on this path today.
+  if (
+    ctx.isDelegated &&
+    error instanceof Error &&
+    (isNotDelegatedMessage(error.message) || isNotEntitledMessage(error.message))
+  ) {
+    return new DelegationNotPropagatedError(
+      "Delegated decryption was denied by the on-chain ACL check. " +
+        "This is most commonly caused by the delegation not having propagated yet, or by the " +
+        "RPC node serving a stale block. Propagation usually completes within ~10 blocks (a few " +
+        "seconds) and the SDK retries across that window; seeing this means it did not sync in time. " +
+        "Retry shortly (and prefer a fresh, low-lag RPC endpoint). If it persists, the delegator may " +
+        "genuinely lack the on-chain ACL grant.",
+      { cause: error },
+    );
+  }
+
+  // Direct signer not entitled (ACL): terminal. The relayer throws a message-only
+  // Error; the handle is parseable from it and the contract/account come from the
+  // request context the caller holds.
   if (error instanceof Error && isNotEntitledMessage(error.message)) {
-    // On the delegated path the "not entitled" verdict comes from the
-    // *delegator's* `persistAllowed` L1 read, which has no staleness tolerance:
-    // it returns false *transiently* when the delegation has just landed or the
-    // consumer's RPC serves a lagging block. Terminal `NotEntitledError` ("never
-    // retry") would be the wrong signal for that propagation window, so (mirroring
-    // the delegated-500 branch below) surface the retryable
-    // `DelegationNotPropagatedError` instead. A direct signer denial (non-
-    // delegated) stays terminal `NotEntitledError`.
-    if (ctx.isDelegated) {
-      return new DelegationNotPropagatedError(
-        "Delegated decryption was denied by the on-chain ACL check. " +
-          "This is most commonly caused by the delegation not having propagated yet, or by the " +
-          "RPC node serving a stale block. Propagation usually completes within ~10 blocks (a few " +
-          "seconds) and the SDK retries across that window; seeing this means it did not sync in time. " +
-          "Retry shortly (and prefer a fresh, low-lag RPC endpoint). If it persists, the delegator may " +
-          "genuinely lack the on-chain ACL grant.",
-        { cause: error },
-      );
-    }
     return new NotEntitledError(
       {
         encryptedValue: parseHandleFromMessage(error.message) ?? "",
