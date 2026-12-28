@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import { decodeFunctionData, encodeFunctionResult, parseAbi, type Hex } from "viem";
 
 export const SEPOLIA_CHAIN_ID_HEX = "0xaa36a7"; // 11155111 in hex — Sepolia chain ID
 export const WRONG_CHAIN_ID = "0x1"; // Ethereum mainnet — used for wrong-network tests
@@ -69,6 +70,10 @@ function abiStr(s: string): string {
 // ── Mock contract addresses (lowercase for case-insensitive comparison) ───────
 
 const REGISTRY = REGISTRY_ADDRESS.toLowerCase();
+const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
+const MULTICALL3_ABI = parseAbi([
+  "function aggregate3((address target,bool allowFailure,bytes callData)[] calls) view returns ((bool success, bytes returnData)[] returnData)",
+]);
 
 const T1 = MOCK_TOKEN1_ADDRESS.toLowerCase();
 const CT1 = MOCK_CTOKEN1_ADDRESS.toLowerCase();
@@ -106,6 +111,19 @@ function resolveEthCall(params: unknown[] | undefined, options: RpcOptions): str
   const [tx = {}] = (params ?? []) as Array<{ to?: string; data?: string }>;
   const to = (tx.to ?? "").toLowerCase();
   const sel = (tx.data ?? "").slice(0, 10).toLowerCase();
+
+  // aggregate3((address,bool,bytes)[]) → (bool success, bytes returnData)[]
+  if (to === MULTICALL3 && sel === "0x82ad56cb") {
+    const { args } = decodeFunctionData({ abi: MULTICALL3_ABI, data: tx.data as Hex });
+    return encodeFunctionResult({
+      abi: MULTICALL3_ABI,
+      functionName: "aggregate3",
+      result: args[0].map(({ target, callData }) => ({
+        success: true,
+        returnData: resolveEthCall([{ to: target, data: callData }], options) as Hex,
+      })),
+    });
+  }
 
   if (to === REGISTRY) {
     // getConfidentialTokenAddress(address) → (bool isValid, address confidentialToken)
