@@ -22,7 +22,6 @@ import { checksummedAddress, nonNegativeSeconds } from "./schemas/primitives";
 import { readTokenList } from "./token-list";
 import { pLimit } from "./utils/concurrency";
 import { isContractCallError } from "./utils/error";
-import { readContracts } from "./utils/multicall";
 import type { MulticallReturnType } from "./types";
 import type { GenericProvider } from "./types/provider";
 import { parseSchema } from "./validation";
@@ -152,6 +151,14 @@ function metadataCalls(pair: TokenWrapperPair) {
 }
 
 type MetadataResults = MulticallReturnType<ReturnType<typeof metadataCalls>>;
+
+function toMetadata(results: MetadataResults): PairMetadata {
+  const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = results;
+  return {
+    underlying: { name: uName, symbol: uSymbol, decimals: uDecimals, totalSupply: uTotalSupply },
+    confidential: { name: cName, symbol: cSymbol, decimals: cDecimals },
+  };
+}
 
 // Cached pairs leave the class as copies, so a caller that changes one does not change the cache.
 function copyPairs(pairs: readonly TokenWrapperPair[]): TokenWrapperPair[] {
@@ -531,51 +538,35 @@ export class WrappersRegistry {
     });
   }
 
-  /**
-   * Reads the metadata of `pairs`, in one multicall when the provider supports it. A multicall
-   * rejects when one read reverts, so on failure each pair is read on its own, and a pair whose
-   * read fails gets `undefined`.
-   */
+  /** Reads the metadata of `pairs`. A pair whose metadata cannot be read gets `undefined`. */
   async #readMetadata(pairs: readonly TokenWrapperPair[]): Promise<(PairMetadata | undefined)[]> {
-    if (this.provider.multicall !== undefined && pairs.length > 1) {
+    if (this.provider.multicall !== undefined) {
       try {
-        return await this.#readPairsMetadata(pairs);
-      } catch {}
+        const calls = pairs.map(metadataCalls);
+        const results = await this.provider.multicall({ calls: calls.flat() });
+        let offset = 0;
+        return calls.map((pairCalls) => {
+          const start = offset;
+          offset += pairCalls.length;
+          return toMetadata(results.slice(start, offset) as MetadataResults);
+        });
+      } catch {
+        // One reverted read rejects the whole multicall, so each pair is read on its own.
+      }
     }
     return pLimit(
       pairs.map((pair) => async () => {
         try {
-          const [metadata] = await this.#readPairsMetadata([pair]);
-          return metadata;
+          const results = await Promise.all(
+            metadataCalls(pair).map((call) => this.provider.readContract(call)),
+          );
+          return toMetadata(results as MetadataResults);
         } catch {
           return undefined;
         }
       }),
       METADATA_CONCURRENCY,
     );
-  }
-
-  async #readPairsMetadata(pairs: readonly TokenWrapperPair[]): Promise<PairMetadata[]> {
-    const calls = pairs.map(metadataCalls);
-    const results = await readContracts(this.provider, calls.flat());
-    let offset = 0;
-    return calls.map((pairCalls) => {
-      const start = offset;
-      offset += pairCalls.length;
-      const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = results.slice(
-        start,
-        offset,
-      ) as MetadataResults;
-      return {
-        underlying: {
-          name: uName,
-          symbol: uSymbol,
-          decimals: uDecimals,
-          totalSupply: uTotalSupply,
-        },
-        confidential: { name: cName, symbol: cSymbol, decimals: cDecimals },
-      };
-    });
   }
 
   // ---------------------------------------------------------------------------
