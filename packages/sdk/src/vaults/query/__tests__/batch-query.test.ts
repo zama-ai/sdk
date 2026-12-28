@@ -39,10 +39,45 @@ describe("batchQueryOptions refetch schedule", () => {
       state: "dispatched",
       dispatchedAt: 950n,
       cancelsAt: 1_950n,
+      phase: "processing",
+      asyncRequest: null,
       nextChangeAt: 1_950n,
     } as const;
     expect(intervalFor(sdk, dispatched)).toBe(15_000);
     expect(intervalFor(sdk, { ...dispatched, observedAt: 1_945n })).toBe(6_000);
+  });
+
+  test("does not poll for a keeper before the vault releases the batch's request", ({ sdk }) => {
+    const waiting = {
+      ...BASE,
+      state: "dispatched",
+      dispatchedAt: 950n,
+      cancelsAt: 960n,
+      phase: "cooldown",
+      asyncRequest: { releasesAt: 2_000n },
+      nextChangeAt: 2_000n,
+      observedAt: 1_000n,
+    } as const;
+    expect(intervalFor(sdk, waiting)).toBe(1_001_000);
+    expect(
+      intervalFor(sdk, { ...waiting, phase: "processing", observedAt: 2_000n, nextChangeAt: null }),
+    ).toBe(15_000);
+  });
+
+  test("reads at least hourly during a long cooldown", ({ sdk }) => {
+    const releasesAt = 1_000n + 30n * 86_400n;
+    expect(
+      intervalFor(sdk, {
+        ...BASE,
+        state: "dispatched",
+        dispatchedAt: 950n,
+        cancelsAt: 960n,
+        phase: "cooldown",
+        asyncRequest: { releasesAt },
+        nextChangeAt: releasesAt,
+        observedAt: 1_000n,
+      }),
+    ).toBe(3_600_000);
   });
 
   test("stops once the batch settled", ({ sdk }) => {
