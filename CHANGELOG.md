@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-alpha.28](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.27...v4.0.0-alpha.28) (2026-12-28)
+
+### Features
+
+* **sdk:** accept WILDCARD_PERMIT in permit checks and add useHasDelegationPermit ([#1168](https://github.com/zama-ai/sdk/issues/1168)) ([86fdcdb](https://github.com/zama-ai/sdk/commit/86fdcdb609fc714713205fc8d101f96643fae924))
+
 ## [4.0.0-alpha.27](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.26...v4.0.0-alpha.27) (2026-12-28)
 
 ### ⚠ BREAKING CHANGES
