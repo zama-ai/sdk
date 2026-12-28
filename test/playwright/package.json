@@ -24,6 +24,7 @@
   "devDependencies": {
     "@fhevm/mock-utils": "0.4.2",
     "@types/node": "^26.6.12",
-    "ox": "0.14.67"
+    "ox": "0.14.67",
+    "typescript": "7.1.2"
   }
 }

@@ -19,6 +19,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  },
   "peerDependencies": {
     "@zama-fhe/react-sdk": "workspace:*",
     "@zama-fhe/sdk": "workspace:*",

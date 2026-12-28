@@ -1460,29 +1460,29 @@ export const zamaQueryKeys: {
             readonly tokenAddress: `0x${string}`;
         }];
         readonly owner: (tokenAddress: Address, owner?: Address, walletAccount?: WalletAccount) => readonly ["zama.confidentialBalance", {
-            readonly owner?: `0x${string}` | undefined;
             readonly walletAddress: `0x${string}`;
             readonly walletChainId: number;
             readonly tokenAddress: `0x${string}`;
-        } | {
             readonly owner?: `0x${string}` | undefined;
+        } | {
             readonly walletAddress?: undefined;
             readonly walletChainId?: undefined;
             readonly tokenAddress: `0x${string}`;
+            readonly owner?: `0x${string}` | undefined;
         }];
     };
     readonly confidentialBalances: {
         readonly all: readonly ["zama.confidentialBalances"];
         readonly tokens: (tokenAddresses: Address[], owner?: Address, walletAccount?: WalletAccount) => readonly ["zama.confidentialBalances", {
-            readonly owner?: `0x${string}` | undefined;
             readonly walletAddress: `0x${string}`;
             readonly walletChainId: number;
             readonly tokenAddresses: `0x${string}`[];
-        } | {
             readonly owner?: `0x${string}` | undefined;
+        } | {
             readonly walletAddress?: undefined;
             readonly walletChainId?: undefined;
             readonly tokenAddresses: `0x${string}`[];
+            readonly owner?: `0x${string}` | undefined;
         }];
     };
     readonly tokenMetadata: {
@@ -1509,21 +1509,21 @@ export const zamaQueryKeys: {
             readonly tokenAddress: `0x${string}`;
         }];
         readonly scope: (tokenAddress: Address, owner?: Address) => readonly ["zama.underlyingAllowance", {
-            readonly owner?: `0x${string}` | undefined;
             readonly tokenAddress: `0x${string}`;
+            readonly owner?: `0x${string}` | undefined;
         }];
     };
     readonly confidentialIsOperator: {
         readonly all: readonly ["zama.confidentialIsOperator"];
         readonly token: (tokenAddress?: Address) => readonly ["zama.confidentialIsOperator", {
-            tokenAddress: `0x${string}`;
+            tokenAddress: Address;
         } | {
             tokenAddress?: undefined;
         }];
         readonly scope: (tokenAddress?: Address, holder?: Address, spender?: Address) => readonly ["zama.confidentialIsOperator", {
-            readonly spender?: `0x${string}` | undefined;
-            readonly holder?: `0x${string}` | undefined;
             readonly tokenAddress?: `0x${string}` | undefined;
+            readonly holder?: `0x${string}` | undefined;
+            readonly spender?: `0x${string}` | undefined;
         }];
     };
     readonly totalSupply: {
@@ -1541,60 +1541,60 @@ export const zamaQueryKeys: {
     readonly hasPermit: {
         readonly all: readonly ["zama.hasPermit"];
         readonly scope: (contractAddresses: Address[], walletAccount?: WalletAccount) => readonly ["zama.hasPermit", {
-            readonly contractAddresses: `0x${string}`[];
             readonly walletAddress: `0x${string}`;
             readonly walletChainId: number;
-        } | {
             readonly contractAddresses: `0x${string}`[];
+        } | {
             readonly walletAddress?: undefined;
             readonly walletChainId?: undefined;
+            readonly contractAddresses: `0x${string}`[];
         }];
     };
     readonly delegationStatus: {
         readonly all: readonly ["zama.delegationStatus"];
         readonly contract: (contractAddress?: Address) => readonly ["zama.delegationStatus", {
-            contractAddress: `0x${string}`;
+            contractAddress: Address;
         } | {
             contractAddress?: undefined;
         }];
         readonly scope: (contractAddress?: Address, delegator?: Address, delegate?: Address) => readonly ["zama.delegationStatus", {
-            readonly delegateAddress?: `0x${string}` | undefined;
-            readonly delegatorAddress?: `0x${string}` | undefined;
             readonly contractAddress?: `0x${string}` | undefined;
+            readonly delegatorAddress?: `0x${string}` | undefined;
+            readonly delegateAddress?: `0x${string}` | undefined;
         }];
     };
     readonly decryption: {
         readonly all: readonly ["zama.decryption"];
         readonly encryptedValue: (encryptedValue: string, contractAddress?: Address) => readonly ["zama.decryption", {
-            readonly contractAddress?: `0x${string}` | undefined;
             readonly encryptedValue: string;
+            readonly contractAddress?: `0x${string}` | undefined;
         }];
         readonly encryptedInputs: (encryptedInputs: readonly {
             encryptedValue: string;
             contractAddress: Address;
         }[], walletAccount?: WalletAccount, type?: FheTypeName) => readonly ["zama.decryption", {
-            readonly encryptedInputs: {
-                encryptedValue: Hex;
-                contractAddress: `0x${string}`;
-            }[];
-            readonly fheType?: FheTypeName;
             readonly walletAddress: `0x${string}`;
             readonly walletChainId: number;
-        } | {
+            readonly fheType?: FheTypeName;
             readonly encryptedInputs: {
                 encryptedValue: Hex;
                 contractAddress: `0x${string}`;
             }[];
-            readonly fheType?: FheTypeName;
+        } | {
             readonly walletAddress?: undefined;
             readonly walletChainId?: undefined;
+            readonly fheType?: FheTypeName;
+            readonly encryptedInputs: {
+                encryptedValue: Hex;
+                contractAddress: `0x${string}`;
+            }[];
         }];
     };
     readonly wrappersRegistry: {
         readonly all: readonly ["zama.wrappersRegistry"];
         readonly chainId: (walletChainId?: number) => readonly ["zama.wrappersRegistry", {
-            readonly walletChainId?: number | undefined;
             readonly type: "chainId";
+            readonly walletChainId?: number | undefined;
         }];
         readonly confidentialTokenAddress: (registryAddress: Address, tokenAddress: Address) => readonly ["zama.wrappersRegistry", {
             readonly type: "confidentialTokenAddress";
