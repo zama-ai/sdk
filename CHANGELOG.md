@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.11.0-beta.3](https://github.com/zama-ai/sdk/compare/v3.11.0-beta.2...v3.11.0-beta.3) (2026-12-28)
+
+### Bug Fixes
+
+- **sdk:** map the delegation-check denial to DelegationNotPropagatedError ([#1164](https://github.com/zama-ai/sdk/issues/1164)) ([7debc1b]())
+
+### Performance Improvements
+
+- **sdk:** read registry page metadata in one multicall ([#1162](https://github.com/zama-ai/sdk/issues/1162)) ([e79390e]())
+
 ## [3.11.0-beta.2](https://github.com/zama-ai/sdk/compare/v3.11.0-beta.1...v3.11.0-beta.2) (2026-12-23)
 
 ### Features
