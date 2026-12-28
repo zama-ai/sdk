@@ -353,8 +353,8 @@ export class CredentialService {
    *
    * @returns `true` if usable stored permits cover all requested contracts (vacuously
    *   true for an empty list), or, for {@link WILDCARD_PERMIT}, if a usable wildcard
-   *   permit is stored; `false` if no signer is configured, if no keypair exists, it fails to unwrap, the FHE
-   *   backend rejects it (it is then evicted), or coverage is incomplete.
+   *   permit is stored; `false` if no signer is configured, no keypair exists, it fails
+   *   to unwrap, the FHE backend rejects it (it is then evicted), or coverage is incomplete.
    * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
    *   {@link PermitCheckUnavailableError}
    * @throws if the backing storage read fails for a reason unrelated to `derivationSecret`

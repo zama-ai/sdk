@@ -147,7 +147,8 @@ export const zamaQueryKeys = {
         {
           ...walletAccountKey(walletAccount),
           contractAddresses: permitContractsKey(contractAddresses),
-          // `null`, not omitted, so the key never matches a `scope` key.
+          // `null`, not `undefined`: key hashing drops `undefined`, which would give a missing
+          // delegator the same cache entry as the direct-permit key.
           delegatorAddress: normalizeAddress(delegatorAddress) ?? null,
         },
       ] as const,

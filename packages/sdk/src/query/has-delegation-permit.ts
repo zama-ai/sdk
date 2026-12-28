@@ -20,8 +20,8 @@ export interface HasDelegationPermitQueryConfig {
    */
   delegatorAddress?: Address;
   /**
-   * Standard TanStack query options. Cache timing is overridden as in
-   * {@link hasPermitQueryOptions}: permit state is wallet-local.
+   * Standard TanStack query options. Cache timing is overridden because permit state is
+   * wallet-local: every fetch reads the stored permits directly.
    */
   query?: Record<string, unknown>;
 }

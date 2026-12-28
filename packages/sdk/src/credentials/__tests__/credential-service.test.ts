@@ -1447,6 +1447,26 @@ describe("CredentialService.grantPermit widening", () => {
       vi.useRealTimers();
     }
   });
+
+  test("hasPermit(WILDCARD_PERMIT) is false once the wildcard permit expires", async ({
+    createCredentialService,
+  }) => {
+    const credentialService = createCredentialService({
+      permitTTL: 1,
+      transportKeyPairTTL: 30 * 86400,
+    });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+      await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
+      expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(true);
+
+      vi.setSystemTime(new Date("2026-01-02T01:00:00Z"));
+      expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("CredentialService scope (opt-in shared-tenant)", () => {

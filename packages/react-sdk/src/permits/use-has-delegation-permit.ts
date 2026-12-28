@@ -26,7 +26,7 @@ export interface UseHasDelegationPermitConfig {
  * addresses for the connected signer.
  *
  * Checks only the stored permit, not the on-chain delegation: `true` does not mean the
- * delegation is still active. Use `useDelegationStatus` for that.
+ * delegation is still active. Use {@link useDelegationStatus} for that.
  *
  * @param config - Contract addresses (or `WILDCARD_PERMIT`) and delegator to check. The query
  *   is disabled while the list is empty, the delegator is `undefined`, or no signer is configured.

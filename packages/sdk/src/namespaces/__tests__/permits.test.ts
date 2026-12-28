@@ -45,11 +45,15 @@ describe("Permits", () => {
     test("hasPermit returns false (no signer required)", async ({ createSDK }) => {
       const sdk = createSDK({ signer: undefined });
       await expect(sdk.permits.hasPermit([CONTRACT_A])).resolves.toBe(false);
+      await expect(sdk.permits.hasPermit(WILDCARD_PERMIT)).resolves.toBe(false);
     });
 
     test("hasDelegationPermit returns false (no signer required)", async ({ createSDK }) => {
       const sdk = createSDK({ signer: undefined });
       await expect(sdk.permits.hasDelegationPermit(DELEGATOR, [CONTRACT_A])).resolves.toBe(false);
+      await expect(sdk.permits.hasDelegationPermit(DELEGATOR, WILDCARD_PERMIT)).resolves.toBe(
+        false,
+      );
     });
 
     test("warmTransportKeyPair resolves silently (no signer required)", async ({
