@@ -95,6 +95,12 @@ A contract list also signs a V2 permit. `WILDCARD_PERMIT` changes only the scope
 
 V1 permits that an earlier SDK version stored still decrypt until they expire.
 
+To check whether a usable wildcard permit is stored, pass the same sentinel to `hasPermit` (or `hasDelegationPermit` for a delegation permit). Contract-scoped permits never satisfy this check, however many contracts they cover; an expired or revoked wildcard permit doesn't either. Checking an address list instead still reports `true` when a wildcard permit covers it.
+
+```ts
+const hasWildcard = await sdk.permits.hasPermit(WILDCARD_PERMIT);
+```
+
 A few things a wildcard permit does **not** change:
 
 - **On-chain delegation is unaffected.** A wildcard permit only removes the need to enumerate contracts in the _permit_ — it has no bearing on `FHE.delegateUserDecryption()` grants, which remain required per-contract (or via a separate wildcard delegation on the ACL contract) for delegated decryption to work at all. Permit coverage and ACL delegation are two independent mechanisms.

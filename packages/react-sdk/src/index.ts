@@ -27,6 +27,10 @@ export { useBatchPreparePermits } from "./permits/use-batch-prepare-permits";
 export { useRegisterPermit } from "./permits/use-register-permit";
 export { useBatchRegisterPermits } from "./permits/use-batch-register-permits";
 export { useHasPermit, type UseHasPermitConfig } from "./permits/use-has-permit";
+export {
+  useHasDelegationPermit,
+  type UseHasDelegationPermitConfig,
+} from "./permits/use-has-delegation-permit";
 export { useRevokePermits } from "./permits/use-revoke-permits";
 export { useClearCredentials } from "./permits/use-clear-credentials";
 export { useInvalidateDecryptionSignatures } from "./permits/use-invalidate-decryption-signatures";

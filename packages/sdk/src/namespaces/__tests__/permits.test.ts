@@ -1,4 +1,5 @@
 import type { Address } from "viem";
+import { WILDCARD_PERMIT } from "../../credentials/utils";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { createMockSigner } from "../../test-fixtures/signer";
 import {
@@ -44,11 +45,15 @@ describe("Permits", () => {
     test("hasPermit returns false (no signer required)", async ({ createSDK }) => {
       const sdk = createSDK({ signer: undefined });
       await expect(sdk.permits.hasPermit([CONTRACT_A])).resolves.toBe(false);
+      await expect(sdk.permits.hasPermit(WILDCARD_PERMIT)).resolves.toBe(false);
     });
 
     test("hasDelegationPermit returns false (no signer required)", async ({ createSDK }) => {
       const sdk = createSDK({ signer: undefined });
       await expect(sdk.permits.hasDelegationPermit(DELEGATOR, [CONTRACT_A])).resolves.toBe(false);
+      await expect(sdk.permits.hasDelegationPermit(DELEGATOR, WILDCARD_PERMIT)).resolves.toBe(
+        false,
+      );
     });
 
     test("warmTransportKeyPair resolves silently (no signer required)", async ({
@@ -184,6 +189,18 @@ describe("Permits", () => {
     }) => {
       await sdk.permits.grantPermit([CONTRACT_A, CONTRACT_B]);
       expect(signer.signTypedData).toHaveBeenCalled();
+    });
+
+    test("hasPermit(WILDCARD_PERMIT) is true after a wildcard grant", async ({ sdk }) => {
+      await sdk.permits.grantPermit(WILDCARD_PERMIT);
+      expect(await sdk.permits.hasPermit(WILDCARD_PERMIT)).toBe(true);
+    });
+
+    test("hasDelegationPermit(WILDCARD_PERMIT) is true after a wildcard delegation grant", async ({
+      sdk,
+    }) => {
+      await sdk.permits.grantDelegationPermit(DELEGATOR, WILDCARD_PERMIT);
+      expect(await sdk.permits.hasDelegationPermit(DELEGATOR, WILDCARD_PERMIT)).toBe(true);
     });
 
     test("warmTransportKeyPair generates the keypair against the active dispatcher chain", async ({

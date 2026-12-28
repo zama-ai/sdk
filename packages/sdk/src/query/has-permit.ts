@@ -1,4 +1,5 @@
 import type { Address } from "viem";
+import { WILDCARD_PERMIT, type WildcardPermit } from "../credentials/utils";
 import type { ZamaSDK } from "../zama-sdk";
 import type { QueryFactoryOptions } from "./factory-types";
 import { zamaQueryKeys } from "./query-keys";
@@ -7,8 +8,11 @@ import { filterQueryOptions } from "./utils";
 
 /** Configuration for {@link hasPermitQueryOptions}. */
 export interface HasPermitQueryConfig {
-  /** Contract addresses to check credentials against. */
-  contractAddresses: Address[];
+  /**
+   * Contract addresses to check credentials against, or {@link WILDCARD_PERMIT} to check
+   * for a usable wildcard permit. The query is disabled while the list is empty.
+   */
+  contractAddresses: Address[] | WildcardPermit;
   /**
    * Standard TanStack query options. `hasPermit` intentionally overrides cache
    * timing because permit state is wallet-local, not server state: every fetch
@@ -29,7 +33,7 @@ export function hasPermitQueryOptions(
     queryKey: zamaQueryKeys.hasPermit.scope(config.contractAddresses, signerContext.walletAccount),
     queryFn: (context) => {
       const [, { contractAddresses }] = context.queryKey;
-      return sdk.permits.hasPermit(contractAddresses as Address[]);
+      return sdk.permits.hasPermit(contractAddresses);
     },
     staleTime: 0,
     gcTime: 0,
@@ -38,6 +42,6 @@ export function hasPermitQueryOptions(
     enabled:
       callerEnabled &&
       signerContext.walletAccount !== undefined &&
-      config.contractAddresses.length > 0,
+      (config.contractAddresses === WILDCARD_PERMIT || config.contractAddresses.length > 0),
   } as const;
 }

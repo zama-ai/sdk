@@ -126,6 +126,7 @@
   - [useRegisterPermit](reference/react/useRegisterPermit.md)
   - [useBatchRegisterPermits](reference/react/useBatchRegisterPermits.md)
   - [useHasPermit](reference/react/useHasPermit.md)
+  - [useHasDelegationPermit](reference/react/useHasDelegationPermit.md)
   - [useRevokePermits](reference/react/useRevokePermits.md)
   - [useClearCredentials](reference/react/useClearCredentials.md)
   - [useInvalidateDecryptionSignatures](reference/react/useInvalidateDecryptionSignatures.md)

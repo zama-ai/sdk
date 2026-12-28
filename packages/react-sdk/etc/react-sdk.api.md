@@ -195,11 +195,20 @@ export function useFinalizeUnwrap(address: Address, options?: UseMutationOptions
 export function useGrantPermit(options?: UseMutationOptions<void, Error, Address[] | WildcardPermit>): UseMutationResult<void, Error, "wildcard" | `0x${string}`[], unknown>;
 
 // @public
+export function useHasDelegationPermit(config: UseHasDelegationPermitConfig, options?: Omit<UseQueryOptions<boolean>, "queryKey" | "queryFn">): UseQueryResult<boolean, Error>;
+
+// @public
+export interface UseHasDelegationPermitConfig {
+    contractAddresses: Address[] | WildcardPermit;
+    delegatorAddress?: Address;
+}
+
+// @public
 export function useHasPermit(config: UseHasPermitConfig, options?: Omit<UseQueryOptions<boolean>, "queryKey" | "queryFn">): UseQueryResult<boolean, Error>;
 
 // @public
 export interface UseHasPermitConfig {
-    contractAddresses: Address[];
+    contractAddresses: Address[] | WildcardPermit;
 }
 
 // @public

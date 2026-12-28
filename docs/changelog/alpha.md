@@ -36,6 +36,8 @@ import { WILDCARD_PERMIT } from "@zama-fhe/sdk";
 await sdk.permits.grantPermit(WILDCARD_PERMIT);
 ```
 
+**Check for a stored wildcard permit.** `sdk.permits.hasPermit`, `sdk.permits.hasDelegationPermit`, and `useHasPermit` accept `WILDCARD_PERMIT` instead of a contract list, and return `true` only when a usable wildcard permit is stored. Contract-scoped permits never satisfy it. The new [`useHasDelegationPermit`](../gitbook/src/reference/react/useHasDelegationPermit.md) hook, built on `hasDelegationPermitQueryOptions` from `@zama-fhe/sdk/query`, checks stored delegation permits from React. It does not check the on-chain delegation.
+
 **`sdk.permits.invalidateDecryptionSignatures()` invalidates leaked permits on-chain.** It sends a transaction that makes the protocol reject every permit the account signed for the current chain before the current time (or before an optional `timestamp`). Call it on each chain you use. Unlike `revokePermits` and `clear`, which only remove local copies, this takes effect on-chain. Use it after a suspected key compromise or a multisig owner rotation.
 
 - **React:** use [`useInvalidateDecryptionSignatures`](../gitbook/src/reference/react/useInvalidateDecryptionSignatures.md).

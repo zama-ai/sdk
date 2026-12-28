@@ -584,12 +584,26 @@ describe("CredentialService.grantPermit wildcard", () => {
     expect(granted.permissions[0]?.contractAddresses).toEqual([]);
   });
 
+  test("hasPermit(WILDCARD_PERMIT) is true only while a wildcard permit is stored", async ({
+    credentialService,
+  }) => {
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+    await credentialService.grantPermit([A], { signer: USER });
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+    await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(true);
+    await credentialService.revokePermits([A]);
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+  });
+
   test("a delegated wildcard grant does not satisfy direct-decrypt coverage", async ({
     credentialService,
   }) => {
     await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER, delegator: DELEGATOR });
     expect(await credentialService.hasPermit([A])).toBe(false);
     expect(await credentialService.hasPermit([A], DELEGATOR)).toBe(true);
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
+    expect(await credentialService.hasPermit(WILDCARD_PERMIT, DELEGATOR)).toBe(true);
   });
 
   test("revoking a specific contract also drops a wildcard permit covering it", async ({
@@ -1429,6 +1443,26 @@ describe("CredentialService.grantPermit widening", () => {
 
       vi.setSystemTime(new Date("2026-01-02T01:00:00Z"));
       expect(await credentialService.hasPermit([A, B, C])).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("hasPermit(WILDCARD_PERMIT) is false once the wildcard permit expires", async ({
+    createCredentialService,
+  }) => {
+    const credentialService = createCredentialService({
+      permitTTL: 1,
+      transportKeyPairTTL: 30 * 86400,
+    });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+      await credentialService.grantPermit(WILDCARD_PERMIT, { signer: USER });
+      expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(true);
+
+      vi.setSystemTime(new Date("2026-01-02T01:00:00Z"));
+      expect(await credentialService.hasPermit(WILDCARD_PERMIT)).toBe(false);
     } finally {
       vi.useRealTimers();
     }
