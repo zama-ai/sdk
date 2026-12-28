@@ -216,7 +216,7 @@ importers:
         version: 10.6.0
       '@fhevm/mock-utils':
         specifier: 0.4.2
-        version: 0.4.2(@zama-fhe/relayer-sdk@0.4.1)(ethers@6.17.0)(typescript@6.0.3)
+        version: 0.4.2(@zama-fhe/relayer-sdk@0.4.1)(ethers@6.17.0)(typescript@7.1.2)
       '@microsoft/api-extractor':
         specifier: ^7.61.1
         version: 7.61.1(@types/node@26.6.12)
@@ -324,7 +324,7 @@ importers:
         version: 1.5.1
       rolldown-plugin-dts:
         specifier: ^0.31.2
-        version: 0.31.2(rolldown@1.5.1)(typescript@6.0.3)
+        version: 0.31.2(rolldown@1.5.1)(typescript@7.1.2)
       semantic-release:
         specifier: ^26.0.2
         version: 26.0.2(supports-color@8.1.1)
@@ -338,8 +338,8 @@ importers:
         specifier: 2.11.17
         version: 2.11.17
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       typescript-language-server:
         specifier: ^6.1.0
         version: 6.1.0
@@ -362,8 +362,8 @@ importers:
         specifier: ^2.2.1
         version: 2.2.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
 
   codemods/sdk-migration-v4:
     devDependencies:
@@ -374,8 +374,8 @@ importers:
         specifier: ^2.2.1
         version: 2.2.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
 
   packages/react-sdk:
     dependencies:
@@ -387,26 +387,29 @@ importers:
         version: 19.3.1
       wagmi:
         specifier: '>=2'
-        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
+        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
     devDependencies:
       '@zama-fhe/sdk':
         specifier: workspace:*
         version: link:../sdk
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
       viem:
         specifier: ^2.58.14
-        version: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+        version: 2.58.14(typescript@7.1.2)(zod@4.6.7)
 
   packages/sdk:
     dependencies:
       '@fhevm/sdk':
         specifier: 0.14.10
-        version: 0.14.10(ethers@6.17.0)(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
+        version: 0.14.10(ethers@6.17.0)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
       ethers:
         specifier: '>=6'
         version: 6.17.0
       viem:
         specifier: '>=2.58.13'
-        version: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+        version: 2.58.14(typescript@7.1.2)(zod@4.6.7)
       zod:
         specifier: '>=4.6.6 <5'
         version: 4.6.7
@@ -423,6 +426,9 @@ importers:
       comlink:
         specifier: ^4.4.2
         version: 4.4.2
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
 
   packages/sdk-daemon:
     dependencies:
@@ -437,7 +443,11 @@ importers:
         version: link:../sdk
       viem:
         specifier: ^2.58.14
-        version: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+        version: 2.58.14(typescript@7.1.2)(zod@4.6.7)
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
 
   test/playwright:
     dependencies:
@@ -455,17 +465,20 @@ importers:
         version: 6.17.0
       viem:
         specifier: ^2.58.14
-        version: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+        version: 2.58.14(typescript@7.1.2)(zod@4.6.7)
     devDependencies:
       '@fhevm/mock-utils':
         specifier: 0.4.2
-        version: 0.4.2(@zama-fhe/relayer-sdk@0.4.1)(ethers@6.17.0)(typescript@6.0.3)
+        version: 0.4.2(@zama-fhe/relayer-sdk@0.4.1)(ethers@6.17.0)(typescript@7.1.2)
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
       ox:
         specifier: 0.14.67
-        version: 0.14.67(typescript@6.0.3)(zod@4.6.7)
+        version: 0.14.67(typescript@7.1.2)(zod@4.6.7)
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
 
   test/test-components:
     dependencies:
@@ -480,10 +493,14 @@ importers:
         version: 19.3.1
       viem:
         specifier: '>=2.42.0'
-        version: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+        version: 2.58.14(typescript@7.1.2)(zod@4.6.7)
       wagmi:
         specifier: '>=2'
-        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
+        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
 
   test/test-nextjs:
     dependencies:
@@ -510,10 +527,10 @@ importers:
         version: 19.3.1(react@19.3.1)
       viem:
         specifier: ^2.58.14
-        version: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+        version: 2.58.14(typescript@7.1.2)(zod@4.6.7)
       wagmi:
         specifier: ^3.7.12
-        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
+        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
@@ -531,8 +548,8 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
 
   test/test-vite:
     dependencies:
@@ -565,10 +582,10 @@ importers:
         version: 4.3.5
       viem:
         specifier: ^2.58.14
-        version: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+        version: 2.58.14(typescript@7.1.2)(zod@4.6.7)
       wagmi:
         specifier: ^3.7.12
-        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
+        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
     devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.5
@@ -583,8 +600,8 @@ importers:
         specifier: ^6.3.1
         version: 6.3.1(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vite:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
@@ -2090,6 +2107,132 @@ packages:
 
   '@types/ws@8.18.1':
     resolution: {integrity: sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg==}
+
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [ppc64]
+    os: [aix]
+
+  '@typescript/typescript-android-arm64@7.1.2':
+    resolution: {integrity: sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [android]
+
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    resolution: {integrity: sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@typescript/typescript-darwin-x64@7.1.2':
+    resolution: {integrity: sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@typescript/typescript-freebsd-arm64@7.1.2':
+    resolution: {integrity: sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [freebsd]
+
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    resolution: {integrity: sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@typescript/typescript-linux-arm64@7.1.2':
+    resolution: {integrity: sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@typescript/typescript-linux-arm@7.1.2':
+    resolution: {integrity: sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm]
+    os: [linux]
+
+  '@typescript/typescript-linux-loong64@7.1.2':
+    resolution: {integrity: sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==}
+    engines: {node: '>=16.20.0'}
+    cpu: [loong64]
+    os: [linux]
+
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    resolution: {integrity: sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [mips64el]
+    os: [linux]
+
+  '@typescript/typescript-linux-ppc64@7.1.2':
+    resolution: {integrity: sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==}
+    engines: {node: '>=16.20.0'}
+    cpu: [ppc64]
+    os: [linux]
+
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    resolution: {integrity: sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [riscv64]
+    os: [linux]
+
+  '@typescript/typescript-linux-s390x@7.1.2':
+    resolution: {integrity: sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [s390x]
+    os: [linux]
+
+  '@typescript/typescript-linux-x64@7.1.2':
+    resolution: {integrity: sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+
+  '@typescript/typescript-netbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [netbsd]
+
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    resolution: {integrity: sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [netbsd]
+
+  '@typescript/typescript-openbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [openbsd]
+
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    resolution: {integrity: sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [openbsd]
+
+  '@typescript/typescript-sunos-x64@7.1.2':
+    resolution: {integrity: sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [sunos]
+
+  '@typescript/typescript-win32-arm64@7.1.2':
+    resolution: {integrity: sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@typescript/typescript-win32-x64@7.1.2':
+    resolution: {integrity: sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [win32]
 
   '@vitejs/plugin-react@6.3.1':
     resolution: {integrity: sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw==}
@@ -4119,6 +4262,11 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
+  typescript@7.1.2:
+    resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
+    engines: {node: '>=16.20.0'}
+    hasBin: true
+
   uc.micro@3.0.0:
     resolution: {integrity: sha512-U3PppEkleoTnIfi8BozMx3yju3qc/L6SwqWo2Sw+54PX+PX0q9I+r1Um5HCmqD7n9VDX5/v3vQH/AjA6deDdtw==}
 
@@ -4639,22 +4787,22 @@ snapshots:
 
   '@faker-js/faker@10.6.0': {}
 
-  '@fhevm/mock-utils@0.4.2(@zama-fhe/relayer-sdk@0.4.1)(ethers@6.17.0)(typescript@6.0.3)':
+  '@fhevm/mock-utils@0.4.2(@zama-fhe/relayer-sdk@0.4.1)(ethers@6.17.0)(typescript@7.1.2)':
     dependencies:
       '@zama-fhe/relayer-sdk': 0.4.1
       ethers: 6.17.0
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
 
-  '@fhevm/sdk@0.14.10(ethers@6.17.0)(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))':
+  '@fhevm/sdk@0.14.10(ethers@6.17.0)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))':
     dependencies:
       '@noble/curves': 2.0.1
       '@noble/hashes': 2.0.1
       wasm-feature-detect: 1.8.0
     optionalDependencies:
       ethers: 6.17.0
-      typescript: 6.0.3
-      viem: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+      typescript: 7.1.2
+      viem: 2.58.14(typescript@7.1.2)(zod@4.6.7)
 
   '@grpc/grpc-js@1.14.7':
     dependencies:
@@ -5646,6 +5794,69 @@ snapshots:
     dependencies:
       '@types/node': 26.6.12
 
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-android-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-darwin-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-freebsd-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-arm@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-loong64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-ppc64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-s390x@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-netbsd-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-openbsd-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-sunos-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-win32-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-win32-x64@7.1.2':
+    optional: true
+
   '@vitejs/plugin-react@6.3.1(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
@@ -5719,22 +5930,22 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.0
 
-  '@wagmi/connectors@8.2.5(@wagmi/core@3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@6.0.3)(zod@4.6.7)))(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))':
+  '@wagmi/connectors@8.2.5(@wagmi/core@3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@7.1.2)(zod@4.6.7)))(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))':
     dependencies:
-      '@wagmi/core': 3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
-      viem: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+      '@wagmi/core': 3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
+      viem: 2.58.14(typescript@7.1.2)(zod@4.6.7)
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
 
-  '@wagmi/core@3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))':
+  '@wagmi/core@3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))':
     dependencies:
       eventemitter3: 5.0.1
-      mipd: 0.0.7(typescript@6.0.3)
-      viem: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+      mipd: 0.0.7(typescript@7.1.2)
+      viem: 2.58.14(typescript@7.1.2)(zod@4.6.7)
       zustand: 5.0.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.4.0(react@19.3.1))
     optionalDependencies:
       '@tanstack/query-core': 5.108.9
-      typescript: 6.0.3
+      typescript: 7.1.2
     transitivePeerDependencies:
       - '@types/react'
       - immer
@@ -5774,9 +5985,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  abitype@1.2.3(typescript@6.0.3)(zod@4.6.7):
+  abitype@1.2.3(typescript@7.1.2)(zod@4.6.7):
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
       zod: 4.6.7
 
   acorn-jsx@5.3.2(acorn@8.19.2):
@@ -6761,9 +6972,9 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  mipd@0.0.7(typescript@6.0.3):
+  mipd@0.0.7(typescript@7.1.2):
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
 
   mrmime@2.0.1: {}
 
@@ -6876,7 +7087,7 @@ snapshots:
       type-check: 0.4.0
       word-wrap: 1.2.5
 
-  ox@0.14.67(typescript@6.0.3)(zod@4.6.7):
+  ox@0.14.67(typescript@7.1.2)(zod@4.6.7):
     dependencies:
       '@adraffy/ens-normalize': 1.11.1
       '@noble/ciphers': 1.3.0
@@ -6884,14 +7095,14 @@ snapshots:
       '@noble/hashes': 1.8.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
-      abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
+      abitype: 1.2.3(typescript@7.1.2)(zod@4.6.7)
       eventemitter3: 5.0.1
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
     transitivePeerDependencies:
       - zod
 
-  ox@0.16.7(typescript@6.0.3)(zod@4.6.7):
+  ox@0.16.7(typescript@7.1.2)(zod@4.6.7):
     dependencies:
       '@adraffy/ens-normalize': 1.11.1
       '@noble/ciphers': 1.3.0
@@ -6900,10 +7111,10 @@ snapshots:
       '@noble/post-quantum': 0.4.1
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
-      abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
+      abitype: 1.2.3(typescript@7.1.2)(zod@4.6.7)
       eventemitter3: 5.0.1
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
     transitivePeerDependencies:
       - zod
 
@@ -7175,14 +7386,14 @@ snapshots:
       path-parse: 1.0.7
       supports-preserve-symlinks-flag: 1.0.0
 
-  rolldown-plugin-dts@0.31.2(rolldown@1.5.1)(typescript@6.0.3):
+  rolldown-plugin-dts@0.31.2(rolldown@1.5.1)(typescript@7.1.2):
     dependencies:
       get-tsconfig: 5.0.0-beta.7
       obug: 3.0.0
       rolldown: 1.5.1
       yuku: 0.30.2
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
     transitivePeerDependencies:
       - '@yuku-toolchain/wasm'
 
@@ -7529,6 +7740,30 @@ snapshots:
 
   typescript@6.0.3: {}
 
+  typescript@7.1.2:
+    optionalDependencies:
+      '@typescript/typescript-aix-ppc64': 7.1.2
+      '@typescript/typescript-android-arm64': 7.1.2
+      '@typescript/typescript-darwin-arm64': 7.1.2
+      '@typescript/typescript-darwin-x64': 7.1.2
+      '@typescript/typescript-freebsd-arm64': 7.1.2
+      '@typescript/typescript-freebsd-x64': 7.1.2
+      '@typescript/typescript-linux-arm': 7.1.2
+      '@typescript/typescript-linux-arm64': 7.1.2
+      '@typescript/typescript-linux-loong64': 7.1.2
+      '@typescript/typescript-linux-mips64el': 7.1.2
+      '@typescript/typescript-linux-ppc64': 7.1.2
+      '@typescript/typescript-linux-riscv64': 7.1.2
+      '@typescript/typescript-linux-s390x': 7.1.2
+      '@typescript/typescript-linux-x64': 7.1.2
+      '@typescript/typescript-netbsd-arm64': 7.1.2
+      '@typescript/typescript-netbsd-x64': 7.1.2
+      '@typescript/typescript-openbsd-arm64': 7.1.2
+      '@typescript/typescript-openbsd-x64': 7.1.2
+      '@typescript/typescript-sunos-x64': 7.1.2
+      '@typescript/typescript-win32-arm64': 7.1.2
+      '@typescript/typescript-win32-x64': 7.1.2
+
   uc.micro@3.0.0: {}
 
   undici-types@6.19.2: {}
@@ -7578,18 +7813,18 @@ snapshots:
 
   verkit@0.5.0: {}
 
-  viem@2.58.14(typescript@6.0.3)(zod@4.6.7):
+  viem@2.58.14(typescript@7.1.2)(zod@4.6.7):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
-      abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
+      abitype: 1.2.3(typescript@7.1.2)(zod@4.6.7)
       isows: 1.0.7(ws@8.23.3)
-      ox: 0.16.7(typescript@6.0.3)(zod@4.6.7)
+      ox: 0.16.7(typescript@7.1.2)(zod@4.6.7)
       ws: 8.23.3
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
     transitivePeerDependencies:
       - bufferutil
       - fastslhdsa
@@ -7651,16 +7886,16 @@ snapshots:
 
   vscode-languageserver-types@3.18.5: {}
 
-  wagmi@3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7)):
+  wagmi@3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7)):
     dependencies:
       '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.1)
-      '@wagmi/connectors': 8.2.5(@wagmi/core@3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@6.0.3)(zod@4.6.7)))(typescript@6.0.3)(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
-      '@wagmi/core': 3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@6.0.3)(zod@4.6.7))
+      '@wagmi/connectors': 8.2.5(@wagmi/core@3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@7.1.2)(zod@4.6.7)))(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
+      '@wagmi/core': 3.6.10(@tanstack/query-core@5.108.9)(@types/react@19.3.4)(react@19.3.1)(typescript@7.1.2)(use-sync-external-store@1.4.0(react@19.3.1))(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
       react: 19.3.1
       use-sync-external-store: 1.4.0(react@19.3.1)
-      viem: 2.58.14(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.14(typescript@7.1.2)(zod@4.6.7)
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
     transitivePeerDependencies:
       - '@base-org/account'
       - '@coinbase/wallet-sdk'

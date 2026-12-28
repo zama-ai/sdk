@@ -192,7 +192,7 @@ export function useEncrypt(): UseMutationResult<EncryptResult, Error, EncryptPar
 export function useFinalizeUnwrap(address: Address, options?: UseMutationOptions<TransactionResult, Error, FinalizeUnwrapParams, Address>): UseMutationResult<TransactionResult, Error, FinalizeUnwrapParams, `0x${string}`>;
 
 // @public
-export function useGrantPermit(options?: UseMutationOptions<void, Error, Address[] | WildcardPermit>): UseMutationResult<void, Error, `0x${string}`[] | "wildcard", unknown>;
+export function useGrantPermit(options?: UseMutationOptions<void, Error, Address[] | WildcardPermit>): UseMutationResult<void, Error, "wildcard" | `0x${string}`[], unknown>;
 
 // @public
 export function useHasPermit(config: UseHasPermitConfig, options?: Omit<UseQueryOptions<boolean>, "queryKey" | "queryFn">): UseQueryResult<boolean, Error>;

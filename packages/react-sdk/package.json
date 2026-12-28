@@ -72,6 +72,7 @@
   },
   "devDependencies": {
     "@zama-fhe/sdk": "workspace:*",
+    "typescript": "7.1.2",
     "viem": "^2.58.14"
   },
   "peerDependencies": {

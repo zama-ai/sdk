@@ -19,6 +19,9 @@
     "@zama-fhe/sdk": "workspace:*",
     "viem": "^2.58.14"
   },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  },
   "engines": {
     "node": ">=26"
   }

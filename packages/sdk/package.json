@@ -216,7 +216,8 @@
     "@dfns/sdk": "^0.8.39",
     "@dfns/sdk-keysigner": "^0.8.39",
     "@tanstack/query-core": "^5.108.9",
-    "comlink": "^4.4.2"
+    "comlink": "^4.4.2",
+    "typescript": "7.1.2"
   },
   "peerDependencies": {
     "@tanstack/query-core": ">=5",
