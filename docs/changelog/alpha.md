@@ -89,6 +89,14 @@ await sdk.permits.grantPermit(WILDCARD_PERMIT);
 
 **Decryption calls accept the FHE type you expect.** Pass a `type` option (for example, `"euint64"`) to `decryptValues`, `delegatedDecryptValues`, `delegatedBatchDecryptValues`, `decryptPublicValues`, or to `useDecryptValues`, `useDelegatedDecryptValues`, or `useDecryptPublicValues`. The result is then typed: `boolean` for `ebool`, `number` for `euint8` to `euint32`, `bigint` for `euint64` to `euint256`, and `Address` for `eaddress`. If an encrypted value has a different type, the call throws the new [`EncryptedValueTypeMismatchError`](../gitbook/src/reference/sdk/errors.md#encryptedvaluetypemismatcherror) (`ENCRYPTED_VALUE_TYPE_MISMATCH`) before any relayer call; batch calls report the error on that item. Calls without `type` return the same types as before. Not yet supported in Go or Rust. See [Expected FHE type](../gitbook/src/reference/sdk/ZamaSDK.md#expected-fhe-type).
 
+## Removed deprecated APIs
+
+**Breaking: the `@zama-fhe/sdk/cleartext` subpath is removed.** Import `cleartext` and `CleartextRelayerConfig` from `@zama-fhe/sdk`.
+
+**Breaking: `accountAddress` is removed from delegated decryption.** `sdk.decryption.delegatedDecryptValues` no longer accepts the 4-argument `(encryptedInputs, delegatorAddress, accountAddress, options)` form, and `delegatedBatchDecryptValues` no longer accepts `accountAddress`. Both were ignored. `Token.decryptBalanceAs` and `Token.batchDecryptBalancesAs` keep theirs.
+
+**Breaking: `BatcherHistory` and `RetiredBatcher` are removed from `@zama-fhe/sdk/vaults`.** Write `{ retired, latest }` as the list `[...retired, latest]`, and a retired batcher as a `BatcherEntry` with `lastBatchId`. A join or read of a vault with any other shape throws `ConfigurationError`. See [Migrate from v3 to v4](../gitbook/src/guides/migrate-v3-to-v4.md#step-8-removed-deprecated-apis).
+
 ## Relayer
 
 **A new `cache` option sets how long the relayer client keeps protocol data.** Set a `ttl` in milliseconds for the FHE key and CRS (`keyMaterial`), the KMS context (`kmsContext`), and the coprocessor signers (`coprocessorSigners`). Each defaults to 24 hours (also the maximum); `0` disables that cache. `refreshRetryDelay` sets the delay before retrying after a cache refresh. In Go and Rust, configure the same settings with `CacheOptions`. See [`node()` parameters](../gitbook/src/reference/sdk/RelayerNode.md#parameters).

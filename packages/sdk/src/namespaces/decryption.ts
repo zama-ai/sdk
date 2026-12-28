@@ -171,33 +171,11 @@ export class Decryption {
    * console.log(values[balance]); // 1000n
    * ```
    */
-  delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(
+  async delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(
     encryptedInputs: EncryptedInput[],
     delegatorAddress: Address,
     options?: DelegatedDecryptOptions & DecryptTypeOptions<T>,
-  ): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
-  /**
-   * Same as the three-argument form, with an `accountAddress` that is ignored.
-   *
-   * @deprecated `accountAddress` is ignored. Call
-   *   `delegatedDecryptValues(encryptedInputs, delegatorAddress, options)` instead.
-   */
-  delegatedDecryptValues<T extends FheTypeName | undefined = undefined>(
-    encryptedInputs: EncryptedInput[],
-    delegatorAddress: Address,
-    accountAddress: Address | undefined,
-    options?: DelegatedDecryptOptions & DecryptTypeOptions<T>,
-  ): Promise<Record<EncryptedValue, ClearValueOf<T>>>;
-  async delegatedDecryptValues<T extends FheTypeName | undefined>(
-    encryptedInputs: EncryptedInput[],
-    delegatorAddress: Address,
-    optionsOrAccountAddress?: (DelegatedDecryptOptions & DecryptTypeOptions<T>) | Address,
-    deprecatedOptions?: DelegatedDecryptOptions & DecryptTypeOptions<T>,
   ): Promise<Record<EncryptedValue, ClearValueOf<T>>> {
-    const options =
-      typeof optionsOrAccountAddress === "string"
-        ? deprecatedOptions
-        : (optionsOrAccountAddress ?? deprecatedOptions);
     assertEncryptedValueTypes(
       encryptedInputs.map((input) => input.encryptedValue),
       options?.type,
@@ -434,8 +412,6 @@ export class Decryption {
   }: {
     encryptedInputs: EncryptedInput[];
     delegatorAddress: Address;
-    /** @deprecated Ignored; leave unset. */
-    accountAddress?: Address;
     maxConcurrency?: number;
   } & DelegatedDecryptOptions &
     DecryptTypeOptions<T>): Promise<BatchDecryptResult<T>> {

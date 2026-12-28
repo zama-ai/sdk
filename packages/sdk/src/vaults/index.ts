@@ -10,8 +10,6 @@ export {
   MAX_GROUP_VAULTS,
   type BatcherEntry,
   type Batchers,
-  type BatcherHistory,
-  type RetiredBatcher,
   type Vault,
   type VaultGroup,
   type VaultIdOf,

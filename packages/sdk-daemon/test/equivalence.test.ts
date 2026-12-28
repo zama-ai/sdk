@@ -287,7 +287,6 @@ test("delegated decryption and batch preserve delegator, requester and SDK value
     const expected = await direct.sdk.decryption.delegatedDecryptValues(
       remote.encryptedInputs,
       delegator,
-      account,
       { waitForPropagation: false },
     );
     const request = {
@@ -306,7 +305,6 @@ test("delegated decryption and batch preserve delegator, requester and SDK value
     const batch = await direct.sdk.decryption.delegatedBatchDecryptValues({
       encryptedInputs: remote.encryptedInputs,
       delegatorAddress: delegator,
-      accountAddress: account,
       waitForPropagation: false,
       maxConcurrency: 2,
     });

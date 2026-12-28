@@ -43,8 +43,8 @@ const BETA = {
   depositBatcher: getAddress("0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC"),
   redeemBatcher: getAddress("0xdDdDddDdDdddDDddDdDdDDDDdDdDDdDDdDDDDDDd"),
 };
-// A second deposit batcher for alpha, listed before its first one in `upgraded`.
-const RETIRED_ALPHA_DEPOSIT = getAddress("0x7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a");
+// A second deposit batcher for alpha.
+const SECOND_ALPHA_DEPOSIT = getAddress("0x7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a");
 
 const CHAIN_ID = 31337;
 const NOW = 1_000_000n;
@@ -71,21 +71,6 @@ const BETA_VAULT = vault(BETA, "beta");
 const STABLE = defineVaultGroup({ id: "stable", vaults: [ALPHA_VAULT, BETA_VAULT] });
 
 const MAIN = vault(ALPHA, "main");
-
-function upgraded(lastBatchId: bigint) {
-  const alpha = defineVault({
-    id: "alpha",
-    chainId: CHAIN_ID,
-    batchers: {
-      deposit: {
-        retired: [{ address: RETIRED_ALPHA_DEPOSIT, lastBatchId }],
-        latest: ALPHA.depositBatcher,
-      },
-      redeem: ALPHA.redeemBatcher,
-    },
-  });
-  return defineVaultGroup({ id: "stable", vaults: [alpha, BETA_VAULT] });
-}
 
 interface BatchFacts {
   state?: number;
@@ -120,7 +105,7 @@ function mockChain(
     [ALPHA.redeemBatcher]: ALPHA.share,
     [BETA.depositBatcher]: ASSET,
     [BETA.redeemBatcher]: BETA.share,
-    [RETIRED_ALPHA_DEPOSIT]: ASSET,
+    [SECOND_ALPHA_DEPOSIT]: ASSET,
     ...answers.fromTokens,
   };
   vi.mocked(provider.getBlockTimestamp).mockResolvedValue(NOW);
@@ -246,37 +231,25 @@ describe("config checks, where the config is used", () => {
     await expect(read).rejects.toThrow(message);
   });
 
-  test("refuses a lone batcher entry, which is not a list", async ({ sdk, provider }) => {
+  test.for([
+    ["a lone batcher entry", { address: ALPHA.depositBatcher }],
+    [
+      "the v3 { retired, latest } form",
+      {
+        retired: [{ address: SECOND_ALPHA_DEPOSIT, lastBatchId: 6n }],
+        latest: ALPHA.depositBatcher,
+      },
+    ],
+  ] as const)("refuses %s, which is not a list", async ([, deposit], { sdk, provider }) => {
     mockChain(provider);
     const broken = defineVault({
       id: "broken",
       chainId: CHAIN_ID,
-      batchers: {
-        deposit: { address: ALPHA.depositBatcher } as never,
-        redeem: ALPHA.redeemBatcher,
-      },
+      batchers: { deposit: deposit as never, redeem: ALPHA.redeemBatcher },
     });
-    await expect(createVaultClient(sdk).readOpenBatches(broken, "deposit")).rejects.toThrow(
-      /must be an address or a list/,
-    );
-  });
-
-  test("refuses an invalid lastBatchId", async ({ sdk, provider }) => {
-    mockChain(provider);
-    const broken = defineVault({
-      id: "broken",
-      chainId: CHAIN_ID,
-      batchers: {
-        deposit: {
-          retired: [{ address: RETIRED_ALPHA_DEPOSIT, lastBatchId: undefined as never }],
-          latest: ALPHA.depositBatcher,
-        },
-        redeem: ALPHA.redeemBatcher,
-      },
-    });
-    await expect(createVaultClient(sdk).readOpenBatches(broken, "deposit")).rejects.toThrow(
-      /invalid lastBatchId: undefined/,
-    );
+    const read = createVaultClient(sdk).readOpenBatches(broken, "deposit");
+    await expect(read).rejects.toBeInstanceOf(ConfigurationError);
+    await expect(read).rejects.toThrow(/must be an address or a list/);
   });
 
   test("refuses more than MAX_GROUP_VAULTS vaults", async ({ sdk }) => {
@@ -710,7 +683,7 @@ describe("without a signer", () => {
 });
 
 describe("several batchers in one direction", () => {
-  const [EARLY, LATE] = [RETIRED_ALPHA_DEPOSIT, ALPHA.depositBatcher];
+  const [EARLY, LATE] = [SECOND_ALPHA_DEPOSIT, ALPHA.depositBatcher];
   // Listed in reverse dispatch order, so list order cannot be what picks the batcher.
   const SET = defineVault({
     id: "set",
@@ -824,23 +797,26 @@ describe("several batchers in one direction", () => {
     expect(await nextBatcher(sdk)).toMatchObject({ batcher: LATE });
   });
 
-  test("skips a batcher past its configured lastBatchId", async ({ sdk, provider }) => {
-    mockChain(provider, {
-      batches: {
-        [EARLY]: { createdAt: NOW, minAge: 100n },
-        [LATE]: { createdAt: NOW, minAge: 600n },
-      },
-    });
-    const bounded = defineVault({
-      id: "bounded",
-      chainId: CHAIN_ID,
-      batchers: {
-        deposit: [{ address: EARLY, lastBatchId: 6n }, LATE],
-        redeem: ALPHA.redeemBatcher,
-      },
-    });
-    expect(await nextBatcher(sdk, bounded)).toMatchObject({ batcher: LATE });
-  });
+  test.for([
+    { lastBatchId: 6n, joins: "the next batcher", expected: LATE },
+    { lastBatchId: 7n, joins: "the bounded batcher", expected: EARLY },
+  ] as const)(
+    "with lastBatchId $lastBatchId and current batch 7, joins go to $joins",
+    async ({ lastBatchId, expected }, { sdk, provider }) => {
+      mockChain(provider, {
+        batches: {
+          [EARLY]: { createdAt: NOW, minAge: 100n },
+          [LATE]: { createdAt: NOW, minAge: 600n },
+        },
+      });
+      const bounded = defineVault({
+        id: "bounded",
+        chainId: CHAIN_ID,
+        batchers: { deposit: [{ address: EARLY, lastBatchId }, LATE], redeem: ALPHA.redeemBatcher },
+      });
+      expect(await nextBatcher(sdk, bounded)).toMatchObject({ batcher: expected });
+    },
+  );
 
   test("refuses a join when every batcher is paused or closed, and reads it as paused", async ({
     sdk,
@@ -1000,29 +976,6 @@ describe("several batchers in one direction", () => {
       },
     });
     expect(await nextBatcher(sdk)).toMatchObject({ batcher: LATE });
-  });
-
-  test("still reads a BatcherHistory as the list of its batchers", async ({ sdk, provider }) => {
-    mockChain(provider);
-    const batches = await createVaultClient(sdk).readOpenBatches(upgraded(6n), "deposit");
-    expect(batches.map((batch) => batch.batcher)).toStrictEqual([
-      ALPHA.depositBatcher,
-      BETA.depositBatcher,
-    ]);
-  });
-
-  test("a BatcherHistory's latest batcher takes joins before the retired one is past lastBatchId", async ({
-    sdk,
-    provider,
-  }) => {
-    mockChain(provider, {
-      batches: {
-        [RETIRED_ALPHA_DEPOSIT]: { createdAt: NOW, minAge: 600n },
-        [ALPHA.depositBatcher]: { createdAt: NOW, minAge: 100n },
-      },
-    });
-    const [alpha] = await createVaultClient(sdk).readOpenBatches(upgraded(7n), "deposit");
-    expect(alpha).toMatchObject({ batcher: ALPHA.depositBatcher });
   });
 });
 

@@ -1,6 +1,6 @@
 ---
 title: Migrate from v3 to v4
-description: Step-by-step guide to upgrade an app from @zama-fhe/sdk 3.x to 4.x, covering Node.js 26, protocol v0.14 chains, V2 permits, wrappers registry, public and batch decryption, errors, and Go/Rust clients.
+description: Step-by-step guide to upgrade an app from @zama-fhe/sdk 3.x to 4.x, covering Node.js 26, protocol v0.14 chains, V2 permits, wrappers registry, public and batch decryption, errors, Go/Rust clients, and removed deprecated APIs.
 ---
 
 # Migrate from v3 to v4
@@ -24,7 +24,7 @@ Compared to v2 to v3, v4 has fewer renames and more targeted behavioral changes:
 
   It rewrites the mechanical 1-to-1 changes and inserts `// TODO(zama-v4): ...` comments at call sites that need a semantic decision (such as `decryptPublicValues` proof usage or batch balance error handling).
 
-- **Manual migration (or offline agent reference):** Once `@zama-fhe/sdk@^4` is installed, this guide is also bundled locally at `node_modules/@zama-fhe/sdk/MIGRATION.md`. Use the [triage table](#what-affects-you) below to jump straight to the steps that apply to your app, or follow Steps 0 through 7 in order.
+- **Manual migration (or offline agent reference):** Once `@zama-fhe/sdk@^4` is installed, this guide is also bundled locally at `node_modules/@zama-fhe/sdk/MIGRATION.md`. Use the [triage table](#what-affects-you) below to jump straight to the steps that apply to your app, or follow Steps 0 through 8 in order.
 
 <details>
 <summary>Using a coding agent without Zama skills? Copy this prompt</summary>
@@ -69,16 +69,17 @@ Rules:
 
 Skim this table to skip sections your app does not use:
 
-| Area                     | Applies if you...                                                                                                              | Step         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| Node.js 26               | Run the SDK in Node.js (backends, SSR, scripts, CI, build containers)                                                          | [Step 0][s0] |
-| Chains & v0.14 presets   | Define custom `FheChain` objects without spreading a preset, or use `hoodi` / `hardhat`                                        | [Step 1][s1] |
-| V2 unified permits       | Run a custom or local chain not yet on protocol v0.14, or run an offline EIP-712 signing service                               | [Step 2][s2] |
-| Wrappers registry        | Use `WrappersRegistry`, `useWrapperDiscovery`, `useConfidentialTokenAddress`, `useTokenAddress`, or registry contract builders | [Step 3][s3] |
-| Public decryption        | Call `decryptPublicValues` or `useDecryptPublicValues`                                                                         | [Step 4][s4] |
-| Batch balance decryption | Call `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, or `useBatchDecryptBalancesAs`                    | [Step 5][s5] |
-| Errors                   | Catch or match `NoCiphertextError` / `NO_CIPHERTEXT`                                                                           | [Step 6][s6] |
-| Go / Rust / Daemon       | Use the Go or Rust SDK clients or run `sdk-daemon`                                                                             | [Step 7][s7] |
+| Area                     | Applies if you...                                                                                                                      | Step         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Node.js 26               | Run the SDK in Node.js (backends, SSR, scripts, CI, build containers)                                                                  | [Step 0][s0] |
+| Chains & v0.14 presets   | Define custom `FheChain` objects without spreading a preset, or use `hoodi` / `hardhat`                                                | [Step 1][s1] |
+| V2 unified permits       | Run a custom or local chain not yet on protocol v0.14, or run an offline EIP-712 signing service                                       | [Step 2][s2] |
+| Wrappers registry        | Use `WrappersRegistry`, `useWrapperDiscovery`, `useConfidentialTokenAddress`, `useTokenAddress`, or registry contract builders         | [Step 3][s3] |
+| Public decryption        | Call `decryptPublicValues` or `useDecryptPublicValues`                                                                                 | [Step 4][s4] |
+| Batch balance decryption | Call `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, or `useBatchDecryptBalancesAs`                            | [Step 5][s5] |
+| Errors                   | Catch or match `NoCiphertextError` / `NO_CIPHERTEXT`                                                                                   | [Step 6][s6] |
+| Go / Rust / Daemon       | Use the Go or Rust SDK clients or run `sdk-daemon`                                                                                     | [Step 7][s7] |
+| Deprecated APIs          | Import `@zama-fhe/sdk/cleartext`, pass `accountAddress` to delegated decryption, or configure a vault batcher as `{ retired, latest }` | [Step 8][s8] |
 
 {% hint style="warning" %}
 **Silent runtime changes (TypeScript will not catch these).** Review these four items even if `tsc --noEmit` passes cleanly:
@@ -122,6 +123,10 @@ pnpm add @zama-fhe/sdk@^4 @zama-fhe/react-sdk@^4
 | `Token.batchDecryptBalancesAs` -> `Map<Address, bigint>` (with `onError`)                                 | Returns `{ results, errors }` (`onError` removed; failed tokens no longer reject)                                                    | [5 · Batch decrypt][s5]  |
 | `Token.batchBalancesOf` (rejected if all failed)                                                          | Resolves with empty `results` and per-token `errors`                                                                                 | [5 · Batch decrypt][s5]  |
 | `NoCiphertextError` / `ZamaErrorCode.NoCiphertext` / `"NO_CIPHERTEXT"`                                    | **Removed**: use `RelayerRequestFailedError` (`statusCode: 400`) / `ZamaErrorCode.RelayerRequestFailed` / `"RELAYER_REQUEST_FAILED"` | [6 · Errors][s6]         |
+| `import { cleartext } from "@zama-fhe/sdk/cleartext"`                                                     | **Removed**: import `cleartext` from `@zama-fhe/sdk`                                                                                 | [8 · Deprecated][s8]     |
+| `sdk.decryption.delegatedDecryptValues(inputs, delegator, accountAddress, options)`                       | **Removed**: `delegatedDecryptValues(inputs, delegator, options)`                                                                    | [8 · Deprecated][s8]     |
+| `sdk.decryption.delegatedBatchDecryptValues({ ..., accountAddress })`                                     | **Removed**: drop `accountAddress`                                                                                                   | [8 · Deprecated][s8]     |
+| `BatcherHistory` (`{ retired, latest }`) / `RetiredBatcher` (`@zama-fhe/sdk/vaults`)                      | **Removed**: list the batchers as `Batchers`, `[...retired, latest]`; a retired one is a `BatcherEntry` with `lastBatchId`           | [8 · Deprecated][s8]     |
 
 ### `@zama-fhe/sdk/query` and `@zama-fhe/react-sdk`
 
@@ -400,6 +405,71 @@ Daemon clients (Go/Rust) receive error code `RELAYER_REQUEST_FAILED` with `retry
 6. **Encrypt inputs:** pass native integers, such as `zama.Euint64(1000)` in Go or `EncryptInput::Uint64(1000)` in Rust. Only `Euint128` and `Euint256` still take `*big.Int` in Go; Rust takes `u128` and `U256`. Replace `EboolBigInt` and `BoolBigInt` with a `bool`.
 7. **Errors:** replace any `NO_CIPHERTEXT` match with `RELAYER_REQUEST_FAILED`.
 
+## Step 8: Removed deprecated APIs
+
+v4 removes these APIs, deprecated in 3.x.
+
+### `@zama-fhe/sdk/cleartext`
+
+The subpath is removed. Import `cleartext` (and the `CleartextRelayerConfig` type) from the package root:
+
+```ts
+// Before (3.x)
+import { cleartext } from "@zama-fhe/sdk/cleartext";
+
+// After (4.x)
+import { cleartext } from "@zama-fhe/sdk";
+```
+
+### `accountAddress` in delegated decryption
+
+The SDK ignored the `accountAddress` argument of `sdk.decryption.delegatedDecryptValues` and the `accountAddress` option of `delegatedBatchDecryptValues`. Both are removed:
+
+```ts
+// Before (3.x)
+await sdk.decryption.delegatedDecryptValues(inputs, delegator, accountAddress, options);
+await sdk.decryption.delegatedBatchDecryptValues({
+  encryptedInputs: inputs,
+  delegatorAddress: delegator,
+  accountAddress,
+});
+
+// After (4.x)
+await sdk.decryption.delegatedDecryptValues(inputs, delegator, options);
+await sdk.decryption.delegatedBatchDecryptValues({
+  encryptedInputs: inputs,
+  delegatorAddress: delegator,
+});
+```
+
+`Token.decryptBalanceAs`, `Token.batchDecryptBalancesAs` and their hooks `useDecryptBalanceAs` and `useBatchDecryptBalancesAs` keep their `accountAddress`: it names the account whose balance is read.
+
+### `BatcherHistory` and `RetiredBatcher`
+
+A vault's `batchers` takes only `Batchers`: an address, or a list of addresses and `BatcherEntry` objects. 3.x read a `BatcherHistory` as the list `[...retired, latest]`, so write that list. A join or read of a vault with any other shape throws `ConfigurationError`.
+
+```ts
+// Before (3.x)
+import type { RetiredBatcher } from "@zama-fhe/sdk/vaults";
+
+const retired: RetiredBatcher[] = [{ address: oldBatcher, lastBatchId: 41n }];
+defineVault({
+  id: "usdc",
+  chainId: sepolia.id,
+  batchers: { deposit: { retired, latest: newBatcher }, redeem: redeemBatcher },
+});
+
+// After (4.x)
+import type { BatcherEntry } from "@zama-fhe/sdk/vaults";
+
+const retired: BatcherEntry[] = [{ address: oldBatcher, lastBatchId: 41n }];
+defineVault({
+  id: "usdc",
+  chainId: sepolia.id,
+  batchers: { deposit: [...retired, newBatcher], redeem: redeemBatcher },
+});
+```
+
 ## Validation checklist
 
 After applying the steps:
@@ -408,10 +478,10 @@ After applying the steps:
 2. Check that no `TODO(zama-v4)` markers remain (if you ran the codemod) and sweep for removed 3.x symbols:
 
    ```bash
-   rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3|EboolBigInt|BoolBigInt|Clear(BigInt|Number|String|Undefined)\b|ClearValue::(BigInt|Number|String|Undefined)\b|zama_sdk::BigInt'
+   rg -n 'TODO\(zama-v4\)|NoCiphertextError|ZamaErrorCode\.NoCiphertext|NO_CIPHERTEXT|DefaultRegistryAddresses|getTokenPairs|getTokenPair\b|getTokenPairsLength|getTokenPairsSlice|getConfidentialTokenAddress(Contract)?\b|read(TokenPair|TokenAddress|ConfidentialTokenAddress)|getTokenAddress\b|getTokenPairsContract|getTokenPairsLengthContract|getTokenPairsSliceContract|getTokenPairContract|getTokenAddressContract|tokenPairsQueryOptions|tokenPairQueryOptions|tokenPairsLengthQueryOptions|tokenPairsSliceQueryOptions|useTokenPairsRegistry|useTokenPair\b|useTokenPairsLength|useTokenPairsSlice|zamaQueryKeys\.wrapperDiscovery|wrappersRegistry\.tokenPair|\.isValid\b|DecryptPublicValuesResult\b|proof:\s*(true|false)|clients/go/v3|EboolBigInt|BoolBigInt|Clear(BigInt|Number|String|Undefined)\b|ClearValue::(BigInt|Number|String|Undefined)\b|zama_sdk::BigInt|@zama-fhe/sdk/cleartext|BatcherHistory|RetiredBatcher|accountAddress'
    ```
 
-   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries) and `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`).
+   Inspect any hit on `getConfidentialTokenAddressContract` or `readConfidentialTokenAddressContract` (they still exist, but only decode upgraded registries), `.isValid` (only remove `.isValid` on `WrappersRegistry` results / `TokenWrapperPair`), and `accountAddress` (only remove it from `delegatedDecryptValues` and `delegatedBatchDecryptValues` calls; `decryptBalanceAs` and `batchDecryptBalancesAs` keep it).
 
 3. Audit every `batchBalancesOf`, `batchDecryptBalancesAs`, `useConfidentialBalances`, and `useBatchDecryptBalancesAs` caller to ensure failed tokens are handled via `errors` rather than `catch` / `isError`.
 4. Audit every Node.js runtime config (`.nvmrc`, `engines.node`, Dockerfiles, CI workflows) for Node.js 26+.
@@ -437,3 +507,4 @@ Once your migration is green, v4 adds several opt-in capabilities:
 [s5]: #step-5-batch-balance-decryption
 [s6]: #step-6-errors
 [s7]: #step-7-go-rust-and-daemon-clients
+[s8]: #step-8-removed-deprecated-apis
