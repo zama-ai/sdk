@@ -26,7 +26,7 @@ Before writing JSDoc on any symbol, ask:
    YES → Full JSDoc (description, @param, @returns, @throws, @example)
    NO  → Continue
 
-3. Is this a protected method on an abstract base class (extension point)?
+3. Is this a protected method on a base class (extension point)?
    YES → Minimal JSDoc (description + @throws, no @param/@returns)
    NO  → Continue
 
@@ -90,7 +90,7 @@ Full JSDoc. These feed typedoc and appear in generated API reference pages.
 
 - How the function works internally (encryption steps, cache strategies, event emission)
 - Implementation sequence ("encrypts, then calls contract, then waits for receipt")
-- Internal delegation patterns ("delegates to ZamaSDK.userDecrypt")
+- Internal delegation patterns ("delegates to DecryptionService")
 
 #### React Hooks (public exports)
 
@@ -136,42 +136,44 @@ Document non-standard defaults that diverge from framework conventions:
 
 Minimal JSDoc. By default, no `@param` or `@returns` — TypeScript signatures suffice — but if ambiguity internally on the params, add `@param` and `@returns` to the JSDoc. Keep `@throws` because error contracts aren't in the type system.
 
-This rule also applies to **`protected` methods on abstract base classes** — these are extension points for subclass authors, not public API. They need a description and `@throws`, but not `@param`/`@returns`.
+This rule also applies to **`protected` methods on base classes**: these are extension points for subclass authors, not public API. They need a description and `@throws`, but not `@param`/`@returns`.
 
 ```ts
 // GOOD — private method, description + @throws only
 /**
  * Ensure ERC-20 allowance is sufficient for the shield amount.
  *
- * @throws if the approval transaction fails. {@link ApprovalFailedError}
+ * @throws if the user rejects the approval in the wallet. {@link SigningRejectedError}
+ * @throws if the approval transaction reverts. {@link TransactionRevertedError}
  */
-async #ensureAllowance(amount: bigint, maxApproval: boolean, callbacks?: ShieldCallbacks): Promise<void> {
+async #ensureAllowance(amount: bigint, account: WalletAccount, maxApproval: boolean, callbacks?: ShieldCallbacks): Promise<void> {
 
 // GOOD — protected extension point, description + @throws
 /**
- * Resolve credentials for the given contracts, creating fresh ones if none are cached.
- * Deduplicates concurrent creation calls.
+ * Pre-flight `account`'s balance before a write that would otherwise move zero on a short balance.
  *
- * @throws if the user rejects the wallet signature prompt. {@link SigningRejectedError}
- * @throws if signing fails for any other reason. {@link SigningFailedError}
+ * @throws if the balance is less than `amount`. {@link InsufficientConfidentialBalanceError}
+ * @throws if the balance cannot be read. {@link BalanceCheckUnavailableError}
  */
-protected async resolveCredentials(...): Promise<TCreds> {
+protected async assertConfidentialBalance(...): Promise<void> {
 
 // BAD — @param/@returns repeat that's explicitly stated in the types
 /**
  * Ensure ERC-20 allowance is sufficient for the shield amount.
  *
  * @param amount - The amount to check allowance for.
+ * @param account - The wallet account.
  * @param maxApproval - Whether to approve max uint256.
  * @param callbacks - Optional shield callbacks.
  * @returns Resolves when allowance is sufficient.
  *
- * @throws if the approval transaction fails. {@link ApprovalFailedError}
+ * @throws if the user rejects the approval in the wallet. {@link SigningRejectedError}
+ * @throws if the approval transaction reverts. {@link TransactionRevertedError}
  */
 
 // BAD — protected method reduced to just @internal (loses error contract)
 /** @internal */
-protected async resolveCredentials(...): Promise<TCreds> {
+protected async assertConfidentialBalance(...): Promise<void> {
 ```
 
 ### 3. Classes and Modules
@@ -184,7 +186,7 @@ First sentence describes the "what". Observable behavior contracts (guarantees, 
  * Storage-backed cache for decrypted FHE plaintext values.
  * All public methods are best-effort: storage errors are caught and swallowed — the cache never throws.
  */
-export class DecryptCache {
+export class CachingService {
 
 // BAD — leaks storage key format, micro-queue implementation, lifecycle details
 /**
@@ -197,7 +199,7 @@ export class DecryptCache {
  *
  * Cache storage key format:
  * ```
- * zama:decrypt:{checksumAddress}:{checksumAddress}:{lowercaseHandle}
+ * zama:decrypt:{checksumAddress}:{checksumAddress}:{lowercaseEncryptedValue}
  * ```
  */
 ````
@@ -210,41 +212,34 @@ No JSDoc when the name + values are self-documenting. Add JSDoc on properties on
 
 ```ts
 // GOOD — self-documenting string union, no JSDoc needed
-export type RelayerSDKStatus = "idle" | "initializing" | "ready" | "error";
+export type BatchState = "pending" | "dispatched" | "finalized" | "canceled";
 
 // GOOD — protocol struct needs a one-liner (domain-specific fields)
-/** Parameters for a user-decrypt request to the KMS relayer. Produced by the EIP-712 signing flow. */
-export interface UserDecryptParams {
-  encryptedValues: EncryptedValue[];
-  contractAddress: Address;
-  publicKey: Hex;
-  privateKey: Hex;
+/** Signed EIP-712 decryption permit. Produced by the permit signing flow; consumers don't build it. */
+export interface SerializedPermit {
+  version: number;
+  eip712: SerializedPermitEip712;
   signature: Hex;
-  signerAddress: Address;
-  signedContractAddresses: Address[];
-  startTimestamp: number;
-  durationDays: number;
+  signerAddress: ChecksummedAddress;
 }
 
 // BAD — restates the obvious on a self-documenting type
-/** Lifecycle status of the relayer SDK. */
-export type RelayerSDKStatus = "idle" | "initializing" | "ready" | "error";
+/** State of a batch. */
+export type BatchState = "pending" | "dispatched" | "finalized" | "canceled";
 
 // BAD — protocol struct with no context (reader has no idea if they construct this)
-export interface UserDecryptParams {
-  encryptedValues: EncryptedValue[];
-  // ... 8 more opaque fields
+export interface SerializedPermit {
+  version: number;
+  // ... 3 more opaque fields
 }
 
-// GOOD — property JSDoc adds non-obvious context on a discriminated union
-export type EncryptInput =
-  | {
-      /** Accepts `boolean` or `bigint` (0n/1n) for convenience. */
-      value: boolean | bigint;
-      type: "ebool";
-    }
-  | { value: bigint; type: Exclude<SDK.FheTypeName, "ebool" | "eaddress"> }
-  | { value: Address; type: "eaddress" };
+// GOOD: property JSDoc adds non-obvious context
+export interface EncryptResult {
+  /** Encrypted values, in the same order as the inputs, ready to pass to the contract. */
+  readonly encryptedValues: readonly EncryptedValue[];
+  /** Zero-knowledge proof authorizing the encrypted values as valid contract inputs. */
+  inputProof: Hex;
+}
 
 // BAD — property JSDoc restates the name
 export interface ConfidentialTransferEvent {
@@ -261,12 +256,12 @@ export interface ConfidentialTransferEvent {
 
 Just the tag. No description — internal consumers can read the code.
 
-**Scope:** This rule applies to symbols tagged `@internal` for typedoc suppression — re-exported test helpers, type aliases, internal plumbing. It does **NOT** apply to `protected` methods on abstract base classes that subclass authors need to understand — those follow Rule 2 (description + `@throws`).
+**Scope:** This rule applies to symbols tagged `@internal` for typedoc suppression (re-exported test helpers, type aliases, internal plumbing). It does **NOT** apply to `protected` methods on base classes that subclass authors need to understand: those follow Rule 2 (description + `@throws`).
 
 ```ts
 // GOOD — pure internal re-export
 /** @internal */
-export type DecryptedValuesMap = Map<EncryptedValue, ClearValue>;
+export type ListedPair = Omit<TokenWrapperPair, "isValid">;
 
 // GOOD — internal event emitter on a base class (trivial, name is clear)
 /** @internal */
@@ -274,16 +269,16 @@ protected emit(partial: ZamaSDKEventInput): void {
 
 // BAD — verbose description on an @internal export
 /**
- * Re-exported alias used by tests and helpers for arbitrary-value decryption.
- * Use {@link Decryption.decryptValues} directly in application code.
+ * Alias used by the token list helpers for a pair without its validity flag.
+ * Use {@link TokenWrapperPair} directly in application code.
  *
  * @internal
  */
-export type DecryptedValuesMap = Map<EncryptedValue, ClearValue>;
+export type ListedPair = Omit<TokenWrapperPair, "isValid">;
 
 // BAD — protected extension point reduced to bare @internal (loses error contract)
 /** @internal */
-protected async resolveCredentials(...): Promise<TCreds> {
+protected async assertConfidentialBalance(...): Promise<void> {
 ```
 
 ### 6. `@example` Blocks
@@ -356,12 +351,11 @@ Keep comments that explain **why** (non-obvious design decisions, workarounds, k
 iterations: 600_000, // NIST SP 800-132 (2023) for PBKDF2-SHA-256. Do not reduce.
 
 // GOOD — concurrency design on field declarations
-// Serializes re-entrant calls: while one caller is checking chain IDs
-// and potentially tearing down an old worker, others await this promise.
-#ensureLock: Promise<WorkerClient> | null = null;
+// Serializes index writes: each write reads the index, so two at once would drop an entry.
+#writeQueue: Promise<void> = Promise.resolve();
 // Deduplicates WASM init: all concurrent callers share one promise.
 // Cleared on failure so the next caller retries.
-#initPromise: Promise<WorkerClient> | null = null;
+#encryptInitPromise: Promise<void> | undefined;
 
 // BAD — paraphrases the code
 // Normalize the address
@@ -392,7 +386,7 @@ Use `@remarks` for:
  *
  * @remarks
  * Triggers a wallet signature prompt if credentials are not yet cached.
- * Call {@link allow} first to pre-authorize and control when the prompt appears.
+ * Call {@link Permits.grantPermit} first to pre-authorize and control when the prompt appears.
  *
  * @returns The decrypted plaintext balance as a bigint.
  * @throws if the user rejects the wallet prompt. {@link SigningRejectedError}
@@ -420,11 +414,11 @@ Use `@remarks` for:
 
 // BAD — implementation detail in @remarks (should be @privateRemarks or inline comment)
 /**
- * Generate an FHE keypair.
+ * Encrypt values for a contract call.
  *
  * @remarks
- * Internally delegates to the WASM worker via postMessage, which serializes
- * the request through the pending-request queue in BaseWorkerClient.
+ * Internally delegates to EncryptWorkerClient, which posts the request to a
+ * WASM worker through a Comlink proxy.
  */
 ```
 
@@ -455,15 +449,13 @@ export type StrippedQueryOptionKeys = "gcTime" | "staleTime" | ...;
 
 // GOOD — concurrency rationale (stripped from typedoc)
 /**
- * RelayerWeb — browser encryption/decryption backend using a Web Worker.
+ * Single-chain FHE backend with lazy initialization.
  *
  * @privateRemarks
- * Uses a two-level lock: `#ensureLock` serializes chain-ID checks and
- * worker teardown, while `#initPromise` deduplicates the WASM init.
- * Both are needed because chain switches must complete atomically
- * before a new init can start.
+ * Concurrent encryptions share `#encryptInitPromise`, so init runs once. A rejection
+ * clears it, so the next encryption retries instead of inheriting a transient failure.
  */
-export class RelayerWeb implements RelayerSDK {
+export class FhevmRelayer implements RelayerSDK {
 ```
 
 #### When to use `@privateRemarks` vs inline `//`

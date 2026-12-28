@@ -7,7 +7,13 @@ description: Mutation hook that settles a dispatched vault batch.
 
 Mutation hook that settles a dispatched batch with the SDK's signer. Wraps [`VaultClient.finalize`](../sdk/VaultClient.md#finalize).
 
-Any account may send it. Past the batch's `cancelsAt`, the same call cancels the batch instead of settling it.
+Any account can send it. You cannot know the result in advance, so give the button a neutral label, and read the batch again once the transaction is mined:
+
+| New `state`  | What happened                                                              | What the user can do                                      |
+| ------------ | -------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `finalized`  | The batch settled.                                                         | [Claim](./useClaim.md) the payout                         |
+| `canceled`   | The batch did not go through, for example because it was settled too late. | [Quit](./useQuit.md) to get the deposit back              |
+| `dispatched` | The vault needs more time, for example for a cooldown.                     | Wait until `actions` lists `finalize`, then send it again |
 
 ## Import
 
@@ -18,23 +24,21 @@ import { useFinalize } from "@zama-fhe/react-sdk/vaults";
 ## Usage
 
 {% tabs %}
-{% tab title="SettleButton.tsx" %}
+{% tab title="FinishButton.tsx" %}
 
 ```tsx
 import { useBatch, useFinalize } from "@zama-fhe/react-sdk/vaults";
 import type { BatchRef } from "@zama-fhe/sdk/vaults";
 
-function SettleButton({ batchRef }: { batchRef: BatchRef }) {
+function FinishButton({ batchRef }: { batchRef: BatchRef }) {
   const { data: batch } = useBatch(batchRef);
   const finalize = useFinalize();
 
-  if (batch?.state !== "dispatched") return null;
-
-  const pastDeadline = batch.cancelsAt <= batch.observedAt;
+  if (batch?.state !== "dispatched" || !batch.actions.includes("finalize")) return null;
 
   return (
     <button disabled={finalize.isPending} onClick={() => finalize.mutate(batchRef)}>
-      {pastDeadline ? "Cancel and get it back" : "Settle"}
+      Finish this batch
     </button>
   );
 }

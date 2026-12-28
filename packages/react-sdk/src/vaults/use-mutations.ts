@@ -19,7 +19,6 @@ import {
   type BatcherRef,
   type JoinOutcome,
   type JoinVariables,
-  type VaultClient,
 } from "@zama-fhe/sdk/vaults";
 import type { Address } from "viem";
 import { useVaultClient } from "./use-vault-client";
@@ -30,13 +29,13 @@ export type UseVaultMutationOptions<TData, TVariables, TContext = unknown> = Omi
   "mutationKey" | "mutationFn"
 >;
 
-function useVaultMutation<TData, TVariables, TContext>(
-  factory: (client: VaultClient) => MutationFactoryOptions<readonly unknown[], TVariables, TData>,
+/** A mutation that invalidates every vault read and every confidential balance once it settles. */
+export function useVaultMutation<TData, TVariables, TContext>(
+  mutation: MutationFactoryOptions<readonly unknown[], TVariables, TData>,
   options: UseVaultMutationOptions<TData, TVariables, TContext> | undefined,
 ): UseMutationResult<TData, Error, TVariables, TContext> {
-  const client = useVaultClient();
   return useMutation({
-    ...factory(client),
+    ...mutation,
     ...options,
     // Invalidates on error too: a failed join may still have mined its approvals or the join itself.
     onSettled: (data, error, variables, onMutateResult, context) => {
@@ -50,7 +49,7 @@ function useVaultMutation<TData, TVariables, TContext>(
 export function useDeposit<TContext = unknown>(
   options?: UseVaultMutationOptions<JoinOutcome, JoinVariables, TContext>,
 ) {
-  return useVaultMutation(depositMutationOptions, options);
+  return useVaultMutation(depositMutationOptions(useVaultClient()), options);
 }
 
 /**
@@ -60,7 +59,7 @@ export function useDeposit<TContext = unknown>(
 export function useRedeem<TContext = unknown>(
   options?: UseVaultMutationOptions<JoinOutcome, JoinVariables, TContext>,
 ) {
-  return useVaultMutation(redeemMutationOptions, options);
+  return useVaultMutation(redeemMutationOptions(useVaultClient()), options);
 }
 
 /** Claim a finalized batch with the SDK's signer, for `account` (default: the signer). */
@@ -71,7 +70,7 @@ export function useClaim<TContext = unknown>(
     TContext
   >,
 ) {
-  return useVaultMutation(claimMutationOptions, options);
+  return useVaultMutation(claimMutationOptions(useVaultClient()), options);
 }
 
 /**
@@ -81,19 +80,19 @@ export function useClaim<TContext = unknown>(
 export function useQuit<TContext = unknown>(
   options?: UseVaultMutationOptions<TransactionResult, BatchRef, TContext>,
 ) {
-  return useVaultMutation(quitMutationOptions, options);
+  return useVaultMutation(quitMutationOptions(useVaultClient()), options);
 }
 
 /** Dispatch a batcher's open batch with the SDK's signer. */
 export function useDispatch<TContext = unknown>(
   options?: UseVaultMutationOptions<TransactionResult, BatcherRef, TContext>,
 ) {
-  return useVaultMutation(dispatchMutationOptions, options);
+  return useVaultMutation(dispatchMutationOptions(useVaultClient()), options);
 }
 
 /** Finalize a dispatched batch with the SDK's signer. */
 export function useFinalize<TContext = unknown>(
   options?: UseVaultMutationOptions<TransactionResult, BatchRef, TContext>,
 ) {
-  return useVaultMutation(finalizeMutationOptions, options);
+  return useVaultMutation(finalizeMutationOptions(useVaultClient()), options);
 }

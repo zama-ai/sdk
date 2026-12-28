@@ -134,13 +134,28 @@ const entryPoints = {
   "viem/index": "src/viem/index.ts",
   "ethers/index": "src/ethers/index.ts",
   "vaults/index": "src/vaults/index.ts",
+  "staking/index": "src/staking/index.ts",
 };
+
+/** Puts code that vaults and staking share under `vaults/`, so its size counts there and not against the core. */
+const sharedChunkNames =
+  (pattern: string) =>
+  ({ moduleIds }: { moduleIds: string[] }) =>
+    moduleIds.every((id) => id.replaceAll("\\", "/").includes("/sdk/src/vaults/"))
+      ? `vaults/${pattern}`
+      : pattern;
 
 export default defineConfig([
   // ESM build (primary)
   {
     input: entryPoints,
-    output: { dir: "dist/esm", format: "esm", sourcemap: true, minify: true },
+    output: {
+      dir: "dist/esm",
+      format: "esm",
+      chunkFileNames: sharedChunkNames("[name]-[hash].js"),
+      sourcemap: true,
+      minify: true,
+    },
     ...shared,
     plugins: [dts({ tsconfig: "tsconfig.build.json" })],
   },
@@ -151,7 +166,7 @@ export default defineConfig([
       dir: "dist/cjs",
       format: "cjs",
       entryFileNames: "[name].cjs",
-      chunkFileNames: "[name].cjs",
+      chunkFileNames: sharedChunkNames("[name].cjs"),
       sourcemap: true,
       minify: true,
     },

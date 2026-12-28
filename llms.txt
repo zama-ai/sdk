@@ -51,6 +51,8 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 - [Vault deposits and redemptions](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/deposits.md): Define a vault group, deposit or redeem with the Zama SDK vault client, and follow each batch to the payout.
 - [Handle wallet prompts, batchers and custom sending](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/advanced.md): Wallet prompts, paused batchers, several batchers per vault, bundling wallets, and sending vault calls through your own pipeline.
 - [Building a vault UI](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/vaults/building-a-ui.md): What a vault UI should show and offer on the form, during the send, and in each batch state.
+- [Staking overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/overview.md): How confidential staking works from the SDK. Pools, batches, the cooldown of an unstake, and which pool to offer.
+- [Stake and unstake](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/staking/stake-and-unstake.md): Define a staking pool, stake or unstake a confidential token with the Zama SDK, and follow each batch through its cooldown to the payout.
 - [Go & Rust overview](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/README.md): Integrate Go and Rust applications with the Zama SDK daemon, manage wallets, credentials, and connection lifecycles, and deploy the daemon in production.
 - [Clients](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/guides/README.md): Integrate your Go or Rust application with the Zama SDK daemon — wallet, credentials, events, and connection lifecycle.
 - [Attach a wallet](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/native/guides/attach-wallet.md): Connect signing and transaction callbacks from Go and Rust to the daemon.
@@ -67,6 +69,7 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 - [WrappedToken](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappedToken.md): ERC-7984 ERC-20 wrapper interface for shield, unshield, and allowance.
 - [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md): Query the confidential token wrappers registry and its token list. List pairs, look up tokens, and validate confidential tokens.
 - [VaultClient](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md): Reference for defineVault, defineVaultGroup, createVaultClient and the VaultClient methods and types.
+- [StakingClient](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/StakingClient.md): Reference for defineStakingPool, defineStakingPoolGroup, createStakingClient and the StakingClient methods and types.
 - [`web()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerWeb.md): Browser relayer transport that runs FHE operations via bundled WASM.
 - [`node()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerNode.md): Node.js relayer transport that runs FHE operations through @fhevm/sdk on the calling thread.
 - [`cleartext()` transport](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/RelayerCleartext.md): Development relayer transport that operates in cleartext mode, without FHE, KMS, or gateway dependencies.
@@ -147,6 +150,7 @@ Use this file for discovery. Follow the links to fetch the smallest source that 
 - [useQuit](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useQuit.md): Mutation hook that takes the signer's deposit back from a pending or canceled vault batch.
 - [useDispatch](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useDispatch.md): Mutation hook that dispatches a vault batcher's open batch.
 - [useFinalize](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/useFinalize.md): Mutation hook that settles a dispatched vault batch.
+- [Staking hooks](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/staking-hooks.md): React hooks that stake and unstake a confidential token and follow each batch.
 - [Query keys](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/react/query-keys.md): Reference for the zamaQueryKeys factory used for manual React Query cache control.
 
 ### Go, Rust, and Daemon Reference

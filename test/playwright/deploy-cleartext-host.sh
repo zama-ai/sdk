@@ -3,14 +3,13 @@
 #
 # Usage: ./deploy-cleartext-host.sh <rpc-url>
 #
-# This replaces forge-fhevm's deploy-local.sh. @fhevm/sdk's cleartext mode
-# (createFhevmCleartextClient) calls an on-chain `inputProof(...)` view on the
-# InputVerifier to obtain (digest, signers, threshold), then signs locally with
-# the coprocessor keys it derives from FHEVM_TEST_MNEMONIC. forge-fhevm ships a
-# different, incompatible cleartext model (CleartextFHEVMExecutor.plaintexts,
-# no inputProof view), so we deploy the cleartext stack from the zama-ai/fhevm
-# monorepo instead. It upgrades each host proxy to a Cleartext implementation:
-# CleartextInputVerifier (adds inputProof), CleartextFHEVMExecutor/ACL/KMS/HCU.
+# @fhevm/sdk's cleartext mode (createFhevmCleartextClient) calls an on-chain
+# `inputProof(...)` view on the InputVerifier to obtain (digest, signers,
+# threshold), then signs locally with the coprocessor keys it derives from
+# FHEVM_TEST_MNEMONIC. The cleartext stack therefore comes from the
+# zama-ai/fhevm monorepo, whose host contracts provide that view. It upgrades
+# each host proxy to a Cleartext implementation: CleartextInputVerifier (adds
+# inputProof), CleartextFHEVMExecutor/ACL/KMS/HCU.
 #
 # The env block below mirrors the canonical defaults in
 # contracts/lib/fhevm/sdk/js-sdk/contracts/scripts/fhevm-deploy.sh. The

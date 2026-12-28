@@ -1,7 +1,6 @@
 import type { FheChain } from "./types";
 
-const TOKEN_LIST_BASE_URL =
-  "https://raw.githubusercontent.com/zama-ai/protocol-registry/main/tokenlist";
+const TOKEN_LIST_BASE_URL = "https://registry.zama.org/tokenlist";
 
 /**
  * Mainnet network configuration (chainId 1).
@@ -36,7 +35,7 @@ export const polygon = Object.freeze({
   verifyingContractAddressDecryption: "0x0f6024a97684f7d90ddb0fAAD79cB15F2C888D24",
   verifyingContractAddressInputVerification: "0xcB1bB072f38bdAF0F328CdEf1Fc6eDa1DF029287",
   registryAddress: "0xc8908569868758dAF814B5a8b96bBc44D1653d54",
-  tokenListUrl: `${TOKEN_LIST_BASE_URL}/polygon.tokenlist.json`,
+  tokenListUrl: undefined,
   keyVerification: { chain: mainnet },
 } as const satisfies FheChain);
 
