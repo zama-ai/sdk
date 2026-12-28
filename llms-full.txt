@@ -15447,7 +15447,9 @@ matchZamaError(error, {
   HCU_CARRIED_DEPTH_EXCEEDED: (e) => {
     const seconds = retryAfterSeconds(e);
     const when = seconds ? `in about ${seconds} seconds` : "shortly";
-    showError(`Earlier transactions are still being computed. Try again ${when}.`);
+    showError(
+      `This action depends on earlier transactions that may still be processing. Try again ${when}.`,
+    );
   },
 });
 ```
