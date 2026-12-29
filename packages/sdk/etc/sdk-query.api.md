@@ -91,6 +91,15 @@ export interface BatchDecryptResult {
 }
 
 // @public
+export interface BatchHasPermitQueryConfig {
+    contractAddresses: Address[];
+    query?: Record<string, unknown>;
+}
+
+// @public
+export function batchHasPermitQueryOptions(sdk: ZamaSDK, config: BatchHasPermitQueryConfig, signerContext?: SignerQueryContext): QueryFactoryOptions<Map<Address, boolean>, Error, Map<Address, boolean>, ReturnType<typeof zamaQueryKeys.hasPermit.batchScope>>;
+
+// @public
 export function batchPreparePermitsMutationOptions(sdk: ZamaSDK): MutationFactoryOptions<readonly ["zama.batchPreparePermits"], PreparePermitRequest, PreparedPermit[]>;
 
 // @public
@@ -693,6 +702,7 @@ export type PermitOperation = "grantPermit" | "grantDelegationPermit" | "registe
 
 // @public
 export class Permits {
+    batchHasPermit(contracts: Address[]): Promise<Map<Address, boolean>>;
     batchRegisterPermits(permits: readonly SignedPreparedPermit[]): Promise<void>;
     clear(): Promise<void>;
     grantDelegationPermit(delegator: Address, contracts: Address[]): Promise<void>;
@@ -1533,6 +1543,17 @@ export const zamaQueryKeys: {
             readonly walletChainId: number;
         } | {
             readonly contractAddresses: `0x${string}`[];
+            readonly walletAddress?: undefined;
+            readonly walletChainId?: undefined;
+        }];
+        readonly batchScope: (contractAddresses: Address[], walletAccount?: WalletAccount) => readonly ["zama.hasPermit", {
+            readonly contractAddresses: `0x${string}`[];
+            readonly batch: true;
+            readonly walletAddress: `0x${string}`;
+            readonly walletChainId: number;
+        } | {
+            readonly contractAddresses: `0x${string}`[];
+            readonly batch: true;
             readonly walletAddress?: undefined;
             readonly walletChainId?: undefined;
         }];

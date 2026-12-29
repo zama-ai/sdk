@@ -2,7 +2,9 @@ import { describe, expect, test, vi } from "../../test-fixtures";
 
 import type { Address } from "viem";
 import { grantPermitMutationOptions } from "../grant-permit";
+import { batchHasPermitQueryOptions, type BatchHasPermitQueryConfig } from "../batch-has-permit";
 import { hasPermitQueryOptions } from "../has-permit";
+import type { SignerQueryContext } from "../signer-query-context";
 import { revokePermitsMutationOptions } from "../revoke-permits";
 
 describe("grantPermitMutationOptions", () => {
@@ -90,5 +92,46 @@ describe("hasPermitQueryOptions", () => {
       walletChainId: walletAccount!.chainId,
       contractAddresses: ["0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B"],
     });
+  });
+});
+
+describe("batchHasPermitQueryOptions", () => {
+  const COVERED = "0x2b2B2B2b2B2b2B2b2B2b2b2b2B2B2b2b2B2b2B2B" as Address;
+  const UNCOVERED = "0x1a1A1A1A1a1A1A1a1A1a1a1a1a1a1a1A1A1a1a1a" as Address;
+
+  test("is enabled only with contracts, a wallet account and the caller's consent", ({
+    sdk,
+    signer,
+  }) => {
+    const walletAccount = signer.walletAccount.getSnapshot();
+    const enabled = (
+      config: BatchHasPermitQueryConfig,
+      context: SignerQueryContext = { walletAccount },
+    ) => batchHasPermitQueryOptions(sdk, config, context).enabled;
+
+    expect(enabled({ contractAddresses: [] })).toBe(false);
+    expect(enabled({ contractAddresses: [COVERED] }, {})).toBe(false);
+    expect(enabled({ contractAddresses: [COVERED], query: { enabled: false } })).toBe(false);
+    expect(enabled({ contractAddresses: [COVERED] })).toBe(true);
+  });
+
+  test("queryFn reports coverage per contract", async ({ sdk, signer }) => {
+    await sdk.permits.grantPermit([COVERED]);
+    const options = batchHasPermitQueryOptions(
+      sdk,
+      { contractAddresses: [COVERED, UNCOVERED] },
+      { walletAccount: signer.walletAccount.getSnapshot() },
+    );
+
+    const result = await options.queryFn({ queryKey: options.queryKey } as Parameters<
+      typeof options.queryFn
+    >[0]);
+
+    expect(result).toEqual(
+      new Map([
+        [COVERED, true],
+        [UNCOVERED, false],
+      ]),
+    );
   });
 });

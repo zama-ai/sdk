@@ -1,4 +1,4 @@
-import type { Address } from "viem";
+import { getAddress, type Address } from "viem";
 import { describe, expect, test, vi } from "../../test-fixtures";
 import { createMockSigner } from "../../test-fixtures/signer";
 import {
@@ -49,6 +49,18 @@ describe("Permits", () => {
     test("hasDelegationPermit returns false (no signer required)", async ({ createSDK }) => {
       const sdk = createSDK({ signer: undefined });
       await expect(sdk.permits.hasDelegationPermit(DELEGATOR, [CONTRACT_A])).resolves.toBe(false);
+    });
+
+    test("batchHasPermit reports every contract uncovered (no signer required)", async ({
+      createSDK,
+    }) => {
+      const sdk = createSDK({ signer: undefined });
+      await expect(sdk.permits.batchHasPermit([CONTRACT_A, CONTRACT_B])).resolves.toEqual(
+        new Map([
+          [CONTRACT_A, false],
+          [getAddress(CONTRACT_B), false],
+        ]),
+      );
     });
 
     test("warmTransportKeyPair resolves silently (no signer required)", async ({
@@ -178,6 +190,23 @@ describe("Permits", () => {
   });
 
   describe("happy paths", () => {
+    test("batchHasPermit keys one entry per contract by checksummed address", async ({ sdk }) => {
+      await sdk.permits.grantPermit([CONTRACT_A]);
+
+      const coverage = await sdk.permits.batchHasPermit([
+        CONTRACT_A.toLowerCase() as Address,
+        CONTRACT_A,
+        CONTRACT_B,
+      ]);
+
+      expect(coverage).toEqual(
+        new Map([
+          [CONTRACT_A, true],
+          [getAddress(CONTRACT_B), false],
+        ]),
+      );
+    });
+
     test("grantPermit triggers a wallet signature for uncached contracts", async ({
       sdk,
       signer,
@@ -389,6 +418,31 @@ describe("Permits", () => {
         expect(relayer.generateTransportKeyPair).toHaveBeenCalledTimes(2);
       },
     );
+
+    test("batchHasPermit reports every contract uncovered and evicts a key pair the FHE backend rejects", async ({
+      sdk,
+      relayer,
+    }) => {
+      await sdk.permits.grantPermit([CONTRACT_A]);
+      vi.mocked(relayer.parseTransportKeyPair).mockRejectedValueOnce(
+        new Error("invalid TransportKeyPairKeyPair"),
+      );
+      const uncovered = new Map([
+        [CONTRACT_A, false],
+        [getAddress(CONTRACT_B), false],
+      ]);
+
+      await expect(sdk.permits.batchHasPermit([CONTRACT_A, CONTRACT_B])).resolves.toEqual(
+        uncovered,
+      );
+
+      // Evicted: no stored key pair left to check.
+      vi.mocked(relayer.parseTransportKeyPair).mockClear();
+      await expect(sdk.permits.batchHasPermit([CONTRACT_A, CONTRACT_B])).resolves.toEqual(
+        uncovered,
+      );
+      expect(relayer.parseTransportKeyPair).not.toHaveBeenCalled();
+    });
   });
 
   describe("scope (opt-in shared-tenant)", () => {

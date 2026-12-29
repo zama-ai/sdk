@@ -12149,6 +12149,28 @@ if (!hasPermit) {
 
 Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and skips the wallet prompt when a covering permit exists.
 
+### permits.batchHasPermit
+
+`(contractAddresses: Address[]) => Promise<Map<Address, boolean>>`
+
+Reports, for each requested contract address, whether the current signer already has a stored permit covering it. Use it when a page shows encrypted values from several contracts: decrypt the covered ones at once, and request a permit for the others only after a user action. It does not prompt the wallet and does not generate a transport key pair. It reads the key pair and checks the stored permits once for the whole list, the same way as [`hasPermit`](#permits-haspermit), and removes the same unusable permits. Every contract is `false` when the SDK has no signer or the transport key pair is invalid (the SDK evicts it). It rejects with the same errors as `hasPermit`.
+
+The map has one entry per distinct contract, keyed by the checksummed address, so look entries up with viem's `getAddress`:
+
+```ts
+import { getAddress } from "viem";
+
+// items: { encryptedValue, contractAddress }[] shown on the page
+const coverage = await sdk.permits.batchHasPermit(items.map((item) => item.contractAddress));
+const covered = items.filter((item) => coverage.get(getAddress(item.contractAddress)));
+const values = await sdk.decryption.decryptValues(covered);
+
+const uncovered = [...coverage].filter(([, ok]) => !ok).map(([address]) => address);
+authorizeButton.onclick = () => sdk.permits.grantPermit(uncovered);
+```
+
+With TanStack Query, use `batchHasPermitQueryOptions` from `@zama-fhe/sdk/query`. Its key is `zamaQueryKeys.hasPermit.batchScope(...)`, so invalidating `zamaQueryKeys.hasPermit.all` also refreshes it.
+
 ### permits.grantDelegationPermit
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<void>`
@@ -15363,7 +15385,7 @@ matchZamaError(error, {
 
 **Code:** `INVALID_KEYPAIR`
 
-The transport key pair was rejected. This happens when the key pair is malformed, was generated for a different chain, or can no longer be used after a KMS key rotation. When `grantPermit`, `grantDelegationPermit` or a decrypt throws it, the SDK has already evicted the key pair. `hasPermit` and `hasDelegationPermit` don't throw it: they evict the key pair and return `false`.
+The transport key pair was rejected. This happens when the key pair is malformed, was generated for a different chain, or can no longer be used after a KMS key rotation. When `grantPermit`, `grantDelegationPermit` or a decrypt throws it, the SDK has already evicted the key pair. `hasPermit`, `hasDelegationPermit` and `batchHasPermit` don't throw it: they evict the key pair and report no permit (`batchHasPermit` reports `false` for every contract).
 
 ```ts
 matchZamaError(error, {
@@ -15416,7 +15438,7 @@ The relayer rejected the decryption request with HTTP 400. Despite its name, thi
 
 At-rest encryption or decryption of the transport private key failed. This is the key-protection feature behind `transportKeyPairDerivationSecret`, unrelated to token wrapping (`shield`/`unshield`).
 
-Thrown by `grantPermit`, `grantDelegationPermit`, `warmTransportKeyPair`, and `warmTransportKeyPairScope`, and by any operation that resolves credentials under the hood (`decryptValues`, `token.balanceOf`). `hasPermit` and `hasDelegationPermit` never throw it: they return `false`, so a permit check stays a safe read (see [Permit Model](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/permit-model.md)).
+Thrown by `grantPermit`, `grantDelegationPermit`, `warmTransportKeyPair`, and `warmTransportKeyPairScope`, and by any operation that resolves credentials under the hood (`decryptValues`, `token.balanceOf`). `hasPermit`, `hasDelegationPermit` and `batchHasPermit` never throw it: they return `false` (`batchHasPermit` for every contract), so a permit check stays a safe read (see [Permit Model](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/concepts/permit-model.md)).
 
 ```ts
 matchZamaError(error, {
@@ -15482,7 +15504,7 @@ matchZamaError(error, {
 
 The FHE backend could not check the signatures of the stored permits, so the SDK cannot tell whether one already covers the request. Common causes: the backend failed to initialize (it reads the chain's protocol context and loads the decryption WASM module), or it runs on a different chain than the stored permits. Nothing was signed or removed, and `cause` holds the backend error, when there is one.
 
-It is thrown by `grantPermit`, `grantDelegationPermit`, `hasPermit`, `hasDelegationPermit`, and by decrypts that need the relayer (values that are not cached and not zero), when stored permits exist for the scope. The grant methods also emit a `ZamaSDKEvents.PermitError` event carrying it.
+It is thrown by `grantPermit`, `grantDelegationPermit`, `hasPermit`, `hasDelegationPermit`, `batchHasPermit`, and by decrypts that need the relayer (values that are not cached and not zero), when stored permits exist for the scope. The grant methods also emit a `ZamaSDKEvents.PermitError` event carrying it.
 
 ```ts
 matchZamaError(error, {
@@ -26724,9 +26746,10 @@ invalidateBalanceQueries(queryClient, "0xToken");
 
 Permit coverage status.
 
-| Key    | Scope                   |
-| ------ | ----------------------- |
-| `.all` | All `hasPermit` queries |
+| Key                                  | Scope                                                     |
+| ------------------------------------ | --------------------------------------------------------- |
+| `.all`                               | All `hasPermit` queries                                   |
+| `.batchScope(addrs, walletAccount?)` | Per-contract coverage for `addrs` (`batchHasPermit` data) |
 
 ### `zamaQueryKeys.underlyingAllowance`
 

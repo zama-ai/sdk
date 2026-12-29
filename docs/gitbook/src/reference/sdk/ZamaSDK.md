@@ -362,6 +362,28 @@ if (!hasPermit) {
 
 Use this for UI state. `sdk.permits.grantPermit()` is already idempotent and skips the wallet prompt when a covering permit exists.
 
+### permits.batchHasPermit
+
+`(contractAddresses: Address[]) => Promise<Map<Address, boolean>>`
+
+Reports, for each requested contract address, whether the current signer already has a stored permit covering it. Use it when a page shows encrypted values from several contracts: decrypt the covered ones at once, and request a permit for the others only after a user action. It does not prompt the wallet and does not generate a transport key pair. It reads the key pair and checks the stored permits once for the whole list, the same way as [`hasPermit`](#permits-haspermit), and removes the same unusable permits. Every contract is `false` when the SDK has no signer or the transport key pair is invalid (the SDK evicts it). It rejects with the same errors as `hasPermit`.
+
+The map has one entry per distinct contract, keyed by the checksummed address, so look entries up with viem's `getAddress`:
+
+```ts
+import { getAddress } from "viem";
+
+// items: { encryptedValue, contractAddress }[] shown on the page
+const coverage = await sdk.permits.batchHasPermit(items.map((item) => item.contractAddress));
+const covered = items.filter((item) => coverage.get(getAddress(item.contractAddress)));
+const values = await sdk.decryption.decryptValues(covered);
+
+const uncovered = [...coverage].filter(([, ok]) => !ok).map(([address]) => address);
+authorizeButton.onclick = () => sdk.permits.grantPermit(uncovered);
+```
+
+With TanStack Query, use `batchHasPermitQueryOptions` from `@zama-fhe/sdk/query`. Its key is `zamaQueryKeys.hasPermit.batchScope(...)`, so invalidating `zamaQueryKeys.hasPermit.all` also refreshes it.
+
 ### permits.grantDelegationPermit
 
 `(delegator: Address, contractAddresses: Address[]) => Promise<void>`
