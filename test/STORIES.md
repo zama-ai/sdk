@@ -122,6 +122,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-PERMIT-8 [covered]: Given a stored permit, when the page reloads, then decrypt works without a new signature.
 - S-PERMIT-9 [gap]: Given the transport key pair expired or changed, then `TransportKeyPairExpiredError`/`TransportKeyPairChangedError` and recovery.
 - S-PERMIT-10 [covered]: Given saved data the SDK cannot read (written by another app or SDK version), when the user reads a balance, then the SDK asks for a new signature instead of failing.
+- S-PERMIT-11 [gap]: Given permits for some of the tokens on a page, when the app checks them with `batchHasPermit`, then covered tokens report true and the others false, with no signature requested.
 
 ## S-DELEGATE: delegated decryption
 

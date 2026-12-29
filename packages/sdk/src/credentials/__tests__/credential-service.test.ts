@@ -940,16 +940,24 @@ describe("CredentialService.batchHasPermit", () => {
     expect(relayer.parseSignedDecryptionPermit).toHaveBeenCalledTimes(1);
   });
 
-  test("reports every contract uncovered when no keypair exists, empty for an empty list", async ({
-    credentialService,
-  }) => {
+  test("reports every contract uncovered when no keypair exists", async ({ credentialService }) => {
     expect(await credentialService.batchHasPermit([A, B])).toEqual(
       new Map([
         [checksum(A), false],
         [checksum(B), false],
       ]),
     );
+  });
+
+  test("returns an empty map for an empty list without reading storage", async ({
+    credentialService,
+    storage,
+  }) => {
+    await credentialService.grantPermit([A], { signer: USER });
+    const get = vi.spyOn(storage, "get");
+
     expect(await credentialService.batchHasPermit([])).toEqual(new Map());
+    expect(get).not.toHaveBeenCalled();
   });
 
   test("rejects when it could not check the stored permits", async ({

@@ -569,7 +569,7 @@ export class CredentialService {
     return uncoveredContracts(usable, normalizeAddresses(contracts)).length === 0;
   }
 
-  /** Per-contract {@link hasPermit}, from one read and check of the stored permits. */
+  /** Per-contract {@link hasPermit} from one check of the stored permits; rejects as it does. */
   async batchHasPermit(contracts: readonly Address[]): Promise<Map<Address, boolean>> {
     const requested = normalizeAddresses(contracts);
     if (requested.length === 0) {
