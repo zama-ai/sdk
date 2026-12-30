@@ -27726,12 +27726,6 @@ TOKEN_ADDRESS=0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0
 npm install
 ```
 
-If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
-
-```bash
-npm install @zama-fhe/sdk@alpha
-```
-
 ---
 
 ## Run
@@ -28183,12 +28177,6 @@ TOKEN_ADDRESS=0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0
 npm install
 ```
 
-If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
-
-```bash
-npm install @zama-fhe/sdk@alpha
-```
-
 ---
 
 ## Run
@@ -28629,12 +28617,6 @@ npm install
 npm run dev
 ```
 
-If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
-
-```bash
-npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
-```
-
 Open [http://localhost:3000](http://localhost:3000) and connect MetaMask (or any EIP-1193 wallet) on **Sepolia**.
 
 If your wallet is on the wrong network, the app shows a message — switch to Sepolia manually in your wallet.
@@ -29030,12 +29012,6 @@ cp .env.example .env.local
 
 npm install
 npm run dev
-```
-
-If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
-
-```bash
-npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
 ```
 
 Open [http://localhost:3000](http://localhost:3000) and connect MetaMask (or any EIP-1193 wallet) on **Sepolia**.
@@ -29561,12 +29537,6 @@ cp .env.example .env.local
 
 npm install
 npm run dev
-```
-
-If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
-
-```bash
-npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
 ```
 
 Open [http://localhost:3004](http://localhost:3004) and connect a wallet.

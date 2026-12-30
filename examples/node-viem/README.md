@@ -48,12 +48,6 @@ TOKEN_ADDRESS=0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0
 npm install
 ```
 
-If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
-
-```bash
-npm install @zama-fhe/sdk@alpha
-```
-
 ---
 
 ## Run

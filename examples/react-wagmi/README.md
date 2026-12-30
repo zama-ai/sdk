@@ -57,12 +57,6 @@ npm install
 npm run dev
 ```
 
-If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
-
-```bash
-npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
-```
-
 Open [http://localhost:3004](http://localhost:3004) and connect a wallet.
 
 - With `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID` set, **Connect Wallet** opens a connect dialog that
