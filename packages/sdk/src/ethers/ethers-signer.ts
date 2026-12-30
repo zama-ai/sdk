@@ -125,7 +125,10 @@ export class EthersSigner extends BaseSigner {
     }
     // A ready snapshot is read before the first await, so a wallet switch can't land
     // between the caller's account check and this read.
-    const { address } = await this.#requireBrowserAccount(operation);
+    if (!this.walletAccount.isReady()) {
+      await this.refreshWalletAccount();
+    }
+    const { address } = this.requireWalletAccount(operation);
     if (await browserProvider.hasSigner(address)) {
       return browserProvider.getSigner(address);
     }
@@ -137,18 +140,6 @@ export class EthersSigner extends BaseSigner {
     requireSameAccount(operation, address, current.address);
     // The wallet reported the account between the two lookups; resolve it again.
     return browserProvider.getSigner(address);
-  }
-
-  async #requireBrowserAccount(operation: string): Promise<WalletAccount> {
-    try {
-      return this.requireWalletAccount(operation);
-    } catch (error) {
-      if (!(error instanceof WalletAccountNotReadyError)) {
-        throw error;
-      }
-      await this.refreshWalletAccount();
-      return this.requireWalletAccount(operation);
-    }
   }
 
   async #walletAccountFromSigner(signer: Signer): Promise<WalletAccount | undefined> {
