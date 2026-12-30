@@ -1077,8 +1077,9 @@ describe("DecryptionService", () => {
           maxConcurrency: 1,
         }),
       ).rejects.toBeInstanceOf(WalletAccountChangedError);
-      // Only the batch attempt's delegation reads and grant: the per-item fallback never ran.
-      expect(provider.readContract).toHaveBeenCalledTimes(4);
+      // Only the batch attempt's delegation reads (two contracts and the wildcard) and grant:
+      // the per-item fallback never ran.
+      expect(provider.readContract).toHaveBeenCalledTimes(3);
       expect(grantPermit).toHaveBeenCalledOnce();
       expect(relayer.decryptValues).not.toHaveBeenCalled();
     });
