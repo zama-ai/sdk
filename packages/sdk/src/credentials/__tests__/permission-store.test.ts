@@ -204,7 +204,7 @@ describe("PermissionStore", () => {
   });
 
   describe("concurrent writes", () => {
-    const OTHER_DELEGATORS = [
+    const DELEGATORS = [
       DELEGATOR,
       checksum("0xdDdDddDdDdddDDddDDddDDDDdDdDDdDDdDDDDDDd"),
       checksum("0xeEeEeeEEEEeeEeeEEEeEeEEEEEeEeEeEEEeEeEeE"),
@@ -213,10 +213,7 @@ describe("PermissionStore", () => {
     test("clearAllForSigner clears every scope appended concurrently for several delegators", async ({
       store,
     }) => {
-      const scopes = OTHER_DELEGATORS.map((delegatorAddress) => ({
-        ...directScope,
-        delegatorAddress,
-      }));
+      const scopes = DELEGATORS.map((delegatorAddress) => ({ ...directScope, delegatorAddress }));
       await Promise.all(
         scopes.map((scope) =>
           store.append(scope, [
@@ -296,6 +293,22 @@ describe("PermissionStore", () => {
 
       const list = await store.list(directScope);
       expect(list.map((p) => p.serializedPermit.signature)).toEqual([OTHER_SIGNATURE]);
+    });
+
+    test("list of an unreadable entry keeps a permit appended before its queued re-read", async ({
+      store,
+      storage,
+    }) => {
+      await storage.set(permissionScopeKey(directScope), "not a permit list");
+
+      const appending = store.append(directScope, [
+        makePermission({ contractAddresses: [TOKEN_A] }),
+      ]);
+      const listed = await store.list(directScope);
+      await appending;
+
+      expect(listed.map((p) => p.contractAddresses)).toEqual([[TOKEN_A]]);
+      expect(await store.list(directScope)).toHaveLength(1);
     });
 
     test("an unreadable entry does not stall list, append or deletePermitsTouching", async ({
