@@ -156,7 +156,7 @@ const { txHash, receipt } = await wrappedToken.unshield(500n);
 
 If the unwrap request was already finalized, for example by another tab or account, `unshield` clears the persisted pending state and throws [`UnshieldAlreadyFinalizedError`](errors.md#unshieldalreadyfinalizederror). The funds already arrived, so treat the error as completion.
 
-An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, so does an unwrap that is cancelled or replaced.
+An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, so does an unwrap that is cancelled or replaced. An unwrap that is sped up keeps its entry, under the hash that was mined.
 
 Options:
 

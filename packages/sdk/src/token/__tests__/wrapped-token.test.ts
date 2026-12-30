@@ -855,6 +855,41 @@ describe("WrappedToken", () => {
       expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([UNWRAP_TX]);
     });
 
+    test("unshield stays resumable when the unwrap was sped up and the finalize then failed", async ({
+      signer,
+      userAddress,
+      wrappedToken,
+      wrapperAddress,
+      storage,
+      provider,
+    }) => {
+      const spedUpTx = `0x${"5d".repeat(32)}` as const;
+      const mined = {
+        ...receiptWithUnwrapRequested(userAddress, wrapperAddress),
+        status: "success",
+        transactionHash: spedUpTx,
+      } as const;
+      // The chain only knows the hash that was mined, as after a wallet speed-up.
+      provider.getTransactionReceipt = async (hash) => (hash === spedUpTx ? mined : null);
+      vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce(mined);
+      vi.mocked(signer.writeContract)
+        .mockResolvedValueOnce(UNWRAP_TX)
+        .mockRejectedValueOnce(new Error("User rejected the request."));
+      mockUnwrapReads(provider, { requesters: [userAddress] });
+
+      await expect(wrappedToken.unshield(50n, { skipBalanceCheck: true })).rejects.toBeInstanceOf(
+        SigningRejectedError,
+      );
+
+      const pending = await wrappedToken.getPendingUnshield();
+      expect(pending).toBe(spedUpTx);
+      vi.mocked(signer.writeContract).mockResolvedValueOnce("0xfinalize");
+      await expect(wrappedToken.resumeUnshield(pending!)).resolves.toMatchObject({
+        txHash: "0xfinalize",
+      });
+      expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([]);
+    });
+
     test("unshield clears persisted state once finalize succeeds", async ({
       signer,
       userAddress,

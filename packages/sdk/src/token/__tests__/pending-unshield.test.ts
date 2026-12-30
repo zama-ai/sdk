@@ -4,12 +4,14 @@ import {
   encodePendingUnshields,
   loadPendingUnshields,
   pendingUnshieldsKey,
+  replacePendingUnshield,
   savePendingUnshield,
 } from "../pending-unshield";
 import type { Address, Hex } from "viem";
 
 const TX_A = `0x${"a1".repeat(32)}` as Hex;
 const TX_B = `0x${"b2".repeat(32)}` as Hex;
+const TX_C = `0x${"c3".repeat(32)}` as Hex;
 const UNWRAP_REQUEST_ID = `0x${"aa".repeat(32)}` as const;
 const legacyKey = (wrapper: Address) => `zama:pending-unshield:${wrapper}`;
 
@@ -45,7 +47,6 @@ describe("pending-unshield persistence", () => {
     storage,
     wrapperAddress,
   }) => {
-    const TX_C = `0x${"c3".repeat(32)}` as Hex;
     await savePendingUnshield(storage, wrapperAddress, TX_A);
     await Promise.all([
       savePendingUnshield(storage, wrapperAddress, TX_B),
@@ -53,6 +54,16 @@ describe("pending-unshield persistence", () => {
       savePendingUnshield(storage, wrapperAddress, TX_C),
     ]);
     expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([TX_B, TX_C]);
+  });
+
+  test("moves only the entry of a sped-up unwrap to its mined hash", async ({
+    storage,
+    wrapperAddress,
+  }) => {
+    await savePendingUnshield(storage, wrapperAddress, TX_A);
+    await savePendingUnshield(storage, wrapperAddress, TX_B);
+    await replacePendingUnshield(storage, wrapperAddress, TX_A, TX_C);
+    expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([TX_C, TX_B]);
   });
 
   test("clearing one entry keeps the others", async ({ storage, wrapperAddress }) => {
@@ -77,7 +88,6 @@ describe("pending-unshield persistence", () => {
     storage,
     wrapperAddress,
   }) => {
-    const TX_C = `0x${"c3".repeat(32)}` as Hex;
     await savePendingUnshield(storage, wrapperAddress, TX_B);
     await storage.set(legacyKey(wrapperAddress), TX_A);
     expect(await loadPendingUnshields(storage, wrapperAddress)).toEqual([TX_A, TX_B]);

@@ -20330,6 +20330,7 @@ export class TransactionOutcomeUnknownError extends ZamaError {
 export interface TransactionReceipt {
     readonly logs: readonly RawLog[];
     readonly status?: "success" | "reverted";
+    readonly transactionHash?: Hex;
 }
 
 // @public

@@ -74,7 +74,8 @@ export async function submitTransaction(params: {
     if (receipt.status === "reverted") {
       throw new TransactionRevertedError(`Transaction ${txHash} reverted during ${operation}`);
     }
-    return { txHash, receipt };
+    // A sped-up transaction is mined under a new hash; the submitted one never gets a receipt.
+    return { txHash: receipt.transactionHash ?? txHash, receipt };
   } catch (error) {
     const failure = toTransactionFailure(error, operation, sentHash);
 
