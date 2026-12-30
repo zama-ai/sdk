@@ -54,6 +54,8 @@ Pass exactly one of the two parameters below.
 
 Raw EIP-1193 provider from the browser wallet (e.g. `window.ethereum`). The signer subscribes to its `accountsChanged`, `chainChanged`, and `disconnect` events and emits wallet account transitions, which the SDK uses to switch the relayer chain, clear the previous account's credentials (unless `clearCredentialsOnWalletChange` is `false`), and refresh React queries.
 
+The signer signs and sends as the account it reports in `walletAccount`, even when the wallet has made another of its accounts active. If the wallet no longer gives access to that account, `signTypedData()` and `writeContract()` throw a [`WalletAccountChangedError`](errors.md#walletaccountchangederror). If no account is connected, they throw a [`WalletNotConnectedError`](errors.md#walletnotconnectederror) and do not ask the wallet to connect.
+
 ```ts
 const signer = new EthersSigner({ ethereum: window.ethereum! });
 ```
