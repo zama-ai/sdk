@@ -27,7 +27,7 @@ runs:
     - name: Create fhevm read token
       if: inputs.fhevm == 'true'
       id: fhevm-token
-      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
       with:
         client-id: ${{ inputs.fhevm-app-client-id }}
         private-key: ${{ inputs.fhevm-app-private-key }}
@@ -47,7 +47,7 @@ runs:
           submodule update --init --recursive contracts/lib/fhevm
 
     - name: Install Foundry
-      uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1.9.1
+      uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
       with:
         version: v1.5.1
 
