@@ -1,1 +1,1 @@
-export { test, expect, type TestFixtures } from "./test";
+export { test, expect, type TestFixtures, type ViemClient } from "./test";

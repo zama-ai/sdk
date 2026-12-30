@@ -12,7 +12,7 @@ function parseAbiSource(source) {
   if (!match) {
     throw new Error("Could not locate `export const ... = ... as const;` in source");
   }
-  // oxlint-disable-next-line typescript/no-implied-eval
+  // oxlint-disable-next-line typescript/no-implied-eval -- evaluates generated files from this repo
   const abi = new Function(`return ${match[2]}`)();
   return { exportName: match[1], abi };
 }

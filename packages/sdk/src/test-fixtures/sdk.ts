@@ -1,4 +1,3 @@
-// oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import type { FheChain } from "../chains/types";
 import type { ZamaConfig } from "../config/types";
 import { ZamaSDKEvents } from "../events/sdk-events";

@@ -1,5 +1,3 @@
-// oxlint-disable no-empty-pattern
-// oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import { type Abi, encodeFunctionData, serializeTransaction } from "viem";
 import { vi } from "vitest";
 import type { GenericProvider } from "../types";

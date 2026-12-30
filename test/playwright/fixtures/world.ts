@@ -1,5 +1,3 @@
-// oxlint-disable no-empty-pattern
-/* eslint-disable react-hooks/rules-of-hooks */
 /**
  * One isolated chain per Playwright worker, one fresh account per user.
  *

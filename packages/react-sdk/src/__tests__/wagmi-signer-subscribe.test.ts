@@ -1,4 +1,3 @@
-// oxlint-disable no-empty-pattern
 import { vi, type Mock } from "vitest";
 import { test as base, describe, expect } from "../test-fixtures";
 import { WalletNotConnectedError, type Address, type WalletAccountListener } from "@zama-fhe/sdk";

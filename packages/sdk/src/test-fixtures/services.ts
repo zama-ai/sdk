@@ -1,4 +1,3 @@
-// oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import { vi } from "vitest";
 import type { Address } from "viem";
 import type { CredentialServiceConfig } from "../credentials/credential-service";

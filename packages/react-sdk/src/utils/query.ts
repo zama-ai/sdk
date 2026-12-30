@@ -23,20 +23,15 @@ import { hashFn } from "@zama-fhe/sdk/query";
  * We erase the QueryKey param via `AnyKeyQueryOptions` so callers don't need to
  * spell out the key type — any QueryKey subtype is accepted.
  */
-type AnyKeyQueryOptions<TData, TError> = UseQueryOptions<
-  TData,
-  TError,
-  TData,
-  // oxlint-disable-next-line typescript/no-explicit-any
-  any
->;
+type AnyKeyQueryOptions<TData, TError> = UseQueryOptions<TData, TError, TData, AnyQueryKey>;
 type AnyKeySuspenseOptions<TData, TError> = UseSuspenseQueryOptions<
   TData,
   TError,
   TData,
-  // oxlint-disable-next-line typescript/no-explicit-any
-  any
+  AnyQueryKey
 >;
+// oxlint-disable-next-line typescript/no-explicit-any -- TanStack options are invariant in the key, so no narrower type accepts every tuple key
+type AnyQueryKey = any;
 
 export function useQuery<TData = unknown, TError = DefaultError>(
   options: AnyKeyQueryOptions<TData, TError>,
@@ -55,7 +50,7 @@ export function useSuspenseQuery<TData = unknown, TError = DefaultError>(
  * on every query in the array.
  */
 export function useQueries<
-  // oxlint-disable-next-line typescript/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any -- same constraint as TanStack's own useQueries
   T extends Array<any>,
   TCombinedResult = QueriesResults<T>,
 >({

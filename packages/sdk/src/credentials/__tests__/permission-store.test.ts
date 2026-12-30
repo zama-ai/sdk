@@ -54,7 +54,6 @@ function makePermission(
 }
 
 const test = baseTest.extend<{ store: PermissionStore }>({
-  // eslint-disable-next-line no-empty-pattern
   store: async ({}, use) => {
     await use(
       new PermissionStore({

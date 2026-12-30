@@ -105,15 +105,10 @@ describe("LLM corpus manifest", () => {
   test("includes approved example docs and excludes explicitly rejected examples", () => {
     const sourcePaths = manifest.entries.map((entry) => entry.source_path);
 
-    for (const exampleName of approvedExamples) {
-      for (const fileName of corpusConfig.examples.docFiles) {
-        const sourcePath = `examples/${exampleName}/${fileName}`;
-        if (existsSync(join(repoRoot, sourcePath))) {
-          // oxlint-disable-next-line jest/no-conditional-expect
-          expect(sourcePaths).toContain(sourcePath);
-        }
-      }
-    }
+    const approvedPaths = approvedExamples
+      .flatMap((name) => corpusConfig.examples.docFiles.map((file) => `examples/${name}/${file}`))
+      .filter((path) => existsSync(join(repoRoot, path)));
+    expect(sourcePaths).toEqual(expect.arrayContaining(approvedPaths));
 
     for (const exampleName of excludedExamples) {
       expect(

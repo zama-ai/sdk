@@ -22,7 +22,13 @@
     "restriction": "off",
     "nursery": "off"
   },
-  "options": { "denyWarnings": true, "typeAware": true, "typeCheck": true },
+  "options": {
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error",
+    "respectEslintDisableDirectives": false,
+    "typeAware": true,
+    "typeCheck": true
+  },
   "env": { "builtin": true },
   "settings": {
     "react": { "version": "19.2.4" },
@@ -130,6 +136,7 @@
         "@typescript-eslint/no-floating-promises": "off",
         "@typescript-eslint/no-non-null-asserted-optional-chain": "off",
         "@typescript-eslint/unbound-method": "off",
+        "no-empty-pattern": ["error", { "allowObjectPatternsAsParameters": true }],
         "no-shadow": "off",
         "import/no-cycle": "off",
         "no-console": "off",

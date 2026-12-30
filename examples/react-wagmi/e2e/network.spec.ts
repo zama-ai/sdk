@@ -62,8 +62,7 @@ test.describe("network picker on an unsupported chain", () => {
       // Simulate the user switching to Sepolia directly in their wallet: fires chainChanged
       // without going through the picker.
       await page.evaluate((chainId) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (window as any).__emitChainChanged(chainId);
+        window.__emitChainChanged(chainId);
       }, SEPOLIA_CHAIN_ID_HEX);
 
       await expect(page.getByText("Balances")).toBeVisible();
@@ -155,8 +154,7 @@ test.describe("chain switch", () => {
       await expect(page.locator(".balance-value").first()).toHaveText(/990 USDC Mock/);
 
       await page.evaluate((chainId) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (window as any).__emitChainChanged(chainId);
+        window.__emitChainChanged(chainId);
       }, NETWORKS.mainnet.chainIdHex);
 
       await expect(page.getByRole("combobox", { name: "Network" })).toHaveValue("mainnet");

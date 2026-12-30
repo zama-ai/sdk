@@ -1,4 +1,3 @@
-// oxlint-disable no-empty-pattern no-console
 import { DfnsApiClient } from "@dfns/sdk";
 import { AsymmetricKeySigner } from "@dfns/sdk-keysigner";
 import type { Provider } from "ethers";

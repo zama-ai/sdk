@@ -1,4 +1,4 @@
-import { test, expect } from "../fixtures";
+import { test, expect, type ViemClient } from "../fixtures";
 import { privateKeyToAccount } from "viem/accounts";
 import { createWalletClient, http } from "viem";
 import { foundry } from "viem/chains";
@@ -98,10 +98,9 @@ function createAccount1Client(port: number) {
 }
 
 /** Mint USDT to Account #1, approve, and wrap into cUSDT. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function fundAccount1(
-  viemClient: any,
-  account1Client: any,
+  viemClient: ViemClient,
+  account1Client: ReturnType<typeof createAccount1Client>["client"],
   account1Address: `0x${string}`,
   contracts: { USDT: `0x${string}`; cUSDT: `0x${string}` },
   amount: bigint,

@@ -1,5 +1,3 @@
-// oxlint-disable no-empty-pattern
-// oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import { QueryClient, type QueryKey } from "@tanstack/react-query";
 import { act } from "@testing-library/react";
 import { expect, type MatcherState, type vi } from "vitest";

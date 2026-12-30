@@ -11,12 +11,10 @@ const CONTRACT_A = "0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa" as Address;
 const SIGNER_ADDRESS = "0x1111111111111111111111111111111111111111" as Address;
 const CHAIN_ID = 31337;
 
-vi.mock(import("@tanstack/react-query"), async () => {
-  // oxlint-disable-next-line typescript/consistent-type-imports
-  type ReactQuery = typeof import("@tanstack/react-query");
-  const actual = await vi.importActual<ReactQuery>("@tanstack/react-query"); // oxlint-disable-line typescript-eslint/consistent-type-imports
-  return { ...actual, useQuery: vi.fn() };
-});
+vi.mock(import("@tanstack/react-query"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  useQuery: vi.fn(),
+}));
 
 function makeSigner(): GenericSigner {
   const walletAccount = { address: SIGNER_ADDRESS, chainId: CHAIN_ID };

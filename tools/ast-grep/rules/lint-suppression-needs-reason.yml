@@ -1,0 +1,61 @@
+id: lint-suppression-needs-reason
+language: TypeScript
+severity: error
+message: >-
+  Fix the code instead of disabling the lint rule.
+note: >-
+  If the rule cannot apply, use `// oxlint-disable-next-line <rule> -- <reason>`. Oxlint ignores
+  `eslint-disable`, and a file-wide disable also hides later mistakes. If a rule is wrong for a
+  whole class of files, configure it in `.oxlintrc.json`.
+metadata:
+  added: 2026-12-30
+files:
+  - "**/*.{ts,mts,cts}"
+ignores:
+  - packages/sdk-daemon/src/generated/**
+rule:
+  kind: comment
+  all:
+    - regex: (eslint|oxlint)-disable
+    - not:
+        regex: ^(//|/\*) oxlint-disable-(next-)?line \S.* -- \S
+---
+id: lint-suppression-needs-reason-tsx
+language: Tsx
+severity: error
+message: >-
+  Fix the code instead of disabling the lint rule.
+note: >-
+  If the rule cannot apply, use `// oxlint-disable-next-line <rule> -- <reason>`. Oxlint ignores
+  `eslint-disable`, and a file-wide disable also hides later mistakes. If a rule is wrong for a
+  whole class of files, configure it in `.oxlintrc.json`.
+metadata:
+  added: 2026-12-30
+files:
+  - "**/*.tsx"
+rule:
+  kind: comment
+  all:
+    - regex: (eslint|oxlint)-disable
+    - not:
+        regex: ^(//|/\*) oxlint-disable-(next-)?line \S.* -- \S
+---
+id: lint-suppression-needs-reason-js
+language: JavaScript
+severity: error
+message: >-
+  Fix the code instead of disabling the lint rule.
+note: >-
+  If the rule cannot apply, use `// oxlint-disable-next-line <rule> -- <reason>`. Oxlint ignores
+  `eslint-disable`, and a file-wide disable also hides later mistakes. If a rule is wrong for a
+  whole class of files, configure it in `.oxlintrc.json`.
+metadata:
+  added: 2026-12-30
+files:
+  - "**/*.{js,mjs,cjs,jsx}"
+rule:
+  kind: comment
+  all:
+    - regex: (eslint|oxlint)-disable
+    - not:
+        regex: ^(//|/\*) oxlint-disable-(next-)?line \S.* -- \S

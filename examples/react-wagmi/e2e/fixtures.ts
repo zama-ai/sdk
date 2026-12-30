@@ -46,6 +46,14 @@ export const MOCK_CTOKEN1_ADDRESS = "0x2222222222222222222222222222222222222222"
 export const MOCK_TOKEN2_ADDRESS = "0x3333333333333333333333333333333333333333";
 export const MOCK_CTOKEN2_ADDRESS = "0x4444444444444444444444444444444444444444";
 
+declare global {
+  /** Hooks that the init scripts below add to the page. */
+  interface Window {
+    __emitChainChanged(chainId: string): void;
+    __cspViolations: string[];
+  }
+}
+
 export interface WalletConfig {
   /**
    * Accounts returned by `eth_accounts` (determines auto-connect state on page load).
@@ -309,13 +317,11 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
       },
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).ethereum = mockEthereum;
+    Object.assign(window, { ethereum: mockEthereum });
 
     // Simulate the user switching networks in their wallet externally (without clicking
     // the switch button). Useful for network.spec tests that verify chainChanged handling.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).__emitChainChanged = (id: string) => {
+    window.__emitChainChanged = (id: string) => {
       chainId = id;
       emit("chainChanged", id);
     };
@@ -419,14 +425,12 @@ export const test = base.extend<TestFixtures>({
   cspViolations: async ({ page }, use) => {
     await page.addInitScript(() => {
       const violations: string[] = [];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (window as any).__cspViolations = violations;
+      window.__cspViolations = violations;
       document.addEventListener("securitypolicyviolation", (event) => {
         violations.push(`${event.violatedDirective} ${event.blockedURI}`);
       });
     });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await use(() => page.evaluate(() => (window as any).__cspViolations as string[]));
+    await use(() => page.evaluate(() => window.__cspViolations));
   },
 });
 

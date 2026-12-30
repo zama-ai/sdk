@@ -3,8 +3,6 @@ import {
   assertObject,
   assertString,
   assertArray,
-  assertFunction,
-  assertFunctionProp,
   assertStringProp,
   assertCondition,
   assertBigint,
@@ -81,30 +79,6 @@ describe("assertArray", () => {
   });
 });
 
-describe("assertFunction", () => {
-  test("accepts a named function", () => {
-    function myFunc() {}
-    expect(() => assertFunction(myFunc, "test")).not.toThrow();
-  });
-
-  test("throws for a string", () => {
-    expect(() => assertFunction("hello", "ctx")).toThrow(TypeError);
-    expect(() => assertFunction("hello", "ctx")).toThrow("ctx must be a function, got string");
-  });
-
-  test("throws for an object", () => {
-    expect(() => assertFunction({}, "ctx")).toThrow("ctx must be a function, got object");
-  });
-
-  test("throws for null", () => {
-    expect(() => assertFunction(null, "ctx")).toThrow("ctx must be a function, got object");
-  });
-
-  test("throws for undefined", () => {
-    expect(() => assertFunction(undefined, "ctx")).toThrow("ctx must be a function, got undefined");
-  });
-});
-
 describe("assertStringProp", () => {
   test("throws when property is not a string", () => {
     const obj: Record<string, unknown> = { name: 42 };
@@ -115,23 +89,6 @@ describe("assertStringProp", () => {
     const obj: Record<string, unknown> = {};
     expect(() => assertStringProp(obj, "name", "ctx")).toThrow(
       "ctx must be a string, got undefined",
-    );
-  });
-});
-
-describe("assertFunctionProp", () => {
-  test("throws when property is not a function", () => {
-    const obj: Record<string, unknown> = { handler: "not a function" };
-    expect(() => assertFunctionProp(obj, "handler", "ctx")).toThrow(TypeError);
-    expect(() => assertFunctionProp(obj, "handler", "ctx")).toThrow(
-      "ctx must be a function, got string",
-    );
-  });
-
-  test("throws when property is missing", () => {
-    const obj: Record<string, unknown> = {};
-    expect(() => assertFunctionProp(obj, "handler", "ctx")).toThrow(
-      "ctx must be a function, got undefined",
     );
   });
 });

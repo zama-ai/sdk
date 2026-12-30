@@ -42,8 +42,7 @@ test.describe("wrong network screen", () => {
       // Simulate the user switching to Sepolia in their wallet: fires the chainChanged
       // event that page.tsx listens for to set isSepolia = true and render Screen 3.
       await page.evaluate((chainId) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (window as any).__emitChainChanged(chainId);
+        window.__emitChainChanged(chainId);
       }, SEPOLIA_CHAIN_ID_HEX);
 
       await expect(page.getByText("Balances")).toBeVisible();

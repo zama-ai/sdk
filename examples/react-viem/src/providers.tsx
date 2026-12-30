@@ -162,7 +162,7 @@ export function Providers({ children }: { children: ReactNode }) {
       permitStorage: permitDBStorage,
       relayers: { [zamaSepolia.id]: web() },
     });
-  }, [walletKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [walletKey]);
 
   return (
     <QueryClientProvider client={queryClient}>
