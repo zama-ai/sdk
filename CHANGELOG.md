@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.0.0-alpha.29](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.28...v4.0.0-alpha.29) (2026-12-30)
+
+### Features
+
+* **sdk:** add a staking client and hooks ([#1150](https://github.com/zama-ai/sdk/issues/1150)) ([0912eae](https://github.com/zama-ai/sdk/commit/0912eaedcbdd61366e60702a317108e9a1e1014c))
+* **sdk:** report when an asynchronous vault releases a dispatched batch ([#1149](https://github.com/zama-ai/sdk/issues/1149)) ([c10f4a1](https://github.com/zama-ai/sdk/commit/c10f4a1bc20bd5f4478f785b6434a948ae9a056a))
+* **sdk:** test against the protocol-apps v3.2.0 wrapper and drop forge-fhevm ([#1114](https://github.com/zama-ai/sdk/issues/1114)) ([2d0c7be](https://github.com/zama-ai/sdk/commit/2d0c7bec8bdccf28eb2015daed47c6428a4db734))
+
+### Bug Fixes
+
+* **sdk:** batch balance and delegation reads in batchDecryptBalancesAs ([#1167](https://github.com/zama-ai/sdk/issues/1167)) ([1f2d510](https://github.com/zama-ai/sdk/commit/1f2d5104ece071f8ed4ade7f788a7ed47afb192b))
+* **sdk:** map the delegation-check denial to DelegationNotPropagatedError ([#1164](https://github.com/zama-ai/sdk/issues/1164)) ([7debc1b](https://github.com/zama-ai/sdk/commit/7debc1b55f3dff76406669c08c6fab82ff6721af))
+
+### Performance Improvements
+
+* **sdk:** read registry page metadata in one multicall ([#1162](https://github.com/zama-ai/sdk/issues/1162)) ([e79390e](https://github.com/zama-ai/sdk/commit/e79390edab0343ca91e4d2622208aa2079a59699))
+
 ## [4.0.0-alpha.28](https://github.com/zama-ai/sdk/compare/v4.0.0-alpha.27...v4.0.0-alpha.28) (2026-12-28)
 
 ### Features
