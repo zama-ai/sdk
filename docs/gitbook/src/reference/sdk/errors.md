@@ -224,7 +224,7 @@ Thrown when the wallet switches to another account while an operation runs for t
 - **Decrypt, direct or delegated:** the SDK stops before it signs or loads a permit, and returns no value. `Token.balanceOf`, `Token.batchBalancesOf`, and query refetches for the previous account (`useDecryptValues`, `useConfidentialBalance`, `useConfidentialBalances`) stop before they decrypt or read a cached value.
 - **Permit grant:** the SDK stops before the next signature prompt. Permits it already signed stay stored.
 
-The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`.
+The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`, or `signTypedData` when an [`EthersSigner`](EthersSigner.md#ethereum) built with `ethereum` no longer has access to the account. A write that an `EthersSigner` stops reports `writeContract`.
 
 ```ts
 matchZamaError(error, {

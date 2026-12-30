@@ -11,7 +11,7 @@ description: Unreleased changes on the prerelease (beta) line, not yet in a stab
 
 ## Signers
 
-**`EthersSigner` signs and sends as the account it reports.** With `{ ethereum }`, `signTypedData` and `writeContract` use the account in `walletAccount`, not the wallet's first account. If the wallet switched before the SDK heard about it and no longer gives access to that account, they throw a `WalletAccountChangedError` instead of acting for the new account. If no account is connected, they throw a `WalletNotConnectedError` and no longer ask the wallet to connect, as `ViemSigner` does. See [EthersSigner](../reference/sdk/EthersSigner.md#ethereum).
+**`EthersSigner` signs and sends as the account it reports.** With `{ ethereum }`, `signTypedData` and `writeContract` use the account in `walletAccount`, not the wallet's first account. If the wallet switched before the SDK heard about it and no longer gives access to that account, they throw a `WalletAccountChangedError` instead of acting for the new account. If no account is connected, they throw a `WalletNotConnectedError`, like `ViemSigner`, and no longer ask the wallet to connect. See [EthersSigner](../reference/sdk/EthersSigner.md#ethereum).
 
 ## Wrappers registry
 

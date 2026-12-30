@@ -123,7 +123,8 @@ export class EthersSigner extends BaseSigner {
     if (!browserProvider) {
       throw new SignerNotConfiguredError("resolveSigner");
     }
-    // A ready account is read synchronously, so it is the one the caller just checked.
+    // A ready snapshot is read before the first await, so a wallet switch can't land
+    // between the caller's account check and this read.
     const { address } = await this.#requireBrowserAccount(operation);
     if (await browserProvider.hasSigner(address)) {
       return browserProvider.getSigner(address);

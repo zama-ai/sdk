@@ -229,6 +229,23 @@ describe("EthersSigner with { ethereum } acts as the account it reports", () => 
     expect(wallet.called("eth_requestAccounts")).toEqual([]);
   });
 
+  test("both methods throw WalletNotConnectedError without a connect prompt when the signer reports no account", async () => {
+    const { signer, wallet } = await connected();
+    const disconnected = new Promise<void>((resolve) => {
+      signer.walletAccount.subscribe(({ next }) => {
+        if (!next) {
+          resolve();
+        }
+      });
+    });
+    wallet.emitAccountsChanged([]);
+    await disconnected;
+
+    await expect(signer.writeContract(WRITE)).rejects.toBeInstanceOf(WalletNotConnectedError);
+    await expect(signer.signTypedData(TYPED_DATA)).rejects.toBeInstanceOf(WalletNotConnectedError);
+    expect(wallet.called("eth_requestAccounts")).toEqual([]);
+  });
+
   test("submitTransaction sends nothing when the wallet switched away from the checked account", async () => {
     const { signer, wallet } = await connected();
     wallet.setAccounts([B]);

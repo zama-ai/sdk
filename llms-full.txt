@@ -2314,7 +2314,7 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 ## Signers
 
-**`EthersSigner` signs and sends as the account it reports.** With `{ ethereum }`, `signTypedData` and `writeContract` use the account in `walletAccount`, not the wallet's first account. If the wallet switched before the SDK heard about it and no longer gives access to that account, they throw a `WalletAccountChangedError` instead of acting for the new account. If no account is connected, they throw a `WalletNotConnectedError` and no longer ask the wallet to connect, as `ViemSigner` does. See [EthersSigner](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/EthersSigner.md#ethereum).
+**`EthersSigner` signs and sends as the account it reports.** With `{ ethereum }`, `signTypedData` and `writeContract` use the account in `walletAccount`, not the wallet's first account. If the wallet switched before the SDK heard about it and no longer gives access to that account, they throw a `WalletAccountChangedError` instead of acting for the new account. If no account is connected, they throw a `WalletNotConnectedError`, like `ViemSigner`, and no longer ask the wallet to connect. See [EthersSigner](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/EthersSigner.md#ethereum).
 
 ## Wrappers registry
 
@@ -15130,7 +15130,7 @@ Thrown when the wallet switches to another account while an operation runs for t
 - **Decrypt, direct or delegated:** the SDK stops before it signs or loads a permit, and returns no value. `Token.balanceOf`, `Token.batchBalancesOf`, and query refetches for the previous account (`useDecryptValues`, `useConfidentialBalance`, `useConfidentialBalances`) stop before they decrypt or read a cached value.
 - **Permit grant:** the SDK stops before the next signature prompt. Permits it already signed stay stored.
 
-The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`.
+The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`, or `signTypedData` when an [`EthersSigner`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/EthersSigner.md#ethereum) built with `ethereum` no longer has access to the account. A write that an `EthersSigner` stops reports `writeContract`.
 
 ```ts
 matchZamaError(error, {
