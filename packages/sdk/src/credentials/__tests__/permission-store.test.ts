@@ -2,6 +2,7 @@ import type { Hex } from "viem";
 import { test as baseTest, describe, expect, vi } from "../../test-fixtures";
 import { MemoryStorage } from "../../storage/memory-storage";
 import { PermissionStore } from "../permission-store";
+import { permissionScopeKey } from "../storage-keys";
 import type { ChecksummedAddress } from "../../schemas/primitives";
 import type { Permission } from "../types";
 import { checksum } from "../utils";
@@ -53,12 +54,15 @@ function makePermission(
   };
 }
 
-const test = baseTest.extend<{ store: PermissionStore }>({
+const test = baseTest.extend<{ storage: MemoryStorage; store: PermissionStore }>({
   // eslint-disable-next-line no-empty-pattern
-  store: async ({}, use) => {
+  storage: async ({}, use) => {
+    await use(new MemoryStorage());
+  },
+  store: async ({ storage }, use) => {
     await use(
       new PermissionStore({
-        storage: new MemoryStorage(),
+        storage,
         logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
       }),
     );
@@ -197,5 +201,117 @@ describe("PermissionStore", () => {
     expect(list.map((p) => p.serializedPermit.signature).sort()).toEqual(
       [SIG_EXISTING, SIG_NEW].sort(),
     );
+  });
+
+  describe("concurrent writes", () => {
+    const OTHER_DELEGATORS = [
+      DELEGATOR,
+      checksum("0xdDdDddDdDdddDDddDDddDDDDdDdDDdDDdDDDDDDd"),
+      checksum("0xeEeEeeEEEEeeEeeEEEeEeEEEEEeEeEeEEEeEeEeE"),
+    ];
+
+    test("clearAllForSigner clears every scope appended concurrently for several delegators", async ({
+      store,
+    }) => {
+      const scopes = OTHER_DELEGATORS.map((delegatorAddress) => ({
+        ...directScope,
+        delegatorAddress,
+      }));
+      await Promise.all(
+        scopes.map((scope) =>
+          store.append(scope, [
+            makePermission({
+              contractAddresses: [TOKEN_A],
+              delegatorAddress: scope.delegatorAddress,
+            }),
+          ]),
+        ),
+      );
+
+      await store.clearAllForSigner(USER);
+
+      expect(await Promise.all(scopes.map((scope) => store.list(scope)))).toEqual([[], [], []]);
+    });
+
+    test("clearAllForSigner clears every scope appended concurrently on several chains", async ({
+      store,
+    }) => {
+      const scopes = [1, 10, 31337].map((chainId) => ({ ...delegatedScope, chainId }));
+      await Promise.all(
+        scopes.map((scope) =>
+          store.append(scope, [
+            makePermission({
+              contractAddresses: [TOKEN_A],
+              chainId: scope.chainId,
+              delegatorAddress: DELEGATOR,
+            }),
+          ]),
+        ),
+      );
+
+      await store.clearAllForSigner(USER);
+
+      expect(await Promise.all(scopes.map((scope) => store.list(scope)))).toEqual([[], [], []]);
+    });
+
+    test("concurrent appends to one scope keep every permit", async ({ store }) => {
+      const signatures = ["aa", "bb", "cc"].map((b) => `0x${b.repeat(65)}` as const);
+
+      await Promise.all(
+        signatures.map((signature) =>
+          store.append(directScope, [makePermission({ contractAddresses: [TOKEN_A], signature })]),
+        ),
+      );
+
+      const list = await store.list(directScope);
+      expect(list.map((p) => p.serializedPermit.signature)).toEqual(signatures);
+    });
+
+    test("clearAllForSigner called while an append runs clears the appended scope", async ({
+      store,
+    }) => {
+      const appending = store.append(delegatedScope, [
+        makePermission({ contractAddresses: [TOKEN_A], delegatorAddress: DELEGATOR }),
+      ]);
+
+      await store.clearAllForSigner(USER);
+      await appending;
+
+      expect(await store.list(delegatedScope)).toEqual([]);
+    });
+
+    test("a failed write rejects for its caller and does not block the next one", async ({
+      store,
+      storage,
+    }) => {
+      const failure = new Error("quota exceeded");
+      vi.spyOn(storage, "set").mockRejectedValueOnce(failure);
+
+      await expect(
+        store.append(directScope, [makePermission({ contractAddresses: [TOKEN_A] })]),
+      ).rejects.toBe(failure);
+      await store.append(directScope, [
+        makePermission({ contractAddresses: [TOKEN_B], signature: OTHER_SIGNATURE }),
+      ]);
+
+      const list = await store.list(directScope);
+      expect(list.map((p) => p.serializedPermit.signature)).toEqual([OTHER_SIGNATURE]);
+    });
+
+    test("an unreadable entry does not stall list, append or deletePermitsTouching", async ({
+      store,
+      storage,
+    }) => {
+      await storage.set(permissionScopeKey(directScope), "not a permit list");
+      expect(await store.list(directScope)).toEqual([]);
+
+      await storage.set(permissionScopeKey(directScope), "not a permit list");
+      await store.append(directScope, [makePermission({ contractAddresses: [TOKEN_A] })]);
+      expect(await store.list(directScope)).toHaveLength(1);
+
+      await storage.set(permissionScopeKey(directScope), "not a permit list");
+      await store.deletePermitsTouching(directScope, [TOKEN_A]);
+      expect(await store.list(directScope)).toEqual([]);
+    });
   });
 });

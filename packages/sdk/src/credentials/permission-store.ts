@@ -26,6 +26,8 @@ interface PermissionStoreConfig {
 export class PermissionStore {
   readonly #storage: GenericStorage;
   readonly #logger: GenericLogger;
+  /** Runs every write one at a time, so concurrent read-modify-write calls cannot lose permits or index entries. */
+  #writeQueue: Promise<void> = Promise.resolve();
 
   constructor(config: PermissionStoreConfig) {
     this.#storage = config.storage;
@@ -34,17 +36,12 @@ export class PermissionStore {
 
   /** Stored permits for `scope`, skipping entries whose signer, chain or delegator names a different scope. */
   async list(scope: PermissionScope): Promise<Permission[]> {
-    const key = permissionScopeKey(scope);
-    const raw = await this.#storage.get(key);
-    if (raw === null || raw === undefined) {
-      return [];
+    const permits = await this.#read(scope);
+    if (permits !== null) {
+      return permits;
     }
-    const parsed = PermissionListSchema.safeParse(raw);
-    if (!parsed.success) {
-      await this.clearScope(scope);
-      return [];
-    }
-    return parsed.data.filter((p) => matchesScope(p, scope));
+    // Read again inside the queue: a permit stored since the first read must survive.
+    return this.#enqueue(() => this.#listOrClear(scope));
   }
 
   /**
@@ -56,7 +53,9 @@ export class PermissionStore {
       return;
     }
     const doomed = new Set(signatures);
-    await this.#keepOnly(scope, (p) => !doomed.has(p.serializedPermit.signature));
+    await this.#enqueue(() =>
+      this.#keepOnly(scope, (p) => !doomed.has(p.serializedPermit.signature)),
+    );
   }
 
   /**
@@ -70,9 +69,11 @@ export class PermissionStore {
       return;
     }
     const validated = permissions.map((p) => PermissionSchema.parse(p));
-    const existing = await this.list(scope);
-    await this.#storage.set(permissionScopeKey(scope), [...existing, ...validated]);
-    await this.#trackScope(scope);
+    await this.#enqueue(async () => {
+      const existing = await this.#listOrClear(scope);
+      await this.#storage.set(permissionScopeKey(scope), [...existing, ...validated]);
+      await this.#trackScope(scope);
+    });
   }
 
   /**
@@ -89,10 +90,12 @@ export class PermissionStore {
     newPermission: Permission,
   ): Promise<void> {
     const validated = PermissionSchema.parse(newPermission);
-    const existing = await this.list(scope);
-    const filtered = existing.filter((p) => p.serializedPermit.signature !== oldSignature);
-    await this.#storage.set(permissionScopeKey(scope), [...filtered, validated]);
-    await this.#trackScope(scope);
+    await this.#enqueue(async () => {
+      const existing = await this.#listOrClear(scope);
+      const filtered = existing.filter((p) => p.serializedPermit.signature !== oldSignature);
+      await this.#storage.set(permissionScopeKey(scope), [...filtered, validated]);
+      await this.#trackScope(scope);
+    });
   }
 
   /**
@@ -106,13 +109,14 @@ export class PermissionStore {
     contractsToRemove: ChecksummedAddress[],
   ): Promise<void> {
     const removed = new Set(contractsToRemove);
-    await this.#keepOnly(scope, (p) => !p.contractAddresses.some((a) => removed.has(a)));
+    await this.#enqueue(() =>
+      this.#keepOnly(scope, (p) => !p.contractAddresses.some((a) => removed.has(a))),
+    );
   }
 
   /** Delete every permit in the scope and untrack it from the per-signer index. */
   async clearScope(scope: PermissionScope): Promise<void> {
-    await this.#deleteScope(permissionScopeKey(scope));
-    await this.#untrackScope(scope);
+    await this.#enqueue(() => this.#clearScope(scope));
   }
 
   /**
@@ -121,20 +125,68 @@ export class PermissionStore {
    */
   async clearAllForSigner(signerAddress: ChecksummedAddress): Promise<void> {
     const indexKey = permissionIndexKey(signerAddress);
-    const scopeKeys = await this.#readIndex(indexKey);
-    await Promise.all(scopeKeys.map((k) => this.#deleteScope(k)));
-    await swallow("delete permit index", () => this.#storage.delete(indexKey), this.#logger);
+    await this.#enqueue(async () => {
+      const scopeKeys = await this.#readIndex(indexKey);
+      await Promise.all(scopeKeys.map((k) => this.#deleteScope(k)));
+      await swallow("delete permit index", () => this.#storage.delete(indexKey), this.#logger);
+    });
   }
 
-  /** Rewrite the scope with only the permits `keep` accepts; an emptied scope is cleared. */
+  /**
+   * Run `step` after every earlier step settles. A failed step rejects only for
+   * its own caller; later steps still run. Code inside a step must call the
+   * private unqueued helpers, never a queued public method, or it waits for itself.
+   */
+  #enqueue<T>(step: () => Promise<T>): Promise<T> {
+    const result = this.#writeQueue.then(step);
+    this.#writeQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
+  /** Permits of the scope, or `null` when the stored entry is unreadable. */
+  async #read(scope: PermissionScope): Promise<Permission[] | null> {
+    const raw = await this.#storage.get(permissionScopeKey(scope));
+    if (raw === null || raw === undefined) {
+      return [];
+    }
+    const parsed = PermissionListSchema.safeParse(raw);
+    if (!parsed.success) {
+      return null;
+    }
+    return parsed.data.filter((p) => matchesScope(p, scope));
+  }
+
+  /** Unqueued: call only inside a queued step. Clears an unreadable entry. */
+  async #listOrClear(scope: PermissionScope): Promise<Permission[]> {
+    const permits = await this.#read(scope);
+    if (permits !== null) {
+      return permits;
+    }
+    await this.#clearScope(scope);
+    return [];
+  }
+
+  /** Unqueued: call only inside a queued step. */
+  async #clearScope(scope: PermissionScope): Promise<void> {
+    await this.#deleteScope(permissionScopeKey(scope));
+    await this.#untrackScope(scope);
+  }
+
+  /**
+   * Unqueued: call only inside a queued step. Rewrite the scope with only the
+   * permits `keep` accepts; an emptied scope is cleared.
+   */
   async #keepOnly(scope: PermissionScope, keep: (permit: Permission) => boolean): Promise<void> {
-    const existing = await this.list(scope);
+    const existing = await this.#listOrClear(scope);
     const next = existing.filter(keep);
     if (next.length === existing.length) {
       return;
     }
     if (next.length === 0) {
-      await this.clearScope(scope);
+      await this.#clearScope(scope);
     } else {
       await this.#storage.set(permissionScopeKey(scope), next);
     }
