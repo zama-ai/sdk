@@ -7,7 +7,11 @@ import {
   type UseMutationResult,
 } from "@tanstack/react-query";
 import type { Address, TransactionResult } from "@zama-fhe/sdk";
-import { shieldMutationOptions, type ShieldParams } from "@zama-fhe/sdk/query";
+import {
+  invalidateAfterShield,
+  shieldMutationOptions,
+  type ShieldParams,
+} from "@zama-fhe/sdk/query";
 import { optimisticBalanceCallbacks } from "../balance/optimistic-balance-update";
 import { useWrappedToken } from "../token/use-wrapped-token";
 
@@ -52,9 +56,11 @@ export function useShield<TContext = unknown>(
     ...options,
     ...optimisticBalanceCallbacks({
       optimistic: config.optimistic,
+      mode: "add",
       tokenAddress: token.address,
       queryClient,
+      invalidate: invalidateAfterShield,
       options,
     }),
-  }) as UseMutationResult<TransactionResult, Error, ShieldParams, TContext>;
+  });
 }

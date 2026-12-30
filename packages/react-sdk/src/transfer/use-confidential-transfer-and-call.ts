@@ -12,11 +12,7 @@ import {
   invalidateAfterTransfer,
   type ConfidentialTransferAndCallParams,
 } from "@zama-fhe/sdk/query";
-import {
-  applyOptimisticBalanceDelta,
-  rollbackOptimisticBalanceDelta,
-  unwrapOptimisticCallerContext,
-} from "../balance/optimistic-balance-update";
+import { optimisticBalanceCallbacks } from "../balance/optimistic-balance-update";
 import { useToken } from "../token/use-token";
 
 /** Configuration for {@link useConfidentialTransferAndCall}. */
@@ -68,46 +64,16 @@ export function useConfidentialTransferAndCall<TContext = unknown>(
   const token = useToken(config.address);
   const queryClient = useQueryClient();
 
-  // Internal mutation uses `any` for TContext because optimistic mode wraps
-  // the caller's context in OptimisticMutateContext; the public return type
-  // is cast back to the caller's TContext.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return useMutation<TransactionResult, Error, ConfidentialTransferAndCallParams, any>({
+  return useMutation({
     ...confidentialTransferAndCallMutationOptions(token),
     ...options,
-    onMutate: config.optimistic
-      ? async (variables, mutationContext) => {
-          const snapshot = await applyOptimisticBalanceDelta({
-            queryClient,
-            tokenAddress: token.address,
-            amount: variables.amount,
-            mode: "subtract",
-          });
-          const callerContext = await options?.onMutate?.(variables, mutationContext);
-          return { snapshot, callerContext };
-        }
-      : options?.onMutate,
-    onError: (error, variables, rawContext, context) => {
-      const { wrappedContext, callerContext } = unwrapOptimisticCallerContext(
-        config.optimistic,
-        rawContext,
-      );
-      try {
-        if (wrappedContext) {
-          rollbackOptimisticBalanceDelta(queryClient, wrappedContext.snapshot);
-        }
-      } finally {
-        options?.onError?.(error, variables, callerContext as TContext, context);
-      }
-    },
-    onSuccess: (data, variables, rawContext, context) => {
-      const { callerContext } = unwrapOptimisticCallerContext(config.optimistic, rawContext);
-      options?.onSuccess?.(data, variables, callerContext as TContext, context);
-      invalidateAfterTransfer(context.client, token.address);
-    },
-    onSettled: (data, error, variables, rawContext, context) => {
-      const { callerContext } = unwrapOptimisticCallerContext(config.optimistic, rawContext);
-      options?.onSettled?.(data, error, variables, callerContext as TContext, context);
-    },
-  }) as UseMutationResult<TransactionResult, Error, ConfidentialTransferAndCallParams, TContext>;
+    ...optimisticBalanceCallbacks({
+      optimistic: config.optimistic,
+      mode: "subtract",
+      tokenAddress: token.address,
+      queryClient,
+      invalidate: invalidateAfterTransfer,
+      options,
+    }),
+  });
 }

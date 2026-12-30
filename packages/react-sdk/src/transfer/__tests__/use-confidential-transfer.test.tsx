@@ -114,6 +114,63 @@ describe("useConfidentialTransfer", () => {
     expect(onSettledContext).toBe(expectedContext);
   });
 
+  test("behavior: the mutation and per-call callbacks expose the caller context with optimistic flag", async ({
+    renderWithProviders,
+    signer,
+    recipientAddress,
+    tokenAddress,
+  }) => {
+    vi.mocked(signer.writeContract).mockResolvedValue("0xtxhash");
+
+    const expectedContext = { requestId: "transfer-per-call" };
+    const onSuccess = vi.fn();
+
+    const { result } = renderWithProviders(() =>
+      useConfidentialTransfer(
+        { address: tokenAddress, optimistic: true },
+        { onMutate: () => expectedContext },
+      ),
+    );
+
+    await act(() =>
+      result.current.mutateAsync(
+        { to: recipientAddress, amount: 500n, skipBalanceCheck: true },
+        { onSuccess },
+      ),
+    );
+
+    await waitFor(() => expect(result.current.context).toBe(expectedContext));
+    expect(onSuccess.mock.calls[0]?.[2]).toBe(expectedContext);
+  });
+
+  test("behavior: rolls back the optimistic update when the caller's onMutate throws", async ({
+    renderWithProviders,
+    recipientAddress,
+    tokenAddress,
+    userAddress,
+  }) => {
+    const { result, queryClient } = renderWithProviders(() =>
+      useConfidentialTransfer(
+        { address: tokenAddress, optimistic: true },
+        {
+          onMutate: () => {
+            throw new Error("onMutate boom");
+          },
+        },
+      ),
+    );
+    const balanceKey = zamaQueryKeys.confidentialBalance.owner(tokenAddress, userAddress);
+    queryClient.setQueryData(balanceKey, 5000n);
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ to: recipientAddress, amount: 1200n, skipBalanceCheck: true }),
+      ).rejects.toThrow("onMutate boom");
+    });
+
+    expect(queryClient.getQueryData(balanceKey)).toBe(5000n);
+  });
+
   test("composition: transfer invalidates confidential balance", async ({
     createWrapper,
     signer,
@@ -371,8 +428,7 @@ describe("useConfidentialTransfer optimistic updates", () => {
 
     // Suppress the expected unhandled rejection from the rollback error
     // propagating through the mutation executor.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const suppress = (reason: any) => {
+    const suppress = (reason: unknown) => {
       if (reason instanceof Error && reason.message === "rollback boom") {
         return;
       }

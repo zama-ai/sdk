@@ -7,7 +7,6 @@ import {
   optimisticBalanceCallbacks,
   rollbackOptimisticBalanceDelta,
   type OptimisticBalanceSnapshot,
-  type OptimisticMutateContext,
 } from "../optimistic-balance-update";
 
 const tokenAddress = "0x1111111111111111111111111111111111111111" as Address;
@@ -121,39 +120,42 @@ describe("rollbackOptimisticBalanceDelta", () => {
 // ---------------------------------------------------------------------------
 
 describe("optimisticBalanceCallbacks", () => {
-  test("onError calls caller onError even when rollback throws", () => {
+  test("onError calls caller onError even when rollback throws", async () => {
     const qc = new QueryClient();
-    // Sabotage setQueryData to simulate a rollback failure
-    vi.spyOn(qc, "setQueryData").mockImplementation(() => {
-      throw new Error("rollback boom");
-    });
+    qc.setQueryData(
+      zamaQueryKeys.confidentialBalance.owner(tokenAddress, userAddress, WALLET_ACCOUNT),
+      1000n,
+    );
 
     const callerOnError = vi.fn();
-    const callbacks = optimisticBalanceCallbacks<{ amount: bigint }>({
+    const callbacks = optimisticBalanceCallbacks<{ amount: bigint }, unknown>({
       optimistic: true,
+      mode: "add",
+      invalidate: vi.fn(),
       tokenAddress: tokenAddress,
       queryClient: qc,
       options: { onError: callerOnError },
     });
 
-    const fakeSnapshot: OptimisticMutateContext = {
-      snapshot: [
-        [zamaQueryKeys.confidentialBalance.owner(tokenAddress, userAddress, WALLET_ACCOUNT), 1000n],
-      ],
-      callerContext: { requestId: "test" },
-    };
+    const callerContext = { requestId: "test" };
     const fakeError = new Error("tx failed");
     const fakeContext = { client: qc } as Parameters<NonNullable<typeof callbacks.onError>>[3];
 
+    await callbacks.onMutate!({ amount: 100n }, fakeContext);
+    // Sabotage setQueryData to simulate a rollback failure
+    vi.spyOn(qc, "setQueryData").mockImplementation(() => {
+      throw new Error("rollback boom");
+    });
+
     // The rollback will throw, but onError should still be called via try/finally
     expect(() =>
-      callbacks.onError!(fakeError, { amount: 100n }, fakeSnapshot, fakeContext),
+      callbacks.onError!(fakeError, { amount: 100n }, callerContext, fakeContext),
     ).toThrow("rollback boom");
     expect(callerOnError).toHaveBeenCalledOnce();
     expect(callerOnError).toHaveBeenCalledWith(
       fakeError,
       { amount: 100n },
-      { requestId: "test" },
+      callerContext,
       fakeContext,
     );
   });
@@ -168,28 +170,29 @@ describe("optimisticBalanceCallbacks", () => {
     qc.setQueryData(balanceKey, 1000n);
 
     const callerOnMutate = vi.fn().mockReturnValue({ requestId: "abc" });
-    const callbacks = optimisticBalanceCallbacks<{ amount: bigint }>({
+    const callbacks = optimisticBalanceCallbacks<{ amount: bigint }, unknown>({
       optimistic: true,
+      mode: "add",
+      invalidate: vi.fn(),
       tokenAddress: tokenAddress,
       queryClient: qc,
       options: { onMutate: callerOnMutate },
     });
 
-    const result = await callbacks.onMutate!({ amount: 200n }, undefined as never);
+    const result = await callbacks.onMutate!({ amount: 200n }, { client: qc, meta: undefined });
 
     expect(qc.getQueryData(balanceKey)).toBe(1200n);
     expect(callerOnMutate).toHaveBeenCalledOnce();
-    expect(result).toEqual({
-      snapshot: [[balanceKey, 1000n]],
-      callerContext: { requestId: "abc" },
-    });
+    expect(result).toEqual({ requestId: "abc" });
   });
 
   test("onMutate passes through when optimistic is false", () => {
     const qc = new QueryClient();
     const callerOnMutate = vi.fn().mockReturnValue({ requestId: "abc" });
-    const callbacks = optimisticBalanceCallbacks<{ amount: bigint }>({
+    const callbacks = optimisticBalanceCallbacks<{ amount: bigint }, unknown>({
       optimistic: false,
+      mode: "add",
+      invalidate: vi.fn(),
       tokenAddress: tokenAddress,
       queryClient: qc,
       options: { onMutate: callerOnMutate },
@@ -203,8 +206,10 @@ describe("optimisticBalanceCallbacks", () => {
     const setQueryDataSpy = vi.spyOn(qc, "setQueryData");
     const callerOnError = vi.fn();
 
-    const callbacks = optimisticBalanceCallbacks<{ amount: bigint }>({
+    const callbacks = optimisticBalanceCallbacks<{ amount: bigint }, unknown>({
       optimistic: false,
+      mode: "add",
+      invalidate: vi.fn(),
       tokenAddress: tokenAddress,
       queryClient: qc,
       options: { onError: callerOnError },
