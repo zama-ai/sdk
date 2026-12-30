@@ -46,6 +46,12 @@ export const MOCK_CTOKEN1_ADDRESS = "0x2222222222222222222222222222222222222222"
 export const MOCK_TOKEN2_ADDRESS = "0x3333333333333333333333333333333333333333";
 export const MOCK_CTOKEN2_ADDRESS = "0x4444444444444444444444444444444444444444";
 
+declare global {
+  interface Window {
+    __sentTransactions: string[];
+  }
+}
+
 export interface WalletConfig {
   /**
    * Accounts returned by `eth_accounts` (determines auto-connect state on page load).
@@ -67,6 +73,8 @@ export interface RpcOptions {
    * The UI will show "No tokens available." and all action buttons will be disabled.
    */
   emptyRegistry?: boolean;
+  /** When true, every owner has a permanent grant for all contracts and no per-token grant. */
+  wildcardDelegation?: boolean;
   /** Which network's RPC host and registry address to mock. Defaults to Sepolia. */
   network?: MockNetwork;
   /** Raw `balanceOf` result for every ERC-20 read. Unset returns "0x" (shown as "—"). */
@@ -177,6 +185,12 @@ function resolveDirectEthCall(to: string, data: string, options: RpcOptions): He
     }
   }
 
+  // getUserDecryptionDelegationExpirationDate(delegator, delegate, contract) → uint64
+  if (sel === "0x3f462dbe" && options.wildcardDelegation) {
+    const isWildcard = data.toLowerCase().endsWith("f".repeat(40));
+    return hex("0x" + abiU256(isWildcard ? 2n ** 64n - 1n : 0));
+  }
+
   // Token metadata: name(), symbol(), decimals(), totalSupply()
   // Called by the SDK on both underlying and confidential token addresses.
   const meta = TOKEN_META[to];
@@ -261,6 +275,9 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
       }
     }
 
+    const sentTransactions: string[] = [];
+    window.__sentTransactions = sentTransactions;
+
     const mockEthereum = {
       isMetaMask: true,
       request({ method, params }: { method: string; params?: unknown[] }) {
@@ -274,6 +291,7 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
             // Connect flow: returns requestAccounts if configured, otherwise accounts.
             return Promise.resolve([...(cfg.requestAccounts ?? cfg.accounts)]);
           case "eth_sendTransaction":
+            sentTransactions.push((params as [{ data: string }])[0].data);
             return Promise.resolve("0x" + "1".repeat(64));
           case "net_version":
             return Promise.resolve(String(parseInt(chainId, 16)));
@@ -429,5 +447,10 @@ export const test = base.extend<TestFixtures>({
     await use(() => page.evaluate(() => (window as any).__cspViolations as string[]));
   },
 });
+
+/** Calldata of every transaction the app asked the mock wallet to send. */
+export function sentTransactions(page: Page): Promise<string[]> {
+  return page.evaluate(() => window.__sentTransactions);
+}
 
 export { expect };

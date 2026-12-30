@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { getAddress } from "viem";
 import { useDelegateDecryption } from "@zama-fhe/react-sdk";
-import type { TokenWrapperPairWithMetadata } from "@zama-fhe/sdk";
+import { WILDCARD_CONTRACT, type TokenWrapperPairWithMetadata } from "@zama-fhe/sdk";
 import { useNetwork } from "@/lib/hooks";
 
 interface DelegateDecryptionCardProps {
@@ -13,7 +13,8 @@ interface DelegateDecryptionCardProps {
 
 export function DelegateDecryptionCard({ token, disabled = false }: DelegateDecryptionCardProps) {
   const { explorerUrl } = useNetwork();
-  const delegate = useDelegateDecryption(token.confidentialTokenAddress);
+  const delegateToken = useDelegateDecryption(token.confidentialTokenAddress);
+  const delegateAll = useDelegateDecryption(WILDCARD_CONTRACT);
 
   // datetime-local min: one hour from now, in the browser's local wall-clock time.
   const minExpiration = new Date(
@@ -23,7 +24,7 @@ export function DelegateDecryptionCard({ token, disabled = false }: DelegateDecr
     .slice(0, 16);
 
   const [state, submitGrant, isPending] = useActionState<
-    { error: string } | { data: NonNullable<typeof delegate.data> } | null,
+    { error: string } | { data: NonNullable<typeof delegateToken.data> } | null,
     FormData
   >(async (_prev, formData) => {
     const delegateAddress = formData.get("delegateAddress") as string;
@@ -32,6 +33,7 @@ export function DelegateDecryptionCard({ token, disabled = false }: DelegateDecr
     if (!noExpiry && new Date(expirationInput).getTime() <= Date.now() + 60 * 60 * 1000) {
       return { error: "Choose an expiration date at least 1 hour in the future." };
     }
+    const delegate = formData.has("allContracts") ? delegateAll : delegateToken;
     try {
       const data = await delegate.mutateAsync({
         delegateAddress: getAddress(delegateAddress),
@@ -78,6 +80,10 @@ export function DelegateDecryptionCard({ token, disabled = false }: DelegateDecr
           </label>
         </div>
         <p className="token-meta card-gap">Expiration must be at least one hour from now.</p>
+        <label className="checkbox-label card-gap">
+          <input name="allContracts" type="checkbox" />
+          All confidential contracts, including future ones
+        </label>
         <button type="submit" className="btn btn-primary btn-full" disabled={disabled || isPending}>
           {isPending ? "Granting…" : "Grant Access"}
         </button>

@@ -25,6 +25,12 @@ npm install
 npm run dev
 ```
 
+If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
+
+```bash
+npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
+```
+
 Open [http://localhost:3000](http://localhost:3000) and connect MetaMask (or any EIP-1193 wallet) on **Sepolia**.
 
 If your wallet is on the wrong network, the app shows a message — switch to Sepolia manually in your wallet.

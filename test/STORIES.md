@@ -214,3 +214,5 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-APP-6 [covered]: Given the network table, then the picker shows only served networks; mainnet hides mint and shows a real-funds banner.
 - S-APP-7 [covered]: Given `/api/networks` fails, then a retry is offered.
 - S-APP-8 [covered]: Given the delegation section, when the user enters a valid delegate address, then Grant Access and Revoke Access are enabled.
+- S-APP-9 [covered]: Given the delegation section, when the user grants or revokes for the selected token or for all contracts, then the transaction targets that contract or the wildcard.
+- S-APP-10 [covered]: Given an owner's grant for all contracts, when the delegate submits the owner's address, then the status shows that grant and its expiry.

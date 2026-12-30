@@ -32,6 +32,12 @@ Install dependencies:
 npm install
 ```
 
+If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
+
+```bash
+npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
+```
+
 Create a local env file:
 
 ```bash

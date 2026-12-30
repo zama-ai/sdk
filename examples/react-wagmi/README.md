@@ -9,7 +9,7 @@ Covers: connect wallet (browser wallet, or a Dynamic-backed connect dialog with 
 The connected app has three tabs:
 
 - **Tokens**: balances, shield, confidential transfer, unshield and pending unshield recovery for the selected token. The core of the SDK.
-- **Delegation**: grant, revoke and use decryption delegation for the selected token.
+- **Delegation**: grant, revoke and use decryption delegation, for the selected token or for all confidential contracts.
 - **Vaults**: deposit into and redeem from a confidential ERC-4626 vault with `@zama-fhe/react-sdk/vaults`. The top of the tab shows your shares in every vault and every batch still in progress, with one view per batch state: cancel, settle a late batch, claim, take a canceled amount back. The Deposit and Redeem boxes below hold the chosen vault's forms. The joined batches live in localStorage. It implements the [Building a vault UI](../../docs/gitbook/src/guides/vaults/building-a-ui.md) guide. Set each network's vaults in `.env.local` (`NEXT_PUBLIC_<NETWORK>_VAULTS`) to use it; with several, a picker chooses the vault.
 
 This app replaces the former `example-bnb`, `example-hoodi`, `example-polygon-amoy` and `example-zenith` apps, which were copies of it pinned to one chain each.
@@ -55,6 +55,12 @@ cp .env.example .env.local
 
 npm install
 npm run dev
+```
+
+If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
+
+```bash
+npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
 ```
 
 Open [http://localhost:3004](http://localhost:3004) and connect a wallet.

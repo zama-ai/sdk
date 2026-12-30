@@ -27726,6 +27726,12 @@ TOKEN_ADDRESS=0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0
 npm install
 ```
 
+If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
+
+```bash
+npm install @zama-fhe/sdk@alpha
+```
+
 ---
 
 ## Run
@@ -28177,6 +28183,12 @@ TOKEN_ADDRESS=0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0
 npm install
 ```
 
+If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
+
+```bash
+npm install @zama-fhe/sdk@alpha
+```
+
 ---
 
 ## Run
@@ -28617,6 +28629,12 @@ npm install
 npm run dev
 ```
 
+If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
+
+```bash
+npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
+```
+
 Open [http://localhost:3000](http://localhost:3000) and connect MetaMask (or any EIP-1193 wallet) on **Sepolia**.
 
 If your wallet is on the wrong network, the app shows a message — switch to Sepolia manually in your wallet.
@@ -28858,12 +28876,24 @@ delegate.mutate({
 
 The ACL contract enforces a minimum expiry of **1 hour** from now. Anything shorter is rejected at the UI level before the wallet is prompted.
 
+Checking **All confidential contracts** passes `WILDCARD_CONTRACT` instead of the token address. One grant then covers every confidential contract, including ones deployed later:
+
+```ts
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+
+const delegateAll = useDelegateDecryption(WILDCARD_CONTRACT);
+```
+
+The delegate can still only read what the owner can read on each contract.
+
 ### Revoke access (`RevokeDelegationCard.tsx`)
 
 ```ts
 const revoke = useRevokeDelegation(tokenAddress, { onSuccess });
 revoke.mutate({ delegateAddress });
 ```
+
+Token grants and the all-contracts grant are separate. Revoking a token's grant doesn't end access that comes from the all-contracts grant: revoke that one with `useRevokeDelegation(WILDCARD_CONTRACT)`.
 
 ### Decrypt on behalf of (`DecryptAsCard.tsx`)
 
@@ -28877,6 +28907,8 @@ const delegationStatus = useDelegationStatus({
 });
 ```
 
+For a token, the status is also active when only the all-contracts grant covers it. A second query with `contractAddress: WILDCARD_CONTRACT` tells the card whether that grant exists.
+
 Then decrypts:
 
 ```ts
@@ -28884,7 +28916,7 @@ const decryptAs = useDecryptBalanceAs(tokenAddress);
 decryptAs.mutate({ delegatorAddress: ownerAddress });
 ```
 
-Note: `useDecryptBalanceAs`, `useDelegateDecryption`, and `useRevokeDelegation` all take a positional `tokenAddress` as their first argument. `DelegationNotFoundError` and `DelegationExpiredError` from `@zama-fhe/sdk` are used to show user-friendly error messages.
+Note: `useDecryptBalanceAs`, `useDelegateDecryption`, and `useRevokeDelegation` all take a positional contract address as their first argument. `DelegationNotFoundError` and `DelegationExpiredError` from `@zama-fhe/sdk` are used to show user-friendly error messages.
 
 ---
 
@@ -28998,6 +29030,12 @@ cp .env.example .env.local
 
 npm install
 npm run dev
+```
+
+If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
+
+```bash
+npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
 ```
 
 Open [http://localhost:3000](http://localhost:3000) and connect MetaMask (or any EIP-1193 wallet) on **Sepolia**.
@@ -29301,12 +29339,24 @@ delegate.mutate({
 
 The ACL contract enforces a minimum expiry of **1 hour** from now. Anything shorter is rejected at the UI level before the wallet is prompted.
 
+Checking **All confidential contracts** passes `WILDCARD_CONTRACT` instead of the token address. One grant then covers every confidential contract, including ones deployed later:
+
+```ts
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+
+const delegateAll = useDelegateDecryption(WILDCARD_CONTRACT);
+```
+
+The delegate can still only read what the owner can read on each contract.
+
 ### Revoke access (`RevokeDelegationCard.tsx`)
 
 ```ts
 const revoke = useRevokeDelegation(tokenAddress, { onSuccess });
 revoke.mutate({ delegateAddress });
 ```
+
+Token grants and the all-contracts grant are separate. Revoking a token's grant doesn't end access that comes from the all-contracts grant: revoke that one with `useRevokeDelegation(WILDCARD_CONTRACT)`.
 
 ### Decrypt on behalf of (`DecryptAsCard.tsx`)
 
@@ -29320,6 +29370,8 @@ const delegationStatus = useDelegationStatus({
 });
 ```
 
+For a token, the status is also active when only the all-contracts grant covers it. A second query with `contractAddress: WILDCARD_CONTRACT` tells the card whether that grant exists.
+
 Then decrypts:
 
 ```ts
@@ -29327,7 +29379,7 @@ const decryptAs = useDecryptBalanceAs(tokenAddress);
 decryptAs.mutate({ delegatorAddress: ownerAddress });
 ```
 
-Note: `useDecryptBalanceAs`, `useDelegateDecryption`, and `useRevokeDelegation` all take a positional `tokenAddress` as their first argument. `DelegationNotFoundError` and `DelegationExpiredError` from `@zama-fhe/sdk` are used to show user-friendly error messages.
+Note: `useDecryptBalanceAs`, `useDelegateDecryption`, and `useRevokeDelegation` all take a positional contract address as their first argument. `DelegationNotFoundError` and `DelegationExpiredError` from `@zama-fhe/sdk` are used to show user-friendly error messages.
 
 ---
 
@@ -29463,7 +29515,7 @@ Covers: connect wallet (browser wallet, or a Dynamic-backed connect dialog with 
 The connected app has three tabs:
 
 - **Tokens**: balances, shield, confidential transfer, unshield and pending unshield recovery for the selected token. The core of the SDK.
-- **Delegation**: grant, revoke and use decryption delegation for the selected token.
+- **Delegation**: grant, revoke and use decryption delegation, for the selected token or for all confidential contracts.
 - **Vaults**: deposit into and redeem from a confidential ERC-4626 vault with `@zama-fhe/react-sdk/vaults`. The top of the tab shows your shares in every vault and every batch still in progress, with one view per batch state: cancel, settle a late batch, claim, take a canceled amount back. The Deposit and Redeem boxes below hold the chosen vault's forms. The joined batches live in localStorage. It implements the [Building a vault UI](../../docs/gitbook/src/guides/vaults/building-a-ui.md) guide. Set each network's vaults in `.env.local` (`NEXT_PUBLIC_<NETWORK>_VAULTS`) to use it; with several, a picker chooses the vault.
 
 This app replaces the former `example-bnb`, `example-hoodi`, `example-polygon-amoy` and `example-zenith` apps, which were copies of it pinned to one chain each.
@@ -29509,6 +29561,12 @@ cp .env.example .env.local
 
 npm install
 npm run dev
+```
+
+If you copied this app from the repository's `beta` or `alpha` branch, its code may need a newer SDK than the version in `package.json`. Install the prerelease that matches the branch, for example for `alpha`:
+
+```bash
+npm install @zama-fhe/sdk@alpha @zama-fhe/react-sdk@alpha
 ```
 
 Open [http://localhost:3004](http://localhost:3004) and connect a wallet.
