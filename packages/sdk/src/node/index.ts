@@ -40,6 +40,7 @@ export { asyncLocalStorage, AsyncLocalMapStorage } from "../storage/async-local-
 export {
   mainnet,
   polygon,
+  bsc,
   sepolia,
   polygonAmoy,
   hoodi,

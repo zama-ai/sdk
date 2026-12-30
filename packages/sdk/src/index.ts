@@ -47,6 +47,7 @@ export type { GenericLogger } from "./types/logger";
 // Chain presets and types
 export {
   anvil,
+  bsc,
   bscTestnet,
   chains,
   hardhat,

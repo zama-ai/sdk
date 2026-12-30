@@ -12,6 +12,7 @@
 export {
   mainnet,
   polygon,
+  bsc,
   sepolia,
   polygonAmoy,
   hoodi,
