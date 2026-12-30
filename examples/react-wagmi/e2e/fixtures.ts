@@ -47,7 +47,6 @@ export const MOCK_TOKEN2_ADDRESS = "0x3333333333333333333333333333333333333333";
 export const MOCK_CTOKEN2_ADDRESS = "0x4444444444444444444444444444444444444444";
 
 declare global {
-  /** Hooks that the init scripts below add to the page. */
   interface Window {
     __emitChainChanged(chainId: string): void;
     __cspViolations: string[];

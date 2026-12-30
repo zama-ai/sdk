@@ -12,6 +12,8 @@ metadata:
 files:
   - "**/*.{ts,mts,cts}"
 ignores:
+  - contracts/lib/**
+  - examples/react-turnkey-wallet/** # lints with ESLint
   - packages/sdk-daemon/src/generated/**
 rule:
   kind: comment
@@ -33,6 +35,9 @@ metadata:
   added: 2026-12-30
 files:
   - "**/*.tsx"
+ignores:
+  - contracts/lib/**
+  - examples/react-turnkey-wallet/** # lints with ESLint
 rule:
   kind: comment
   all:
@@ -53,6 +58,9 @@ metadata:
   added: 2026-12-30
 files:
   - "**/*.{js,mjs,cjs,jsx}"
+ignores:
+  - contracts/lib/**
+  - examples/react-turnkey-wallet/** # lints with ESLint
 rule:
   kind: comment
   all:

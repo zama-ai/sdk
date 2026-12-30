@@ -3,10 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { buildAbiSource, headerFor, loadAbi, repoRoot, targets } from "../build.mjs";
 
-// Generated ABI bodies are valid JS expressions but not strict JSON (keys are
-// unquoted). Tests need to read them back to compare against the artifact; the
-// Function-constructor is acceptable here because input comes from files under
-// this repository's source control.
+// Generated ABI bodies are valid JS expressions but not strict JSON (keys are unquoted).
 function parseAbiSource(source) {
   const match = source.match(/export const (\w+) = ([\s\S]+) as const;\s*$/u);
   if (!match) {

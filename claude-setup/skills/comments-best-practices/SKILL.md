@@ -67,7 +67,7 @@ Already at the floor, keep as is (an external constraint in one line that code c
 
 ## Never touch
 
-Directives read by tools: `eslint-disable`, `oxlint-disable`, `prettier-ignore`, `@ts-expect-error`, `@ts-ignore`, `"use client"`, codegen banners, license headers.
+Directives read by tools: `oxlint-disable`, `prettier-ignore`, `@ts-expect-error`, `@ts-ignore`, `"use client"`, codegen banners, license headers.
 
 ## Reviewing comments
 

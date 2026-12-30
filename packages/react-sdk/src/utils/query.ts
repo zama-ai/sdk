@@ -20,8 +20,6 @@ import { hashFn } from "@zama-fhe/sdk/query";
  *
  * Callers typically specify only `<TData>` (e.g. `useQuery<FheEncryptionKey>(...)`) while
  * factory options carry specific tuple keys (e.g. `readonly ["zama.fheEncryptionKey"]`).
- * We erase the QueryKey param via `AnyKeyQueryOptions` so callers don't need to
- * spell out the key type — any QueryKey subtype is accepted.
  */
 type AnyKeyQueryOptions<TData, TError> = UseQueryOptions<TData, TError, TData, AnyQueryKey>;
 type AnyKeySuspenseOptions<TData, TError> = UseSuspenseQueryOptions<
