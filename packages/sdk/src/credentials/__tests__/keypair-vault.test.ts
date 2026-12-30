@@ -394,6 +394,46 @@ describe("TransportKeyPairVault clear()/evict() racing an in-flight getOrCreate(
     expect(await vault.readStored(USER)).toBeNull();
   });
 
+  test("clear() drops the in-flight key pair even when the write lands before its delete settles", async () => {
+    const storage = new MemoryStorage();
+    let settleDelete!: () => void;
+    const deleteHeld = new Promise<void>((resolve) => {
+      settleDelete = resolve;
+    });
+    const realDelete = storage.delete.bind(storage);
+    vi.spyOn(storage, "delete").mockImplementationOnce(async (key) => {
+      await realDelete(key);
+      await deleteHeld;
+    });
+    const { generator, release, called } = makeGatedGenerator();
+    const vault = makeVault({ storage, generator });
+
+    const inFlight = vault.getOrCreate(USER);
+    await called;
+    const clearing = vault.clear(USER);
+    release();
+    await inFlight;
+    settleDelete();
+    await clearing;
+
+    expect(await vault.readStored(USER)).toBeNull();
+  });
+
+  test("clear() drops the in-flight key pair even when its storage delete fails", async () => {
+    const storage = new MemoryStorage();
+    vi.spyOn(storage, "delete").mockRejectedValueOnce(new Error("delete boom"));
+    const { generator, release, called } = makeGatedGenerator();
+    const vault = makeVault({ storage, generator });
+
+    const inFlight = vault.getOrCreate(USER);
+    await called;
+    await expect(vault.clear(USER)).resolves.toBeUndefined();
+    release();
+    await inFlight;
+
+    expect(await storage.get(userKey)).toBeNull();
+  });
+
   test("clear() on a scoped vault leaves the in-flight shared key pair to be stored", async () => {
     const storage = new MemoryStorage();
     const { generator, release, called } = makeGatedGenerator();

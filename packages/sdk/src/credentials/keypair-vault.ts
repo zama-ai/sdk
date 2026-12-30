@@ -298,9 +298,9 @@ export class TransportKeyPairVault {
    * @throws if wrapping the freshly generated private key fails (e.g. `crypto.subtle`
    *   unavailable in this environment). {@link KeyWrappingError}
    * @throws with `options.strict`, if a concurrent {@link clear}, {@link evict} or
-   *   {@link clearScope} deleted this key while a fresh one was being generated:
-   *   persistence is skipped either way (see the epoch check in the implementation), but a
-   *   strict caller cannot silently return the unpersisted result. {@link TransportKeyPairChangedError}
+   *   {@link clearScope} deletes this key while a fresh one is being generated: the fresh
+   *   key pair is not stored, so a strict caller cannot return it.
+   *   {@link TransportKeyPairChangedError}
    * @param options.strict - When `true`, a `storage.set` failure during persistence
    *   rejects instead of being logged and swallowed. Use for callers that hand a
    *   freshly generated key pair to an out-of-process ceremony (offline permits):
@@ -371,10 +371,8 @@ export class TransportKeyPairVault {
         }
       }
 
-      // If a delete bumped this key's epoch while `#generator()` (and, when
-      // derivationSecret is configured, the wrap above) were in flight, this
-      // generation started before the delete and must not persist: doing so would
-      // silently resurrect the key the delete just removed (see `#invalidate`).
+      // A delete during `#generator()` (or the wrap above) bumped the epoch: persisting
+      // now would resurrect the key it removed.
       if ((this.#epoch.get(key) ?? 0) === epochAtStart) {
         if (strict) {
           await this.#storage.set(key, entry);
@@ -395,7 +393,7 @@ export class TransportKeyPairVault {
         // ceremony's result once the signer comes back and `registerPermit`
         // can't find a matching key pair.
         throw new TransportKeyPairChangedError(
-          "The transport key pair was rotated while it was being generated, so the freshly " +
+          "The transport key pair was deleted or rotated while it was being generated, so the freshly " +
             "generated key pair could not be persisted. Retry.",
         );
       }
@@ -481,9 +479,9 @@ export class TransportKeyPairVault {
   }
 
   /**
-   * Bump `key`'s epoch before a delete, so a generation already in flight for it skips
-   * persisting instead of landing after the delete. This relies on the backing
-   * {@link GenericStorage} applying same-key writes in dispatch order.
+   * Call before the storage delete, so an in-flight generation's write can't land after
+   * it. Only sound if the backing {@link GenericStorage} applies same-key writes in
+   * dispatch order.
    */
   #invalidate(key: string): void {
     this.#epoch.set(key, (this.#epoch.get(key) ?? 0) + 1);
@@ -504,8 +502,8 @@ export class TransportKeyPairVault {
    * traffic to avoid the thundering-herd race must be able to trust that, not silently
    * still be exposed to it because a transient write failure was logged and dropped.
    *
-   * @throws if a concurrent {@link clearScope} rotates the key while this call is
-   *   generating one: for the same reason, this must reject rather than resolve with an
+   * @throws if a concurrent {@link evict} or {@link clearScope} deletes the key while this
+   *   call is generating one: for the same reason, this must reject rather than resolve with an
    *   unpersisted key pair. {@link TransportKeyPairChangedError}
    */
   async warmScope(): Promise<void> {
