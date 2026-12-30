@@ -41,8 +41,8 @@ export interface RpcOptions {
    * The UI will show "No tokens available." and token-scoped operation cards will stay hidden.
    */
   emptyRegistry?: boolean;
-  /** When true, every owner has a permanent grant for all contracts and no per-token grant. */
-  wildcardDelegation?: boolean;
+  /** The only grant every owner has, permanent: one per token, or one for all contracts. */
+  delegation?: "token" | "wildcard";
 }
 
 // ── ABI encoding helpers (Node.js) ────────────────────────────────────────────
@@ -143,9 +143,9 @@ function resolveEthCall(params: unknown[] | undefined, options: RpcOptions): str
   }
 
   // getUserDecryptionDelegationExpirationDate(delegator, delegate, contract) → uint64
-  if (sel === "0x3f462dbe" && options.wildcardDelegation) {
+  if (sel === "0x3f462dbe" && options.delegation) {
     const isWildcard = (tx.data ?? "").toLowerCase().endsWith("f".repeat(40));
-    return "0x" + abiU256(isWildcard ? 2n ** 64n - 1n : 0);
+    return "0x" + abiU256(isWildcard === (options.delegation === "wildcard") ? 2n ** 64n - 1n : 0);
   }
 
   // Token metadata: name(), symbol(), decimals(), totalSupply()

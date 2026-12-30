@@ -73,8 +73,8 @@ export interface RpcOptions {
    * The UI will show "No tokens available." and all action buttons will be disabled.
    */
   emptyRegistry?: boolean;
-  /** When true, every owner has a permanent grant for all contracts and no per-token grant. */
-  wildcardDelegation?: boolean;
+  /** The only grant every owner has, permanent: one per token, or one for all contracts. */
+  delegation?: "token" | "wildcard";
   /** Which network's RPC host and registry address to mock. Defaults to Sepolia. */
   network?: MockNetwork;
   /** Raw `balanceOf` result for every ERC-20 read. Unset returns "0x" (shown as "—"). */
@@ -186,9 +186,11 @@ function resolveDirectEthCall(to: string, data: string, options: RpcOptions): He
   }
 
   // getUserDecryptionDelegationExpirationDate(delegator, delegate, contract) → uint64
-  if (sel === "0x3f462dbe" && options.wildcardDelegation) {
+  if (sel === "0x3f462dbe" && options.delegation) {
     const isWildcard = data.toLowerCase().endsWith("f".repeat(40));
-    return hex("0x" + abiU256(isWildcard ? 2n ** 64n - 1n : 0));
+    return hex(
+      "0x" + abiU256(isWildcard === (options.delegation === "wildcard") ? 2n ** 64n - 1n : 0),
+    );
   }
 
   // Token metadata: name(), symbol(), decimals(), totalSupply()

@@ -262,7 +262,7 @@ const delegate = useDelegateDecryption(tokenAddress, { onSuccess });
 delegate.mutate({
   delegateAddress,
   expirationDate: noExpiry ? undefined : new Date(expirationInput),
-  // undefined → SDK sends PERMANENT_DELEGATION on-chain (permanent, no expiry)
+  // Without an expiration date, the SDK grants permanent access
 });
 ```
 
@@ -289,7 +289,7 @@ Token grants and the all-contracts grant are separate. Revoking a token's grant 
 
 ### Decrypt on behalf of (`DecryptAsCard.tsx`)
 
-Shows a live delegation status indicator as the user types the owner address:
+Shows the delegation status after the user submits the owner address:
 
 ```ts
 const delegationStatus = useDelegationStatus({
@@ -308,7 +308,7 @@ const decryptAs = useDecryptBalanceAs(tokenAddress);
 decryptAs.mutate({ delegatorAddress: ownerAddress });
 ```
 
-Note: `useDecryptBalanceAs`, `useDelegateDecryption`, and `useRevokeDelegation` all take a positional contract address as their first argument. `DelegationNotFoundError` and `DelegationExpiredError` from `@zama-fhe/sdk` are used to show user-friendly error messages.
+Note: `useDecryptBalanceAs` takes the token address as its first argument. `useDelegateDecryption` and `useRevokeDelegation` take a contract address: a token or `WILDCARD_CONTRACT`. `DelegationNotFoundError` and `DelegationExpiredError` from `@zama-fhe/sdk` are used to show user-friendly error messages.
 
 ---
 

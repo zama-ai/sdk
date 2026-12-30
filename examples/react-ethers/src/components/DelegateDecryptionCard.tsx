@@ -36,7 +36,7 @@ export function DelegateDecryptionCard({ token, disabled = false }: DelegateDecr
     try {
       const data = await delegate.mutateAsync({
         delegateAddress: getAddress(delegateAddress) as Address,
-        // undefined → SDK sends PERMANENT_DELEGATION on-chain (permanent, no expiry).
+        // Without an expiration date, the SDK grants permanent access.
         expirationDate: noExpiry ? undefined : new Date(expirationInput),
       });
       return { data };
