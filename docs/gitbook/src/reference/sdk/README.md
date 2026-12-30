@@ -14,6 +14,8 @@ API reference for the core `@zama-fhe/sdk` package. Each page documents a single
 
 🟨 Go to [**VaultClient**](VaultClient.md) for confidential ERC-4626 vaults: `defineVault`, `defineVaultGroup`, `createVaultClient`, batched deposits and redemptions, batch reads, claims and quits, for a vault on its own or a group that hides which vault you chose.
 
+🟨 Go to [**StakingClient**](StakingClient.md) for confidential staking pools: `defineStakingPool`, `createStakingClient`, stakes, unstakes and batch reads.
+
 🟨 Go to [**web() transport**](RelayerWeb.md) for browser-side FHE encryption via bundled WASM.
 
 🟨 Go to [**node() transport**](RelayerNode.md) for server-side FHE operations in Node.js.

@@ -7,11 +7,21 @@ import {
   TransactionRevertedError,
   WalletAccountChangedError,
 } from "../../errors";
+import type { GenericProvider, ReadContractConfig } from "../../types";
 import { LoggerService } from "../logger-service";
 import { describe, expect, test, vi } from "../../test-fixtures";
 
 const CONTRACT = getAddress("0x3333333333333333333333333333333333333333") as Address;
 const OTHER_ACCOUNT = getAddress("0x7777777777777777777777777777777777777777") as Address;
+
+/** Gives `provider` a `multicall` that answers each expiry read by its contract argument. */
+function mockExpiryReads(provider: GenericProvider, expiries: ReadonlyMap<Address, bigint>) {
+  const multicall = vi.fn(async ({ calls }: { calls: readonly ReadContractConfig[] }) =>
+    calls.map((call) => expiries.get((call.args as readonly Address[])[2]!) ?? 0n),
+  );
+  provider.multicall = multicall as unknown as NonNullable<GenericProvider["multicall"]>;
+  return multicall;
+}
 
 describe("DelegationService", () => {
   test("reports active delegation for permanent and future expiries", async ({
@@ -146,18 +156,19 @@ describe("DelegationService", () => {
     const activeContract = getAddress("0x1111111111111111111111111111111111111111") as Address;
     const missingContract = getAddress("0x2222222222222222222222222222222222222222") as Address;
     const expiredContract = getAddress("0x4444444444444444444444444444444444444444") as Address;
-    // getStatus reads the target contract row and the wildcard row for each contract.
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce(MAX_UINT64) // activeContract row
-      .mockResolvedValueOnce(0n) // activeContract wildcard row (unused, already active)
-      .mockResolvedValueOnce(0n) // missingContract row
-      .mockResolvedValueOnce(0n) // missingContract wildcard row
-      .mockResolvedValueOnce(10n) // expiredContract row
-      .mockResolvedValueOnce(0n); // expiredContract wildcard row
+    const futureContract = getAddress("0x5555555555555555555555555555555555555555") as Address;
+    const expiries = new Map<Address, bigint>([
+      [activeContract, MAX_UINT64],
+      [missingContract, 0n],
+      [expiredContract, 10n],
+      [futureContract, 30n],
+      [WILDCARD_CONTRACT, 0n],
+    ]);
+    const multicall = mockExpiryReads(provider, expiries);
     vi.mocked(provider.getBlockTimestamp).mockResolvedValue(20n);
 
     const inactive = await delegationService.findInactiveDelegations(
-      [activeContract, missingContract, expiredContract],
+      [activeContract, missingContract, expiredContract.toLowerCase() as Address, futureContract],
       delegatorAddress,
       delegateAddress,
     );
@@ -165,6 +176,108 @@ describe("DelegationService", () => {
     expect(inactive.get(missingContract)).toMatchObject({ code: "DELEGATION_NOT_FOUND" });
     expect(inactive.get(expiredContract)).toMatchObject({ code: "DELEGATION_EXPIRED" });
     expect(inactive.has(activeContract)).toBe(false);
+    expect(inactive.has(futureContract)).toBe(false);
+    expect(multicall).toHaveBeenCalledOnce();
+    const readContracts = vi
+      .mocked(multicall)
+      .mock.calls[0]![0].calls.map((call) => (call.args as readonly Address[])[2]);
+    expect(readContracts).toHaveLength(5);
+    expect(readContracts.filter((contract) => contract === WILDCARD_CONTRACT)).toHaveLength(1);
+    expect(provider.readContract).not.toHaveBeenCalled();
+    expect(provider.getBlockTimestamp).toHaveBeenCalledOnce();
+  });
+
+  test("finds no inactive delegation when the wildcard delegation is active", async ({
+    delegationService,
+    provider,
+    delegatorAddress,
+    delegateAddress,
+  }) => {
+    const missingContract = getAddress("0x2222222222222222222222222222222222222222") as Address;
+    const expiredContract = getAddress("0x4444444444444444444444444444444444444444") as Address;
+    mockExpiryReads(
+      provider,
+      new Map<Address, bigint>([
+        [missingContract, 0n],
+        [expiredContract, 10n],
+        [WILDCARD_CONTRACT, MAX_UINT64],
+      ]),
+    );
+    vi.mocked(provider.getBlockTimestamp).mockResolvedValue(20n);
+
+    const inactive = await delegationService.findInactiveDelegations(
+      [missingContract, expiredContract],
+      delegatorAddress,
+      delegateAddress,
+    );
+
+    expect(inactive.size).toBe(0);
+  });
+
+  test("findInactiveDelegations reads no block timestamp when no expiry is finite", async ({
+    delegationService,
+    provider,
+    delegatorAddress,
+    delegateAddress,
+  }) => {
+    const missingContract = getAddress("0x2222222222222222222222222222222222222222") as Address;
+    mockExpiryReads(
+      provider,
+      new Map<Address, bigint>([
+        [CONTRACT, MAX_UINT64],
+        [missingContract, 0n],
+        [WILDCARD_CONTRACT, 0n],
+      ]),
+    );
+
+    const inactive = await delegationService.findInactiveDelegations(
+      [CONTRACT, missingContract],
+      delegatorAddress,
+      delegateAddress,
+    );
+
+    expect([...inactive.keys()]).toEqual([missingContract]);
+    expect(provider.getBlockTimestamp).not.toHaveBeenCalled();
+  });
+
+  test("findInactiveDelegations rejects with the error of a failed read", async ({
+    delegationService,
+    provider,
+    delegatorAddress,
+    delegateAddress,
+  }) => {
+    const failure = Object.assign(new Error("limit exceeded"), { code: -32005 });
+    provider.multicall = vi.fn().mockRejectedValue(failure);
+
+    await expect(
+      delegationService.findInactiveDelegations(
+        [CONTRACT, getAddress("0x2222222222222222222222222222222222222222")],
+        delegatorAddress,
+        delegateAddress,
+      ),
+    ).rejects.toBe(failure);
+    expect(provider.multicall).toHaveBeenCalledOnce();
+    expect(provider.readContract).not.toHaveBeenCalled();
+  });
+
+  test("findInactiveDelegations reads nothing for no contracts", async ({
+    delegationService,
+    provider,
+    delegatorAddress,
+    delegateAddress,
+  }) => {
+    provider.multicall = vi.fn();
+
+    const inactive = await delegationService.findInactiveDelegations(
+      [],
+      delegatorAddress,
+      delegateAddress,
+    );
+
+    expect(inactive.size).toBe(0);
+    expect(provider.multicall).not.toHaveBeenCalled();
+    expect(provider.readContract).not.toHaveBeenCalled();
+    expect(provider.getBlockTimestamp).not.toHaveBeenCalled();
   });
 
   test("delegateDecryption validates input before writing to ACL", async ({

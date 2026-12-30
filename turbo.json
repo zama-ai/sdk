@@ -47,7 +47,7 @@
     "//#abi:build": {
       "dependsOn": ["//#contracts:build"],
       "inputs": [
-        "contracts/out/ConfidentialWrapperV3.sol/ConfidentialWrapperV3.json",
+        "contracts/out/ConfidentialWrapper.sol/ConfidentialWrapper.json",
         "contracts/out/Impl.sol/IACL.json",
         "contracts/out/IERC165.sol/IERC165.json",
         "contracts/out/IERC1363.sol/IERC1363.json",

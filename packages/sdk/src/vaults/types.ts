@@ -145,7 +145,8 @@ export interface PreparedFinalize extends BatchRef {
 /** An operation that can be sent for a batch. */
 export type BatchAction = "claim" | "quit" | "dispatch" | "finalize";
 
-interface BatchBase extends BatchRef {
+/** What a batch has in every state. */
+export interface BatchBase extends BatchRef {
   /** The time the batch opened, in chain seconds. */
   readonly createdAt: bigint;
   /** The time from which anyone may dispatch it, in chain seconds, fixed when it opened. */
@@ -158,21 +159,46 @@ interface BatchBase extends BatchRef {
   readonly actions: readonly BatchAction[];
   /** The block timestamp the read was made at. */
   readonly observedAt: bigint;
-  /** The next chain time at which `actions` can change on its own, or `null`. */
+  /** The next chain time at which the batch can change on its own, or `null`. */
   readonly nextChangeAt: bigint | null;
 }
 
-interface DispatchedTimes {
+/** What a batch has once it was dispatched. */
+export interface DispatchedTimes {
   /** When it was dispatched, in chain seconds. */
   readonly dispatchedAt: bigint;
-  /** The time after which the batch can no longer settle, in chain seconds. */
+  /**
+   * The time from which finalizing cancels the batch if its funds have not gone to the vault yet,
+   * in chain seconds. If they have, it can still settle.
+   */
   readonly cancelsAt: bigint;
+}
+
+/** A batch's request to a vault that settles asynchronously, such as an unstake in its cooldown. */
+export interface AsyncRequest {
+  /** The earliest time the vault may settle it, in chain seconds, or `null` when the vault gives none. */
+  readonly releasesAt: bigint | null;
 }
 
 /** One batch as read from chain. */
 export type Batch =
   | (BatchBase & { readonly state: "pending" })
-  | (BatchBase & DispatchedTimes & { readonly state: "dispatched" | "canceled" })
+  | (BatchBase &
+      DispatchedTimes & {
+        readonly state: "dispatched";
+        /** Waiting for a keeper, or for a vault that gives no release time. */
+        readonly phase: "processing";
+        /** The request the vault holds for the batch, or `null` when it holds none. */
+        readonly asyncRequest: AsyncRequest | null;
+      })
+  | (BatchBase &
+      DispatchedTimes & {
+        readonly state: "dispatched";
+        /** The vault cannot settle it before `asyncRequest.releasesAt`. */
+        readonly phase: "cooldown";
+        readonly asyncRequest: { readonly releasesAt: bigint };
+      })
+  | (BatchBase & DispatchedTimes & { readonly state: "canceled" })
   | (BatchBase &
       DispatchedTimes & {
         readonly state: "finalized";

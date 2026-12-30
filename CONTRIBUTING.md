@@ -48,7 +48,7 @@ codemods/
   sdk-migration-v3/   # Upgrade codemod for the v3.x line
   sdk-migration-v4/   # Upgrade codemod from v3.x to v4.x
 examples/         # 6 runnable example apps (react-viem/wagmi/ethers, react-turnkey-wallet, node-*)
-contracts/        # Foundry contracts + forge-fhevm submodule (soldeer deps)
+contracts/        # Foundry contracts (soldeer deps)
 docs/             # GitBook source (docs/gitbook/src), agent guides (docs/agents), diagrams
 scripts/          # Build, docs, LLM-corpus, and api-report tooling
 ```

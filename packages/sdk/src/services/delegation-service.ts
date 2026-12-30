@@ -28,6 +28,7 @@ import type {
   WalletAccount,
   WriteContractConfig,
 } from "../types";
+import { readContracts } from "../utils/multicall";
 import { submitTransaction } from "../utils/submit-transaction";
 
 type AclTransactionOperation = Extract<
@@ -226,6 +227,18 @@ export class DelegationService {
         ? await this.#provider.getBlockTimestamp()
         : undefined;
 
+    return this.#combineStatus(contractExpiry, wildcardExpiry, now);
+  }
+
+  /**
+   * Active if either expiry is active. Otherwise the later expiry wins, so an expired grant
+   * reads as expired rather than not found.
+   */
+  #combineStatus(
+    contractExpiry: bigint,
+    wildcardExpiry: bigint,
+    now: bigint | undefined,
+  ): DelegationStatus {
     const contractStatus = this.#resolveStatus(contractExpiry, now);
     if (contractStatus.isActive) {
       return contractStatus;
@@ -362,20 +375,32 @@ export class DelegationService {
     delegateAddress: Address,
   ): Promise<Map<Address, DelegationNotFoundError | DelegationExpiredError>> {
     const inactive = new Map<Address, DelegationNotFoundError | DelegationExpiredError>();
-    await Promise.all(
-      contractAddresses.map(async (contractAddress) => {
-        try {
-          await this.assertDelegationActive(contractAddress, delegatorAddress, delegateAddress);
-        } catch (error) {
-          if (error instanceof DelegationNotFoundError || error instanceof DelegationExpiredError) {
-            const normalizedContract = getAddress(contractAddress);
-            inactive.set(normalizedContract, error);
-            return;
-          }
-          throw error;
-        }
-      }),
+    if (contractAddresses.length === 0) {
+      return inactive;
+    }
+    const normalizedDelegator = getAddress(delegatorAddress);
+    const normalizedDelegate = getAddress(delegateAddress);
+    const contracts = [...new Set(contractAddresses.map((address) => getAddress(address)))];
+    const acl = this.#router.relayer.chain.aclContractAddress;
+    // One read per contract, then the wildcard expiry, which applies to every contract.
+    const expiries = await readContracts(
+      this.#provider,
+      [...contracts, WILDCARD_CONTRACT].map((contract) =>
+        getDelegationExpiryContract(acl, normalizedDelegator, normalizedDelegate, contract),
+      ),
     );
+    const wildcardExpiry = expiries[contracts.length] ?? 0n;
+    const now = expiries.some((expiry) => this.#needsBlockTimestamp(expiry))
+      ? await this.#provider.getBlockTimestamp()
+      : undefined;
+
+    for (const [index, contract] of contracts.entries()) {
+      const status = this.#combineStatus(expiries[index] ?? 0n, wildcardExpiry, now);
+      const error = this.#inactiveError(status, contract, normalizedDelegator, normalizedDelegate);
+      if (error) {
+        inactive.set(contract, error);
+      }
+    }
     return inactive;
   }
 
@@ -387,21 +412,38 @@ export class DelegationService {
     const normalizedContract = getAddress(contractAddress);
     const normalizedDelegator = getAddress(delegatorAddress);
     const normalizedDelegate = getAddress(delegateAddress);
-    const { isActive, expiryTimestamp } = await this.getStatus({
+    const status = await this.getStatus({
       contractAddress: normalizedContract,
       delegatorAddress: normalizedDelegator,
       delegateAddress: normalizedDelegate,
     });
+    const error = this.#inactiveError(
+      status,
+      normalizedContract,
+      normalizedDelegator,
+      normalizedDelegate,
+    );
+    if (error) {
+      throw error;
+    }
+  }
+
+  #inactiveError(
+    { isActive, expiryTimestamp }: DelegationStatus,
+    contract: Address,
+    delegator: Address,
+    delegate: Address,
+  ): DelegationNotFoundError | DelegationExpiredError | undefined {
     if (isActive) {
-      return;
+      return undefined;
     }
     if (expiryTimestamp === 0n) {
-      throw new DelegationNotFoundError(
-        `No active delegation from ${normalizedDelegator} to ${normalizedDelegate} for ${normalizedContract}`,
+      return new DelegationNotFoundError(
+        `No active delegation from ${delegator} to ${delegate} for ${contract}`,
       );
     }
-    throw new DelegationExpiredError(
-      `Delegation from ${normalizedDelegator} to ${normalizedDelegate} for ${normalizedContract} has expired`,
+    return new DelegationExpiredError(
+      `Delegation from ${delegator} to ${delegate} for ${contract} has expired`,
     );
   }
 }

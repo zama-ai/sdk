@@ -7,7 +7,7 @@ description: Query hook that reads one vault batch with its state, its timings, 
 
 Query hook that reads one batch: its `state`, its timings, the account's deposit, and the `actions` you can send now. Wraps [`VaultClient.readBatch`](../sdk/VaultClient.md#readbatch).
 
-The query refetches when `nextChangeAt` passes. While the batch waits for a keeper, it polls every 15 seconds. It stops refetching once the batch is finalized or canceled.
+The query refetches when `nextChangeAt` passes, and at least every hour. While the batch waits for a keeper, it polls every 15 seconds. It does not poll while `phase` is `"cooldown"`. It stops refetching once the batch is finalized or canceled.
 
 ## Import
 
@@ -84,7 +84,7 @@ Passing `refetchInterval` replaces both the refetch on `nextChangeAt` and the po
 import { type Batch } from "@zama-fhe/sdk/vaults";
 ```
 
-The `data` property is a [`Batch`](../sdk/VaultClient.md#batch), or `undefined` while loading or disabled. `Batch` is a union keyed on `state`: narrow on it before reading `cancelsAt` or `exchangeRate`. Each action in `actions` maps to [`useClaim`](./useClaim.md), [`useQuit`](./useQuit.md), [`useDispatch`](./useDispatch.md) or [`useFinalize`](./useFinalize.md).
+The `data` property is a [`Batch`](../sdk/VaultClient.md#batch), or `undefined` while loading or disabled. `Batch` is a union keyed on `state`: narrow on it before reading `cancelsAt`, `phase`, `asyncRequest` or `exchangeRate`. Each action in `actions` maps to [`useClaim`](./useClaim.md), [`useQuit`](./useQuit.md), [`useDispatch`](./useDispatch.md) or [`useFinalize`](./useFinalize.md).
 
 {% include ".gitbook/includes/query-result.md" %}
 

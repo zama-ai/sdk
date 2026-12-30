@@ -8,7 +8,7 @@ export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", ".."
 // Each entry maps a Forge artifact to one SDK ABI file.
 export const targets = [
   {
-    artifactPath: "contracts/out/ConfidentialWrapperV3.sol/ConfidentialWrapperV3.json",
+    artifactPath: "contracts/out/ConfidentialWrapper.sol/ConfidentialWrapper.json",
     path: "packages/sdk/src/abi/confidential-wrapper.abi.ts",
     exportName: "confidentialWrapperAbi",
   },

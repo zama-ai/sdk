@@ -139,6 +139,39 @@
 - **sdk:** read a revoked KMS context only from host-chain errors ([#1090](https://github.com/zama-ai/sdk/issues/1090)) ([e4c1f3b]())
 - **sdk:** report a transaction the user rejects in the wallet as SigningRejectedError ([#1079](https://github.com/zama-ai/sdk/issues/1079)) ([f4563dd]())
 
+## [3.11.0-beta.4](https://github.com/zama-ai/sdk/compare/v3.11.0-beta.3...v3.11.0-beta.4) (2026-12-28)
+
+### Bug Fixes
+
+- **sdk:** batch balance and delegation reads in batchDecryptBalancesAs ([#1167](https://github.com/zama-ai/sdk/issues/1167)) ([1f2d510]())
+
+## [3.11.0-beta.3](https://github.com/zama-ai/sdk/compare/v3.11.0-beta.2...v3.11.0-beta.3) (2026-12-28)
+
+### Bug Fixes
+
+- **sdk:** map the delegation-check denial to DelegationNotPropagatedError ([#1164](https://github.com/zama-ai/sdk/issues/1164)) ([7debc1b]())
+
+### Performance Improvements
+
+- **sdk:** read registry page metadata in one multicall ([#1162](https://github.com/zama-ai/sdk/issues/1162)) ([e79390e]())
+
+## [3.11.0-beta.2](https://github.com/zama-ai/sdk/compare/v3.11.0-beta.1...v3.11.0-beta.2) (2026-12-23)
+
+### Features
+
+- **sdk:** add a staking client and hooks ([#1150](https://github.com/zama-ai/sdk/issues/1150)) ([0912eae]())
+- **sdk:** report when an asynchronous vault releases a dispatched batch ([#1149](https://github.com/zama-ai/sdk/issues/1149)) ([c10f4a1]())
+
+## [3.11.0-beta.1](https://github.com/zama-ai/sdk/compare/v3.10.0...v3.11.0-beta.1) (2026-12-22)
+
+### Features
+
+- **sdk:** test against the protocol-apps v3.2.0 wrapper and drop forge-fhevm ([#1114](https://github.com/zama-ai/sdk/issues/1114)) ([2d0c7be]())
+
+### Bug Fixes
+
+- **sdk:** serve the default token lists from registry.zama.org ([#1148](https://github.com/zama-ai/sdk/issues/1148)) ([cbf2030]())
+
 ## [3.10.0](https://github.com/zama-ai/sdk/compare/v3.9.2...v3.10.0) (2026-12-21)
 
 ### Features

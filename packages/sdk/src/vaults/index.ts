@@ -15,12 +15,15 @@ export {
   type VaultIdOf,
 } from "./config";
 export type {
+  AsyncRequest,
   Batch,
   BatchAction,
+  BatchBase,
   BatchRef,
   BatchState,
   BatcherRef,
   Call,
+  DispatchedTimes,
   GroupJoinInput,
   GroupJoinOptions,
   OperatorApprovalCall,

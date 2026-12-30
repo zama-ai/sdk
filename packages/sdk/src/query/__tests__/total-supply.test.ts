@@ -21,4 +21,17 @@ describe("totalSupplyQueryOptions", () => {
       expect.objectContaining({ functionName: "inferredTotalSupply", address: WRAPPER }),
     );
   });
+
+  test("stays idle and reads nothing from the chain when disabled", async ({
+    sdk,
+    provider,
+    observeQuery,
+  }) => {
+    const result = await observeQuery(
+      totalSupplyQueryOptions(sdk, WRAPPER, { query: { enabled: false } }),
+    );
+
+    expect(result).toMatchObject({ status: "pending", fetchStatus: "idle" });
+    expect(provider.readContract).not.toHaveBeenCalled();
+  });
 });

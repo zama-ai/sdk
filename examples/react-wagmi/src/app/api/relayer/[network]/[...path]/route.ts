@@ -94,6 +94,7 @@ async function proxy(req: NextRequest, network: string, path: string[]) {
       method: req.method,
       headers: forwardHeaders(req.headers, upstream.apiKey),
       body: req.body,
+      redirect: "error",
       // Abort after 30 s so a hanging relayer doesn't block the Next.js server indefinitely.
       signal: AbortSignal.timeout(30_000),
       // @ts-expect-error -- Node fetch supports duplex for streaming bodies

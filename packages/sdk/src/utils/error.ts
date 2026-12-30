@@ -191,6 +191,20 @@ export function isNotEntitledMessage(message: string): boolean {
 }
 
 /**
+ * `@fhevm/sdk`'s delegated-decrypt gate (`checkDelegation`) throws `Delegate <a> is
+ * not delegated by <b> to user decrypt handle <h> on contract <c>!` when the
+ * ACL reports no delegation for a handle, which can be transient while a recent
+ * delegation propagates or the RPC node lags. Matching it lets {@link wrapDecryptError}
+ * surface the retryable DelegationNotPropagatedError.
+ *
+ * The `error.test.ts` drift guard reads the installed `@fhevm/sdk` source and
+ * fails loudly if the message is reworded.
+ */
+export function isNotDelegatedMessage(message: string): boolean {
+  return message.toLowerCase().includes("is not delegated by");
+}
+
+/**
  * Matches `@fhevm/sdk` rejecting a stored transport key pair as stale (typically after a KMS/TKMS
  * rotation), which surfaces as {@link InvalidTransportKeyPairError} so the key pair is regenerated.
  */

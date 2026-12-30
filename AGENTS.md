@@ -7,7 +7,7 @@
 Use pnpm, at the version pinned by `packageManager` in `package.json`, on Node 26.13 or later. Don't use npm or yarn, except npm 11 inside `examples/` (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ```bash
-pnpm install          # also initializes git submodules, runs forge soldeer install, and sets up git hooks
+pnpm install          # also runs forge soldeer install and sets up git hooks
 pnpm build            # build packages
 pnpm test:run         # unit tests
 pnpm typecheck

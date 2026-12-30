@@ -665,6 +665,10 @@ export interface ClearValueTypeMap {
 export function confidentialBalanceOfContract(tokenAddress: Address, userAddress: Address): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -676,8 +680,28 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -977,10 +1001,6 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -1019,6 +1039,22 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -1027,6 +1063,48 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -1076,6 +1154,40 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -1103,6 +1215,32 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -1142,26 +1280,32 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -1191,6 +1335,26 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -1248,6 +1412,12 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -1418,6 +1588,26 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -1468,6 +1658,26 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -1479,6 +1689,26 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -1586,14 +1816,6 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -1666,12 +1888,24 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -1682,8 +1916,20 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -1698,8 +1944,24 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -1716,6 +1978,10 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -1750,6 +2016,14 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -1764,6 +2038,14 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -1783,6 +2065,14 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -1801,6 +2091,10 @@ export function confidentialBalanceOfContract(tokenAddress: Address, userAddress
 export function confidentialTotalSupplyContract(tokenAddress: Address): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -1812,8 +2106,28 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -2113,10 +2427,6 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -2155,6 +2465,22 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -2163,6 +2489,48 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -2212,6 +2580,40 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -2239,6 +2641,32 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -2278,26 +2706,32 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -2327,6 +2761,26 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -2384,6 +2838,12 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -2554,6 +3014,26 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -2604,6 +3084,26 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -2615,6 +3115,26 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -2722,14 +3242,6 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -2802,12 +3314,24 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -2818,8 +3342,20 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -2834,8 +3370,24 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -2852,6 +3404,10 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -2886,6 +3442,14 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -2900,6 +3464,14 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -2919,6 +3491,14 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -2937,6 +3517,10 @@ export function confidentialTotalSupplyContract(tokenAddress: Address): {
 export function confidentialTransferAndCallContract(encryptedErc20: Address, to: Address, encryptedAmount: EncryptedValue, inputProof: Hex, data: Hex): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -2948,8 +3532,28 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -3249,10 +3853,6 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -3291,6 +3891,22 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -3299,6 +3915,48 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -3348,6 +4006,40 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -3375,6 +4067,32 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -3414,26 +4132,32 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -3463,6 +4187,26 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -3520,6 +4264,12 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -3690,6 +4440,26 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -3740,6 +4510,26 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -3751,6 +4541,26 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -3858,14 +4668,6 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -3938,12 +4740,24 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -3954,8 +4768,20 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -3970,8 +4796,24 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -3988,6 +4830,10 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -4022,6 +4868,14 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -4036,6 +4890,14 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -4055,6 +4917,14 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -4073,6 +4943,10 @@ export function confidentialTransferAndCallContract(encryptedErc20: Address, to:
 export function confidentialTransferContract(encryptedErc20: Address, to: Address, encryptedAmount: EncryptedValue, inputProof: Hex): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -4084,8 +4958,28 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -4385,10 +5279,6 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -4427,6 +5317,22 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -4435,6 +5341,48 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -4484,6 +5432,40 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -4511,6 +5493,32 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -4550,26 +5558,32 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -4599,6 +5613,26 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -4656,6 +5690,12 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -4826,6 +5866,26 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -4876,6 +5936,26 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -4887,6 +5967,26 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -4994,14 +6094,6 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -5074,12 +6166,24 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -5090,8 +6194,20 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -5106,8 +6222,24 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -5124,6 +6256,10 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -5158,6 +6294,14 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -5172,6 +6316,14 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -5191,6 +6343,14 @@ export function confidentialTransferContract(encryptedErc20: Address, to: Addres
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -5217,6 +6377,10 @@ export interface ConfidentialTransferEvent {
 export function confidentialTransferFromAndCallContract(encryptedErc20: Address, from: Address, to: Address, encryptedAmount: EncryptedValue, inputProof: Hex, data: Hex): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -5228,8 +6392,28 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -5529,10 +6713,6 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -5571,6 +6751,22 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -5579,6 +6775,48 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -5628,6 +6866,40 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -5655,6 +6927,32 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -5694,26 +6992,32 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -5743,6 +7047,26 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -5800,6 +7124,12 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -5970,6 +7300,26 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -6020,6 +7370,26 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -6031,6 +7401,26 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -6138,14 +7528,6 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -6218,12 +7600,24 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -6234,8 +7628,20 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -6250,8 +7656,24 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -6268,6 +7690,10 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -6302,6 +7728,14 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -6316,6 +7750,14 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -6335,6 +7777,14 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -6353,6 +7803,10 @@ export function confidentialTransferFromAndCallContract(encryptedErc20: Address,
 export function confidentialTransferFromContract(encryptedErc20: Address, from: Address, to: Address, encryptedAmount: EncryptedValue, inputProof: Hex): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -6364,8 +7818,28 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -6665,10 +8139,6 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -6707,6 +8177,22 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -6715,6 +8201,48 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -6764,6 +8292,40 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -6791,6 +8353,32 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -6830,26 +8418,32 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -6879,6 +8473,26 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -6936,6 +8550,12 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -7106,6 +8726,26 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -7156,6 +8796,26 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -7167,6 +8827,26 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -7274,14 +8954,6 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -7354,12 +9026,24 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -7370,8 +9054,20 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -7386,8 +9082,24 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -7404,6 +9116,10 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -7438,6 +9154,14 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -7452,6 +9176,14 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -7471,6 +9203,14 @@ export function confidentialTransferFromContract(encryptedErc20: Address, from: 
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -8300,6 +10040,10 @@ export type FhevmRuntimeConfig = Parameters<typeof setFhevmRuntimeConfig>[0];
 export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: EncryptedValue, unwrapAmountCleartext: bigint, decryptionProof: Hex): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -8311,8 +10055,28 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -8612,10 +10376,6 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -8654,6 +10414,22 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -8662,6 +10438,48 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -8711,6 +10529,40 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -8738,6 +10590,32 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -8777,26 +10655,32 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -8826,6 +10710,26 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -8883,6 +10787,12 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -9053,6 +10963,26 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -9103,6 +11033,26 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -9114,6 +11064,26 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -9221,14 +11191,6 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -9301,12 +11263,24 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -9317,8 +11291,20 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -9333,8 +11319,24 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -9351,6 +11353,10 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -9385,6 +11391,14 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -9399,6 +11413,14 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -9418,6 +11440,14 @@ export function finalizeUnwrapContract(wrapper: Address, unwrapRequestId: Encryp
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -9854,6 +11884,10 @@ export const indexedDBStorage: IndexedDBStorage;
 export function inferredTotalSupplyContract(wrapperAddress: Address): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -9865,8 +11899,28 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -10166,10 +12220,6 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -10208,6 +12258,22 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -10216,6 +12282,48 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -10265,6 +12373,40 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -10292,6 +12434,32 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -10331,26 +12499,32 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -10380,6 +12554,26 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -10437,6 +12631,12 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -10607,6 +12807,26 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -10657,6 +12877,26 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -10668,6 +12908,26 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -10775,14 +13035,6 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -10855,12 +13107,24 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -10871,8 +13135,20 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -10887,8 +13163,24 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -10905,6 +13197,10 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -10939,6 +13235,14 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -10953,6 +13257,14 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -10972,6 +13284,14 @@ export function inferredTotalSupplyContract(wrapperAddress: Address): {
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -11588,6 +13908,10 @@ export function isHandleDelegatedContract(aclAddress: Address, delegatorAddress:
 export function isOperatorContract(tokenAddress: Address, holder: Address, spender: Address): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -11599,8 +13923,28 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -11900,10 +14244,6 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -11942,6 +14282,22 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -11950,6 +14306,48 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -11999,6 +14397,40 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -12026,6 +14458,32 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -12065,26 +14523,32 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -12114,6 +14578,26 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -12171,6 +14655,12 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -12341,6 +14831,26 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -12391,6 +14901,26 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -12402,6 +14932,26 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -12509,14 +15059,6 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -12589,12 +15131,24 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -12605,8 +15159,20 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -12621,8 +15187,24 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -12639,6 +15221,10 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -12673,6 +15259,14 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -12687,6 +15281,14 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -12706,6 +15308,14 @@ export function isOperatorContract(tokenAddress: Address, holder: Address, spend
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -13385,6 +15995,10 @@ export type PrepareTransactionRequest = ConfidentialTransferRequest | Confidenti
 export function rateContract(tokenAddress: Address): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -13396,8 +16010,28 @@ export function rateContract(tokenAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -13697,10 +16331,6 @@ export function rateContract(tokenAddress: Address): {
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -13739,6 +16369,22 @@ export function rateContract(tokenAddress: Address): {
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -13747,6 +16393,48 @@ export function rateContract(tokenAddress: Address): {
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -13796,6 +16484,40 @@ export function rateContract(tokenAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -13823,6 +16545,32 @@ export function rateContract(tokenAddress: Address): {
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -13862,26 +16610,32 @@ export function rateContract(tokenAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -13911,6 +16665,26 @@ export function rateContract(tokenAddress: Address): {
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -13968,6 +16742,12 @@ export function rateContract(tokenAddress: Address): {
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -14138,6 +16918,26 @@ export function rateContract(tokenAddress: Address): {
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -14188,6 +16988,26 @@ export function rateContract(tokenAddress: Address): {
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -14199,6 +17019,26 @@ export function rateContract(tokenAddress: Address): {
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -14306,14 +17146,6 @@ export function rateContract(tokenAddress: Address): {
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -14386,12 +17218,24 @@ export function rateContract(tokenAddress: Address): {
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -14402,8 +17246,20 @@ export function rateContract(tokenAddress: Address): {
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -14418,8 +17274,24 @@ export function rateContract(tokenAddress: Address): {
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -14436,6 +17308,10 @@ export function rateContract(tokenAddress: Address): {
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -14470,6 +17346,14 @@ export function rateContract(tokenAddress: Address): {
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -14484,6 +17368,14 @@ export function rateContract(tokenAddress: Address): {
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -14503,6 +17395,14 @@ export function rateContract(tokenAddress: Address): {
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -14887,6 +17787,10 @@ export interface SerializedTransportKeyPair {
 export function setOperatorContract(tokenAddress: Address, operator: Address, until?: number): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -14898,8 +17802,28 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -15199,10 +18123,6 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -15241,6 +18161,22 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -15249,6 +18185,48 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -15298,6 +18276,40 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -15325,6 +18337,32 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -15364,26 +18402,32 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -15413,6 +18457,26 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -15470,6 +18534,12 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -15640,6 +18710,26 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -15690,6 +18780,26 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -15701,6 +18811,26 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -15808,14 +18938,6 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -15888,12 +19010,24 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -15904,8 +19038,20 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -15920,8 +19066,24 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -15938,6 +19100,10 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -15972,6 +19138,14 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -15986,6 +19160,14 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -16005,6 +19187,14 @@ export function setOperatorContract(tokenAddress: Address, operator: Address, un
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -16706,6 +19896,10 @@ export { TypedValue }
 export function underlyingContract(wrapperAddress: Address): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -16717,8 +19911,28 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -17018,10 +20232,6 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -17060,6 +20270,22 @@ export function underlyingContract(wrapperAddress: Address): {
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -17068,6 +20294,48 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -17117,6 +20385,40 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -17144,6 +20446,32 @@ export function underlyingContract(wrapperAddress: Address): {
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -17183,26 +20511,32 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -17232,6 +20566,26 @@ export function underlyingContract(wrapperAddress: Address): {
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -17289,6 +20643,12 @@ export function underlyingContract(wrapperAddress: Address): {
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -17459,6 +20819,26 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -17509,6 +20889,26 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -17520,6 +20920,26 @@ export function underlyingContract(wrapperAddress: Address): {
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -17627,14 +21047,6 @@ export function underlyingContract(wrapperAddress: Address): {
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -17707,12 +21119,24 @@ export function underlyingContract(wrapperAddress: Address): {
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -17723,8 +21147,20 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -17739,8 +21175,24 @@ export function underlyingContract(wrapperAddress: Address): {
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -17757,6 +21209,10 @@ export function underlyingContract(wrapperAddress: Address): {
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -17791,6 +21247,14 @@ export function underlyingContract(wrapperAddress: Address): {
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -17805,6 +21269,14 @@ export function underlyingContract(wrapperAddress: Address): {
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -17824,6 +21296,14 @@ export function underlyingContract(wrapperAddress: Address): {
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -17897,6 +21377,10 @@ export interface UnwrapAllRequest {
 export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: EncryptedValue): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -17908,8 +21392,28 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -18209,10 +21713,6 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -18251,6 +21751,22 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -18259,6 +21775,48 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -18308,6 +21866,40 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -18335,6 +21927,32 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -18374,26 +21992,32 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -18423,6 +22047,26 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -18480,6 +22124,12 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -18650,6 +22300,26 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -18700,6 +22370,26 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -18711,6 +22401,26 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -18818,14 +22528,6 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -18898,12 +22600,24 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -18914,8 +22628,20 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -18930,8 +22656,24 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -18948,6 +22690,10 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -18982,6 +22728,14 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -18996,6 +22750,14 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -19015,6 +22777,14 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -19033,6 +22803,10 @@ export function unwrapAmountContract(wrapperAddress: Address, unwrapRequestId: E
 export function unwrapContract(encryptedErc20: Address, from: Address, to: Address, encryptedAmount: EncryptedValue, inputProof: Hex): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -19044,8 +22818,28 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -19345,10 +23139,6 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -19387,6 +23177,22 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -19395,6 +23201,48 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -19444,6 +23292,40 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -19471,6 +23353,32 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -19510,26 +23418,32 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -19559,6 +23473,26 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -19616,6 +23550,12 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -19786,6 +23726,26 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -19836,6 +23796,26 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -19847,6 +23827,26 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -19954,14 +23954,6 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -20034,12 +24026,24 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -20050,8 +24054,20 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -20066,8 +24082,24 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -20084,6 +24116,10 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -20118,6 +24154,14 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -20132,6 +24176,14 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -20151,6 +24203,14 @@ export function unwrapContract(encryptedErc20: Address, from: Address, to: Addre
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -20178,6 +24238,10 @@ export interface UnwrapFinalizedEvent {
 export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address, to: Address, encryptedBalance: EncryptedValue): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -20189,8 +24253,28 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -20490,10 +24574,6 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -20532,6 +24612,22 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -20540,6 +24636,48 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -20589,6 +24727,40 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -20616,6 +24788,32 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -20655,26 +24853,32 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -20704,6 +24908,26 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -20761,6 +24985,12 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -20931,6 +25161,26 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -20981,6 +25231,26 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -20992,6 +25262,26 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -21099,14 +25389,6 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -21179,12 +25461,24 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -21195,8 +25489,20 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -21211,8 +25517,24 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -21229,6 +25551,10 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -21263,6 +25589,14 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -21277,6 +25611,14 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -21296,6 +25638,14 @@ export function unwrapFromBalanceContract(encryptedErc20: Address, from: Address
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -21337,6 +25687,10 @@ export interface UnwrapRequestedEvent {
 export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId: EncryptedValue): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -21348,8 +25702,28 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -21649,10 +26023,6 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -21691,6 +26061,22 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -21699,6 +26085,48 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -21748,6 +26176,40 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -21775,6 +26237,32 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -21814,26 +26302,32 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -21863,6 +26357,26 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -21920,6 +26434,12 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -22090,6 +26610,26 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -22140,6 +26680,26 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -22151,6 +26711,26 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -22258,14 +26838,6 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -22338,12 +26910,24 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -22354,8 +26938,20 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -22370,8 +26966,24 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -22388,6 +27000,10 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -22422,6 +27038,14 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -22436,6 +27060,14 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -22455,6 +27087,14 @@ export function unwrapRequesterContract(wrapperAddress: Address, unwrapRequestId
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";
@@ -22605,6 +27245,10 @@ export type WildcardPermit = typeof WILDCARD_PERMIT;
 export function wrapContract(wrapperAddress: Address, to: Address, amount: bigint): {
     readonly address: `0x${string}`;
     readonly abi: readonly [{
+        readonly type: "constructor";
+        readonly inputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
         readonly type: "function";
         readonly name: "UPGRADE_INTERFACE_VERSION";
         readonly inputs: readonly [];
@@ -22616,8 +27260,28 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "WILDCARD_CONTRACT";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "acceptOwnership";
         readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "addObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -22917,10 +27581,6 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly name: "getUnderlyingDenyListSelector";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
-            readonly name: "isSet";
-            readonly type: "bool";
-            readonly internalType: "bool";
-        }, {
             readonly name: "selector";
             readonly type: "bytes4";
             readonly internalType: "bytes4";
@@ -22959,6 +27619,22 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
             readonly name: "owner_";
             readonly type: "address";
             readonly internalType: "address";
+        }, {
+            readonly name: "blockedUsers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "underlyingDenyListSelector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }, {
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -22967,6 +27643,48 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly name: "isBlocked";
         readonly inputs: readonly [{
             readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnUnderlying";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isBlockedOnWrapper";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "isObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
             readonly type: "address";
             readonly internalType: "address";
         }];
@@ -23016,6 +27734,40 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
+        readonly name: "observerAt";
+        readonly inputs: readonly [{
+            readonly name: "index";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observerCount";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "observers";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
         readonly name: "onTransferReceived";
         readonly inputs: readonly [{
             readonly name: "operator";
@@ -23043,6 +27795,32 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
     }, {
         readonly type: "function";
         readonly name: "owner";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "paused";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [{
+            readonly name: "";
+            readonly type: "bool";
+            readonly internalType: "bool";
+        }];
+        readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "pauser";
         readonly inputs: readonly [];
         readonly outputs: readonly [{
             readonly name: "";
@@ -23082,26 +27860,32 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly stateMutability: "view";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV2";
-        readonly inputs: readonly [];
+        readonly name: "reinitializeV4";
+        readonly inputs: readonly [{
+            readonly name: "initialObservers";
+            readonly type: "address[]";
+            readonly internalType: "address[]";
+        }, {
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
-        readonly name: "reinitializeV3";
+        readonly name: "removeObserver";
         readonly inputs: readonly [{
-            readonly name: "blockedUsers";
-            readonly type: "address[]";
-            readonly internalType: "address[]";
-        }, {
-            readonly name: "underlyingDenyListSelector";
-            readonly type: "bytes4";
-            readonly internalType: "bytes4";
-        }, {
-            readonly name: "hasUnderlyingDenyListSelector_";
-            readonly type: "bool";
-            readonly internalType: "bool";
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
         }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "renounceObserver";
+        readonly inputs: readonly [];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
     }, {
@@ -23131,6 +27915,26 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
             readonly name: "until";
             readonly type: "uint48";
             readonly internalType: "uint48";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setPauser";
+        readonly inputs: readonly [{
+            readonly name: "pauser_";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
+    }, {
+        readonly type: "function";
+        readonly name: "setUnderlyingDenyListSelector";
+        readonly inputs: readonly [{
+            readonly name: "selector_";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
         }];
         readonly outputs: readonly [];
         readonly stateMutability: "nonpayable";
@@ -23188,6 +27992,12 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
             readonly internalType: "address";
         }];
         readonly stateMutability: "view";
+    }, {
+        readonly type: "function";
+        readonly name: "unpause";
+        readonly inputs: readonly [];
+        readonly outputs: readonly [];
+        readonly stateMutability: "nonpayable";
     }, {
         readonly type: "function";
         readonly name: "unwrap";
@@ -23358,6 +28168,26 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "ObserverAdded";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "ObserverRemoved";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "OperatorSet";
         readonly inputs: readonly [{
             readonly name: "holder";
@@ -23408,6 +28238,26 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly anonymous: false;
     }, {
         readonly type: "event";
+        readonly name: "Paused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "PauserUpdated";
+        readonly inputs: readonly [{
+            readonly name: "pauser";
+            readonly type: "address";
+            readonly indexed: true;
+            readonly internalType: "address";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
         readonly name: "PublicDecryptionVerified";
         readonly inputs: readonly [{
             readonly name: "handlesList";
@@ -23419,6 +28269,26 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
             readonly type: "bytes";
             readonly indexed: false;
             readonly internalType: "bytes";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "UnderlyingDenyListSelectorUpdated";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly indexed: true;
+            readonly internalType: "bytes4";
+        }];
+        readonly anonymous: false;
+    }, {
+        readonly type: "event";
+        readonly name: "Unpaused";
+        readonly inputs: readonly [{
+            readonly name: "account";
+            readonly type: "address";
+            readonly indexed: false;
+            readonly internalType: "address";
         }];
         readonly anonymous: false;
     }, {
@@ -23526,14 +28396,6 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         }];
     }, {
         readonly type: "error";
-        readonly name: "BlockedUser";
-        readonly inputs: readonly [{
-            readonly name: "user";
-            readonly type: "address";
-            readonly internalType: "address";
-        }];
-    }, {
-        readonly type: "error";
         readonly name: "ERC1967InvalidImplementation";
         readonly inputs: readonly [{
             readonly name: "implementation";
@@ -23606,12 +28468,24 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         }];
     }, {
         readonly type: "error";
-        readonly name: "ERC7984ZeroBalance";
+        readonly name: "ERC7984UtilsUnauthorizedUseOfEncryptedAmount";
         readonly inputs: readonly [{
-            readonly name: "holder";
+            readonly name: "retval";
+            readonly type: "bytes32";
+            readonly internalType: "ebool";
+        }, {
+            readonly name: "to";
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "EnforcedPause";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ExpectedPause";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "FailedCall";
@@ -23622,8 +28496,20 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly inputs: readonly [];
     }, {
         readonly type: "error";
+        readonly name: "InvalidInitialization";
+        readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
         readonly name: "InvalidKMSSignatures";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "InvalidObserver";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "InvalidUnderlyingDenyListResponse";
@@ -23638,8 +28524,24 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         }];
     }, {
         readonly type: "error";
+        readonly name: "InvalidWrapRecipientEncoding";
+        readonly inputs: readonly [{
+            readonly name: "length";
+            readonly type: "uint256";
+            readonly internalType: "uint256";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "NotInitializing";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "ObserverAlreadyConfigured";
+        readonly inputs: readonly [{
+            readonly name: "observer";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
     }, {
         readonly type: "error";
         readonly name: "OwnableInvalidOwner";
@@ -23656,6 +28558,10 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
             readonly type: "address";
             readonly internalType: "address";
         }];
+    }, {
+        readonly type: "error";
+        readonly name: "RenounceOwnershipDisabled";
+        readonly inputs: readonly [];
     }, {
         readonly type: "error";
         readonly name: "SafeCastOverflowedUintDowncast";
@@ -23690,6 +28596,14 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         }];
     }, {
         readonly type: "error";
+        readonly name: "SenderNotPauser";
+        readonly inputs: readonly [{
+            readonly name: "sender";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
         readonly name: "UUPSUnauthorizedCallContext";
         readonly inputs: readonly [];
     }, {
@@ -23704,6 +28618,14 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
         readonly type: "error";
         readonly name: "UnderlyingDenyListCallFailed";
         readonly inputs: readonly [];
+    }, {
+        readonly type: "error";
+        readonly name: "UnderlyingDenyListSelectorAlreadySet";
+        readonly inputs: readonly [{
+            readonly name: "selector";
+            readonly type: "bytes4";
+            readonly internalType: "bytes4";
+        }];
     }, {
         readonly type: "error";
         readonly name: "UnderlyingDenyListedAddress";
@@ -23723,6 +28645,14 @@ export function wrapContract(wrapperAddress: Address, to: Address, amount: bigin
     }, {
         readonly type: "error";
         readonly name: "UserAlreadyUnblocked";
+        readonly inputs: readonly [{
+            readonly name: "user";
+            readonly type: "address";
+            readonly internalType: "address";
+        }];
+    }, {
+        readonly type: "error";
+        readonly name: "WrapperBlockedAddress";
         readonly inputs: readonly [{
             readonly name: "user";
             readonly type: "address";

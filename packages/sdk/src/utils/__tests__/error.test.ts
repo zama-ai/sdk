@@ -11,6 +11,7 @@ import {
   hasStructuredRpcRateLimitSignal,
   isRelayerError,
   isNotEntitledMessage,
+  isNotDelegatedMessage,
   isInvalidTransportKeyPairMessage,
   isUnsupportedUnifiedPermitMessage,
   isRevokedKmsContextError,
@@ -417,6 +418,34 @@ describe("isNotEntitledMessage / parseHandleFromMessage", () => {
   test("the installed @fhevm/sdk still names its relayer response errors Relayer*", () => {
     const source = fhevmSdkFile("core/errors/RelayerResponseApiError.ts");
     expect(source).toContain("name: 'RelayerResponseApiError'");
+  });
+});
+
+describe("isNotDelegatedMessage", () => {
+  // Must stay in sync with @fhevm/sdk's checkDelegation AclUserDecryptionError.
+  const NOT_DELEGATED_MSG = `Delegate 0x1000000000000000000000000000000000000002 is not delegated by 0x1000000000000000000000000000000000000001 to user decrypt handle 0x${"12".repeat(32)} on contract 0x1000000000000000000000000000000000000003!`;
+
+  test("matches @fhevm/sdk's delegation-check denial", () => {
+    expect(isNotDelegatedMessage(NOT_DELEGATED_MSG)).toBe(true);
+  });
+
+  test("does NOT match the 'is not authorized to' messages", () => {
+    expect(
+      isNotDelegatedMessage(`User 0xabc is not authorized to decrypt handle 0x${"12".repeat(32)}!`),
+    ).toBe(false);
+    expect(
+      isNotDelegatedMessage(
+        `Dapp contract 0xabc is not authorized to user decrypt handle 0x${"34".repeat(32)}!`,
+      ),
+    ).toBe(false);
+  });
+
+  // Drift guard: if a @fhevm/sdk bump rewords the delegation-check denial, a
+  // delegated decrypt under RPC lag would silently downgrade to terminal
+  // DECRYPTION_FAILED and skip the propagation retry.
+  test("the installed @fhevm/sdk still emits the message our matcher keys on", () => {
+    const source = fhevmSdkFile("core/host-contracts/checkDelegation.ts");
+    expect(source).toMatch(/Delegate \$\{[^}]+\} is not delegated by \$\{[^}]+\}/);
   });
 });
 

@@ -19,7 +19,7 @@ export interface UseBatchOptions extends Omit<
 
 /**
  * One batch's state, timings, and the actions that can be sent for it now. Refetches when
- * `nextChangeAt` passes and polls while the batch waits for a dispatch or a settlement. Pass
+ * `nextChangeAt` passes and polls while the batch waits for a keeper. Pass
  * `account` to read its deposit and list `claim` and `quit` for it.
  *
  * @param batch - The query stays disabled while this is `undefined`.

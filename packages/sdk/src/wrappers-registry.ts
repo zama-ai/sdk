@@ -18,6 +18,9 @@ import { ConfigurationError } from "./errors/relayer";
 import { chains } from "./chains";
 import { checksummedAddress, nonNegativeSeconds } from "./schemas/primitives";
 import { readTokenList } from "./token-list";
+import { pLimit } from "./utils/concurrency";
+import { readContracts } from "./utils/multicall";
+import type { MulticallReturnType } from "./types";
 import type { GenericProvider } from "./types/provider";
 import { isContractCallError } from "./utils/error";
 import { parseSchema } from "./validation";
@@ -86,6 +89,9 @@ export interface ListPairsOptions {
 /** Upper bound on caching a miss or a failed metadata read, so a new registration or a recovered token shows up soon. */
 const NEGATIVE_CACHE_TTL_MS = 5 * 60 * 1000;
 
+/** Most pairs whose metadata is read at once when a page is not read in one multicall. */
+const METADATA_CONCURRENCY = 4;
+
 /** A cached read, shared while in flight and valid until `expiresAt`. */
 interface CacheEntry {
   readonly read: Promise<unknown>;
@@ -101,6 +107,28 @@ interface ChainRegistry {
 
 /** The metadata part of a {@link TokenWrapperPairWithMetadata}, cached apart from the pair. */
 type PairMetadata = Omit<TokenWrapperPairWithMetadata, keyof TokenWrapperPair>;
+
+function failedMetadata(): PairMetadata {
+  return {
+    metadataFailed: true,
+    underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
+    confidential: { name: "Unknown", symbol: "???", decimals: 0 },
+  };
+}
+
+function metadataCalls(pair: TokenWrapperPair) {
+  return [
+    nameContract(pair.tokenAddress),
+    symbolContract(pair.tokenAddress),
+    decimalsContract(pair.tokenAddress),
+    erc20TotalSupplyContract(pair.tokenAddress),
+    nameContract(pair.confidentialTokenAddress),
+    symbolContract(pair.confidentialTokenAddress),
+    decimalsContract(pair.confidentialTokenAddress),
+  ] as const;
+}
+
+type MetadataResults = MulticallReturnType<ReturnType<typeof metadataCalls>>;
 
 // Cached pairs leave the class as copies, so a caller that changes one does not change the cache.
 function copyPairs(pairs: readonly TokenWrapperPair[]): TokenWrapperPair[] {
@@ -356,47 +384,81 @@ export class WrappersRegistry {
       return { items: copyPairs(items), total, page, pageSize };
     }
 
-    const enriched = await Promise.all(
-      items.map((pair) => this.#pairWithMetadata(registry.chainId, pair)),
-    );
+    const enriched = await this.#pairsWithMetadata(registry.chainId, items);
     return { items: enriched, total, page, pageSize };
   }
 
-  /** One failed read does not fail the page: the pair gets placeholder metadata. */
-  async #pairWithMetadata(
+  /**
+   * Adds metadata to `pairs`, reading only the pairs that are not cached. A pair whose
+   * metadata cannot be read gets placeholder metadata with `metadataFailed: true`.
+   */
+  async #pairsWithMetadata(
     chainId: number,
-    pair: TokenWrapperPair,
-  ): Promise<TokenWrapperPairWithMetadata> {
-    return {
-      ...pair,
-      ...(await this.#cached(
-        `metadata:${chainId}:${pair.tokenAddress}:${pair.confidentialTokenAddress}`,
-        () =>
-          this.#readMetadata(pair).catch((): PairMetadata => ({
-            metadataFailed: true,
-            underlying: { name: "Unknown", symbol: "???", decimals: 0, totalSupply: 0n },
-            confidential: { name: "Unknown", symbol: "???", decimals: 0 },
-          })),
-        (metadata) => (metadata.metadataFailed ? this.#negativeTtlMs : this.#ttlMs),
-      )),
-    };
+    pairs: readonly TokenWrapperPair[],
+  ): Promise<TokenWrapperPairWithMetadata[]> {
+    const missing: TokenWrapperPair[] = [];
+    // Deferred, so it starts after the loop below has collected every pair that is not cached.
+    const batch = Promise.resolve().then(() => this.#readMetadata(missing));
+    return Promise.all(
+      pairs.map(async (pair) => ({
+        ...pair,
+        ...(await this.#cached(
+          `metadata:${chainId}:${pair.tokenAddress}:${pair.confidentialTokenAddress}`,
+          async () => {
+            const index = missing.push(pair) - 1;
+            return (await batch)[index] ?? failedMetadata();
+          },
+          (metadata) => (metadata.metadataFailed ? this.#negativeTtlMs : this.#ttlMs),
+        )),
+      })),
+    );
   }
 
-  async #readMetadata(pair: TokenWrapperPair): Promise<PairMetadata> {
-    const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = await Promise.all([
-      this.provider.readContract(nameContract(pair.tokenAddress)),
-      this.provider.readContract(symbolContract(pair.tokenAddress)),
-      this.provider.readContract(decimalsContract(pair.tokenAddress)),
-      this.provider.readContract(erc20TotalSupplyContract(pair.tokenAddress)),
-      this.provider.readContract(nameContract(pair.confidentialTokenAddress)),
-      this.provider.readContract(symbolContract(pair.confidentialTokenAddress)),
-      this.provider.readContract(decimalsContract(pair.confidentialTokenAddress)),
-    ]);
+  /**
+   * Reads the metadata of `pairs`, in one multicall when the provider supports it. A multicall
+   * rejects when one read reverts, so on failure each pair is read on its own, and a pair whose
+   * read fails gets `undefined`.
+   */
+  async #readMetadata(pairs: readonly TokenWrapperPair[]): Promise<(PairMetadata | undefined)[]> {
+    if (this.provider.multicall !== undefined && pairs.length > 1) {
+      try {
+        return await this.#readPairsMetadata(pairs);
+      } catch {}
+    }
+    return pLimit(
+      pairs.map((pair) => async () => {
+        try {
+          const [metadata] = await this.#readPairsMetadata([pair]);
+          return metadata;
+        } catch {
+          return undefined;
+        }
+      }),
+      METADATA_CONCURRENCY,
+    );
+  }
 
-    return {
-      underlying: { name: uName, symbol: uSymbol, decimals: uDecimals, totalSupply: uTotalSupply },
-      confidential: { name: cName, symbol: cSymbol, decimals: cDecimals },
-    };
+  async #readPairsMetadata(pairs: readonly TokenWrapperPair[]): Promise<PairMetadata[]> {
+    const calls = pairs.map(metadataCalls);
+    const results = await readContracts(this.provider, calls.flat());
+    let offset = 0;
+    return calls.map((pairCalls) => {
+      const start = offset;
+      offset += pairCalls.length;
+      const [uName, uSymbol, uDecimals, uTotalSupply, cName, cSymbol, cDecimals] = results.slice(
+        start,
+        offset,
+      ) as MetadataResults;
+      return {
+        underlying: {
+          name: uName,
+          symbol: uSymbol,
+          decimals: uDecimals,
+          totalSupply: uTotalSupply,
+        },
+        confidential: { name: cName, symbol: cSymbol, decimals: cDecimals },
+      };
+    });
   }
 
   // ---------------------------------------------------------------------------
