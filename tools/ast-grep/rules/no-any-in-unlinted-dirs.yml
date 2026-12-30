@@ -1,6 +1,7 @@
 id: no-any-in-unlinted-dirs
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1191
 message: >-
   Type the value instead of using `any`.
 note: >-
@@ -18,6 +19,7 @@ rule:
 id: no-any-in-unlinted-dirs-tsx
 language: Tsx
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1191
 message: >-
   Type the value instead of using `any`.
 note: >-

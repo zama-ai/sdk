@@ -1,6 +1,7 @@
 id: lint-suppression-needs-reason
 language: TypeScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1191
 message: >-
   Fix the code instead of disabling the lint rule.
 note: >-
@@ -25,6 +26,7 @@ rule:
 id: lint-suppression-needs-reason-tsx
 language: Tsx
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1191
 message: >-
   Fix the code instead of disabling the lint rule.
 note: >-
@@ -48,6 +50,7 @@ rule:
 id: lint-suppression-needs-reason-js
 language: JavaScript
 severity: error
+url: https://github.com/zama-ai/sdk/pull/1191
 message: >-
   Fix the code instead of disabling the lint rule.
 note: >-
