@@ -1,5 +1,6 @@
 import {
   ChainMismatchError,
+  DecryptionFailedError,
   InsufficientAllowanceError,
   InsufficientConfidentialBalanceError,
   InsufficientERC20BalanceError,
@@ -163,6 +164,27 @@ test(
     );
     expect(reloaded.wallet.prompts.transaction).toBe(sent);
     expect(await reloaded.publicBalance("USDT")).toBe(units(40));
+  },
+);
+
+test(
+  "an unshield interrupted after the user sped up the unwrap resumes after a reload and pays out",
+  { tag: ["@story:S-RESUME-6"] },
+  async ({ world }) => {
+    const alice = await world.user("alice", { USDT: units(100) });
+    await alice.token("USDT").shield(units(100));
+    world.faults.refuseNextRelayer("decryptPublicValuesWithSignatures");
+
+    await expect(
+      alice.speedUp(() => alice.token("USDT").unshield(units(40))),
+    ).rejects.toBeInstanceOf(DecryptionFailedError);
+
+    const reloaded = alice.reload();
+    const pending = await reloaded.token("USDT").getPendingUnshield();
+    await reloaded.token("USDT").resumeUnshield(pending!);
+
+    expect(await reloaded.publicBalance("USDT")).toBe(units(40));
+    expect(await reloaded.token("USDT").getPendingUnshield()).toBeNull();
   },
 );
 
