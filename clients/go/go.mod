@@ -5,7 +5,7 @@ go 1.26.0
 toolchain go1.27.3
 
 require (
-	github.com/ethereum/go-ethereum v1.17.11
+	github.com/ethereum/go-ethereum v1.17.12
 	golang.org/x/sys v0.51.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
