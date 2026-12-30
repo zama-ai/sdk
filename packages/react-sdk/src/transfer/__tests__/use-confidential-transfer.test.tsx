@@ -60,6 +60,33 @@ describe("useConfidentialTransfer", () => {
     expect(onSuccessContext).toBe(expectedContext);
   });
 
+  test("behavior: passes the caller context to onError without optimistic flag", async ({
+    renderWithProviders,
+    signer,
+    recipientAddress,
+    tokenAddress,
+  }) => {
+    vi.mocked(signer.writeContract).mockRejectedValue(new Error("tx reverted"));
+
+    const expectedContext = { requestId: "transfer-error-default" };
+    const onError = vi.fn();
+
+    const { result } = renderWithProviders(() =>
+      useConfidentialTransfer(
+        { address: tokenAddress },
+        { onMutate: () => expectedContext, onError },
+      ),
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ to: recipientAddress, amount: 500n, skipBalanceCheck: true }),
+      ).rejects.toThrow();
+    });
+
+    expect(onError.mock.calls[0]?.[2]).toBe(expectedContext);
+  });
+
   test("behavior: unwraps caller context for onError with optimistic flag", async ({
     renderWithProviders,
     signer,
