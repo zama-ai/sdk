@@ -2,7 +2,6 @@
 
 import {
   useMutation,
-  useQueryClient,
   type UseMutationOptions,
   type UseMutationResult,
 } from "@tanstack/react-query";
@@ -49,7 +48,6 @@ export function useShield<TContext = unknown>(
   options?: UseMutationOptions<TransactionResult, Error, ShieldParams, TContext>,
 ): UseMutationResult<TransactionResult, Error, ShieldParams, TContext> {
   const token = useWrappedToken(config.address);
-  const queryClient = useQueryClient();
 
   return useMutation({
     ...shieldMutationOptions(token),
@@ -58,7 +56,6 @@ export function useShield<TContext = unknown>(
       optimistic: config.optimistic,
       mode: "add",
       tokenAddress: token.address,
-      queryClient,
       invalidate: invalidateAfterShield,
       options,
     }),

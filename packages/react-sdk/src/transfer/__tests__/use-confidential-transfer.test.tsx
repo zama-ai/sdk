@@ -363,7 +363,12 @@ describe("useConfidentialTransfer optimistic updates", () => {
     tokenAddress,
     userAddress,
   }) => {
-    vi.mocked(signer.writeContract).mockRejectedValue(new Error("tx reverted"));
+    let rejectTransfer: (error: Error) => void;
+    vi.mocked(signer.writeContract).mockReturnValue(
+      new Promise((_, reject) => {
+        rejectTransfer = reject;
+      }),
+    );
 
     const { result, queryClient } = renderWithProviders(() =>
       useConfidentialTransfer({ address: tokenAddress, optimistic: true }),
@@ -376,6 +381,13 @@ describe("useConfidentialTransfer optimistic updates", () => {
 
     await act(async () => {
       result.current.mutate({ to: recipientAddress, amount: 1200n, skipBalanceCheck: true });
+    });
+
+    // The rerender replaces the mutation callbacks before the transaction fails.
+    await waitFor(() => expect(result.current.isPending).toBe(true));
+    await waitFor(() => expect(signer.writeContract).toHaveBeenCalled());
+    await act(async () => {
+      rejectTransfer!(new Error("tx reverted"));
     });
 
     await waitFor(() => expect(result.current.isError).toBe(true));

@@ -2,7 +2,6 @@
 
 import {
   useMutation,
-  useQueryClient,
   type UseMutationOptions,
   type UseMutationResult,
 } from "@tanstack/react-query";
@@ -62,7 +61,6 @@ export function useConfidentialTransferAndCall<TContext = unknown>(
   >,
 ): UseMutationResult<TransactionResult, Error, ConfidentialTransferAndCallParams, TContext> {
   const token = useToken(config.address);
-  const queryClient = useQueryClient();
 
   return useMutation({
     ...confidentialTransferAndCallMutationOptions(token),
@@ -71,7 +69,6 @@ export function useConfidentialTransferAndCall<TContext = unknown>(
       optimistic: config.optimistic,
       mode: "subtract",
       tokenAddress: token.address,
-      queryClient,
       invalidate: invalidateAfterTransfer,
       options,
     }),

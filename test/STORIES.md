@@ -158,6 +158,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 
 - S-REACT-1 [covered]: Given suspense hooks, then they resolve behind one boundary.
 - S-REACT-2 [covered]: Given a mutation hook, when it succeeds, then dependent queries refresh in place.
+- S-REACT-3 [gap]: Given a shield or transfer hook with `optimistic: true`, when the mutation is pending, then the cached confidential balance changes at once, and if the mutation fails, the old balance returns.
 
 ## S-EVENTS: on-chain and SDK events
 

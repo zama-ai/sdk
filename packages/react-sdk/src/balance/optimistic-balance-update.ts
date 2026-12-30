@@ -57,14 +57,12 @@ export function optimisticBalanceCallbacks<TParams extends { amount: bigint }, T
   optimistic,
   mode,
   tokenAddress,
-  queryClient,
   invalidate,
   options,
 }: {
   optimistic: boolean | undefined;
   mode: BalanceDeltaMode;
   tokenAddress: Address;
-  queryClient: QueryClient;
   invalidate: (queryClient: QueryClient, tokenAddress: Address) => void;
   options: UseMutationOptions<TransactionResult, Error, TParams, TContext> | undefined;
 }): Pick<
@@ -75,7 +73,7 @@ export function optimisticBalanceCallbacks<TParams extends { amount: bigint }, T
     onMutate: optimistic
       ? async (variables, context) => {
           const snapshot = await applyOptimisticBalanceDelta({
-            queryClient,
+            queryClient: context.client,
             tokenAddress,
             amount: variables.amount,
             mode,
@@ -89,7 +87,7 @@ export function optimisticBalanceCallbacks<TParams extends { amount: bigint }, T
       const snapshot = snapshots.get(context);
       try {
         if (snapshot) {
-          rollbackOptimisticBalanceDelta(queryClient, snapshot);
+          rollbackOptimisticBalanceDelta(context.client, snapshot);
         }
       } finally {
         options?.onError?.(error, variables, callerContext, context);
