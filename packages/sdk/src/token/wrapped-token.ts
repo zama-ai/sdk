@@ -810,8 +810,12 @@ export class WrappedToken extends Token {
         config,
         beforeReceipt,
       });
-      if (savedTxHash !== undefined && savedTxHash !== result.txHash) {
-        await this.#moveStoredPendingUnshield(savedTxHash, result.txHash);
+      if (
+        pendingOperation !== undefined &&
+        savedTxHash !== undefined &&
+        savedTxHash !== result.txHash
+      ) {
+        await this.#moveStoredPendingUnshield(pendingOperation, savedTxHash, result.txHash);
         savedTxHash = result.txHash;
       }
       return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
@@ -845,9 +849,13 @@ export class WrappedToken extends Token {
       : this.#unwrapRequestState(verdict.unwrapRequestId);
   }
 
-  async #moveStoredPendingUnshield(submittedTxHash: Hex, minedTxHash: Hex): Promise<void> {
+  async #moveStoredPendingUnshield(
+    operation: string,
+    submittedTxHash: Hex,
+    minedTxHash: Hex,
+  ): Promise<void> {
     await swallow(
-      "unshield: replacePendingUnshield",
+      `${operation}: replacePendingUnshield`,
       () =>
         replacePendingUnshield(
           this.sdk.storage,
