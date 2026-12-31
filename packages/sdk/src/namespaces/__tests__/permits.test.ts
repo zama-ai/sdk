@@ -356,6 +356,38 @@ describe("Permits", () => {
     });
   });
 
+  describe("revokePermits after concurrent grants", () => {
+    const DELEGATORS = [
+      DELEGATOR,
+      "0xdDdDddDdDdddDDddDDddDDDDdDdDDdDDdDDDDDDd",
+      "0xeEeEeeEEEEeeEeeEEEeEeEEEEEeEeEeEEEeEeEeE",
+    ] as Address[];
+
+    test.for([
+      ["concurrently", (grants: (() => Promise<void>)[]) => Promise.all(grants.map((g) => g()))],
+      [
+        "one by one",
+        async (grants: (() => Promise<void>)[]) => {
+          for (const grant of grants) {
+            await grant();
+          }
+        },
+      ],
+    ] as const)(
+      "revokePermits() revokes delegation permits granted %s",
+      async ([, run], { sdk }) => {
+        await run(DELEGATORS.map((d) => () => sdk.permits.grantDelegationPermit(d, [CONTRACT_A])));
+        const hasAll = () =>
+          Promise.all(DELEGATORS.map((d) => sdk.permits.hasDelegationPermit(d, [CONTRACT_A])));
+        expect(await hasAll()).toEqual([true, true, true]);
+
+        await sdk.permits.revokePermits();
+
+        expect(await hasAll()).toEqual([false, false, false]);
+      },
+    );
+  });
+
   describe("invalid transport key pair", () => {
     test.for([
       ["hasPermit", undefined],
