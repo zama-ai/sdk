@@ -221,19 +221,19 @@
   },
   "dependencies": {
     "@fhevm/sdk": "0.13.9",
-    "viem": ">=2.58.13",
+    "viem": ">=2.58.15",
     "zod": ">=4.6.6"
   },
   "devDependencies": {
     "@dfns/sdk": "^0.8.39",
     "@dfns/sdk-keysigner": "^0.8.39",
-    "@tanstack/query-core": "^5.108.9",
+    "@tanstack/query-core": "^5.109.0",
     "comlink": "^4.4.2"
   },
   "peerDependencies": {
     "@tanstack/query-core": ">=5",
     "ethers": ">=6",
-    "viem": ">=2.58.13"
+    "viem": ">=2.58.15"
   },
   "peerDependenciesMeta": {
     "@tanstack/query-core": {

@@ -17,8 +17,8 @@
   "dependencies": {
     "@playwright/test": "^1.66.1",
     "@zama-fhe/sdk": "workspace:*",
-    "ethers": "^6.17.0",
-    "viem": "^2.58.14"
+    "ethers": "^6.18.0",
+    "viem": "^2.58.15"
   },
   "devDependencies": {
     "@fhevm/mock-utils": "0.4.2",
