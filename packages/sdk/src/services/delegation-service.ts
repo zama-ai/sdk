@@ -167,20 +167,38 @@ export class DelegationService {
     const normalizedDelegator = getAddress(delegator.address);
     const acl = this.#router.relayer.chain.aclContractAddress;
 
-    let currentExpiry: bigint;
-    try {
-      currentExpiry = await this.getDelegationExpiry({
-        contractAddress: normalizedContract,
-        delegatorAddress: normalizedDelegator,
-        delegateAddress: normalizedDelegate,
-      });
-    } catch (error) {
-      this.#logger.warn("revokeDelegation: pre-flight expiry check failed", { error });
-      currentExpiry = 1n;
-    }
+    const params = {
+      contractAddress: normalizedContract,
+      delegatorAddress: normalizedDelegator,
+      delegateAddress: normalizedDelegate,
+    };
+    const [currentExpiry, wildcardActive] = await Promise.all([
+      this.getDelegationExpiry(params).catch((error: unknown) => {
+        this.#logger.warn("revokeDelegation: pre-flight expiry check failed", { error });
+        return 1n;
+      }),
+      normalizedContract === getAddress(WILDCARD_CONTRACT)
+        ? false
+        : this.getStatus({ ...params, contractAddress: WILDCARD_CONTRACT }).then(
+            ({ isActive }) => isActive,
+            (error: unknown) => {
+              this.#logger.warn("revokeDelegation: wildcard check failed", { error });
+              return false;
+            },
+          ),
+    ]);
+    const wildcardNote = wildcardActive
+      ? ` An active wildcard delegation still covers this contract; revoke it by passing ` +
+        `${WILDCARD_CONTRACT} as the contract address.`
+      : "";
     if (currentExpiry === 0n) {
       throw new DelegationNotFoundError(
-        `No active delegation found for delegate ${normalizedDelegate} on contract ${normalizedContract}.`,
+        `No active delegation found for delegate ${normalizedDelegate} on contract ${normalizedContract}.${wildcardNote}`,
+      );
+    }
+    if (wildcardActive) {
+      this.#logger.warn(
+        `revokeDelegation: revoking the delegation for ${normalizedContract} only.${wildcardNote}`,
       );
     }
 

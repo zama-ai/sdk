@@ -96,6 +96,17 @@ await sdk.delegations.revokeDelegation({
 });
 ```
 
+Wildcard and per-contract delegations are revoked separately. Revoking one contract leaves a wildcard delegation to the same delegate active, and `revokeDelegation` logs a warning. Pass `WILDCARD_CONTRACT` to revoke the wildcard delegation; per-contract delegations to the same delegate stay active. See [Revoke a wildcard delegation](../../guides/delegated-decryption.md#revoke-a-wildcard-delegation).
+
+```ts
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+
+await sdk.delegations.revokeDelegation({
+  contractAddress: WILDCARD_CONTRACT,
+  delegateAddress: "0xDelegate",
+});
+```
+
 Returns `{ txHash: Hex; receipt: TransactionReceipt }`.
 
 **Throws:**
@@ -105,7 +116,7 @@ Returns `{ txHash: Hex; receipt: TransactionReceipt }`.
 - [`WalletAccountChangedError`](errors.md#walletaccountchangederror): the wallet switched accounts after the checks ran
 - [`WalletNotConnectedError`](errors.md#walletnotconnectederror): wallet is not connected
 - [`WalletAccountNotReadyError`](errors.md#walletaccountnotreadyerror): wallet account is not ready
-- [`DelegationNotFoundError`](errors.md#delegationnotfounderror): no delegation exists for this `(delegator, delegate, contract)` tuple
+- [`DelegationNotFoundError`](errors.md#delegationnotfounderror): no delegation exists for this `(delegator, delegate, contract)` tuple; if a wildcard delegation still covers the contract, the message says so
 - [`DelegationCooldownError`](errors.md#delegationcooldownerror): only one delegate/revoke per tuple per block
 - [`AclPausedError`](errors.md#aclpausederror): the ACL contract is paused
 - [`SigningRejectedError`](errors.md#signingrejectederror): the user rejected the transaction in the wallet

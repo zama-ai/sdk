@@ -8624,6 +8624,58 @@ sdk.delegations()
 ```
 
 
+#### Revoke a wildcard delegation
+
+Wildcard and per-contract delegations are revoked separately. Revoking one contract does not exclude it from a wildcard delegation: while the delegate holds an active wildcard delegation, it can still decrypt that contract, and `revokeDelegation` logs a warning. If only the wildcard delegation covers the contract, `revokeDelegation` throws `DelegationNotFoundError` and its message points to the wildcard address. To revoke the wildcard delegation, pass `WILDCARD_CONTRACT` as `contractAddress`. Per-contract delegations to the same delegate stay active after that.
+
+
+### Tab: Core SDK
+
+```ts
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+
+await sdk.delegations.revokeDelegation({
+  contractAddress: WILDCARD_CONTRACT,
+  delegateAddress: "0xDelegate",
+});
+```
+
+### Tab: React SDK
+
+```tsx
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+import { useRevokeDelegation } from "@zama-fhe/react-sdk";
+
+const { mutateAsync: revoke } = useRevokeDelegation(WILDCARD_CONTRACT);
+await revoke({ delegateAddress: "0xDelegate" });
+```
+
+### Tab: Go
+
+```go
+_, err := sdk.RevokeDelegation(ctx, zama.RevokeDelegationParams{
+	ContractAddress: zama.WildcardContract,
+	DelegateAddress: delegate,
+})
+if err != nil {
+	return err
+}
+```
+
+### Tab: Rust
+
+```rust
+use zama_sdk::{RevokeDelegationParams, WILDCARD_CONTRACT};
+
+sdk.delegations()
+    .revoke_delegation(RevokeDelegationParams {
+        contract_address: WILDCARD_CONTRACT,
+        delegate_address: delegate,
+    })
+    .await?;
+```
+
+
 ### 8. Handle errors (optional)
 
 Delegation operations can throw several error types. The most common:
@@ -15742,7 +15794,7 @@ No active delegation exists for the given `(delegator, delegate, contract)` tupl
 matchZamaError(error, { DELEGATION_NOT_FOUND: () => showError("No active delegation found") });
 ```
 
-**How to handle:** Verify the delegator, delegate, and contract addresses are correct.
+**How to handle:** Verify the delegator, delegate, and contract addresses are correct. If a revoke throws it and `isActive` returns `true` for that contract, the delegate holds a wildcard delegation: revoke it by passing `WILDCARD_CONTRACT` as `contractAddress`.
 
 ### DelegationExpiredError
 
@@ -16432,6 +16484,17 @@ await sdk.delegations.revokeDelegation({
 });
 ```
 
+Wildcard and per-contract delegations are revoked separately. Revoking one contract leaves a wildcard delegation to the same delegate active, and `revokeDelegation` logs a warning. Pass `WILDCARD_CONTRACT` to revoke the wildcard delegation; per-contract delegations to the same delegate stay active. See [Revoke a wildcard delegation](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/delegated-decryption.md#revoke-a-wildcard-delegation).
+
+```ts
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+
+await sdk.delegations.revokeDelegation({
+  contractAddress: WILDCARD_CONTRACT,
+  delegateAddress: "0xDelegate",
+});
+```
+
 Returns `{ txHash: Hex; receipt: TransactionReceipt }`.
 
 **Throws:**
@@ -16441,7 +16504,7 @@ Returns `{ txHash: Hex; receipt: TransactionReceipt }`.
 - [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror): the wallet switched accounts after the checks ran
 - [`WalletNotConnectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletnotconnectederror): wallet is not connected
 - [`WalletAccountNotReadyError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletaccountnotreadyerror): wallet account is not ready
-- [`DelegationNotFoundError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#delegationnotfounderror): no delegation exists for this `(delegator, delegate, contract)` tuple
+- [`DelegationNotFoundError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#delegationnotfounderror): no delegation exists for this `(delegator, delegate, contract)` tuple; if a wildcard delegation still covers the contract, the message says so
 - [`DelegationCooldownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#delegationcooldownerror): only one delegate/revoke per tuple per block
 - [`AclPausedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#aclpausederror): the ACL contract is paused
 - [`SigningRejectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#signingrejectederror): the user rejected the transaction in the wallet

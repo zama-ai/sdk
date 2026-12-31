@@ -89,7 +89,11 @@ export class Delegations {
    * Revoke decryption delegation for a confidential contract.
    * Calls `ACL.revokeDelegationForUserDecryption()` on-chain.
    *
-   * @param contractAddress - The confidential contract address to revoke delegation on.
+   * Revoking a specific contract leaves a wildcard delegation to the same delegate active,
+   * so the delegate can still decrypt that contract until the wildcard delegation is revoked too.
+   *
+   * @param contractAddress - The confidential contract address to revoke delegation on, or
+   *   {@link WILDCARD_CONTRACT} to revoke the wildcard delegation.
    * @param delegateAddress - Address to revoke delegation from.
    * @returns The transaction hash and mined receipt.
    * @throws if no signer is configured. {@link SignerNotConfiguredError}
