@@ -45,6 +45,7 @@ let config = SdkConfig::new(11_155_111, rpc_url); // Sepolia preset
 | ------------- | ---------- | ----------------------- |
 | `mainnet`     | `1`        | Ethereum Mainnet        |
 | `polygon`     | `137`      | Polygon Mainnet         |
+| `bsc`         | `56`       | BNB Smart Chain Mainnet |
 | `sepolia`     | `11155111` | Sepolia Testnet         |
 | `polygonAmoy` | `80002`    | Polygon Amoy Testnet    |
 | `hoodi`       | `560048`   | Hoodi Testnet           |
@@ -53,8 +54,10 @@ let config = SdkConfig::new(11_155_111, rpc_url); // Sepolia preset
 
 `anvil` is also exported as an alias for `hardhat` (both target chain ID `31337`), for Foundry users.
 
+`bsc` (chain ID `56`) is BNB Smart Chain mainnet and `bscTestnet` (chain ID `97`) is its testnet. The `bsc` preset holds the Zama Protocol configuration only: it ships no wrappers registry or token list, so set `registryAddress` to your own deployment before you use token operations.
+
 {% hint style="info" %}
-The shared Zama testnet relayer needs **no API key**: presets like `sepolia`, `polygonAmoy` and `bscTestnet` work as-is, so leave `auth` unset. Only the Zama-hosted **mainnet** relayer (used by `mainnet` and `polygon`) requires a key; see [Authentication](authentication.md).
+The shared Zama testnet relayer needs **no API key**: presets like `sepolia`, `polygonAmoy` and `bscTestnet` work as-is, so leave `auth` unset. Only the Zama-hosted **mainnet** relayer (used by `mainnet`, `polygon` and `bsc`) requires a key; see [Authentication](authentication.md).
 {% endhint %}
 
 ### 2. Pick a relayer

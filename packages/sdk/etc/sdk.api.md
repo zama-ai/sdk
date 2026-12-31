@@ -565,6 +565,39 @@ export interface BatchDecryptResult {
 }
 
 // @public
+export const bsc: Readonly<{
+    readonly id: 56;
+    readonly gatewayChainId: 261131;
+    readonly relayerUrl: "https://relayer.mainnet.zama.org";
+    readonly network: "https://bsc-rpc.publicnode.com";
+    readonly aclContractAddress: "0xf54F39596A0CADd7b6f3611053e710CC334f5bc9";
+    readonly kmsContractAddress: "0x38956e8Cf7Fd93C1EC70740b14Ba81CB75cFa06F";
+    readonly inputVerifierContractAddress: "0x0F2F81FCE830d920B83fF67BA0b3CB2F1eD05104";
+    readonly verifyingContractAddressDecryption: "0x0f6024a97684f7d90ddb0fAAD79cB15F2C888D24";
+    readonly verifyingContractAddressInputVerification: "0xcB1bB072f38bdAF0F328CdEf1Fc6eDa1DF029287";
+    readonly registryAddress: undefined;
+    readonly keyVerification: {
+        readonly chain: Readonly<{
+            readonly id: 1;
+            readonly gatewayChainId: 261131;
+            readonly relayerUrl: "https://relayer.mainnet.zama.org";
+            readonly network: "https://ethereum-rpc.publicnode.com";
+            readonly aclContractAddress: "0xcA2E8f1F656CD25C01F05d0b243Ab1ecd4a8ffb6";
+            readonly kmsContractAddress: "0x77627828a55156b04Ac0DC0eb30467f1a552BB03";
+            readonly inputVerifierContractAddress: "0xCe0FC2e05CFff1B719EFF7169f7D80Af770c8EA2";
+            readonly verifyingContractAddressDecryption: "0x0f6024a97684f7d90ddb0fAAD79cB15F2C888D24";
+            readonly verifyingContractAddressInputVerification: "0xcB1bB072f38bdAF0F328CdEf1Fc6eDa1DF029287";
+            readonly registryAddress: "0xeb5015fF021DB115aCe010f23F55C2591059bBA0";
+            readonly tokenListUrl: "https://registry.zama.org/tokenlist/ethereum.tokenlist.json";
+            readonly vaultRouterAddress: "0x11c6Acfd368DDFAB97d15649eB8043C0197fac4C";
+            readonly keyVerification: {
+                readonly contract: "0xf102cC9A9D2174630c394f5b7B7D63104E348daa";
+            };
+        }>;
+    };
+}>;
+
+// @public
 export const bscTestnet: Readonly<{
     readonly id: 97;
     readonly gatewayChainId: 10901;

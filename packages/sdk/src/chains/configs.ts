@@ -40,6 +40,26 @@ export const polygon = Object.freeze({
 } as const satisfies FheChain);
 
 /**
+ * BNB Smart Chain mainnet network configuration (chainId 56).
+ *
+ * Ships without a wrappers registry: set `registryAddress` to your own
+ * deployment to use token operations.
+ */
+export const bsc = Object.freeze({
+  id: 56,
+  gatewayChainId: 261131,
+  relayerUrl: "https://relayer.mainnet.zama.org",
+  network: "https://bsc-rpc.publicnode.com",
+  aclContractAddress: "0xf54F39596A0CADd7b6f3611053e710CC334f5bc9",
+  kmsContractAddress: "0x38956e8Cf7Fd93C1EC70740b14Ba81CB75cFa06F",
+  inputVerifierContractAddress: "0x0F2F81FCE830d920B83fF67BA0b3CB2F1eD05104",
+  verifyingContractAddressDecryption: "0x0f6024a97684f7d90ddb0fAAD79cB15F2C888D24",
+  verifyingContractAddressInputVerification: "0xcB1bB072f38bdAF0F328CdEf1Fc6eDa1DF029287",
+  registryAddress: undefined,
+  keyVerification: { chain: mainnet },
+} as const satisfies FheChain);
+
+/**
  * Sepolia testnet network configuration (chainId 11155111).
  */
 export const sepolia = Object.freeze({
@@ -144,6 +164,7 @@ export const anvil = hardhat;
 export const chains: Record<number, FheChain> = Object.freeze({
   [mainnet.id]: mainnet,
   [polygon.id]: polygon,
+  [bsc.id]: bsc,
   [sepolia.id]: sepolia,
   [polygonAmoy.id]: polygonAmoy,
   [hoodi.id]: hoodi,
