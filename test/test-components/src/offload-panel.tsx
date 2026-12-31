@@ -100,6 +100,11 @@ export interface OffloadPanelProps {
    * The app owns the factory because the worker chunk is the app bundler's to emit.
    */
   readonly fakeWorker?: () => Worker;
+  /**
+   * Spawns an app-built worker that imports `@zama-fhe/sdk/encrypt.worker.js`,
+   * used by `?appWorker=1`.
+   */
+  readonly appWorker?: () => Worker;
 }
 
 /**
@@ -107,7 +112,7 @@ export interface OffloadPanelProps {
  * the bundled app. Without `liveChain`, the relayer is same-origin and served
  * by Playwright route interception, so no real relayer or FHE key is involved.
  */
-export function OffloadPanel({ liveChain, fakeWorker }: OffloadPanelProps = {}) {
+export function OffloadPanel({ liveChain, fakeWorker, appWorker }: OffloadPanelProps = {}) {
   const [status, setStatus] = useState("idle");
 
   const run = async (offloadEncrypt: "auto" | true) => {
@@ -119,9 +124,14 @@ export function OffloadPanel({ liveChain, fakeWorker }: OffloadPanelProps = {}) 
     const rpcUrl = `http://127.0.0.1:${rpcPort}`;
     // `?workerSrc=` points the offload at a URL that cannot load, which is how
     // the spec reproduces a worker the bundler failed to serve. `?fakeWorker=1`
-    // swaps in the app's busy-loop worker instead of the SDK's own.
+    // swaps in the app's busy-loop worker instead of the SDK's own, and
+    // `?appWorker=1` the app's worker that imports the SDK's exported one.
     const offloadWorker =
-      params.get("fakeWorker") && fakeWorker ? fakeWorker : (params.get("workerSrc") ?? undefined);
+      params.get("fakeWorker") && fakeWorker
+        ? fakeWorker
+        : params.get("appWorker") && appWorker
+          ? appWorker
+          : (params.get("workerSrc") ?? undefined);
     // Same-origin relayer base: Playwright fulfills `v2/keyurl` and the key
     // bytes it points at.
     const relayerUrl = `${window.location.origin}/fake-relayer/`;

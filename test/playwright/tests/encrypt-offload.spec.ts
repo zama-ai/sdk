@@ -31,6 +31,9 @@ const OFFLOAD_WARN_PREFIX = "Encrypt offload unavailable";
 /** Swaps in the app's busy-loop worker. */
 const FAKE_WORKER = "&fakeWorker=1";
 
+/** Swaps in the app's own worker that imports `@zama-fhe/sdk/encrypt.worker.js`. */
+const APP_WORKER = "&appWorker=1";
+
 /** How long that worker blocks its own realm, mirroring `FAKE_WORKER_BUSY_MS`. */
 const FAKE_WORKER_BUSY_MS = 2000;
 
@@ -140,6 +143,35 @@ test(
     // Same origin as the app: the bundler emitted and served the chunk itself.
     expect(url.startsWith(baseURL!)).toBe(true);
     expect(await page.request.get(url).then((response) => response.status())).toBe(200);
+    expect(await degraded).toBe(false);
+  },
+);
+
+test(
+  "starts the exported encrypt worker from an app-built worker",
+  { tag: ["@story:S-ENCRYPT-5"] },
+  async ({ page, baseURL, anvilPort }, testInfo) => {
+    // Only the vite app bundles the worker `?appWorker=1` spawns.
+    test.skip(testInfo.project.name !== "vite", "app worker is wired in the vite app only");
+    // The no-degrade window below outlives the default 30s project timeout.
+    test.setTimeout(60000);
+    await routeFakeRelayer(page, baseURL!);
+    await page.goto(`/offload?rpcPort=${anvilPort}${APP_WORKER}`);
+
+    const worker = page.waitForEvent("worker", { timeout: 30000 });
+    // A production build that drops the import as side-effect free leaves a worker
+    // that never posts ready, which surfaces as the degrade warning.
+    const degraded = page
+      .waitForEvent("console", {
+        predicate: (message) => message.text().includes(OFFLOAD_WARN_PREFIX),
+        // Longer than the SDK's spawn watchdog so the degrade warning has time to appear.
+        timeout: 15000,
+      })
+      .then(() => true)
+      .catch(() => false);
+    await page.getByTestId("offload-auto-button").click();
+
+    await worker;
     expect(await degraded).toBe(false);
   },
 );
