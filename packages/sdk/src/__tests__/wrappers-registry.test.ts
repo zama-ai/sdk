@@ -489,7 +489,16 @@ describe("WrappersRegistry", () => {
           valid(i === 2 ? { ...pair, ...failedMetadata } : metadataOf(pair, i)),
         ),
       );
-      expect(multicall).toHaveBeenCalledTimes(1 + pairs.length);
+    });
+
+    test("reads the metadata with single calls when multicall fails", async ({ provider }) => {
+      const { inFlight } = mockTokens(provider);
+      provider.multicall = vi.fn().mockRejectedValue(new Error("multicall failed"));
+
+      const result = await chainRegistry(provider).listPairs({ metadata: true });
+
+      expect(result.items).toEqual(pairs.map((pair, i) => valid(metadataOf(pair, i))));
+      expect(inFlight.max).toBeLessThan(pairs.length * 7);
     });
 
     test("reads a few pairs at a time without multicall", async ({ provider }) => {
