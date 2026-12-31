@@ -24,11 +24,19 @@ function createFakeWorker(): Worker {
   return worker;
 }
 
+function createAppWorker(): Worker {
+  return new Worker(new URL("../app-encrypt.worker.ts", import.meta.url), { type: "module" });
+}
+
 export default function OffloadPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Encrypt Offload</h1>
-      <OffloadPanel liveChain={liveChain} fakeWorker={createFakeWorker} />
+      <OffloadPanel
+        liveChain={liveChain}
+        fakeWorker={createFakeWorker}
+        appWorker={createAppWorker}
+      />
     </div>
   );
 }

@@ -34,7 +34,9 @@
     "LICENSE"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/esm/encrypt.worker.js"
+  ],
   "main": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
   "typesVersions": {
