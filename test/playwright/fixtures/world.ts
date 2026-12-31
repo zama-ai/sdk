@@ -325,7 +325,15 @@ async function startWorkerChain(port: number): Promise<ChildProcess> {
   const state = await template.dumpState();
   const child = spawn(
     "anvil",
-    ["--port", String(port), "--chain-id", "31337", "--disable-code-size-limit"],
+    [
+      "--port",
+      String(port),
+      "--chain-id",
+      "31337",
+      "--disable-code-size-limit",
+      // The dumped state is larger than anvil's 2 MB request limit.
+      "--no-request-size-limit",
+    ],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
   try {
