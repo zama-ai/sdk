@@ -197,7 +197,7 @@ overrides:
   postcss: '>=8.5.23'
   source-map-js: '>=1.2.2'
   zod@^4.0.0: '>=4.6.6 <5'
-  ws@^8.0.0: '>=8.23.0 <9'
+  ws@^8.0.0: '>=8.23.4 <9'
   undici-types: 6.19.2
 
 packageExtensionsChecksum: sha256-01Fi1pLbnw6Iv3UElECoFz4o1grCzkU5IwYDikS3JzE=
@@ -3011,7 +3011,7 @@ packages:
   isows@1.0.7:
     resolution: {integrity: sha512-I1fSfDCZL5P0v33sVqeTDSpcstAg/N+wF5HS033mogOVIp4B+oHC7oOCsA3axAbBSGTJ8QubbNmnIRN/h8U7hg==}
     peerDependencies:
-      ws: '>=8.23.0 <9'
+      ws: '>=8.23.4 <9'
 
   issue-parser@7.0.2:
     resolution: {integrity: sha512-7atWPjhGEIX3JEtMrOYd8TKzboYlq+5sNbdl9POiLYOI14G5HZiQbZP0Xj5EZdrufQVXfJlpTV0hys0CuxwxZw==}
@@ -4387,8 +4387,8 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
-  ws@8.23.3:
-    resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -6242,7 +6242,7 @@ snapshots:
       '@types/node': 22.7.5
       aes-js: 4.0.0-beta.5
       tslib: 2.7.0
-      ws: 8.23.3
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -6423,7 +6423,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.23.3
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -6534,9 +6534,9 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isows@1.0.7(ws@8.23.3):
+  isows@1.0.7(ws@8.23.4):
     dependencies:
-      ws: 8.23.3
+      ws: 8.23.4
 
   issue-parser@7.0.2:
     dependencies:
@@ -7644,9 +7644,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.23.3)
+      isows: 1.0.7(ws@8.23.4)
       ox: 0.16.7(typescript@6.0.3)(zod@4.6.7)
-      ws: 8.23.3
+      ws: 8.23.4
     optionalDependencies:
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -7772,7 +7772,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
 
-  ws@8.23.3: {}
+  ws@8.23.4: {}
 
   xtend@4.0.2: {}
 

@@ -21,10 +21,8 @@ When protocol-apps tags a new release:
    other dependencies with the release's `contracts/wrapper/foundry.toml`.
 2. In `remappings.txt`, update each versioned directory name, such as
    `dependencies/protocol-apps-3.2.0/`. Soldeer does not rewrite this file.
-3. In `soldeer.lock`, delete the entries of the dependencies you changed.
-   Soldeer keeps a locked version even when `foundry.toml` changes.
-4. Run `pnpm contracts:update`.
-5. In `soldeer.lock`, replace the `protocol-apps` entry's `rev`, which Soldeer
+3. Run `pnpm contracts:update`.
+4. In `soldeer.lock`, replace the `protocol-apps` entry's `rev`, which Soldeer
    writes as the tag name, with the commit the tag points to:
 
    ```bash
@@ -33,9 +31,9 @@ When protocol-apps tags a new release:
 
    `<tag>` is the release tag, such as `v3.2.0`.
 
-6. Run `pnpm contracts:build` and `pnpm abi:build`, then `pnpm abi:check` and
+5. Run `pnpm contracts:build` and `pnpm abi:build`, then `pnpm abi:check` and
    `pnpm api-report`.
-7. Run `test/playwright/start-anvil.sh 8545`, stop it after it prints
+6. Run `test/playwright/start-anvil.sh 8545`, stop it after it prints
    `Anvil ready on port 8545`, then check that the deploy left the addresses
    unchanged:
 
