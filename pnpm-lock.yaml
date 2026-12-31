@@ -402,8 +402,8 @@ importers:
   packages/sdk:
     dependencies:
       '@fhevm/sdk':
-        specifier: 0.14.10
-        version: 0.14.10(ethers@6.17.0)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
+        specifier: 0.14.11
+        version: 0.14.11(ethers@6.17.0)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))
       ethers:
         specifier: '>=6'
         version: 6.17.0
@@ -881,8 +881,8 @@ packages:
       typescript:
         optional: true
 
-  '@fhevm/sdk@0.14.10':
-    resolution: {integrity: sha512-4Awvnzao8m8yl88/OVAa4ZWDpzf4xG3q8nPg2C7WQGagkbaB8Ki4Y9o3uwLEac7wVJE81LUfp+ZYIS+0V22Reg==}
+  '@fhevm/sdk@0.14.11':
+    resolution: {integrity: sha512-sY5HPglyOh/CjHeRYtAcHzsZnIwlCrvOH++NQHpG2gtRq9rqXU0KGnqurB8IVrnqgZ0+TJRnSjId/QDtlLPCoA==}
     engines: {node: '>=22.0'}
     peerDependencies:
       ethers: '>=6.8.0'
@@ -4794,7 +4794,7 @@ snapshots:
     optionalDependencies:
       typescript: 7.1.2
 
-  '@fhevm/sdk@0.14.10(ethers@6.17.0)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))':
+  '@fhevm/sdk@0.14.11(ethers@6.17.0)(typescript@7.1.2)(viem@2.58.14(typescript@7.1.2)(zod@4.6.7))':
     dependencies:
       '@noble/curves': 2.0.1
       '@noble/hashes': 2.0.1
