@@ -1,4 +1,4 @@
-// No vitest import: the node e2e lane runs this file against anvil (`fake-chain.node.spec.ts`).
+// Don't import vitest here: Playwright also loads this file.
 import {
   type Address,
   decodeFunctionData,
@@ -10,7 +10,6 @@ import {
   numberToHex,
   parseAbi,
   size,
-  slice,
 } from "viem";
 import { ERC1363_INTERFACE_ID } from "../contracts/erc165";
 import { BaseSigner } from "../signer/base-signer";
@@ -34,7 +33,7 @@ type ContractCall = { address: Address; abi: unknown; functionName: string; args
 
 const revert = (reason: string) => new Error(`execution reverted: ${reason}`);
 
-/** Decodes the call with the fake's own ABI, so a caller whose ABI differs from it fails. */
+/** Decodes the call with the fake's own ABI, so a caller with another function name or input types fails. */
 function decodeCall({ abi: callerAbi, functionName, args }: ContractCall) {
   const data = encodeFunctionData({
     abi: callerAbi,
@@ -48,14 +47,17 @@ function decodeCall({ abi: callerAbi, functionName, args }: ContractCall) {
  * An in-memory chain of ERC-20s and their confidential wrappers (rate 1).
  *
  * As with a real wallet, a write that would revert now is refused before it is
- * sent. A sent write changes state once a caller waits for its receipt.
+ * sent. Waiting for any receipt mines every sent write.
+ *
+ * Not modeled: a sent write that reverts once mined, the uint64 supply cap, and
+ * the refusal to mint to the zero address.
  */
 export class FakeChain {
   readonly #contracts = new Map<Address, Contract>();
   readonly #balances = new Map<string, bigint>();
   readonly #allowances = new Map<string, bigint>();
   readonly #pending = new Map<Hex, () => void>();
-  readonly #mined = new Map<Hex, "success" | "reverted">();
+  readonly #mined = new Set<Hex>();
   #sent = 0;
 
   readonly provider: GenericProvider = {
@@ -64,18 +66,16 @@ export class FakeChain {
     readContract: async (config) => this.#read(config) as never,
     waitForTransactionReceipt: async (hash) => {
       this.#mine();
-      const status = this.#mined.get(hash);
-      if (!status) {
+      if (!this.#mined.has(hash)) {
         throw new Error(`fake chain: unknown transaction ${hash}`);
       }
-      return { status, logs: [] };
+      return { status: "success", logs: [] };
     },
     prepareTransaction: async () => {
       throw new Error("fake chain: prepareTransaction is not supported");
     },
   };
 
-  /** Deploys an ERC-20, with ERC-1363 support when asked, and its confidential wrapper. */
   deployPair(pair: { underlying: Address; wrapper: Address; erc1363?: boolean }): void {
     const underlying = getAddress(pair.underlying);
     this.#contracts.set(underlying, { kind: "erc20", erc1363: pair.erc1363 ?? false });
@@ -91,7 +91,6 @@ export class FakeChain {
     return this.#balances.get(`${getAddress(token)}:${getAddress(owner)}`) ?? 0n;
   }
 
-  /** A wallet for `address` that sends its writes to this chain. */
   connect(address: Address): GenericSigner {
     return new FakeChainSigner(getAddress(address), (from, call) => this.#send(from, call));
   }
@@ -128,14 +127,10 @@ export class FakeChain {
 
   #mine(): void {
     for (const [hash, execute] of this.#pending) {
-      try {
-        execute();
-        this.#mined.set(hash, "success");
-      } catch {
-        this.#mined.set(hash, "reverted");
-      }
+      this.#pending.delete(hash);
+      execute();
+      this.#mined.add(hash);
     }
-    this.#pending.clear();
   }
 
   /** Checks the call against the current state, and returns what applies it. Throws if it reverts. */
@@ -153,7 +148,10 @@ export class FakeChain {
       if (receiver?.kind !== "wrapper" || receiver.underlying !== address) {
         throw revert("ERC1363InvalidReceiver");
       }
-      const recipient = size(data) < 20 ? from : getAddress(slice(data, 0, 20));
+      if (size(data) !== 0 && size(data) !== 20) {
+        throw revert("InvalidWrapRecipientEncoding");
+      }
+      const recipient = size(data) === 0 ? from : getAddress(data);
       return this.#wrapping(address, to, from, recipient, value);
     }
     if (contract?.kind === "wrapper" && call.functionName === "wrap") {

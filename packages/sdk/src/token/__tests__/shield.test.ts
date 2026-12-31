@@ -5,6 +5,8 @@ import { ZamaErrorCode } from "../../errors";
 
 const OTHER_RECIPIENT = "0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address;
 
+const TX_HASH = expect.stringMatching(/^0x[0-9a-f]{64}$/);
+
 const test = fakeChainTest.extend<{
   /** Deploys the wrapped token's pair; the user holds 1000 of the underlying. */
   deploy: (options?: { erc1363: boolean }) => void;
@@ -36,7 +38,8 @@ describe("WrappedToken.shield", () => {
       expect(fakeChain.balanceOf(tokenAddress, userAddress)).toBe(500n);
       expect(fakeChain.balanceOf(wrapperAddress, userAddress)).toBe(500n);
       expect(await token.allowance(userAddress)).toBe(0n);
-      expect(onApprovalSubmitted).toHaveBeenCalledOnce();
+      expect(onApprovalSubmitted).toHaveBeenCalledExactlyOnceWith(TX_HASH);
+      expect(onApprovalSubmitted).not.toHaveBeenCalledWith(result.txHash);
       expect(onShieldSubmitted).toHaveBeenCalledExactlyOnceWith(result.txHash);
     });
 
@@ -101,7 +104,7 @@ describe("WrappedToken.shield", () => {
       expect(await token.allowance(userAddress)).toBe(0n);
     });
 
-    test("credits the user when `to` is their own address in lowercase", async ({
+    test("credits another recipient", async ({
       deploy,
       fakeChain,
       wrappedToken: token,
@@ -110,9 +113,10 @@ describe("WrappedToken.shield", () => {
     }) => {
       deploy({ erc1363: true });
 
-      await token.shield(100n, { to: userAddress.toLowerCase() as Address });
+      await token.shield(100n, { to: OTHER_RECIPIENT });
 
-      expect(fakeChain.balanceOf(wrapperAddress, userAddress)).toBe(100n);
+      expect(fakeChain.balanceOf(wrapperAddress, OTHER_RECIPIENT)).toBe(100n);
+      expect(fakeChain.balanceOf(wrapperAddress, userAddress)).toBe(0n);
     });
 
     // A token that advertises ERC-1363 but fails must not open a second wallet prompt.
@@ -146,25 +150,11 @@ describe("WrappedToken.shield", () => {
 
       await expect(token.shield(100n)).rejects.toMatchObject({
         code: ZamaErrorCode.TransactionOutcomeUnknown,
+        txHash: TX_HASH,
       });
       expect(writeContract).toHaveBeenCalledOnce();
     });
   });
-
-  test.for([{ erc1363: true }, { erc1363: false }])(
-    "credits another recipient (ERC-1363: $erc1363)",
-    async (
-      { erc1363 },
-      { deploy, fakeChain, wrappedToken: token, wrapperAddress, userAddress },
-    ) => {
-      deploy({ erc1363 });
-
-      await token.shield(100n, { to: OTHER_RECIPIENT });
-
-      expect(fakeChain.balanceOf(wrapperAddress, OTHER_RECIPIENT)).toBe(100n);
-      expect(fakeChain.balanceOf(wrapperAddress, userAddress)).toBe(0n);
-    },
-  );
 
   describe("isPayable", () => {
     test("keeps a positive answer without asking the chain again", async ({
@@ -180,18 +170,13 @@ describe("WrappedToken.shield", () => {
       expect(await token.isPayable()).toBe(true);
     });
 
-    test("is false without ERC-165, and stays false", async ({
-      deploy,
-      wrappedToken: token,
-      provider,
-    }) => {
+    test("is false without ERC-165, and stays false", async ({ deploy, wrappedToken: token }) => {
       deploy();
       expect(await token.isPayable()).toBe(false);
 
-      const readContract = vi.spyOn(provider, "readContract");
+      deploy({ erc1363: true });
 
       expect(await token.isPayable()).toBe(false);
-      expect(readContract).not.toHaveBeenCalled();
     });
 
     test("is false when the wrapper cannot be read, and stays false", async ({

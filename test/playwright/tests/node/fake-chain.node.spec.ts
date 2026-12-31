@@ -2,6 +2,7 @@ import {
   allowanceContract,
   approveContract,
   balanceOfContract,
+  ERC1363_INTERFACE_ID,
   type GenericProvider,
   type GenericSigner,
   supportsInterfaceContract,
@@ -9,8 +10,7 @@ import {
   underlyingContract,
   wrapContract,
 } from "@zama-fhe/sdk";
-import { type Address, maxUint256 } from "viem";
-import { ERC1363_INTERFACE_ID } from "../../../../packages/sdk/src/contracts/erc165";
+import { type Address, type Hex, maxUint256, pad } from "viem";
 import { FakeChain } from "../../../../packages/sdk/src/test-fixtures/fake-chain";
 import { expect, TOKENS, units, worldTest as test } from "../../fixtures/world";
 
@@ -23,7 +23,6 @@ interface Side {
   shielded(symbol: "USDT" | "ERC1363"): Promise<bigint[]>;
 }
 
-/** Runs the same reads and writes on one chain, and returns what the caller saw. */
 async function transcript({ provider, signer, alice, bob, shielded }: Side) {
   const seen: Record<string, unknown> = {};
   const { USDT, ERC1363 } = TOKENS;
@@ -61,13 +60,14 @@ async function transcript({ provider, signer, alice, bob, shielded }: Side) {
   await state("after wrap to bob", USDT);
   seen["shielded USDT"] = await shielded("USDT");
 
-  const pay = (to: Address, amount: bigint, data?: Address) =>
+  const pay = (to: Address, amount: bigint, data?: Hex) =>
     transferAndCallContract(ERC1363.underlying, to, amount, data);
   await send("transferAndCall above balance", pay(ERC1363.wrapper, units(200)));
   await send("transferAndCall to another wrapper", pay(USDT.wrapper, units(1)));
   await send("transferAndCall to an account", pay(bob, units(1)));
   await send("transferAndCall", pay(ERC1363.wrapper, units(30)));
   await send("transferAndCall for bob", pay(ERC1363.wrapper, units(20), bob));
+  await send("transferAndCall with a padded recipient", pay(ERC1363.wrapper, units(1), pad(bob)));
   await send(
     "transferAndCall on a plain ERC-20",
     transferAndCallContract(USDT.underlying, USDT.wrapper, units(1)),

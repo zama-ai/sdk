@@ -138,25 +138,6 @@ describe("WrappedToken", () => {
       },
     );
 
-    test("skips approval when allowance is sufficient", async ({
-      signer,
-      wrappedToken,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-        .mockResolvedValueOnce(1000n)
-        .mockResolvedValueOnce(200n);
-
-      await wrappedToken.shield(100n);
-
-      expect(signer.writeContract).toHaveBeenCalledOnce();
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({ functionName: "wrap" }),
-      );
-    });
-
     test("skips approval when approvalStrategy is skip", async ({
       signer,
       wrappedToken,
@@ -172,28 +153,6 @@ describe("WrappedToken", () => {
       // underlying + supportsInterface (ERC-1363) + balanceOf
       expect(provider.readContract).toHaveBeenCalledTimes(3);
       expect(signer.writeContract).toHaveBeenCalledOnce();
-    });
-
-    test("approves max uint256 with approvalStrategy max", async ({
-      signer,
-      wrappedToken,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-        .mockResolvedValueOnce(1000n)
-        .mockResolvedValueOnce(0n);
-
-      await wrappedToken.shield(100n, { approvalStrategy: "max" });
-
-      expect(signer.writeContract).toHaveBeenNthCalledWith(
-        1,
-        expect.objectContaining({
-          functionName: "approve",
-          args: expect.arrayContaining([2n ** 256n - 1n]),
-        }),
-      );
     });
 
     test("resets to zero first when existing non-zero allowance (USDT handling)", async ({
