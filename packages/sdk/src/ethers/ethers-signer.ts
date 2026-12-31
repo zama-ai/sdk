@@ -25,6 +25,7 @@ import { BaseSigner } from "../signer/base-signer";
 import { eip1193Subscribe } from "../signer/eip1193-subscribe";
 import type { WalletAccount, WriteContractConfig } from "../types";
 import { swallow } from "../utils";
+import { requireSameAccount } from "../utils/alignment";
 
 /**
  * Configuration for {@link EthersSigner}.
@@ -114,14 +115,31 @@ export class EthersSigner extends BaseSigner {
     this.#unsubscribeProvider();
   }
 
-  async #resolveSigner(): Promise<Signer> {
+  async #resolveSigner(operation: "signTypedData" | "writeContract"): Promise<Signer> {
     if (this.#directSigner) {
       return this.#directSigner;
     }
-    if (!this.#browserProvider) {
+    const browserProvider = this.#browserProvider;
+    if (!browserProvider) {
       throw new SignerNotConfiguredError("resolveSigner");
     }
-    return this.#browserProvider.getSigner();
+    // A ready snapshot is read before the first await, so a wallet switch can't land
+    // between the caller's account check and this read.
+    if (!this.walletAccount.isReady()) {
+      await this.refreshWalletAccount();
+    }
+    const { address } = this.requireWalletAccount(operation);
+    if (await browserProvider.hasSigner(address)) {
+      return browserProvider.getSigner(address);
+    }
+    // `getSigner(address)` would prompt the wallet to connect, then throw a plain error.
+    const current = await this.#loadBrowserWalletAccount();
+    if (!current) {
+      throw new WalletNotConnectedError(operation);
+    }
+    requireSameAccount(operation, address, current.address);
+    // The wallet reported the account between the two lookups; resolve it again.
+    return browserProvider.getSigner(address);
   }
 
   async #walletAccountFromSigner(signer: Signer): Promise<WalletAccount | undefined> {
@@ -135,7 +153,7 @@ export class EthersSigner extends BaseSigner {
 
   /** Sign EIP-712 typed data (used for decrypt authorization). */
   async signTypedData(typedData: EIP712TypedData): Promise<Hex> {
-    const signer = await this.#resolveSigner();
+    const signer = await this.#resolveSigner("signTypedData");
     const { domain, types, message } = typedData;
     const { EIP712Domain: _, ...sigTypes } = types;
     const mutableSigTypes = Object.fromEntries(
@@ -154,7 +172,7 @@ export class EthersSigner extends BaseSigner {
     TFunctionName extends ContractFunctionName<TAbi, "nonpayable" | "payable">,
     const TArgs extends ContractFunctionArgs<TAbi, "nonpayable" | "payable", TFunctionName>,
   >(config: WriteContractConfig<TAbi, TFunctionName, TArgs>): Promise<Hex> {
-    const signer = await this.#resolveSigner();
+    const signer = await this.#resolveSigner("writeContract");
     const contract = new Contract(config.address, config.abi as InterfaceAbi, signer);
     const overrides: { gasLimit?: bigint; value?: bigint } = {};
     if (config.value !== undefined) {

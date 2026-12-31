@@ -2312,6 +2312,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 > **Unreleased.** The changes on this page are on the prerelease (`beta`) line and are **not yet available in a stable release**. They ship with the next stable release, at which point this page is retitled to that version and folded into the version list above. Treat everything here as a preview: details may still change before release.
 
 
+## Signers
+
+**`EthersSigner` signs and sends as the account it reports.** With `{ ethereum }`, `signTypedData` and `writeContract` use the account in `walletAccount`, not the wallet's first account. If the wallet switched before the SDK heard about it and no longer gives access to that account, they throw a `WalletAccountChangedError` instead of acting for the new account. If no account is connected, they throw a `WalletNotConnectedError`, like `ViemSigner`, and no longer ask the wallet to connect. See [EthersSigner](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/EthersSigner.md#ethereum).
+
 ## Wrappers registry
 
 **The default token lists are served from `https://registry.zama.org`.** If your app sets a Content Security Policy, allow it in `connect-src` in place of `https://raw.githubusercontent.com`. The Polygon preset no longer sets `tokenListUrl`, because no list is published for Polygon; `listPairs` reads its pairs on-chain. See [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
@@ -14695,6 +14699,8 @@ Pass exactly one of the two parameters below.
 
 Raw EIP-1193 provider from the browser wallet (e.g. `window.ethereum`). The signer subscribes to its `accountsChanged`, `chainChanged`, and `disconnect` events and emits wallet account transitions, which the SDK uses to switch the relayer chain, clear the previous account's credentials (unless `clearCredentialsOnWalletChange` is `false`), and refresh React queries.
 
+The signer signs and sends as the account it reports in `walletAccount`, even when the wallet has made another of its accounts active. If the wallet no longer gives access to that account, `signTypedData()` and `writeContract()` throw a [`WalletAccountChangedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletaccountchangederror). If no account is connected, they throw a [`WalletNotConnectedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#walletnotconnectederror) and do not ask the wallet to connect.
+
 ```ts
 const signer = new EthersSigner({ ethereum: window.ethereum! });
 ```
@@ -15124,7 +15130,7 @@ Thrown when the wallet switches to another account while an operation runs for t
 - **Decrypt, direct or delegated:** the SDK stops before it signs or loads a permit, and returns no value. `Token.balanceOf`, `Token.batchBalancesOf`, and query refetches for the previous account (`useDecryptValues`, `useConfidentialBalance`, `useConfidentialBalances`) stop before they decrypt or read a cached value.
 - **Permit grant:** the SDK stops before the next signature prompt. Permits it already signed stay stored.
 
-The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`.
+The error carries `operation`, `expectedAddress` (the account the operation started for) and `actualAddress` (the wallet's account when the SDK checked it again). On a decrypt, `operation` names the step that caught the switch: `decryptValues`, `batchBalancesOf`, `grantPermit` or `grantDelegationPermit`, or `signTypedData` when an [`EthersSigner`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/EthersSigner.md#ethereum) built with `ethereum` no longer has access to the account. A write that an `EthersSigner` stops reports `writeContract`.
 
 ```ts
 matchZamaError(error, {
