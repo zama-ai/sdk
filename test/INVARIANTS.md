@@ -16,6 +16,7 @@ Each invariant and each refusal has one result-level test that checks it through
 | I-PERMIT-ONCE     | A user signs one permit per credential scope; reads and reloads reuse it.                                                           | no     | `refusals.node.spec.ts` "reading a balance asks for one permit signature, then reuses it after a reload"                                            |
 | I-ACCOUNT-SWITCH  | Decrypted values of one account are never served to another after a wallet switch.                                                  | no     | `packages/react-sdk/src/__tests__/provider.test.tsx` "invalidates wallet-scoped queries when the signer lifecycle changes"                          |
 | I-WIRE-EQUIV      | The daemon wire API returns what a direct SDK call returns.                                                                         | no     | `packages/sdk-daemon/test/equivalence.test.ts`                                                                                                      |
+| I-FAKE-CHAIN      | The fake chain that unit tests read and write answers like the deployed contracts.                                                  | no     | `fake-chain.node.spec.ts` "the fake chain of the unit tests answers like the deployed contracts"                                                    |
 
 ## Refusals
 
