@@ -36,20 +36,79 @@ export function makeGenerator(): Generator {
   });
 }
 
-/** A generator whose round trip stays open until `release()` is called. */
-export function makeGatedGenerator(): { generator: Generator; release: () => void } {
+/**
+ * A generator whose round trip stays open until `release()` is called. `called`
+ * resolves once the generator has been entered, so a test can act mid-generation.
+ */
+export function makeGatedGenerator(): {
+  generator: Generator;
+  release: () => void;
+  called: Promise<void>;
+} {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
+  let markCalled!: () => void;
+  const called = new Promise<void>((resolve) => {
+    markCalled = resolve;
+  });
   const generator = vi.fn().mockImplementation(async () => {
+    markCalled();
     await gate;
     return {
       publicKey: PUBLIC_KEY,
       privateKey: PRIVATE_KEY,
     } as unknown as SerializeTransportKeyPairReturnType;
   });
-  return { generator, release };
+  return { generator, release, called };
+}
+
+/**
+ * Like {@link makeGatedGenerator}, but every call has its own gate, opened by
+ * `release(index)`, and returns a distinct public key, `publicKeyOf(index)`.
+ * `called(index)` resolves once that call has started. `release` may run before the
+ * call starts: the call then does not block.
+ */
+export function makePerCallGatedGenerator(): {
+  generator: Generator;
+  release: (index: number) => void;
+  called: (index: number) => Promise<void>;
+  publicKeyOf: (index: number) => string;
+} {
+  const deferred = () => {
+    let resolve!: () => void;
+    const promise = new Promise<void>((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  };
+  type Slot = { gate: ReturnType<typeof deferred>; entered: ReturnType<typeof deferred> };
+  const slots: Slot[] = [];
+  const slot = (index: number): Slot => {
+    while (slots.length <= index) {
+      slots.push({ gate: deferred(), entered: deferred() });
+    }
+    return slots[index]!;
+  };
+  const publicKeyOf = (index: number) =>
+    PUBLIC_KEY.slice(0, -2) + (index + 1).toString(16).padStart(2, "0");
+  let calls = 0;
+  const generator = vi.fn().mockImplementation(async () => {
+    const index = calls++;
+    slot(index).entered.resolve();
+    await slot(index).gate.promise;
+    return {
+      publicKey: publicKeyOf(index),
+      privateKey: PRIVATE_KEY,
+    } as unknown as SerializeTransportKeyPairReturnType;
+  });
+  return {
+    generator,
+    release: (index) => slot(index).gate.resolve(),
+    called: (index) => slot(index).entered.promise,
+    publicKeyOf,
+  };
 }
 
 export interface MakeVaultOptions {

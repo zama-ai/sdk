@@ -139,10 +139,10 @@ export class TransportKeyPairVault {
   readonly #derivationSecret: DerivationSecretHolder | undefined;
   readonly #pending = new Map<string, Promise<StoredTransportKeyPair>>();
   /**
-   * Per-key generation counter, bumped by {@link clearScope}. Lets a generation that
-   * was already in flight when a rotation happened detect it's stale once its
-   * `#generator()` round trip completes, so it skips persisting a key that would
-   * silently resurrect the one the rotation just deleted.
+   * Per-key generation counter, bumped by {@link clear}, {@link evict} and
+   * {@link clearScope}. Lets a generation that was already in flight when its key was
+   * deleted detect it's stale once its `#generator()` round trip completes, so it skips
+   * persisting a key that would silently resurrect the one just deleted.
    */
   readonly #epoch = new Map<string, number>();
 
@@ -297,10 +297,10 @@ export class TransportKeyPairVault {
    *   The unscoped equivalent self-heals. {@link KeyWrappingError}
    * @throws if wrapping the freshly generated private key fails (e.g. `crypto.subtle`
    *   unavailable in this environment). {@link KeyWrappingError}
-   * @throws with `options.strict`, if a concurrent {@link clearScope} rotated this key
-   *   while a fresh one was being generated: persistence is skipped either way (see the
-   *   epoch check in the implementation), but a strict caller cannot silently return the
-   *   unpersisted result. {@link TransportKeyPairChangedError}
+   * @throws with `options.strict`, if a concurrent {@link clear}, {@link evict} or
+   *   {@link clearScope} deletes this key while a fresh one is being generated: the fresh
+   *   key pair is not stored, so a strict caller cannot return it.
+   *   {@link TransportKeyPairChangedError}
    * @param options.strict - When `true`, a `storage.set` failure during persistence
    *   rejects instead of being logged and swallowed. Use for callers that hand a
    *   freshly generated key pair to an out-of-process ceremony (offline permits):
@@ -327,18 +327,18 @@ export class TransportKeyPairVault {
     options?: { strict?: boolean },
   ): Promise<StoredTransportKeyPair> {
     const strict = options?.strict ?? false;
-    // Keyed on (key, strict), not key alone: a strict caller (warmScope) and a
+    const epochAtStart = this.#epoch.get(key) ?? 0;
+    // Keyed on (key, strict, epoch), not key alone: a strict caller (warmScope) and a
     // non-strict caller (getOrCreate) can target the same shared scope identity, and
     // must never adopt each other's persistence guarantee: whichever registers first
     // would otherwise silently impose its strictness on the other. See the strict
-    // param doc above.
-    const pendingKey = `${key}::${strict}`;
+    // param doc above. The epoch keeps a call made after a delete from joining a
+    // generation that started before it, which would return a key pair never stored.
+    const pendingKey = `${key}::${strict}::${epochAtStart}`;
     const existing = this.#pending.get(pendingKey);
     if (existing) {
       return existing;
     }
-
-    const epochAtStart = this.#epoch.get(key) ?? 0;
 
     const promise = (async () => {
       const cached = await this.#readByKey(key, identity);
@@ -371,10 +371,8 @@ export class TransportKeyPairVault {
         }
       }
 
-      // If a rotation bumped this key's epoch while `#generator()` (and, when
-      // derivationSecret is configured, the wrap above) were in flight, this
-      // generation started before the rotation and must not persist: doing so would
-      // silently resurrect the key the rotation just deleted (see `clearScope`).
+      // A delete during `#generator()` (or the wrap above) bumped the epoch: persisting
+      // now would resurrect the key it removed.
       if ((this.#epoch.get(key) ?? 0) === epochAtStart) {
         if (strict) {
           await this.#storage.set(key, entry);
@@ -395,7 +393,7 @@ export class TransportKeyPairVault {
         // ceremony's result once the signer comes back and `registerPermit`
         // can't find a matching key pair.
         throw new TransportKeyPairChangedError(
-          "The transport key pair was rotated while it was being generated, so the freshly " +
+          "The transport key pair was deleted or rotated while it was being generated, so the freshly " +
             "generated key pair could not be persisted. Retry.",
         );
       }
@@ -417,9 +415,13 @@ export class TransportKeyPairVault {
    *
    * Best-effort: a storage failure is logged and swallowed. Worst case, one signer's
    * stale key lingers until its TTL: a low-stakes, self-correcting outcome.
+   *
+   * Like {@link clearScope}, a generation already in flight for this key is not stored
+   * once it completes, even when the delete fails.
    */
   async clear(signerAddress: ChecksummedAddress): Promise<void> {
     const key = transportKeyPairStorageKey(signerAddress);
+    this.#invalidate(key);
     await swallow("delete transport key pair entry", () => this.#storage.delete(key), this.#logger);
   }
 
@@ -434,9 +436,13 @@ export class TransportKeyPairVault {
    * so dropping and regenerating them is the only recovery. Best-effort: a
    * storage failure is logged and swallowed, so a wedged entry is retried on the
    * next call rather than hard-failing the current one.
+   *
+   * Like {@link clearScope}, a generation already in flight for this key is not stored
+   * once it completes, even when the delete fails.
    */
   async evict(signerAddress: ChecksummedAddress): Promise<void> {
     const key = this.#identityKey(signerAddress);
+    this.#invalidate(key);
     await swallow("evict transport key pair entry", () => this.#storage.delete(key), this.#logger);
   }
 
@@ -468,8 +474,17 @@ export class TransportKeyPairVault {
       return;
     }
     const key = transportKeyPairScopeStorageKey(this.#scope);
-    this.#epoch.set(key, (this.#epoch.get(key) ?? 0) + 1);
+    this.#invalidate(key);
     await this.#storage.delete(key);
+  }
+
+  /**
+   * Call before the storage delete, so an in-flight generation's write can't land after
+   * it. Only sound if the backing {@link GenericStorage} applies same-key writes in
+   * dispatch order.
+   */
+  #invalidate(key: string): void {
+    this.#epoch.set(key, (this.#epoch.get(key) ?? 0) + 1);
   }
 
   /**
@@ -487,8 +502,8 @@ export class TransportKeyPairVault {
    * traffic to avoid the thundering-herd race must be able to trust that, not silently
    * still be exposed to it because a transient write failure was logged and dropped.
    *
-   * @throws if a concurrent {@link clearScope} rotates the key while this call is
-   *   generating one: for the same reason, this must reject rather than resolve with an
+   * @throws if a concurrent {@link evict} or {@link clearScope} deletes the key while this
+   *   call is generating one: for the same reason, this must reject rather than resolve with an
    *   unpersisted key pair. {@link TransportKeyPairChangedError}
    */
   async warmScope(): Promise<void> {
