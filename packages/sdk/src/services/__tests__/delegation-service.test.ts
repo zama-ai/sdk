@@ -5,7 +5,8 @@ import {
   TransactionRevertedError,
   WalletAccountChangedError,
 } from "../../errors";
-import type { GenericProvider, ReadContractConfig } from "../../types";
+import type { GenericProvider, GenericSigner, ReadContractConfig } from "../../types";
+import type { DelegationService } from "../delegation-service";
 import { LoggerService } from "../logger-service";
 import { describe, expect, test, vi } from "../../test-fixtures";
 
@@ -432,6 +433,153 @@ describe("DelegationService", () => {
       expect.stringContaining("already holds an active wildcard"),
       undefined,
     );
+  });
+
+  describe("revokeDelegation when the delegate also holds a wildcard delegation", () => {
+    const WILDCARD_WARNING = expect.stringMatching(/revokeDelegation:.*wildcard/);
+
+    /** Answers the per-contract and wildcard expiry reads; an `Error` makes the wildcard read reject. */
+    function mockExpiries(
+      provider: GenericProvider,
+      contractExpiry: bigint,
+      wildcardExpiry: bigint | Error,
+    ) {
+      vi.mocked(provider.readContract).mockImplementation(async (config: unknown) => {
+        const args = (config as { args: readonly unknown[] }).args;
+        if (args[2] !== getAddress(WILDCARD_CONTRACT)) {
+          return contractExpiry;
+        }
+        if (wildcardExpiry instanceof Error) {
+          throw wildcardExpiry;
+        }
+        return wildcardExpiry;
+      });
+    }
+
+    function revoke(
+      service: DelegationService,
+      signer: GenericSigner,
+      userAddress: Address,
+      delegateAddress: Address,
+      contractAddress: Address = CONTRACT,
+    ) {
+      return service.revokeDelegation(signer, {
+        contractAddress,
+        delegator: { address: userAddress, chainId: 31337 },
+        delegateAddress,
+      });
+    }
+
+    test("rejects with the wildcard address in the message when only the wildcard covers the contract", async ({
+      delegationService,
+      provider,
+      signer,
+      userAddress,
+      delegateAddress,
+    }) => {
+      mockExpiries(provider, 0n, MAX_UINT64);
+
+      const error = await revoke(delegationService, signer, userAddress, delegateAddress).catch(
+        (e: unknown) => e,
+      );
+
+      expect(error).toMatchObject({ code: "DELEGATION_NOT_FOUND" });
+      expect((error as Error).message).toMatch(
+        /^No active delegation found for delegate .* on contract /,
+      );
+      expect((error as Error).message).toContain(WILDCARD_CONTRACT);
+      expect(signer.writeContract).not.toHaveBeenCalled();
+    });
+
+    test("warns and revokes only the contract delegation", async ({
+      createDelegationService,
+      provider,
+      signer,
+      userAddress,
+      delegateAddress,
+    }) => {
+      const warn = vi.fn();
+      const service = createDelegationService({
+        logger: new LoggerService({ info: vi.fn(), debug: vi.fn(), warn, error: vi.fn() }),
+      });
+      mockExpiries(provider, MAX_UINT64, MAX_UINT64);
+
+      await revoke(service, signer, userAddress, delegateAddress);
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(WILDCARD_WARNING, undefined);
+      expect(signer.writeContract).toHaveBeenCalledTimes(1);
+      expect(signer.writeContract).toHaveBeenCalledWith(
+        expect.objectContaining({
+          functionName: "revokeDelegationForUserDecryption",
+          args: [delegateAddress, CONTRACT],
+        }),
+      );
+    });
+
+    test("does not warn about an expired wildcard delegation", async ({
+      createDelegationService,
+      provider,
+      signer,
+      userAddress,
+      delegateAddress,
+    }) => {
+      const warn = vi.fn();
+      const service = createDelegationService({
+        logger: new LoggerService({ info: vi.fn(), debug: vi.fn(), warn, error: vi.fn() }),
+      });
+      mockExpiries(provider, MAX_UINT64, 10n);
+      vi.mocked(provider.getBlockTimestamp).mockResolvedValue(20n);
+
+      await revoke(service, signer, userAddress, delegateAddress);
+
+      expect(signer.writeContract).toHaveBeenCalledTimes(1);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    test("logs a failed wildcard read and still revokes", async ({
+      createDelegationService,
+      provider,
+      signer,
+      userAddress,
+      delegateAddress,
+    }) => {
+      const warn = vi.fn();
+      const service = createDelegationService({
+        logger: new LoggerService({ info: vi.fn(), debug: vi.fn(), warn, error: vi.fn() }),
+      });
+      mockExpiries(provider, MAX_UINT64, new Error("rpc down"));
+
+      await revoke(service, signer, userAddress, delegateAddress);
+
+      expect(signer.writeContract).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("revokeDelegation: wildcard check failed"),
+        expect.anything(),
+      );
+    });
+
+    test("revokes the wildcard delegation itself when passed WILDCARD_CONTRACT", async ({
+      createDelegationService,
+      provider,
+      signer,
+      userAddress,
+      delegateAddress,
+    }) => {
+      const warn = vi.fn();
+      const service = createDelegationService({
+        logger: new LoggerService({ info: vi.fn(), debug: vi.fn(), warn, error: vi.fn() }),
+      });
+      mockExpiries(provider, MAX_UINT64, MAX_UINT64);
+
+      await revoke(service, signer, userAddress, delegateAddress, WILDCARD_CONTRACT);
+
+      expect(signer.writeContract).toHaveBeenCalledWith(
+        expect.objectContaining({ args: [delegateAddress, getAddress(WILDCARD_CONTRACT)] }),
+      );
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   test("revokeDelegation rejects missing delegations before writing", async ({

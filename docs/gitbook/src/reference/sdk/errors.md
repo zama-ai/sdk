@@ -842,7 +842,7 @@ No active delegation exists for the given `(delegator, delegate, contract)` tupl
 matchZamaError(error, { DELEGATION_NOT_FOUND: () => showError("No active delegation found") });
 ```
 
-**How to handle:** Verify the delegator, delegate, and contract addresses are correct.
+**How to handle:** Verify the delegator, delegate, and contract addresses are correct. If a revoke throws it and `isActive` returns `true` for that contract, the delegate holds a wildcard delegation: revoke it by passing `WILDCARD_CONTRACT` as `contractAddress`.
 
 ### DelegationExpiredError
 

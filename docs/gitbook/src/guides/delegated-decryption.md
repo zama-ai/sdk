@@ -532,6 +532,63 @@ sdk.delegations()
 {% endtab %}
 {% endtabs %}
 
+#### Revoke a wildcard delegation
+
+Wildcard and per-contract delegations are revoked separately. Revoking one contract does not exclude it from a wildcard delegation: while the delegate holds an active wildcard delegation, it can still decrypt that contract, and `revokeDelegation` logs a warning. If only the wildcard delegation covers the contract, `revokeDelegation` throws `DelegationNotFoundError` and its message points to the wildcard address. To revoke the wildcard delegation, pass `WILDCARD_CONTRACT` as `contractAddress`. Per-contract delegations to the same delegate stay active after that.
+
+{% tabs %}
+{% tab title="Core SDK" %}
+
+```ts
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+
+await sdk.delegations.revokeDelegation({
+  contractAddress: WILDCARD_CONTRACT,
+  delegateAddress: "0xDelegate",
+});
+```
+
+{% endtab %}
+{% tab title="React SDK" %}
+
+```tsx
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+import { useRevokeDelegation } from "@zama-fhe/react-sdk";
+
+const { mutateAsync: revoke } = useRevokeDelegation(WILDCARD_CONTRACT);
+await revoke({ delegateAddress: "0xDelegate" });
+```
+
+{% endtab %}
+{% tab title="Go" %}
+
+```go
+_, err := sdk.RevokeDelegation(ctx, zama.RevokeDelegationParams{
+	ContractAddress: zama.WildcardContract,
+	DelegateAddress: delegate,
+})
+if err != nil {
+	return err
+}
+```
+
+{% endtab %}
+{% tab title="Rust" %}
+
+```rust
+use zama_sdk::{RevokeDelegationParams, WILDCARD_CONTRACT};
+
+sdk.delegations()
+    .revoke_delegation(RevokeDelegationParams {
+        contract_address: WILDCARD_CONTRACT,
+        delegate_address: delegate,
+    })
+    .await?;
+```
+
+{% endtab %}
+{% endtabs %}
+
 ### 8. Handle errors (optional)
 
 Delegation operations can throw several error types. The most common:
