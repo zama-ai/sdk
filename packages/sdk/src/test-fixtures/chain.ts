@@ -1,5 +1,3 @@
-// oxlint-disable no-empty-pattern
-// oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import type { Address } from "viem";
 import type { FheChain } from "../chains/types";
 import type { FixturesOf } from "./types";

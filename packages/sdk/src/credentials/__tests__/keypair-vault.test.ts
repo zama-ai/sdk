@@ -15,7 +15,6 @@ import {
 } from "./keypair-vault-fixtures";
 
 const test = baseTest.extend<{ vault: TransportKeyPairVault }>({
-  // eslint-disable-next-line no-empty-pattern
   vault: async ({}, use) => {
     await use(makeVault());
   },

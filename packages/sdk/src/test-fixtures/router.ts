@@ -1,5 +1,3 @@
-// oxlint-disable no-empty-pattern
-// oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import { vi } from "vitest";
 import { ChainRouter } from "../chains/router";
 import type { FheChain } from "../chains/types";

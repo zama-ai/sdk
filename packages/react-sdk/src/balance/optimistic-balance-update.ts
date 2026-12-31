@@ -1,30 +1,14 @@
-import type { QueryClient, QueryKey, UseMutationOptions } from "@tanstack/react-query";
+import type {
+  MutationFunctionContext,
+  QueryClient,
+  QueryKey,
+  UseMutationOptions,
+} from "@tanstack/react-query";
 import type { Address, TransactionResult } from "@zama-fhe/sdk";
-import { invalidateAfterShield, zamaQueryKeys } from "@zama-fhe/sdk/query";
+import { zamaQueryKeys } from "@zama-fhe/sdk/query";
 
 type BalanceDeltaMode = "add" | "subtract";
 export type OptimisticBalanceSnapshot = [QueryKey, bigint | undefined][];
-
-/** Combined context returned by optimistic `onMutate`. */
-export interface OptimisticMutateContext {
-  snapshot: OptimisticBalanceSnapshot;
-  callerContext?: unknown;
-}
-
-export function unwrapOptimisticCallerContext(
-  optimistic: boolean | undefined,
-  rawContext: unknown,
-): {
-  wrappedContext: OptimisticMutateContext | undefined;
-  callerContext: OptimisticMutateContext | undefined;
-} {
-  const typed = rawContext as OptimisticMutateContext | undefined;
-  const wrappedContext = optimistic ? typed : undefined;
-  const callerContext = (optimistic ? wrappedContext?.callerContext : rawContext) as
-    | OptimisticMutateContext
-    | undefined;
-  return { wrappedContext, callerContext };
-}
 
 export async function applyOptimisticBalanceDelta({
   queryClient,
@@ -60,60 +44,60 @@ export function rollbackOptimisticBalanceDelta(
   }
 }
 
+// Keyed by the context object TanStack creates once per mutation run and passes to every callback.
+// Module-level because a rerender mid-mutation replaces the callbacks.
+const snapshots = new WeakMap<MutationFunctionContext, OptimisticBalanceSnapshot>();
+
 /**
- * Build optimistic mutation callbacks for shield operations.
- * Wraps the caller's `onMutate`/`onError`/`onSuccess`/`onSettled` with snapshot/rollback logic
+ * Build the mutation callbacks of a hook that changes a confidential balance.
+ * Wraps the caller's callbacks with the optimistic update, its rollback, and cache invalidation,
  * and returns overrides ready to spread into `useMutation`.
  */
-export function optimisticBalanceCallbacks<TParams extends { amount: bigint }>({
+export function optimisticBalanceCallbacks<TParams extends { amount: bigint }, TContext>({
   optimistic,
+  mode,
   tokenAddress,
-  queryClient,
+  invalidate,
   options,
 }: {
   optimistic: boolean | undefined;
+  mode: BalanceDeltaMode;
   tokenAddress: Address;
-  queryClient: QueryClient;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  options: UseMutationOptions<TransactionResult, Error, TParams, any> | undefined;
+  invalidate: (queryClient: QueryClient, tokenAddress: Address) => void;
+  options: UseMutationOptions<TransactionResult, Error, TParams, TContext> | undefined;
 }): Pick<
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  UseMutationOptions<TransactionResult, Error, TParams, any>,
+  UseMutationOptions<TransactionResult, Error, TParams, TContext>,
   "onMutate" | "onError" | "onSuccess" | "onSettled"
 > {
   return {
     onMutate: optimistic
-      ? async (variables, mutationContext) => {
+      ? async (variables, context) => {
           const snapshot = await applyOptimisticBalanceDelta({
-            queryClient,
+            queryClient: context.client,
             tokenAddress,
             amount: variables.amount,
-            mode: "add",
+            mode,
           });
-          const callerContext = await options?.onMutate?.(variables, mutationContext);
-          return { snapshot, callerContext };
+          snapshots.set(context, snapshot);
+          // Without a caller `onMutate` the context is undefined, as in TanStack itself.
+          return (await options?.onMutate?.(variables, context)) as TContext;
         }
       : options?.onMutate,
-    onError: (error, variables, rawContext, context) => {
-      const { wrappedContext, callerContext } = unwrapOptimisticCallerContext(
-        optimistic,
-        rawContext,
-      );
+    onError: (error, variables, callerContext, context) => {
+      const snapshot = snapshots.get(context);
       try {
-        if (wrappedContext) {
-          rollbackOptimisticBalanceDelta(queryClient, wrappedContext.snapshot);
+        if (snapshot) {
+          rollbackOptimisticBalanceDelta(context.client, snapshot);
         }
       } finally {
         options?.onError?.(error, variables, callerContext, context);
       }
     },
-    onSuccess: (data, variables, rawContext, context) => {
-      const { callerContext } = unwrapOptimisticCallerContext(optimistic, rawContext);
+    onSuccess: (data, variables, callerContext, context) => {
       options?.onSuccess?.(data, variables, callerContext, context);
-      invalidateAfterShield(context.client, tokenAddress);
+      invalidate(context.client, tokenAddress);
     },
-    onSettled: (data, error, variables, rawContext, context) => {
-      const { callerContext } = unwrapOptimisticCallerContext(optimistic, rawContext);
+    onSettled: (data, error, variables, callerContext, context) => {
       options?.onSettled?.(data, error, variables, callerContext, context);
     },
   };

@@ -178,7 +178,7 @@ export default function Home() {
       ethereum.removeListener("accountsChanged", handleAccountsChanged);
       ethereum.removeListener("chainChanged", handleChainChanged);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [queryClient]);
 
   async function connect() {
     const ethereum = getEthereumProvider();

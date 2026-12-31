@@ -1,0 +1,35 @@
+id: no-any-in-unlinted-dirs
+language: TypeScript
+severity: error
+url: https://github.com/zama-ai/sdk/pull/1191
+message: >-
+  Type the value instead of using `any`.
+note: >-
+  Oxlint does not lint these directories, so this rule covers them. For a global that a test adds
+  to the page, declare it on `Window` with `declare global`.
+metadata:
+  added: 2026-12-30
+files:
+  - examples/**/*.ts
+  - test/**/*.ts
+rule:
+  kind: predefined_type
+  regex: ^any$
+---
+id: no-any-in-unlinted-dirs-tsx
+language: Tsx
+severity: error
+url: https://github.com/zama-ai/sdk/pull/1191
+message: >-
+  Type the value instead of using `any`.
+note: >-
+  Oxlint does not lint these directories, so this rule covers them. For a global that a test adds
+  to the page, declare it on `Window` with `declare global`.
+metadata:
+  added: 2026-12-30
+files:
+  - examples/**/*.tsx
+  - test/**/*.tsx
+rule:
+  kind: predefined_type
+  regex: ^any$

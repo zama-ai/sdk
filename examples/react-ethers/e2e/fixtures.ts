@@ -14,6 +14,13 @@ export const MOCK_CTOKEN1_ADDRESS = "0x2222222222222222222222222222222222222222"
 export const MOCK_TOKEN2_ADDRESS = "0x3333333333333333333333333333333333333333";
 export const MOCK_CTOKEN2_ADDRESS = "0x4444444444444444444444444444444444444444";
 
+declare global {
+  interface Window {
+    __emitChainChanged(chainId: string): void;
+    __emitAccountsChanged(accounts: string[]): void;
+  }
+}
+
 export interface WalletConfig {
   /**
    * Accounts returned by `eth_accounts` (determines auto-connect state on page load).
@@ -211,13 +218,11 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
       },
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).ethereum = mockEthereum;
+    Object.assign(window, { ethereum: mockEthereum });
 
     // Simulate the user switching networks in their wallet.
     // Fires the chainChanged event that page.tsx listens for to update screen state.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).__emitChainChanged = (id: string) => {
+    window.__emitChainChanged = (id: string) => {
       chainId = id;
       for (const listener of listeners["chainChanged"] ?? []) {
         listener(id);
@@ -226,8 +231,7 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
 
     // Simulate the user switching accounts in their wallet.
     // Fires the accountsChanged event that providers.tsx listens for to remount ZamaProvider.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).__emitAccountsChanged = (accounts: string[]) => {
+    window.__emitAccountsChanged = (accounts: string[]) => {
       for (const listener of listeners["accountsChanged"] ?? []) {
         listener(accounts);
       }

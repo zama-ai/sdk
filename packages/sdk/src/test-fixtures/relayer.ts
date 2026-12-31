@@ -1,5 +1,3 @@
-// oxlint-disable no-empty-pattern
-// oxlint-disable eslint-plugin-react-hooks/rules-of-hooks
 import { vi } from "vitest";
 import type { RelayerSDK } from "../relayer/types";
 import type { FixturesOf } from "./types";

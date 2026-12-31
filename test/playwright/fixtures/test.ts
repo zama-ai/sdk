@@ -1,5 +1,3 @@
-// oxlint-disable no-empty-pattern
-/* eslint-disable react-hooks/rules-of-hooks */
 import { test as base, type BrowserContext } from "@playwright/test";
 import { hardhat } from "@zama-fhe/sdk/chains";
 import { readFileSync } from "node:fs";
@@ -36,7 +34,7 @@ function createViemClient(port: number) {
     .extend(publicActions);
 }
 
-type ViemClient = ReturnType<typeof createViemClient>;
+export type ViemClient = ReturnType<typeof createViemClient>;
 
 export interface ConfidentialBalances {
   cUSDT: bigint;

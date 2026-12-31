@@ -28,7 +28,6 @@ const PERMIT_DURATION_MS = PERMIT_DURATION_DAYS * 86400 * 1000;
  */
 const test = baseTest.extend<{ fakeTime: void }>({
   fakeTime: [
-    // eslint-disable-next-line no-empty-pattern
     async ({}, use) => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));

@@ -1,4 +1,3 @@
-// oxlint-disable no-empty-pattern
 import { QueryClient, QueryObserver, type QueryObserverResult } from "@tanstack/query-core";
 import type { QueryFactoryOptions } from "../query/factory-types";
 import type { FixturesOf } from "./types";

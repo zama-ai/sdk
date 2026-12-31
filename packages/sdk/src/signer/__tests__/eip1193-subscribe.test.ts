@@ -1,4 +1,3 @@
-// oxlint-disable no-empty-pattern
 import type { Address } from "viem";
 import { test as base, describe, expect, vi } from "../../test-fixtures";
 import { eip1193Subscribe } from "../eip1193-subscribe";
