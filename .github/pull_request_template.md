@@ -4,14 +4,8 @@
 
 ## Scope
 
-- [ ] `@zama-fhe/sdk`
-- [ ] `@zama-fhe/react-sdk`
-- [ ] `@zama-fhe/test-components`
-- [ ] `@zama-fhe/test-nextjs`
-- [ ] `@zama-fhe/test-vite`
-- [ ] Examples (`examples/`)
-- [ ] CI/workflows
-- [ ] Docs
+<!-- List only what this PR affects, for example: -->
+<!-- `@zama-fhe/sdk`, `@zama-fhe/react-sdk`, `@zama-fhe/test-components`, `@zama-fhe/test-nextjs`, `@zama-fhe/test-vite`, Examples (`examples/`), CI/workflows, Docs -->
 
 ## Validation
 
