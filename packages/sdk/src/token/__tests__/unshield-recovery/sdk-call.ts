@@ -77,9 +77,7 @@ export type Answer<K extends CallKind = CallKind> =
   | { kind: "close" };
 
 /** A call and its answer. `kind` repeats `call.kind`, so a switch on it narrows both. */
-export type Step = {
-  [K in CallKind]: { kind: K; call: CallOf<K>; answer: Answer<K> };
-}[CallKind];
+export type Step = { [K in CallKind]: { kind: K; call: CallOf<K>; answer: Answer<K> } }[CallKind];
 
 /** The SDK call an actor makes. `getPendingUnshield` goes on to `resumeUnshield` when it returns a hash. */
 export type Entry =
