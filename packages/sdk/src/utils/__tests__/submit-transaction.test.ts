@@ -54,6 +54,21 @@ describe("submitTransaction", () => {
     expect(signer.writeContract).toHaveBeenCalledOnce();
   });
 
+  test("returns the mined hash when the sender sped the transaction up", async ({
+    signer,
+    provider,
+  }) => {
+    vi.mocked(provider.waitForTransactionReceipt).mockResolvedValueOnce({
+      status: "success",
+      logs: [],
+      transactionHash: "0xspedup",
+    });
+
+    await expect(submit(signer, provider, { chainId: 31337 })).resolves.toMatchObject({
+      txHash: "0xspedup",
+    });
+  });
+
   test("throws TransactionRevertedError when the signer's user operation failed", async ({
     signer,
     provider,

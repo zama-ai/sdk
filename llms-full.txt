@@ -2316,6 +2316,10 @@ This changelog section covers `main` and `beta` — the two lines with real depl
 
 **The default token lists are served from `https://registry.zama.org`.** If your app sets a Content Security Policy, allow it in `connect-src` in place of `https://raw.githubusercontent.com`. The Polygon preset no longer sets `tokenListUrl`, because no list is published for Polygon; `listPairs` reads its pairs on-chain. See [WrappersRegistry](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/WrappersRegistry.md#listpairs).
 
+## Unshield
+
+**An unshield stays resumable after the user speeds up the unwrap.** Before, the SDK kept the submitted hash, which is never mined, so `resumeUnshield()` threw `UnwrapNotMinedError`. With `ViemProvider` or `WagmiProvider`, `getPendingUnshield()` now returns the mined hash, and so do the write methods in `txHash`. See [Handle interrupted unshields](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/guides/unshield-tokens.md#4-handle-interrupted-unshields).
+
 ## Vaults
 
 **A batch says when its vault can pay out.** When a vault settles asynchronously, such as an unstake with a cooldown, a dispatched batch now has `asyncRequest`, with `releasesAt`, the earliest time the vault may settle it. Until then, its `phase` is `"cooldown"` instead of `"processing"`, `actions` no longer lists `finalize`, and `useBatch` stops polling every 15 seconds. Past `cancelsAt`, `finalize` can still settle a batch whose funds have gone to the vault, so do not label the button as a cancel. See [`Batch`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/VaultClient.md#batch).
@@ -5566,7 +5570,7 @@ The flow is:
 > [!WARNING]
 > **The unwrap request can be finalized before the SDK finalizes it.** Any account can call `finalizeUnwrap`, so another tab or another account can finalize the same request first. A double click on a resume prompt has the same effect. `unshield`, `unshieldAll` and `resumeUnshield` then clear the persisted state and throw `UnshieldAlreadyFinalizedError`. Treat the error as completion: the funds already arrived, so show the unshield as complete, dismiss any resume prompt, and refresh balances. `useUnshield`, `useUnshieldAll` and `useResumeUnshield` refresh the affected queries automatically. See [UnshieldAlreadyFinalizedError](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror).
 >
-> **An unwrap may not be mined yet.** If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), `resumeUnshield` throws `UnwrapNotMinedError` at once and keeps the entry. Show the unshield as not confirmed and offer the resume again later. See [UnwrapNotMinedError](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unwrapnotminederror). An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, so does an unwrap that is cancelled or replaced.
+> **An unwrap may not be mined yet.** If the unwrap has no receipt (still pending, or dropped or replaced so this hash is never mined), `resumeUnshield` throws `UnwrapNotMinedError` at once and keeps the entry. Show the unshield as not confirmed and offer the resume again later. See [UnwrapNotMinedError](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unwrapnotminederror). An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, the SDK also clears the entry of an unwrap that is cancelled or replaced while it waits, and moves the entry of an unwrap that is sped up to the hash that was mined.
 
 
 
@@ -12769,7 +12773,7 @@ const { txHash, receipt } = await wrappedToken.unshield(500n);
 
 If the unwrap request was already finalized, for example by another tab or account, `unshield` clears the persisted pending state and throws [`UnshieldAlreadyFinalizedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#unshieldalreadyfinalizederror). The funds already arrived, so treat the error as completion.
 
-An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, so does an unwrap that is cancelled or replaced.
+An unwrap that reverts while `unshield` or `unshieldAll` waits for it needs nothing from you: the SDK clears its entry. With `ViemProvider` or `WagmiProvider`, the SDK also clears the entry of an unwrap that is cancelled or replaced while it waits, and moves the entry of an unwrap that is sped up to the hash that was mined.
 
 Options:
 
@@ -14201,6 +14205,8 @@ waitForTransactionReceipt(hash: Hex): Promise<TransactionReceipt>
 ```
 
 Poll for a transaction receipt by hash. For a reverted transaction, return its receipt or throw [`TransactionRevertedError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionrevertederror); SDK write methods treat both as a revert. They report any other failure here that is not a `ZamaError`, such as a timeout, as [`TransactionOutcomeUnknownError`](https://raw.githubusercontent.com/zama-ai/sdk/beta/docs/gitbook/src/reference/sdk/errors.md#transactionoutcomeunknownerror). A direct call gets the provider's own error.
+
+If the wait follows a transaction that the user sped up, set `transactionHash` on the receipt to the mined hash. The SDK then returns it as `txHash` and resumes an interrupted unshield from it, so `getTransactionReceipt` must accept it. Without it, the SDK keeps the submitted hash.
 
 ### getTransactionReceipt
 
@@ -17774,7 +17780,7 @@ await transfer({
 
 The `data` property (after a successful mutation) is `{ txHash: Hex, receipt: TransactionReceipt }`.
 
-- **`txHash`** -- Transaction hash submitted to the network.
+- **`txHash`** -- Transaction hash. If the user sped the transaction up in the wallet, this is the mined hash, not the submitted one.
 - **`receipt`** -- Confirmed transaction receipt from the chain.
 
 On success, the hook invalidates the confidential balance queries.
@@ -17980,7 +17986,7 @@ await transferFrom({ from: "0xOwner", to: "0xRecipient", amount: 500n });
 
 The `data` property (after a successful mutation) is `{ txHash: Hex, receipt: TransactionReceipt }`.
 
-- **`txHash`** -- Transaction hash submitted to the network.
+- **`txHash`** -- Transaction hash. If the user sped the transaction up in the wallet, this is the mined hash, not the submitted one.
 - **`receipt`** -- Confirmed transaction receipt from the chain.
 
 On success, the hook invalidates the confidential balance queries.
@@ -18212,7 +18218,7 @@ await transferFromAndCall({
 
 The `data` property (after a successful mutation) is `{ txHash: Hex, receipt: TransactionReceipt }`.
 
-- **`txHash`** -- Transaction hash submitted to the network.
+- **`txHash`** -- Transaction hash. If the user sped the transaction up in the wallet, this is the mined hash, not the submitted one.
 - **`receipt`** -- Confirmed transaction receipt from the chain.
 
 On success, the hook invalidates the confidential balance queries.
@@ -18657,7 +18663,7 @@ await approve({ amount: 1000n }); // exact amount
 
 The `data` property (after a successful mutation) is `{ txHash: Hex, receipt: TransactionReceipt }`.
 
-- **`txHash`** -- Transaction hash submitted to the network.
+- **`txHash`** -- Transaction hash. If the user sped the transaction up in the wallet, this is the mined hash, not the submitted one.
 - **`receipt`** -- Confirmed transaction receipt from the chain.
 
 On success, the hook invalidates the underlying allowance queries.
@@ -18873,7 +18879,7 @@ await wrap({ amount: 1000n, onWrapSubmitted: (txHash) => updateUI(`Wrap: ${txHas
 
 The `data` property (after a successful mutation) is `{ txHash: Hex, receipt: TransactionReceipt }`.
 
-- **`txHash`** -- Transaction hash submitted to the network.
+- **`txHash`** -- Transaction hash. If the user sped the transaction up in the wallet, this is the mined hash, not the submitted one.
 - **`receipt`** -- Confirmed transaction receipt from the chain.
 
 On success, the hook invalidates the confidential balance, underlying allowance and wagmi balance queries.
@@ -21313,7 +21319,7 @@ await setOperator({ operator: "0xDEX", until: oneDay });
 
 ## Return Type
 
-`data` is `{ txHash: Hex; receipt: TransactionReceipt }` — the submitted transaction hash and its confirmed on-chain receipt.
+`data` is `{ txHash: Hex; receipt: TransactionReceipt }`: the transaction hash and its confirmed on-chain receipt. If the user sped the transaction up in the wallet, `txHash` is the mined hash, not the submitted one.
 
 On success, the hook invalidates the operator status queries.
 

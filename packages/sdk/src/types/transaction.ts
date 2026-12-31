@@ -16,11 +16,17 @@ export interface TransactionReceipt {
   readonly logs: readonly RawLog[];
   /** A provider that cannot report this omits it, and the SDK then assumes the transaction succeeded. */
   readonly status?: "success" | "reverted";
+  /**
+   * Hash of the mined transaction. It differs from the hash waited for when the sender sped the
+   * transaction up. The SDK returns it as `txHash` and resumes an unshield from it, so
+   * `getTransactionReceipt` must accept it. A provider that cannot report this omits it.
+   */
+  readonly transactionHash?: Hex;
 }
 
 /** Result of a write operation: the tx hash and its mined receipt. */
 export interface TransactionResult {
-  /** The transaction hash. */
+  /** Hash of the mined transaction if the receipt reports it, else the hash the wallet returned. */
   txHash: Hex;
   /**
    * The mined transaction receipt. For a smart-account (ERC-4337) write,

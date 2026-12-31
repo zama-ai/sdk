@@ -55,6 +55,7 @@ import { swallow } from "../utils/swallow";
 import {
   clearPendingUnshield,
   loadPendingUnshields,
+  replacePendingUnshield,
   savePendingUnshield,
 } from "./pending-unshield";
 import { Token } from "./token";
@@ -783,7 +784,8 @@ export class WrappedToken extends Token {
 
   /**
    * With `pendingOperation`, saves the unwrap hash as a pending unshield before
-   * the receipt wait, and drops it when the unwrap never opens a request:
+   * the receipt wait, moves it to the mined hash when the sender sped the
+   * unwrap up, and drops it when the unwrap never opens a request:
    * {@link TransactionRevertedError} (reverted, or no request opened) or
    * {@link TransactionReplacedError} (cancelled or replaced).
    */
@@ -808,6 +810,14 @@ export class WrappedToken extends Token {
         config,
         beforeReceipt,
       });
+      if (
+        pendingOperation !== undefined &&
+        savedTxHash !== undefined &&
+        savedTxHash !== result.txHash
+      ) {
+        await this.#moveStoredPendingUnshield(pendingOperation, savedTxHash, result.txHash);
+        savedTxHash = result.txHash;
+      }
       return { ...result, unwrapRequestId: this.#extractUnwrapRequestId(result.receipt.logs) };
     } catch (error) {
       if (
@@ -837,6 +847,25 @@ export class WrappedToken extends Token {
     return typeof verdict === "string"
       ? verdict
       : this.#unwrapRequestState(verdict.unwrapRequestId);
+  }
+
+  async #moveStoredPendingUnshield(
+    operation: string,
+    submittedTxHash: Hex,
+    minedTxHash: Hex,
+  ): Promise<void> {
+    await swallow(
+      `${operation}: replacePendingUnshield`,
+      () =>
+        replacePendingUnshield(
+          this.sdk.storage,
+          this.address,
+          submittedTxHash,
+          minedTxHash,
+          this.sdk.logger,
+        ),
+      this.sdk.logger,
+    );
   }
 
   async #clearStoredPendingUnshield(operation: string, unwrapTxHash: Hex): Promise<void> {

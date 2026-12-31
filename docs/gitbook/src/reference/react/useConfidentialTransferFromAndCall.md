@@ -147,7 +147,7 @@ await transferFromAndCall({
 
 The `data` property (after a successful mutation) is `{ txHash: Hex, receipt: TransactionReceipt }`.
 
-- **`txHash`** -- Transaction hash submitted to the network.
+- **`txHash`** -- Transaction hash. If the user sped the transaction up in the wallet, this is the mined hash, not the submitted one.
 - **`receipt`** -- Confirmed transaction receipt from the chain.
 
 On success, the hook invalidates the confidential balance queries.

@@ -80,7 +80,7 @@ await setOperator({ operator: "0xDEX", until: oneDay });
 
 ## Return Type
 
-`data` is `{ txHash: Hex; receipt: TransactionReceipt }` — the submitted transaction hash and its confirmed on-chain receipt.
+`data` is `{ txHash: Hex; receipt: TransactionReceipt }`: the transaction hash and its confirmed on-chain receipt. If the user sped the transaction up in the wallet, `txHash` is the mined hash, not the submitted one.
 
 On success, the hook invalidates the operator status queries.
 

@@ -10,7 +10,7 @@
  * Faults are injected only at production interfaces: the wallet account, the
  * `RelayerSDK` backend and the app's storage.
  */
-import { test as base } from "@playwright/test";
+import { expect, test as base } from "@playwright/test";
 import {
   type FheChain,
   type GenericStorage,
@@ -30,6 +30,7 @@ import {
   createPublicClient,
   createTestClient,
   createWalletClient,
+  type Hex,
   http,
   parseUnits,
   publicActions,
@@ -191,6 +192,8 @@ export class User {
   readonly address: Address;
   readonly sdk: ZamaSDK;
   readonly wallet: WalletConnection;
+  /** The transaction a receipt wait last looked up, which viem needs to recognise its replacement. */
+  #awaitedTx: Hex | undefined;
 
   constructor(
     readonly name: string,
@@ -207,7 +210,16 @@ export class User {
       options.walletChainId === undefined ? foundry : { ...foundry, id: options.walletChainId };
     const config = createConfig({
       chains: [world.chain],
-      publicClient: createPublicClient({ chain: foundry, transport }),
+      publicClient: createPublicClient({
+        chain: foundry,
+        pollingInterval: 100,
+        transport: http(world.rpcUrl, {
+          onFetchRequest: (_request, init) => {
+            const { method, params } = JSON.parse(String(init.body));
+            if (method === "eth_getTransactionByHash") this.#awaitedTx = params[0];
+          },
+        }),
+      }),
       walletClient: createWalletClient({ account, chain: walletChain, transport }),
       relayers: { [world.chain.id]: world.faults.wrap(cleartext()) },
       storage,
@@ -236,6 +248,35 @@ export class User {
   /** What the user sees after decrypting their confidential balance. */
   confidentialBalance(symbol: TokenSymbol): Promise<bigint> {
     return this.token(symbol).balanceOf(this.address);
+  }
+
+  /** Runs `send`, and speeds its first transaction up in the wallet: same nonce and call, higher fees. */
+  async speedUp<T>(send: () => Promise<T>): Promise<T> {
+    const { admin } = this.world;
+    this.#awaitedTx = undefined;
+    await admin.setAutomine(false);
+    const result = send();
+    result.catch(() => {});
+    try {
+      await expect.poll(() => this.#awaitedTx).toBeDefined();
+      const tx = await admin.getTransaction({ hash: this.#awaitedTx! });
+      await admin.sendRawTransaction({
+        serializedTransaction: await privateKeyToAccount(this.privateKey).signTransaction({
+          chainId: foundry.id,
+          nonce: tx.nonce,
+          to: tx.to,
+          data: tx.input,
+          value: tx.value,
+          gas: tx.gas,
+          maxFeePerGas: tx.maxFeePerGas! * 2n,
+          maxPriorityFeePerGas: tx.maxPriorityFeePerGas! * 2n,
+        }),
+      });
+    } finally {
+      await admin.setAutomine(true);
+      await admin.mine({ blocks: 1 });
+    }
+    return result;
   }
 
   /** The same user after a page reload: new SDK instance, same key and storage. */

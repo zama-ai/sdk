@@ -131,8 +131,7 @@ function serialized<T>(storage: object, task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-// The only writer. `change` only adds or only removes, so a changed list has a
-// new length. A merged legacy entry is written into the list, then deleted.
+// The only writer. A merged legacy entry is written into the list, then deleted.
 function update(
   storage: GenericStorage,
   wrapperAddress: Address,
@@ -145,7 +144,8 @@ function update(
       return;
     }
     const next = change(hashes);
-    if (hasLegacy || next.length !== hashes.length) {
+    const changed = next.length !== hashes.length || next.some((h, i) => h !== hashes[i]);
+    if (hasLegacy || changed) {
       await writeList(storage, wrapperAddress, next);
     }
     if (hasLegacy) {
@@ -182,6 +182,24 @@ export function savePendingUnshield(
 ): Promise<void> {
   return update(storage, wrapperAddress, logger, (hashes) =>
     hashes.some((h) => sameTx(h, unwrapTxHash)) ? hashes : [...hashes, unwrapTxHash],
+  );
+}
+
+/**
+ * Point the entry for a sped-up unwrap at the transaction that was mined, in
+ * one write. Entries for other unwraps are kept.
+ *
+ * @internal
+ */
+export function replacePendingUnshield(
+  storage: GenericStorage,
+  wrapperAddress: Address,
+  submittedTxHash: Hex,
+  minedTxHash: Hex,
+  logger?: GenericLogger,
+): Promise<void> {
+  return update(storage, wrapperAddress, logger, (hashes) =>
+    hashes.map((h) => (sameTx(h, submittedTxHash) ? minedTxHash : h)),
   );
 }
 

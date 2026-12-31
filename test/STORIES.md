@@ -53,6 +53,7 @@ Status: `covered` (a test that is not declared skipped tags it), `gap` (no test 
 - S-RESUME-3 [covered]: Given a stored entry that is already finalized on-chain, when pending unshields are read, then the entry is cleared and no prompt shows.
 - S-RESUME-4 [gap]: Given the unwrap tx is pending, dropped or replaced, when the user resumes, then `UnwrapNotMinedError` and the entry is kept.
 - S-RESUME-5 [gap]: Given several interrupted unshields on one token, when the user resumes repeatedly, then they resolve oldest first.
+- S-RESUME-6 [covered]: Given an unwrap the user sped up in the wallet and an unshield interrupted after it, when the user resumes, then the mined unwrap is finalized and the entry is cleared.
 
 ## S-TRANSFER: confidential transfer
 
