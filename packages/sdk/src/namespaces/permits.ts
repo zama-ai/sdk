@@ -1,6 +1,7 @@
 import { getAddress, type Address, type Hex } from "viem";
 import type { CredentialService } from "../credentials/credential-service";
 import type { PreparedPermit, SignedPreparedPermit } from "../credentials/types";
+import { normalizeAddresses } from "../credentials/utils";
 import { requireConfigured } from "../errors";
 import type { PermitOperation, ZamaSDKEventInput } from "../events/sdk-events";
 import { ZamaSDKEvents } from "../events/sdk-events";
@@ -187,6 +188,30 @@ export class Permits {
       return false;
     }
     return this.#credentialService.hasPermit(contracts);
+  }
+
+  /**
+   * Which of `contracts` does a stored permit cover? No wallet prompt, no transport key pair
+   * generation. Use it to decrypt the covered contracts at once and request a permit for the
+   * others later, for example from a user action.
+   *
+   * @remarks
+   * Stored permits are checked and unusable ones removed as in {@link hasPermit}, once for
+   * the whole list. Every contract is reported `false` in the cases where {@link hasPermit}
+   * returns `false` without checking coverage.
+   *
+   * @param contracts - Contract addresses to check.
+   * @returns one entry per distinct contract, `true` if a stored permit covers it. Keys are
+   *   checksummed, so look them up with viem's `getAddress(address)`.
+   * @throws if the FHE backend cannot check the stored permits. Nothing is removed.
+   *   {@link PermitCheckUnavailableError}
+   * @throws if the backing storage fails.
+   */
+  async batchHasPermit(contracts: Address[]): Promise<Map<Address, boolean>> {
+    if (!this.#credentialService) {
+      return new Map(normalizeAddresses(contracts).map((contract) => [contract, false]));
+    }
+    return this.#credentialService.batchHasPermit(contracts);
   }
 
   /**

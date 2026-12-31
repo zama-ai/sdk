@@ -463,7 +463,7 @@ matchZamaError(error, {
 
 **Code:** `INVALID_KEYPAIR`
 
-The transport key pair was rejected. This happens when the key pair is malformed, was generated for a different chain, or can no longer be used after a KMS key rotation. When `grantPermit`, `grantDelegationPermit` or a decrypt throws it, the SDK has already evicted the key pair. `hasPermit` and `hasDelegationPermit` don't throw it: they evict the key pair and return `false`.
+The transport key pair was rejected. This happens when the key pair is malformed, was generated for a different chain, or can no longer be used after a KMS key rotation. When `grantPermit`, `grantDelegationPermit` or a decrypt throws it, the SDK has already evicted the key pair. `hasPermit`, `hasDelegationPermit` and `batchHasPermit` don't throw it: they evict the key pair and report no permit (`batchHasPermit` reports `false` for every contract).
 
 ```ts
 matchZamaError(error, {
@@ -516,7 +516,7 @@ The relayer rejected the decryption request with HTTP 400. Despite its name, thi
 
 At-rest encryption or decryption of the transport private key failed. This is the key-protection feature behind `transportKeyPairDerivationSecret`, unrelated to token wrapping (`shield`/`unshield`).
 
-Thrown by `grantPermit`, `grantDelegationPermit`, `warmTransportKeyPair`, and `warmTransportKeyPairScope`, and by any operation that resolves credentials under the hood (`decryptValues`, `token.balanceOf`). `hasPermit` and `hasDelegationPermit` never throw it: they return `false`, so a permit check stays a safe read (see [Permit Model](../../concepts/permit-model.md)).
+Thrown by `grantPermit`, `grantDelegationPermit`, `warmTransportKeyPair`, and `warmTransportKeyPairScope`, and by any operation that resolves credentials under the hood (`decryptValues`, `token.balanceOf`). `hasPermit`, `hasDelegationPermit` and `batchHasPermit` never throw it: they return `false` (`batchHasPermit` for every contract), so a permit check stays a safe read (see [Permit Model](../../concepts/permit-model.md)).
 
 ```ts
 matchZamaError(error, {
@@ -582,7 +582,7 @@ matchZamaError(error, {
 
 The FHE backend could not check the signatures of the stored permits, so the SDK cannot tell whether one already covers the request. Common causes: the backend failed to initialize (it reads the chain's protocol context and loads the decryption WASM module), or it runs on a different chain than the stored permits. Nothing was signed or removed, and `cause` holds the backend error, when there is one.
 
-It is thrown by `grantPermit`, `grantDelegationPermit`, `hasPermit`, `hasDelegationPermit`, and by decrypts that need the relayer (values that are not cached and not zero), when stored permits exist for the scope. The grant methods also emit a `ZamaSDKEvents.PermitError` event carrying it.
+It is thrown by `grantPermit`, `grantDelegationPermit`, `hasPermit`, `hasDelegationPermit`, `batchHasPermit`, and by decrypts that need the relayer (values that are not cached and not zero), when stored permits exist for the scope. The grant methods also emit a `ZamaSDKEvents.PermitError` event carrying it.
 
 ```ts
 matchZamaError(error, {

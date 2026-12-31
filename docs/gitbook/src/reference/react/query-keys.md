@@ -73,9 +73,10 @@ invalidateBalanceQueries(queryClient, "0xToken");
 
 Permit coverage status.
 
-| Key    | Scope                   |
-| ------ | ----------------------- |
-| `.all` | All `hasPermit` queries |
+| Key                                  | Scope                                                     |
+| ------------------------------------ | --------------------------------------------------------- |
+| `.all`                               | All `hasPermit` queries                                   |
+| `.batchScope(addrs, walletAccount?)` | Per-contract coverage for `addrs` (`batchHasPermit` data) |
 
 ### `zamaQueryKeys.underlyingAllowance`
 

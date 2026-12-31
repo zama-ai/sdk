@@ -139,6 +139,16 @@ export const zamaQueryKeys = {
           contractAddresses: normalizeAddresses(contractAddresses).sort(),
         },
       ] as const,
+    /** Per-contract coverage (`Map<Address, boolean>`), distinct from {@link scope}'s boolean. */
+    batchScope: (contractAddresses: Address[], walletAccount?: WalletAccount) =>
+      [
+        "zama.hasPermit",
+        {
+          ...walletAccountKey(walletAccount),
+          contractAddresses: normalizeAddresses(contractAddresses).sort(),
+          batch: true,
+        },
+      ] as const,
   },
 
   delegationStatus: {

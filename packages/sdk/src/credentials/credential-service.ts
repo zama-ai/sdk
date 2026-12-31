@@ -13,10 +13,8 @@ import {
 import { ConfigurationError } from "../errors/relayer";
 import { SignerNotConfiguredError } from "../errors/signer";
 import { wrapSigningError } from "../errors/signing";
-import type { PermitOperation, ZamaSDKEventInput } from "../events/sdk-events";
-import { ZamaSDKEvents } from "../events/sdk-events";
-import type { ChecksummedAddress } from "../schemas/primitives";
-import { checksum } from "../schemas/primitives";
+import { ZamaSDKEvents, type PermitOperation, type ZamaSDKEventInput } from "../events/sdk-events";
+import { checksum, type ChecksummedAddress } from "../schemas/primitives";
 import type { GenericLogger, GenericSigner, GenericStorage } from "../types";
 import { requireSignerAccount } from "../utils/alignment";
 import { assertNonNullable } from "../utils/assertions";
@@ -567,37 +565,45 @@ export class CredentialService {
     if (contracts.length === 0) {
       return true;
     }
+    const usable = await this.#storedUsablePermits(delegator);
+    return uncoveredContracts(usable, normalizeAddresses(contracts)).length === 0;
+  }
+
+  /** Per-contract {@link hasPermit} from one check of the stored permits; rejects as it does. */
+  async batchHasPermit(contracts: readonly Address[]): Promise<Map<Address, boolean>> {
+    const requested = normalizeAddresses(contracts);
+    if (requested.length === 0) {
+      return new Map();
+    }
+    const uncovered = new Set(uncoveredContracts(await this.#storedUsablePermits(), requested));
+    return new Map(requested.map((contract) => [contract, !uncovered.has(contract)]));
+  }
+
+  /** Usable stored permits for a status check: `[]` where {@link hasPermit} reports no permit. */
+  async #storedUsablePermits(delegator?: Address): Promise<Permission[]> {
     const account = this.#signer?.walletAccount.getSnapshot();
     if (!account) {
-      return false;
+      return [];
     }
     const signerAddress = checksum(account.address);
-    let keypair: StoredTransportKeyPair | null;
-    try {
-      keypair = await this.#vault.readStored(signerAddress);
-    } catch (error) {
-      if (!(error instanceof KeyWrappingError)) {
-        throw error;
-      }
-      // The vault already logged this failure; a status check must not surface it a
-      // second time as a rejection.
-      return false;
-    }
-    if (keypair === null) {
-      return false;
-    }
-    const scope = this.#permissionScope(signerAddress, delegator);
-    let usable: Permission[];
-    try {
-      usable = await this.#usablePermits(scope, keypair);
-    } catch (error) {
-      if (error instanceof InvalidTransportKeyPairError) {
-        // Already evicted: no stored permit can be used with a rejected key pair.
-        return false;
+    const keypair = await this.#vault.readStored(signerAddress).catch((error: unknown) => {
+      // The vault already logged it; a status check must not surface it again as a rejection.
+      if (error instanceof KeyWrappingError) {
+        return null;
       }
       throw error;
+    });
+    if (keypair === null) {
+      return [];
     }
-    return uncoveredContracts(usable, normalizeAddresses(contracts)).length === 0;
+    const scope = this.#permissionScope(signerAddress, delegator);
+    return this.#usablePermits(scope, keypair).catch((error: unknown) => {
+      // Already evicted: no stored permit can be used with a rejected key pair.
+      if (error instanceof InvalidTransportKeyPairError) {
+        return [];
+      }
+      throw error;
+    });
   }
 
   /**

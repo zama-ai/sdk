@@ -917,6 +917,63 @@ describe("CredentialService.isAllowed", () => {
   });
 });
 
+describe("CredentialService.batchHasPermit", () => {
+  test("reports coverage per contract from one check, without prompting", async ({
+    credentialService,
+    relayer,
+    signer,
+  }) => {
+    await credentialService.grantPermit([A, B], { signer: USER });
+    vi.mocked(signer.signTypedData).mockClear();
+    vi.mocked(relayer.parseSignedDecryptionPermit).mockClear();
+
+    const coverage = await credentialService.batchHasPermit([A, B, C]);
+
+    expect(coverage).toEqual(
+      new Map([
+        [checksum(A), true],
+        [checksum(B), true],
+        [checksum(C), false],
+      ]),
+    );
+    expect(signer.signTypedData).not.toHaveBeenCalled();
+    expect(relayer.parseSignedDecryptionPermit).toHaveBeenCalledTimes(1);
+  });
+
+  test("reports every contract uncovered when no keypair exists", async ({ credentialService }) => {
+    expect(await credentialService.batchHasPermit([A, B])).toEqual(
+      new Map([
+        [checksum(A), false],
+        [checksum(B), false],
+      ]),
+    );
+  });
+
+  test("returns an empty map for an empty list without reading storage", async ({
+    credentialService,
+    storage,
+  }) => {
+    await credentialService.grantPermit([A], { signer: USER });
+    const get = vi.spyOn(storage, "get");
+
+    expect(await credentialService.batchHasPermit([])).toEqual(new Map());
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  test("rejects when it could not check the stored permits", async ({
+    credentialService,
+    relayer,
+  }) => {
+    await credentialService.grantPermit([A], { signer: USER });
+    vi.mocked(relayer.initPermitVerification).mockRejectedValueOnce(new Error("backend offline"));
+
+    await expect(credentialService.batchHasPermit([A])).rejects.toBeInstanceOf(
+      PermitCheckUnavailableError,
+    );
+    expect(await credentialService.batchHasPermit([A])).toEqual(new Map([[checksum(A), true]]));
+  });
+});
+
 describe("CredentialService.revokePermits", () => {
   test("clears all direct-scope permits when called with no args", async ({
     credentialService,
@@ -1446,6 +1503,33 @@ describe("CredentialService derivationSecret (opt-in at-rest wrapping)", () => {
     });
 
     await expect(misconfigured.hasPermit([A])).resolves.toBe(false);
+  });
+
+  test("batchHasPermit() never throws when the scoped keypair fails to unwrap under a mismatched secret", async ({
+    createCredentialService,
+    createMockSigner,
+    storage,
+  }) => {
+    const correctlyConfigured = createCredentialService({
+      scope: "tenant-1",
+      derivationSecret: holder("correct-horse-battery-staple-and-then-some"),
+      storage,
+    });
+    await correctlyConfigured.grantPermit([A, B], { signer: USER });
+
+    const misconfigured = createCredentialService({
+      scope: "tenant-1",
+      derivationSecret: holder("a-different-secret-and-then-some-more"),
+      storage,
+      signer: createMockSigner(DELEGATOR),
+    });
+
+    await expect(misconfigured.batchHasPermit([A, B])).resolves.toEqual(
+      new Map([
+        [checksum(A), false],
+        [checksum(B), false],
+      ]),
+    );
   });
 
   test("hasPermit() propagates a storage-layer failure unrelated to derivationSecret, instead of swallowing it as 'no permit'", async ({

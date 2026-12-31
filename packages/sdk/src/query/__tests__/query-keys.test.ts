@@ -112,6 +112,10 @@ describe("zamaQueryKeys", () => {
         ),
       ],
       [zamaQueryKeys.hasPermit.scope([TOKEN_LOWER]), zamaQueryKeys.hasPermit.scope([TOKEN_UPPER])],
+      [
+        zamaQueryKeys.hasPermit.batchScope([TOKEN_LOWER]),
+        zamaQueryKeys.hasPermit.batchScope([TOKEN_UPPER]),
+      ],
       [zamaQueryKeys.totalSupply.token(TOKEN_LOWER), zamaQueryKeys.totalSupply.token(TOKEN_UPPER)],
       [
         zamaQueryKeys.decryption.encryptedValue(HANDLE_A, WRAPPER_LOWER),
@@ -129,6 +133,13 @@ describe("zamaQueryKeys", () => {
       "zama.hasPermit",
       { contractAddresses: [getAddress(TOKEN_LOWER)] },
     ]);
+  });
+
+  test("batchScope stays under hasPermit.all but apart from scope", () => {
+    const batch = zamaQueryKeys.hasPermit.batchScope([TOKEN_LOWER]);
+
+    expect(batch[0]).toBe(zamaQueryKeys.hasPermit.all[0]);
+    expect(batch).not.toEqual(zamaQueryKeys.hasPermit.scope([TOKEN_LOWER]));
   });
 
   test("omits absent optional address fields from query keys", () => {
