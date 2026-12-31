@@ -171,7 +171,8 @@ test(
       .catch(() => false);
     await page.getByTestId("offload-auto-button").click();
 
-    await worker;
+    // The app-built chunk, not the SDK's own bundled worker.
+    expect((await worker).url()).toContain("app-encrypt");
     expect(await degraded).toBe(false);
   },
 );

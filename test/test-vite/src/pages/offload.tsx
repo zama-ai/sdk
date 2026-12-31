@@ -24,7 +24,6 @@ function createFakeWorker(): Worker {
   return worker;
 }
 
-/** Spawns the app's own worker that only imports the SDK's exported encrypt worker. */
 function createAppWorker(): Worker {
   return new Worker(new URL("../app-encrypt.worker.ts", import.meta.url), { type: "module" });
 }
