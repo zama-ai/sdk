@@ -7,6 +7,7 @@ import {
   DelegationExpiredError,
   DelegationNotFoundError,
   MAX_UINT64,
+  WILDCARD_CONTRACT,
   type Address,
   type TokenWrapperPairWithMetadata,
 } from "@zama-fhe/sdk";
@@ -47,6 +48,11 @@ export function DecryptAsCard({ token, account, disabled }: DecryptAsCardProps) 
   // delegateAddress  = the connected wallet (us).
   const delegationStatus = useDelegationStatus({
     contractAddress: tokenAddress,
+    delegatorAddress: ownerIsValid ? delegatorAddress : undefined,
+    delegateAddress: account,
+  });
+  const wildcardStatus = useDelegationStatus({
+    contractAddress: WILDCARD_CONTRACT,
     delegatorAddress: ownerIsValid ? delegatorAddress : undefined,
     delegateAddress: account,
   });
@@ -100,6 +106,12 @@ export function DecryptAsCard({ token, account, disabled }: DecryptAsCardProps) 
               <span className="delegation-status-active">
                 ✓ Delegated · {formatExpiry(delegationStatus.data.expiryTimestamp)}
               </span>
+            )}
+            {wildcardStatus.data?.isActive && (
+              <div className="delegation-status-active">
+                ✓ Granted for all confidential contracts ·{" "}
+                {formatExpiry(wildcardStatus.data.expiryTimestamp)}
+              </div>
             )}
             {delegationStatus.data && !delegationStatus.data.isActive && (
               <span className="delegation-status-none">No active delegation for this token</span>

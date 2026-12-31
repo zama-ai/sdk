@@ -1,8 +1,9 @@
 "use client";
 
+import { useActionState } from "react";
 import { getAddress } from "viem";
 import { useRevokeDelegation } from "@zama-fhe/react-sdk";
-import type { TokenWrapperPairWithMetadata } from "@zama-fhe/sdk";
+import { WILDCARD_CONTRACT, type TokenWrapperPairWithMetadata } from "@zama-fhe/sdk";
 import { useNetwork } from "@/lib/hooks";
 
 interface RevokeDelegationCardProps {
@@ -12,12 +13,23 @@ interface RevokeDelegationCardProps {
 
 export function RevokeDelegationCard({ token, disabled = false }: RevokeDelegationCardProps) {
   const { explorerUrl } = useNetwork();
-  const revoke = useRevokeDelegation(token.confidentialTokenAddress);
+  const revokeToken = useRevokeDelegation(token.confidentialTokenAddress);
+  const revokeAll = useRevokeDelegation(WILDCARD_CONTRACT);
 
-  function submitRevoke(formData: FormData) {
+  const [state, submitRevoke, isPending] = useActionState<
+    { error: string } | { data: NonNullable<typeof revokeToken.data> } | null,
+    FormData
+  >(async (_prev, formData) => {
     const delegateAddress = formData.get("delegateAddress") as string;
-    revoke.mutate({ delegateAddress: getAddress(delegateAddress) });
-  }
+    const revoke = formData.has("allContracts") ? revokeAll : revokeToken;
+    try {
+      const data = await revoke.mutateAsync({ delegateAddress: getAddress(delegateAddress) });
+      return { data };
+    } catch (e) {
+      const error = e instanceof Error ? e : new Error(String(e));
+      return { error: error.message };
+    }
+  }, null);
 
   return (
     <section className="card" aria-labelledby="revoke-access-title">
@@ -38,24 +50,28 @@ export function RevokeDelegationCard({ token, disabled = false }: RevokeDelegati
           required
           placeholder="Delegate address (0x…)"
         />
-        <button
-          type="submit"
-          className="btn btn-primary btn-full"
-          disabled={disabled || revoke.isPending}
-        >
-          {revoke.isPending ? "Revoking…" : "Revoke Access"}
+        <label className="checkbox-label card-gap">
+          <input name="allContracts" type="checkbox" />
+          The grant for all confidential contracts
+        </label>
+        <p className="token-meta card-gap">
+          Grants are separate: a delegate with a grant for all contracts keeps access until you
+          revoke that one too.
+        </p>
+        <button type="submit" className="btn btn-primary btn-full" disabled={disabled || isPending}>
+          {isPending ? "Revoking…" : "Revoke Access"}
         </button>
       </form>
-      {revoke.isError && (
+      {state && "error" in state && (
         <div className="alert alert-error card-status" role="alert">
-          {revoke.error?.message}
+          {state.error}
         </div>
       )}
-      {revoke.isSuccess && revoke.data?.txHash && (
+      {state && "data" in state && state.data.txHash && (
         <output className="alert alert-success card-status">
           Access revoked!{" "}
-          <a href={`${explorerUrl}/tx/${revoke.data.txHash}`} target="_blank" rel="noreferrer">
-            {revoke.data.txHash.slice(0, 10)}…
+          <a href={`${explorerUrl}/tx/${state.data.txHash}`} target="_blank" rel="noreferrer">
+            {state.data.txHash.slice(0, 10)}…
           </a>
         </output>
       )}

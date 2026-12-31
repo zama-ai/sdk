@@ -14,6 +14,12 @@ export const MOCK_CTOKEN1_ADDRESS = "0x2222222222222222222222222222222222222222"
 export const MOCK_TOKEN2_ADDRESS = "0x3333333333333333333333333333333333333333";
 export const MOCK_CTOKEN2_ADDRESS = "0x4444444444444444444444444444444444444444";
 
+declare global {
+  interface Window {
+    __sentTransactions: string[];
+  }
+}
+
 export interface WalletConfig {
   /**
    * Accounts returned by `eth_accounts` (determines auto-connect state on page load).
@@ -35,6 +41,8 @@ export interface RpcOptions {
    * The UI will show "No tokens available." and token-scoped operation cards will stay hidden.
    */
   emptyRegistry?: boolean;
+  /** The only grant every owner has, permanent: one per token, or one for all contracts. */
+  delegation?: "token" | "wildcard";
 }
 
 // ── ABI encoding helpers (Node.js) ────────────────────────────────────────────
@@ -134,6 +142,12 @@ function resolveEthCall(params: unknown[] | undefined, options: RpcOptions): str
     }
   }
 
+  // getUserDecryptionDelegationExpirationDate(delegator, delegate, contract) → uint64
+  if (sel === "0x3f462dbe" && options.delegation) {
+    const isWildcard = (tx.data ?? "").toLowerCase().endsWith("f".repeat(40));
+    return "0x" + abiU256(isWildcard === (options.delegation === "wildcard") ? 2n ** 64n - 1n : 0);
+  }
+
   // Token metadata: name(), symbol(), decimals(), totalSupply()
   // Called by the SDK on both underlying and confidential token addresses.
   const meta = TOKEN_META[to];
@@ -173,9 +187,12 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
     let chainId = cfg.chainId;
     const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
 
+    const sentTransactions: string[] = [];
+    window.__sentTransactions = sentTransactions;
+
     const mockEthereum = {
       isMetaMask: true,
-      request({ method }: { method: string; params?: unknown[] }) {
+      request({ method, params }: { method: string; params?: unknown[] }) {
         switch (method) {
           case "eth_chainId":
             return Promise.resolve(chainId);
@@ -185,7 +202,10 @@ async function injectMockWallet(page: Page, config: WalletConfig) {
           case "eth_requestAccounts":
             // Connect flow: returns requestAccounts if configured, otherwise accounts.
             return Promise.resolve([...(cfg.requestAccounts ?? cfg.accounts)]);
+          case "eth_estimateGas":
+            return Promise.resolve("0x5208");
           case "eth_sendTransaction":
+            sentTransactions.push((params as [{ data: string }])[0].data);
             return Promise.resolve("0x" + "1".repeat(64));
           case "net_version":
             return Promise.resolve("11155111");
@@ -315,5 +335,10 @@ export const test = base.extend<TestFixtures>({
     await use((options?: RpcOptions) => interceptRpc(page, options));
   },
 });
+
+/** Calldata of every transaction the app asked the mock wallet to send. */
+export function sentTransactions(page: Page): Promise<string[]> {
+  return page.evaluate(() => window.__sentTransactions);
+}
 
 export { expect };

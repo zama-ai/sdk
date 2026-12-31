@@ -202,11 +202,21 @@ const delegate = useDelegateDecryption(tokenAddress, { onSuccess });
 delegate.mutate({
   delegateAddress,
   expirationDate: noExpiry ? undefined : new Date(expirationInput),
-  // undefined → SDK sends PERMANENT_DELEGATION on-chain (permanent, no expiry)
+  // Without an expiration date, the SDK grants permanent access
 });
 ```
 
 The ACL contract enforces a minimum expiry of **1 hour** from now. Anything shorter is rejected at the UI level before the wallet is prompted.
+
+Checking **All confidential contracts** passes `WILDCARD_CONTRACT` instead of the token address. One grant then covers every confidential contract, including ones deployed later:
+
+```ts
+import { WILDCARD_CONTRACT } from "@zama-fhe/sdk";
+
+const delegateAll = useDelegateDecryption(WILDCARD_CONTRACT);
+```
+
+The delegate can still only read what the owner can read on each contract.
 
 ### Revoke access (`RevokeDelegationCard.tsx`)
 
@@ -215,9 +225,11 @@ const revoke = useRevokeDelegation(tokenAddress, { onSuccess });
 revoke.mutate({ delegateAddress });
 ```
 
+Token grants and the all-contracts grant are separate. Revoking a token's grant doesn't end access that comes from the all-contracts grant: revoke that one with `useRevokeDelegation(WILDCARD_CONTRACT)`.
+
 ### Decrypt on behalf of (`DecryptAsCard.tsx`)
 
-Shows a live delegation status indicator as the user types the owner address:
+Shows the delegation status after the user submits the owner address:
 
 ```ts
 const delegationStatus = useDelegationStatus({
@@ -227,6 +239,8 @@ const delegationStatus = useDelegationStatus({
 });
 ```
 
+For a token, the status is also active when only the all-contracts grant covers it. A second query with `contractAddress: WILDCARD_CONTRACT` tells the card whether that grant exists.
+
 Then decrypts:
 
 ```ts
@@ -234,7 +248,7 @@ const decryptAs = useDecryptBalanceAs(tokenAddress);
 decryptAs.mutate({ delegatorAddress: ownerAddress });
 ```
 
-Note: `useDecryptBalanceAs`, `useDelegateDecryption`, and `useRevokeDelegation` all take a positional `tokenAddress` as their first argument. `DelegationNotFoundError` and `DelegationExpiredError` from `@zama-fhe/sdk` are used to show user-friendly error messages.
+Note: `useDecryptBalanceAs` takes the token address as its first argument. `useDelegateDecryption` and `useRevokeDelegation` take a contract address: a token or `WILDCARD_CONTRACT`. `DelegationNotFoundError` and `DelegationExpiredError` from `@zama-fhe/sdk` are used to show user-friendly error messages.
 
 ---
 
