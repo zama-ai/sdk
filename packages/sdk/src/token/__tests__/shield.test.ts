@@ -1,503 +1,245 @@
-import { type Address, getAddress } from "viem";
-import { describe, expect, test, vi } from "../../test-fixtures";
-import { ZamaSDKEvents } from "../../events/sdk-events";
+import { type Address, maxUint256 } from "viem";
+import { describe, expect, fakeChainTest, test as baseTest, vi } from "../../test-fixtures";
+import { ZamaSDKEvents, type ZamaSDKEvent } from "../../events/sdk-events";
 import { ZamaErrorCode } from "../../errors";
-import type { TypedValue } from "@fhevm/sdk/types";
 
-const UNDERLYING = "0x9C9c9c9c9c9c9C9c9c9C9C9c9c9C9c9c9c9c9C9c" as Address;
 const OTHER_RECIPIENT = "0x8b8b8b8b8B8B8b8B8B8b8b8b8b8B8B8B8B8b8B8b" as Address;
 
+const TX_HASH = expect.stringMatching(/^0x[0-9a-f]{64}$/);
+
+const test = fakeChainTest.extend<{
+  /** Deploys the wrapped token's pair; the user holds 1000 of the underlying. */
+  deploy: (options?: { erc1363: boolean }) => void;
+}>({
+  deploy: async ({ fakeChain, tokenAddress, wrapperAddress, userAddress }, use) => {
+    await use((options) => {
+      fakeChain.deployPair({ underlying: tokenAddress, wrapper: wrapperAddress, ...options });
+      fakeChain.mint(tokenAddress, userAddress, 1000n);
+    });
+  },
+});
+
 describe("WrappedToken.shield", () => {
-  // --- Callbacks (approveAndWrap path) ---
+  describe("approve and wrap", () => {
+    test("moves the amount with an exact approval and reports both transactions", async ({
+      deploy,
+      fakeChain,
+      wrappedToken: token,
+      tokenAddress,
+      wrapperAddress,
+      userAddress,
+    }) => {
+      deploy();
+      const onApprovalSubmitted = vi.fn();
+      const onShieldSubmitted = vi.fn();
 
-  test("fires onApprovalSubmitted and onShieldSubmitted callbacks", async ({
-    wrappedToken: token,
-    provider,
-  }) => {
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce(UNDERLYING) // underlying()
-      .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-      .mockResolvedValueOnce(1000n) // ERC-20 balanceOf
-      .mockResolvedValueOnce(0n); // allowance
+      const result = await token.shield(500n, { onApprovalSubmitted, onShieldSubmitted });
 
-    const onApprovalSubmitted = vi.fn();
-    const onShieldSubmitted = vi.fn();
+      expect(fakeChain.balanceOf(tokenAddress, userAddress)).toBe(500n);
+      expect(fakeChain.balanceOf(wrapperAddress, userAddress)).toBe(500n);
+      expect(await token.allowance(userAddress)).toBe(0n);
+      expect(onApprovalSubmitted).toHaveBeenCalledExactlyOnceWith(TX_HASH);
+      expect(onApprovalSubmitted).not.toHaveBeenCalledWith(result.txHash);
+      expect(onShieldSubmitted).toHaveBeenCalledExactlyOnceWith(result.txHash);
+    });
 
-    await token.shield(100n, { onApprovalSubmitted, onShieldSubmitted });
+    test("sends no approval when the allowance is sufficient", async ({
+      deploy,
+      wrappedToken: token,
+      userAddress,
+    }) => {
+      deploy();
+      await token.approveUnderlying(1000n);
+      const onApprovalSubmitted = vi.fn();
 
-    expect(onApprovalSubmitted).toHaveBeenCalledWith("0xtxhash");
-    expect(onShieldSubmitted).toHaveBeenCalledWith("0xtxhash");
-  });
+      await token.shield(100n, { onApprovalSubmitted });
 
-  test("skips onApprovalSubmitted when allowance is sufficient", async ({
-    wrappedToken: token,
-    provider,
-  }) => {
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce(UNDERLYING)
-      .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-      .mockResolvedValueOnce(1000n)
-      .mockResolvedValueOnce(1000n);
+      expect(onApprovalSubmitted).not.toHaveBeenCalled();
+      expect(await token.allowance(userAddress)).toBe(900n);
+    });
 
-    const onApprovalSubmitted = vi.fn();
-    const onShieldSubmitted = vi.fn();
+    test("leaves a max allowance with approvalStrategy max", async ({
+      deploy,
+      wrappedToken: token,
+      userAddress,
+    }) => {
+      deploy();
 
-    await token.shield(100n, { onApprovalSubmitted, onShieldSubmitted });
+      await token.shield(100n, { approvalStrategy: "max" });
 
-    expect(onApprovalSubmitted).not.toHaveBeenCalled();
-    expect(onShieldSubmitted).toHaveBeenCalledOnce();
-  });
+      expect(await token.allowance(userAddress)).toBe(maxUint256);
+    });
 
-  test("completes shield even when callbacks throw", async ({ wrappedToken: token, provider }) => {
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce(UNDERLYING)
-      .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-      .mockResolvedValueOnce(1000n)
-      .mockResolvedValueOnce(0n);
-
-    const result = await token.shield(100n, {
-      onApprovalSubmitted: () => {
+    test("completes even when callbacks throw", async ({
+      deploy,
+      fakeChain,
+      wrappedToken: token,
+      wrapperAddress,
+      userAddress,
+    }) => {
+      deploy();
+      const explode = () => {
         throw new Error("callback exploded");
-      },
-      onShieldSubmitted: () => {
-        throw new Error("callback exploded again");
-      },
+      };
+
+      await token.shield(100n, { onApprovalSubmitted: explode, onShieldSubmitted: explode });
+
+      expect(fakeChain.balanceOf(wrapperAddress, userAddress)).toBe(100n);
     });
-
-    expect(result.txHash).toBe("0xtxhash");
   });
-
-  test("awaits approval receipt before submitting the wrap TX", async ({
-    wrappedToken: token,
-    signer,
-    provider,
-  }) => {
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce(UNDERLYING) // underlying()
-      .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-      .mockResolvedValueOnce(1000n) // ERC-20 balanceOf
-      .mockResolvedValueOnce(0n); // allowance — forces approval path
-
-    const callOrder: string[] = [];
-
-    vi.mocked(signer.writeContract).mockImplementation(async (config) => {
-      callOrder.push(`write:${(config as { functionName: string }).functionName}`);
-      return "0xtxhash";
-    });
-    vi.mocked(provider.waitForTransactionReceipt).mockImplementation(async () => {
-      callOrder.push("receipt");
-      return { logs: [] };
-    });
-
-    await token.shield(500n);
-
-    expect(callOrder).toEqual(["write:approve", "receipt", "write:wrap", "receipt"]);
-  });
-
-  test("performs full shield flow with exact approval", async ({
-    wrappedToken: token,
-    signer,
-    relayer,
-    handle: fixtureHandle,
-    userAddress,
-    provider,
-  }) => {
-    vi.mocked(provider.readContract)
-      .mockResolvedValueOnce(UNDERLYING)
-      .mockResolvedValueOnce(false) // supportsInterface (ERC-1363)
-      .mockResolvedValueOnce(1000n) // ERC-20 balanceOf
-      .mockResolvedValueOnce(0n) // allowance
-      .mockResolvedValue(fixtureHandle); // subsequent confidentialBalanceOf calls
-    vi.mocked(relayer.decryptValues).mockResolvedValue([
-      { type: "uint64", value: 1000n } as TypedValue,
-    ]);
-
-    const shieldResult = await token.shield(500n);
-    expect(shieldResult.txHash).toBe("0xtxhash");
-
-    expect(signer.writeContract).toHaveBeenCalledTimes(2);
-    expect(signer.writeContract).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ functionName: "approve", args: expect.arrayContaining([500n]) }),
-    );
-    expect(signer.writeContract).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ functionName: "wrap" }),
-    );
-
-    const handle = await token.confidentialBalanceOf(userAddress);
-    expect(handle).toBe(fixtureHandle);
-
-    const balance = await token.balanceOf(userAddress);
-    expect(balance).toBe(1000n);
-    expect(relayer.decryptValues).toHaveBeenCalledWith(
-      expect.objectContaining({ encryptedValues: [fixtureHandle] }),
-    );
-  });
-
-  // --- ERC-1363 routing ---
 
   describe("ERC-1363 routing", () => {
-    test("auto + supportsInterface reverts: falls back to approve+wrap", async ({
+    test("shields without an approval, ignoring approvalStrategy", async ({
+      deploy,
+      fakeChain,
       wrappedToken: token,
-      signer,
-      provider,
+      wrapperAddress,
+      userAddress,
     }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockRejectedValueOnce(new Error("supportsInterface reverted"))
-        .mockResolvedValueOnce(1000n)
-        .mockResolvedValueOnce(0n);
+      deploy({ erc1363: true });
 
-      const result = await token.shield(100n);
+      await token.shield(100n, { approvalStrategy: "max" });
 
-      expect(result.txHash).toBe("0xtxhash");
-      expect(signer.writeContract).toHaveBeenCalledTimes(2);
+      expect(fakeChain.balanceOf(wrapperAddress, userAddress)).toBe(100n);
+      expect(await token.allowance(userAddress)).toBe(0n);
     });
 
-    // ERC-165 introspection is the source of truth for routing — if a token
-    // advertises ERC-1363 support but reverts on transferAndCall at runtime,
-    // we throw rather than falling back. Users can opt out with
-    // `shieldStrategy: "approveAndWrap"`.
-    test("auto + transferAndCall reverts at runtime: throws (no fallback)", async ({
+    test("credits another recipient", async ({
+      deploy,
+      fakeChain,
       wrappedToken: token,
-      signer,
-      provider,
+      wrapperAddress,
+      userAddress,
     }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
+      deploy({ erc1363: true });
 
-      vi.mocked(signer.writeContract).mockRejectedValueOnce(new Error("transferAndCall reverted"));
+      await token.shield(100n, { to: OTHER_RECIPIENT });
 
-      await expect(token.shield(100n)).rejects.toMatchObject({
-        code: ZamaErrorCode.TransactionReverted,
-      });
-      expect(signer.writeContract).toHaveBeenCalledOnce();
+      expect(fakeChain.balanceOf(wrapperAddress, OTHER_RECIPIENT)).toBe(100n);
+      expect(fakeChain.balanceOf(wrapperAddress, userAddress)).toBe(0n);
     });
 
-    test("auto + transferAndCall non-revert error (e.g. user rejection): does NOT fall back", async ({
+    // A token that advertises ERC-1363 but fails must not open a second wallet prompt.
+    test.for([
+      { failure: "transferAndCall reverted", code: ZamaErrorCode.TransactionReverted },
+      { failure: "User rejected the request", code: ZamaErrorCode.SigningRejected },
+    ])(
+      "does not fall back after: $failure",
+      async ({ failure, code }, { deploy, wrappedToken: token, signer }) => {
+        deploy({ erc1363: true });
+        const writeContract = vi
+          .spyOn(signer, "writeContract")
+          .mockRejectedValueOnce(new Error(failure));
+
+        await expect(token.shield(100n)).rejects.toMatchObject({ code });
+        expect(writeContract).toHaveBeenCalledOnce();
+      },
+    );
+
+    test("does not fall back when the receipt cannot be read", async ({
+      deploy,
       wrappedToken: token,
       signer,
       provider,
     }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
-
-      // Plain Error, not a ContractFunctionRevertedError — represents a user
-      // rejection or RPC failure where falling back would be hostile UX.
-      vi.mocked(signer.writeContract).mockRejectedValueOnce(new Error("User rejected the request"));
-
-      await expect(token.shield(100n)).rejects.toMatchObject({
-        code: ZamaErrorCode.SigningRejected,
-      });
-      expect(signer.writeContract).toHaveBeenCalledOnce();
-    });
-
-    test("auto + transferAndCall succeeds but receipt fails: does NOT fall back", async ({
-      wrappedToken: token,
-      signer,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
-
-      vi.mocked(signer.writeContract).mockResolvedValueOnce("0xtxhash");
-      vi.mocked(provider.waitForTransactionReceipt).mockRejectedValueOnce(
+      deploy({ erc1363: true });
+      const writeContract = vi.spyOn(signer, "writeContract");
+      vi.spyOn(provider, "waitForTransactionReceipt").mockRejectedValueOnce(
         new Error("network dropped"),
       );
 
       await expect(token.shield(100n)).rejects.toMatchObject({
         code: ZamaErrorCode.TransactionOutcomeUnknown,
-        txHash: "0xtxhash",
+        txHash: TX_HASH,
       });
-      // Submission happened exactly once — no second wallet popup.
-      expect(signer.writeContract).toHaveBeenCalledOnce();
+      expect(writeContract).toHaveBeenCalledOnce();
     });
   });
 
-  // --- Data encoding ---
-
-  describe("transferAndCall data encoding", () => {
-    test("self-shield sends empty data (0x)", async ({ wrappedToken: token, signer, provider }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
-
-      await token.shield(100n);
-
-      const callArgs = vi.mocked(signer.writeContract).mock.calls[0]![0] as unknown as {
-        args: readonly unknown[];
-      };
-      expect(callArgs.args[2]).toBe("0x");
-    });
-
-    // The wrapper decodes the recipient via address(bytes20(data)). We send the
-    // raw 20-byte address (not ABI-encoded); ABI encoding would left-pad with
-    // 12 zero bytes and bytes20() would slice them, corrupting the recipient.
-    test("shield-to-other sends raw 20-byte recipient address (not ABI-encoded)", async ({
-      wrappedToken: token,
-      signer,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
-
-      await token.shield(100n, { to: OTHER_RECIPIENT });
-
-      const callArgs = vi.mocked(signer.writeContract).mock.calls[0]![0] as unknown as {
-        args: readonly unknown[];
-      };
-      expect(callArgs.args[2]).toBe(getAddress(OTHER_RECIPIENT));
-    });
-
-    test("explicit to=userAddress (case-insensitive) is treated as self-shield (data: 0x)", async ({
-      wrappedToken: token,
-      signer,
-      userAddress,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
-
-      // Pass the user's own address in lowercase to make sure normalization
-      // via getAddress() collapses to the self-shield branch.
-      await token.shield(100n, { to: userAddress.toLowerCase() as Address });
-
-      const callArgs = vi.mocked(signer.writeContract).mock.calls[0]![0] as unknown as {
-        args: readonly unknown[];
-      };
-      expect(callArgs.args[2]).toBe("0x");
-    });
-  });
-
-  // --- approvalStrategy interaction ---
-
-  describe("approvalStrategy interaction with transferAndCall", () => {
-    test("approvalStrategy is ignored when transferAndCall path is used", async ({
-      wrappedToken: token,
-      signer,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
-
-      await token.shield(100n, { approvalStrategy: "max" });
-
-      expect(signer.writeContract).toHaveBeenCalledOnce();
-      expect(signer.writeContract).toHaveBeenCalledWith(
-        expect.objectContaining({ functionName: "transferAndCall" }),
-      );
-    });
-  });
-
-  // --- Detection caching ---
-
-  describe("ERC-1363 detection caching", () => {
-    test("caches detection result across shield calls", async ({
+  describe("isPayable", () => {
+    test("keeps a positive answer without asking the chain again", async ({
+      deploy,
       wrappedToken: token,
       provider,
     }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n)
-        .mockResolvedValueOnce(1000n);
+      deploy({ erc1363: true });
+      expect(await token.isPayable()).toBe(true);
 
-      await token.shield(100n);
-      await token.shield(200n);
-
-      // underlying (1) + supportsInterface (1) + balanceOf (2) = 4
-      expect(provider.readContract).toHaveBeenCalledTimes(4);
-    });
-
-    test("isPayable() returns and caches detection result", async ({
-      wrappedToken: token,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true);
+      vi.spyOn(provider, "readContract").mockRejectedValue(new Error("RPC down"));
 
       expect(await token.isPayable()).toBe(true);
-      expect(await token.isPayable()).toBe(true);
-      expect(provider.readContract).toHaveBeenCalledTimes(2);
     });
 
-    test("isPayable() caches false when supportsInterface reverts", async ({
+    test("is false without ERC-165, and stays false", async ({ deploy, wrappedToken: token }) => {
+      deploy();
+      expect(await token.isPayable()).toBe(false);
+
+      deploy({ erc1363: true });
+
+      expect(await token.isPayable()).toBe(false);
+    });
+
+    test("is false when the wrapper cannot be read, and stays false", async ({
+      deploy,
       wrappedToken: token,
-      provider,
     }) => {
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockRejectedValueOnce(new Error("supportsInterface reverted"));
+      expect(await token.isPayable()).toBe(false);
+
+      deploy({ erc1363: true });
 
       expect(await token.isPayable()).toBe(false);
-      expect(await token.isPayable()).toBe(false);
-      // First call: underlying (1) + failing supportsInterface (1) = 2 reads.
-      // Second call: negative-cache hit, no reads.
-      expect(provider.readContract).toHaveBeenCalledTimes(2);
-    });
-
-    test("isPayable() caches false when underlying() reverts", async ({
-      wrappedToken: token,
-      provider,
-    }) => {
-      vi.mocked(provider.readContract).mockRejectedValueOnce(new Error("underlying() reverted"));
-
-      expect(await token.isPayable()).toBe(false);
-      expect(await token.isPayable()).toBe(false);
-      expect(provider.readContract).toHaveBeenCalledTimes(1);
     });
   });
 
-  // --- Events ---
+  describe("events", () => {
+    test.for([
+      { erc1363: true, shieldPath: "transferAndCall" },
+      { erc1363: false, shieldPath: "approveAndWrap" },
+    ])(
+      "reports the $shieldPath path once",
+      async ({ erc1363, shieldPath }, { deploy, createSDK, createWrappedToken }) => {
+        deploy({ erc1363 });
+        const emitted: ZamaSDKEvent[] = [];
+        const token = createWrappedToken(createSDK({ onEvent: (event) => emitted.push(event) }));
 
-  describe("shieldPath events", () => {
-    test("emits ShieldSubmitted with shieldPath: transferAndCall", async ({
-      createSDK,
-      provider,
-      tokenAddress,
-    }) => {
-      const emitted: unknown[] = [];
-      const sdk = createSDK({ onEvent: (event: unknown) => emitted.push(event) });
-      const { WrappedToken } = await import("../../token/wrapped-token");
-      const token = new WrappedToken(sdk, tokenAddress);
+        await token.shield(100n);
 
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
+        expect(emitted.filter((event) => event.type === ZamaSDKEvents.ShieldSubmitted)).toEqual([
+          expect.objectContaining({ shieldPath }),
+        ]);
+      },
+    );
 
-      await token.shield(100n);
+    test.for([
+      { erc1363: true, operation: "shield:transferAndCall" },
+      { erc1363: false, operation: "shield:approveAndWrap" },
+    ])(
+      "reports a failed $operation once",
+      async ({ erc1363, operation }, { deploy, createSDK, createWrappedToken, signer }) => {
+        deploy({ erc1363 });
+        const emitted: ZamaSDKEvent[] = [];
+        const token = createWrappedToken(createSDK({ onEvent: (event) => emitted.push(event) }));
+        vi.spyOn(signer, "writeContract").mockRejectedValueOnce(new Error("reverted"));
 
-      const shieldEvents = emitted.filter(
-        (e) => (e as { type: string }).type === ZamaSDKEvents.ShieldSubmitted,
-      );
-      expect(shieldEvents).toHaveLength(1);
-      expect(shieldEvents[0]).toEqual(
-        expect.objectContaining({
-          type: ZamaSDKEvents.ShieldSubmitted,
-          shieldPath: "transferAndCall",
-        }),
-      );
-    });
+        await expect(token.shield(100n, { approvalStrategy: "skip" })).rejects.toMatchObject({
+          code: ZamaErrorCode.TransactionReverted,
+        });
 
-    test("emits ShieldSubmitted with shieldPath: approveAndWrap", async ({
-      createSDK,
-      provider,
-      tokenAddress,
-    }) => {
-      const emitted: unknown[] = [];
-      const sdk = createSDK({ onEvent: (event: unknown) => emitted.push(event) });
-      const { WrappedToken } = await import("../../token/wrapped-token");
-      const token = new WrappedToken(sdk, tokenAddress);
-
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(false)
-        .mockResolvedValueOnce(1000n)
-        .mockResolvedValueOnce(1000n);
-
-      await token.shield(100n);
-
-      const shieldEvents = emitted.filter(
-        (e) => (e as { type: string }).type === ZamaSDKEvents.ShieldSubmitted,
-      );
-      expect(shieldEvents).toHaveLength(1);
-      expect(shieldEvents[0]).toEqual(
-        expect.objectContaining({
-          type: ZamaSDKEvents.ShieldSubmitted,
-          shieldPath: "approveAndWrap",
-        }),
-      );
-    });
-
-    test('emits TransactionError with operation: "shield:transferAndCall" when transferAndCall fails', async ({
-      createSDK,
-      provider,
-      tokenAddress,
-    }) => {
-      const emitted: unknown[] = [];
-      const sdk = createSDK({ onEvent: (event: unknown) => emitted.push(event) });
-      const { WrappedToken } = await import("../../token/wrapped-token");
-      const token = new WrappedToken(sdk, tokenAddress);
-
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(1000n);
-
-      vi.mocked(sdk.signer!.writeContract!).mockRejectedValueOnce(
-        new Error("transferAndCall reverted"),
-      );
-
-      await expect(token.shield(100n)).rejects.toThrow();
-
-      const errorEvents = emitted.filter(
-        (e) => (e as { type: string }).type === ZamaSDKEvents.TransactionError,
-      );
-      expect(errorEvents).toHaveLength(1);
-      expect(errorEvents[0]).toEqual(
-        expect.objectContaining({
-          type: ZamaSDKEvents.TransactionError,
-          operation: "shield:transferAndCall",
-        }),
-      );
-    });
-
-    test('emits TransactionError with operation: "shield:approveAndWrap" when approveAndWrap fails', async ({
-      createSDK,
-      provider,
-      tokenAddress,
-    }) => {
-      const emitted: unknown[] = [];
-      const sdk = createSDK({ onEvent: (event: unknown) => emitted.push(event) });
-      const { WrappedToken } = await import("../../token/wrapped-token");
-      const token = new WrappedToken(sdk, tokenAddress);
-
-      vi.mocked(provider.readContract)
-        .mockResolvedValueOnce(UNDERLYING)
-        .mockResolvedValueOnce(false) // not payable → approveAndWrap path
-        .mockResolvedValueOnce(1000n)
-        .mockResolvedValueOnce(1000n);
-
-      vi.mocked(sdk.signer!.writeContract!).mockRejectedValueOnce(new Error("wrap reverted"));
-
-      await expect(token.shield(100n)).rejects.toThrow();
-
-      const errorEvents = emitted.filter(
-        (e) => (e as { type: string }).type === ZamaSDKEvents.TransactionError,
-      );
-      expect(errorEvents).toHaveLength(1);
-      expect(errorEvents[0]).toEqual(
-        expect.objectContaining({
-          type: ZamaSDKEvents.TransactionError,
-          operation: "shield:approveAndWrap",
-        }),
-      );
-    });
+        expect(emitted.filter((event) => event.type === ZamaSDKEvents.TransactionError)).toEqual([
+          expect.objectContaining({ operation }),
+        ]);
+      },
+    );
   });
 
-  // --- Query mutation passthrough ---
+  baseTest(
+    "shieldMutationOptions forwards options to token.shield",
+    async ({ mockWrappedToken }) => {
+      const { shieldMutationOptions } = await import("../../query/shield");
+      const options = shieldMutationOptions(mockWrappedToken);
 
-  test("shieldMutationOptions forwards options to token.shield", async ({ mockWrappedToken }) => {
-    const { shieldMutationOptions } = await import("../../query/shield");
-    const options = shieldMutationOptions(mockWrappedToken);
-
-    await options.mutationFn({ amount: 1n, approvalStrategy: "max" });
-    expect(mockWrappedToken.shield).toHaveBeenCalledWith(1n, { approvalStrategy: "max" });
-  });
+      await options.mutationFn({ amount: 1n, approvalStrategy: "max" });
+      expect(mockWrappedToken.shield).toHaveBeenCalledWith(1n, { approvalStrategy: "max" });
+    },
+  );
 });

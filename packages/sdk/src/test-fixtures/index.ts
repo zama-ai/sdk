@@ -1,6 +1,7 @@
 import { test as base } from "vitest";
 import { addressFixtures, type AddressFixtures } from "./addresses";
 import { chainFixtures, type ChainFixtures } from "./chain";
+import { FakeChain } from "./fake-chain";
 import { providerFixtures, type ProviderFixtures } from "./provider";
 import { queryContextFixtures, type QueryContextFixtures } from "./query-context";
 import { relayerFixtures, type RelayerFixtures } from "./relayer";
@@ -35,6 +36,22 @@ export const test = base.extend<SDKTestFixtures>({
   ...sdkFixtures,
   ...tokenFixtures,
   ...queryContextFixtures,
+});
+
+/** `test` with the provider and signer on one {@link FakeChain}, where `userAddress` is connected. */
+export const fakeChainTest = test.extend<
+  { fakeChain: FakeChain } & Pick<SDKTestFixtures, "provider" | "signer">
+>({
+  // oxlint-disable-next-line no-empty-pattern
+  fakeChain: async ({}, use) => {
+    await use(new FakeChain());
+  },
+  provider: async ({ fakeChain }, use) => {
+    await use(fakeChain.provider);
+  },
+  signer: async ({ fakeChain, userAddress }, use) => {
+    await use(fakeChain.connect(userAddress));
+  },
 });
 
 export { makeLogger, type MockLogger } from "./logger";
