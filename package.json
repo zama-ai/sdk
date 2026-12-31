@@ -103,7 +103,7 @@
     "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "^4.1.12",
     "@vitest/runner": "^4.1.12",
-    "@vitest/ui": "^4.1.12",
+    "@vitest/ui": "^5.1.2",
     "codemod": "^2.2.1",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "dotenv": "^18.0.10",
