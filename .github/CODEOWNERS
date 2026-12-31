@@ -1,3 +1,6 @@
+# Default reviewers. The last matching rule wins, so keep this first.
+* @zama-ai/product-integrations
+
 # Risk acceptances for the daemon image gate. Trivy also reads a root trivy.yaml on its own, and this file owns
 # itself so the review can't be removed without one.
 /.github/CODEOWNERS @zama-ai/security-team
